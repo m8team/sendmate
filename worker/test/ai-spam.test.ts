@@ -201,6 +201,30 @@ describe("AI spam scoring", () => {
     expect(http.to("discord.com")).toHaveLength(1);
   });
 
+  it("doesn't spare a structured lead from a sender already in this form's spam folder", async () => {
+    mockFetch();
+    const form = await createForm({ settings: { notifyMode: "off" } });
+    const other = await createForm({ settings: { notifyMode: "off" } });
+    const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] };
+    const lead = (email: string) => ({ name: "RobertLiark", email, phone: "89123456789", company: "Home", interest: "Other" });
+    const [binned, again, fresh, elsewhere] = [newId(), newId(), newId(), newId()];
+    await db().insert(submissions).values([
+      { id: binned, formId: form.id, data: lead("aveyekoha655@gmail.com"), meta, status: "spam", createdAt: Date.now() },
+      { id: again, formId: form.id, data: lead(" AveyEkoha655@gmail.com"), meta, status: "ok", createdAt: Date.now() },
+      { id: fresh, formId: form.id, data: lead("someone.new@example.org"), meta, status: "ok", createdAt: Date.now() },
+      // Spam on one form says nothing about the same address on another.
+      { id: elsewhere, formId: other.id, data: lead("aveyekoha655@gmail.com"), meta, status: "ok", createdAt: Date.now() },
+    ]);
+
+    const { env: aiEnv } = withAi({ response: "90" });
+    await dispatchStored(aiEnv, { ...form, status: "active", settings: { aiSpamScoring: true, notifyMode: "off" } }, again, null);
+    await dispatchStored(aiEnv, { ...form, status: "active", settings: { aiSpamScoring: true, notifyMode: "off" } }, fresh, null);
+    await dispatchStored(aiEnv, { ...other, status: "active", settings: { aiSpamScoring: true, notifyMode: "off" } }, elsewhere, null);
+    expect(await getSubmission(again)).toMatchObject({ status: "spam" });
+    expect(await getSubmission(fresh)).toMatchObject({ status: "ok", spamScore: 0.9 });
+    expect(await getSubmission(elsewhere)).toMatchObject({ status: "ok" });
+  });
+
   it("recognises a structured sign-up, and nothing that has free text, links or earlier red flags", () => {
     const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] as string[] };
     const four = { a: "Ana", b: "300 555 1234", c: "Sí", d: "Casa" };

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb, type SubmissionRow } from "../db/client";
 import { submissions } from "../db/schema";
@@ -23,8 +23,11 @@ export const AI_SPAM_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
  */
 export const AI_SPAM_THRESHOLD = 90;
 const MAX_INPUT_CHARS = 2_000;
-/** D1 queries one check costs: claiming the daily counter, then recording the score. */
-export const AI_CHECK_QUERIES = 2;
+/**
+ * D1 queries one check costs at most: claiming the daily counter, looking up the sender's earlier spam
+ * (only when a structured sign-up would be spared), then recording the score.
+ */
+export const AI_CHECK_QUERIES = 3;
 
 const SYSTEM_PROMPT =
   "You review submissions from website contact forms. Reply with only a whole number from 0 to 100: " +
@@ -129,6 +132,30 @@ export function looksStructured(submission: Pick<SubmissionRow, "data" | "meta">
 }
 
 /**
+ * Whether this sender already has a submission in this form's spam folder. A bot that fills a lead
+ * form with short answers keeps coming back from the same address ("RobertLiark", Nov 2026), and an
+ * earlier one being binned is better evidence than the shape of the form.
+ */
+async function senderSpammedBefore(env: Env, submission: Pick<SubmissionRow, "id" | "formId" | "data" | "meta">): Promise<boolean> {
+  const from = submitterEmail({ fields: submission.data, special: submission.meta.special });
+  if (!from) return false;
+  const earlier = await getDb(env)
+    .select({ id: submissions.id })
+    .from(submissions)
+    .where(
+      and(
+        eq(submissions.formId, submission.formId),
+        eq(submissions.status, "spam"),
+        ne(submissions.id, submission.id),
+        sql`exists (select 1 from json_each(${submissions.data}) where lower(trim(json_each.value)) = ${from})`,
+      ),
+    )
+    .limit(1)
+    .get();
+  return Boolean(earlier);
+}
+
+/**
  * Someone trying out their own form signs it with their own address, and their "is this thing on?"
  * message reads like junk to the model (one scored 95). Only a clean submission is let off: the
  * endpoint address is public, so a spammer could copy it, but links or other red flags still count.
@@ -146,13 +173,16 @@ export function ownerIsTesting(submission: Pick<SubmissionRow, "data" | "meta">,
  */
 export async function applyAiSpamCheck(
   env: Env,
-  submission: Pick<SubmissionRow, "id" | "data" | "meta" | "spamScore">,
+  submission: Pick<SubmissionRow, "id" | "formId" | "data" | "meta" | "spamScore">,
   ownerEmail: string | null = null,
 ): Promise<boolean> {
   if (ownerIsTesting(submission, ownerEmail)) return false;
   const score = await aiSpamScore(env, submission);
   if (score === null) return false;
-  const spam = score >= AI_SPAM_THRESHOLD && !aiMayNotBinAlone(submission.data) && !looksStructured(submission);
+  const spam =
+    score >= AI_SPAM_THRESHOLD &&
+    !aiMayNotBinAlone(submission.data) &&
+    (!looksStructured(submission) || (await senderSpammedBefore(env, submission)));
   await getDb(env)
     .update(submissions)
     .set({
