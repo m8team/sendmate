@@ -58,6 +58,10 @@ const URL_PATTERN = /\bhttps?:\/\/|\bwww\./gi;
 /** +7 999 000-00-00, the "fill every field" placeholder a probing bot uses, in any common formatting. */
 const PLACEHOLDER_PHONE = /^\+?\s*7[\s.-]*\(?\s*999\s*\)?[\s.-]*000[\s.-]*00[\s.-]*00$/;
 
+/** "Kozey - Braun": a company name made of two surnames, as fake-data generators (Faker) write them. */
+const GENERATED_COMPANY = /^[A-Z][a-z]+ - [A-Z][a-z]+$/;
+const COMPANY_FIELD = /company|organi[sz]ation|business/i;
+
 /**
  * The "your item sold, verify to get paid" scam that marketplace sellers get. A group tested it through
  * sendm8 into their own inbox (20 Nov 2026), and the AI check was down, so nothing caught it. It needs all
@@ -256,6 +260,12 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
   if (values.some((v) => PLACEHOLDER_PHONE.test(v.trim()))) {
     score += 0.8;
     reasons.push("placeholder_phone");
+  }
+  // Only a hint, not enough to bin on its own: it stops the AI check sparing the lead as a short
+  // structured sign-up. It matched the two fake leads in the history and no genuine submission.
+  if (Object.entries(fields).some(([key, value]) => COMPANY_FIELD.test(key) && typeof value === "string" && GENERATED_COMPANY.test(value.trim()))) {
+    score += 0.2;
+    reasons.push("generated_company");
   }
 
   const longest = values.reduce((a, b) => (b.length > a.length ? b : a), "");

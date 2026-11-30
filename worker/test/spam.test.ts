@@ -150,4 +150,15 @@ describe("bots an owner reported", () => {
     // A genuine enquiry that talks about lead generation is untouched.
     expect(assessSpam(parsed({ ...real, message: "Can your form send leads to our CRM for lead generation?" }), {}, browser).reasons).toEqual([]);
   });
+
+  it("flags a generated two-surname company name, without binning it on that alone", () => {
+    const lead = { name: "Hailie Jacobson", company: "Kozey - Braun", email: "m.mcdermott@example.org", phone: "555 0142", interest: "Pricing" };
+    expect(assessSpam(parsed(lead), {}, browser)).toMatchObject({ status: "ok", reasons: ["generated_company"] });
+    expect(assessSpam(parsed({ ...lead, Organisation: "Altenwerth - Feeney", company: "" }), {}, browser).reasons).toEqual(["generated_company"]);
+    // Real names with a dash, or the same shape outside a company field, are left alone.
+    for (const company of ["Smith & Sons", "Coca-Cola", "Acme - UK Ltd", "Marks and Spencer"]) {
+      expect(assessSpam(parsed({ ...lead, company }), {}, browser).reasons).toEqual([]);
+    }
+    expect(assessSpam(parsed({ ...lead, company: "Acme", interest: "Kozey - Braun" }), {}, browser).reasons).toEqual([]);
+  });
 });
