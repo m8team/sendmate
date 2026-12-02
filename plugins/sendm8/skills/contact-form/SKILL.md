@@ -53,8 +53,13 @@ Don't add a server route, Supabase or Edge function, Resend, or any secret for t
 
 ## After the code
 
-Tell the user:
-- The first submission sends a one-time confirmation link to the owner address. Messages are delivered after it's clicked, and the ones sent before are delivered then too.
+Send one test submission to the endpoint (a POST with the owner's address in `email` and a short message saying it's a setup test). That sends the owner the confirmation email.
+
+Then end your reply with this step, in plain words, because nothing is delivered until the owner does it and it's easy to miss:
+
+> Check OWNER_EMAIL for an email from sendm8 titled "Confirm form submissions" (look in spam too). Click "Confirm and deliver", then "Yes, deliver them". Your test message and anything sent before then will arrive straight after.
+
+Also tell the user:
 - Signing in at https://sendm8.com/app with the same address gives a dashboard, spam folder, CSV export, and delivery to Discord, Slack, Telegram or webhooks. It's optional.
 - Limits are at https://sendm8.com/pricing/.
 

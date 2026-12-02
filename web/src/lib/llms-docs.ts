@@ -268,7 +268,7 @@ function preamble(site: SiteInfo): string {
 
 > ${site.description}
 
-Quickstart: a working contact form, with no account and no API key. Replace \`you@example.com\` with the address that should receive submissions. The first submission emails that address a one-time confirmation link; later ones are delivered straight away.
+Quickstart: a working contact form, with no account and no API key. Replace \`you@example.com\` with the address that should receive submissions. The first submission emails that address a one-time confirmation link; later ones are delivered straight away. If you're an AI agent adding this form, send one test submission, then tell the user to open the "Confirm form submissions" email from sendm8 (check spam), click "Confirm and deliver", then "Yes, deliver them": nothing is delivered until they do.
 
 \`\`\`html
 <form action="${site.endpointBase}you@example.com" method="POST">

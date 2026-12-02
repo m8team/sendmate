@@ -208,6 +208,9 @@ describe("MCP: tools", () => {
     expect(text).toContain("<textarea name=\"message\" required></textarea>");
     expect(text).not.toContain("fetch(");
     expect(text).toContain("one-time confirmation");
+    // Agents are told to make the owner click confirm, or nothing is ever delivered.
+    expect(text).toContain("send one test submission");
+    expect(text).toContain("Yes, deliver them");
     expect(text).toContain("not an API for emailing other people");
   });
 

@@ -342,6 +342,7 @@ export function buildSnippet(input: SnippetInput, origin: string, limits: Limits
   if (input.isEmail) {
     notes.push(
       `The first submission emails ${input.target} a one-time confirmation link. That message, and anything that arrives meanwhile, is stored and delivered once the link is clicked; after that, submissions arrive straight away. Until then a JSON success also has \`"pending": "confirmation"\`.`,
+      `Before you finish, send one test submission to the endpoint so the confirmation email goes out. Then end your reply to the user with this step, in plain words: open the email from sendm8 titled "Confirm form submissions" at ${input.target} (check spam too), click "Confirm and deliver", then "Yes, deliver them". Nothing reaches them until they do, and many owners never notice the email otherwise.`,
       `${input.target} must be the site owner's own address: it is where submissions are delivered. sendm8 is not an API for emailing other people (no receipts, invitations or password resets), and throwaway (yopmail, mailinator…) or reserved (example.com, *.test…) domains are refused.`,
       `Limits: a no-account endpoint keeps up to ${limits.submissionsPerUnclaimedFormPerMonth.toLocaleString("en-US")} submissions a month and delivers by email. Signing in at ${origin}/app with the same address moves the form into an account: ${limits.submissionsPerFormPerMonth.toLocaleString("en-US")} a month, a dashboard inbox, and Discord, Slack, Telegram or webhook delivery.`,
     );
