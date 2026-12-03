@@ -151,6 +151,16 @@ describe("bots an owner reported", () => {
     expect(assessSpam(parsed({ ...real, message: "Can your form send leads to our CRM for lead generation?" }), {}, browser).reasons).toEqual([]);
   });
 
+  it("doesn't judge a short message by the page URL the form adds", () => {
+    const callback = { name: "Екатерина", phone: "+79511869689", task: "Перезвоните", page: "https://yourstudio.com/contact#form" };
+    expect(assessSpam(parsed(callback), {}, browser).reasons).toEqual([]);
+    // A URL to somewhere else is still the whole message, but it isn't called gibberish too.
+    const dump = { name: "Bob", message: "https://cheap-pills.example/buy-now-ukrbtstxz" };
+    expect(assessSpam(parsed(dump), {}, browser).reasons).toEqual(["url_only_message"]);
+    // Without a referrer to compare with, a bare URL still counts.
+    expect(assessSpam(parsed(callback), {}, { ...browser, referrer: null }).reasons).toContain("url_only_message");
+  });
+
   it("flags a generated two-surname company name, without binning it on that alone", () => {
     const lead = { name: "Hailie Jacobson", company: "Kozey - Braun", email: "m.mcdermott@example.org", phone: "555 0142", interest: "Pricing" };
     expect(assessSpam(parsed(lead), {}, browser)).toMatchObject({ status: "ok", reasons: ["generated_company"] });

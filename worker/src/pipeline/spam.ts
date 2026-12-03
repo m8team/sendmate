@@ -58,6 +58,17 @@ const URL_PATTERN = /\bhttps?:\/\/|\bwww\./gi;
 /** +7 999 000-00-00, the "fill every field" placeholder a probing bot uses, in any common formatting. */
 const PLACEHOLDER_PHONE = /^\+?\s*7[\s.-]*\(?\s*999\s*\)?[\s.-]*000[\s.-]*00[\s.-]*00$/;
 
+const BARE_URL = /^\s*https?:\/\/\S+\s*$/i;
+
+function hostOf(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url.trim()).hostname;
+  } catch {
+    return null;
+  }
+}
+
 /** "Kozey - Braun": a company name made of two surnames, as fake-data generators (Faker) write them. */
 const GENERATED_COMPANY = /^[A-Z][a-z]+ - [A-Z][a-z]+$/;
 const COMPANY_FIELD = /company|organi[sz]ation|business/i;
@@ -268,8 +279,13 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
     reasons.push("generated_company");
   }
 
-  const longest = values.reduce((a, b) => (b.length > a.length ? b : a), "");
-  if (longest && /^\s*https?:\/\/\S+\s*$/i.test(longest)) {
+  // Forms often add a hidden field with the page's own address. Next to a short message that URL is the
+  // longest value, so it isn't treated as the message (a St Petersburg form, Dec 2026).
+  const pageHost = hostOf(opts.referrer);
+  const ownPage = (v: string) => pageHost !== null && BARE_URL.test(v) && hostOf(v) === pageHost;
+  const longest = values.filter((v) => !ownPage(v)).reduce((a, b) => (b.length > a.length ? b : a), "");
+  const urlOnly = Boolean(longest) && BARE_URL.test(longest);
+  if (urlOnly) {
     score += 0.3;
     reasons.push("url_only_message");
   }
@@ -280,7 +296,8 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
     reasons.push(`disposable_email:${disposable}`);
   }
 
-  if (looksLikeGibberish(longest)) {
+  // A URL's letters ("httpsnorthcityworkers…") read as keyboard mash, so only judge text.
+  if (!urlOnly && looksLikeGibberish(longest)) {
     score += 0.3;
     reasons.push("gibberish");
   }
