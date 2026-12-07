@@ -14,6 +14,7 @@ import { hashIp } from "../lib/crypto";
 import { clientIp } from "../lib/http";
 import { captureError } from "../ops/errors";
 import { callTool, isToolName, listResources, readResource, TOOLS } from "../mcp/tools";
+import { recordMcpCall } from "../mcp/usage";
 
 export const MODERN_VERSIONS = ["2026-07-28"] as const;
 /** Newest first: an `initialize` asking for a version not listed here is answered with the first. */
@@ -157,6 +158,11 @@ async function handlePost(c: Context<AppEnv>): Promise<Response> {
   const method = message.method;
   const params = message.params ?? {};
   if (!isObject(params)) return rpcError(id as Id, CODE.invalidParams, "params must be an object.", 400);
+
+  // Counted in the background, so a slow or failed write never holds up the answer.
+  c.executionCtx.waitUntil(
+    recordMcpCall(env.DB, { method, params, userAgent: request.headers.get("user-agent") }).catch((error) => captureError(env, error, { where: "mcp usage", method })),
+  );
 
   try {
     return await dispatch(c, id as string | number, method, params);
