@@ -8,14 +8,14 @@ const HELPER = `${site.url}/s/v1.js`;
 const unclaimed = fmt.n(LIMITS.submissionsPerUnclaimedFormPerMonth);
 const perForm = fmt.n(limits.submissionsPerFormPerMonth);
 
-const htmlForm = (indent = '') =>
+const htmlForm = (indent = '', via = 'guide') =>
   `
 <form action="${EMAIL}" method="POST">
   <label>Your email <input name="email" type="email" required></label>
   <label>Message <textarea name="message" required></textarea></label>
   <!-- Honeypot: people never see it, bots fill it in -->
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
-  <input type="hidden" name="_via" value="guide">
+  <input type="hidden" name="_via" value="${via}">
   <button>Send</button>
 </form>`
     .split('\n')
@@ -35,7 +35,7 @@ const uploadsPara = `To accept files, add <code>enctype="multipart/form-data"</c
 const builderPrompt = (noBackend: string, via: string) =>
   `
 Make the contact form send messages to my inbox using sendm8, a free form backend.
-Docs: ${site.url}/llms.txt
+Docs: ${site.url}/setup.md
 
 - Endpoint: ${EMAIL}
   It needs no API key and no account. It isn't a secret, so don't store it as one.
@@ -53,6 +53,27 @@ Docs: ${site.url}/llms.txt
 - Disable the button while sending.
 - ${noBackend}
 - Keep the existing design, fields and copy.`;
+
+/**
+ * For sites an agent publishes as static HTML (deed.page, surge.sh, Firebase Hosting): a plain form post,
+ * and the agent sends the first test itself so the owner gets the confirmation email straight away.
+ */
+const staticPrompt = (extra: string, via: string) =>
+  `
+Add a contact form to this site that emails me, using sendm8, a free form backend.
+Instructions: ${site.url}/setup.md
+
+- Form action: ${EMAIL} with method="POST".
+  It needs no API key, account or server code, and it isn't a secret.
+- Fields: name, email and message, each with a name attribute. Keep the visitor's
+  email field named "email" so my replies go to them.
+- Add these two hidden fields exactly as written (a honeypot that bots fill in,
+  and a label for which guide this came from):
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="${via}">
+- ${extra}
+- Style it to match the site. After publishing, send one test message through the
+  form, then remind me to click the confirmation link sendm8 emails me.`;
 
 const builderForm = (useClient: boolean) =>
   `${useClient ? '\n"use client";\n' : ''}
@@ -589,5 +610,185 @@ export function ContactForm() {
       { q: 'Will this still work if I export the code or sync it to GitHub?', a: 'Yes. It’s ordinary Next.js code with no v0-specific parts, so it works wherever the app is deployed.' },
     ],
     related: { docs: ['ajax', 'zero-signup', 'spam', 'formspree'], vs: ['formspree', 'web3forms'] },
+  },
+  {
+    slug: 'deed-page-contact-form',
+    kind: 'platform',
+    name: 'deed.page',
+    h1: 'A contact form on a free deed.page site',
+    title: 'Contact form for a deed.page site',
+    description: 'deed.page’s own forms come with its Hobby and Pro plans. On a free site, have your agent point the form at sendm8 and messages are emailed to you.',
+    intro: 'deed.page publishes a site in one request, usually by an AI agent, and its own form handling comes with the Hobby and Pro plans. On the free plan, a form posting to deed.page gets “not accepting submissions”. If you’re staying on Free, or want messages somewhere other than deed.page, point the form at sendm8 instead.',
+    blocks: [
+      { h2: 'Which to use' },
+      { p: 'If you’re on Hobby or Pro already, deed.page’s own forms are built in and work well: use those. sendm8 is for free sites, and for anyone who wants messages in Discord, Slack, Telegram or a webhook, or in one inbox across sites hosted in different places.' },
+      { h2: 'Tell your agent' },
+      { p: 'Change <code>you@example.com</code> to your own address and give this to the agent that builds or publishes your deed.page site.' },
+      { code: staticPrompt('Don’t add password, card or ID fields, or file uploads: deed.page rejects pages with password fields that post to another site.', 'guide-deed'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { p: 'The form should come out like this. Anything extra, such as a phone field or a dropdown, works the same way: give it a <code>name</code>.' },
+      { code: htmlForm('', 'guide-deed'), lang: 'html', filename: 'index.html', highlight: [1] },
+      { note: 'deed.page checks every page it publishes, and turns down a password field in a form that posts to another site. A contact form never needs one, so keep it to name, email and message.', title: 'No password fields', kind: 'warn' },
+      { h2: 'Confirm your address' },
+      { steps: [confirmStep, 'After that, each message arrives from <code>notify@sendm8.com</code>. Hit reply and you’re answering the visitor.'] },
+      { p: 'deed.page sends no Content-Security-Policy of its own, so nothing blocks the post. If your page sets one in a <code>&lt;meta&gt;</code> tag, add <code>https://sendm8.com</code> to <code>form-action</code>.' },
+      { h2: 'Spam and limits' },
+      { p: `The <code>_gotcha</code> honeypot, rate limits, spam scoring and an AI check run on every submission. ${limitsPara}` },
+    ],
+    faq: [
+      { q: 'Why does my deed.page form say it isn’t accepting submissions?', a: 'deed.page’s built-in forms come with its Hobby and Pro plans, so on the free plan a form posting to deed.page is turned away. Upgrade, or point the form’s action at a form backend such as sendm8.' },
+      { q: 'Can my agent add the form when it publishes the site?', a: 'Yes. The form is plain HTML in the page, so the agent includes it in the HTML it publishes. Nothing needs to be set up on deed.page.' },
+      { q: 'Do I need a sendm8 account?', a: 'No. The form posts to your email address, and the first message asks you to confirm it once. Signing in later is optional and adds a dashboard.' },
+    ],
+    related: { docs: ['basic-form', 'zero-signup', 'spam', 'fields'], vs: ['formspree', 'web3forms'] },
+  },
+  {
+    slug: 'workbuddy-contact-form',
+    kind: 'platform',
+    name: 'WorkBuddy',
+    h1: 'Get a WorkBuddy app’s form emailed to you',
+    title: 'WorkBuddy contact form that emails you',
+    description: 'A WorkBuddy app can save form entries to its cloud database. One prompt also emails each message to you with sendm8, with no key or server code.',
+    intro: 'WorkBuddy can build a whole app from a chat, and its cloud apps can save form entries to their own database. If you’d rather have each message in your inbox, or on a page WorkBuddy doesn’t host, one prompt sends the form to sendm8, which emails it to you.',
+    blocks: [
+      { h2: 'Why email as well' },
+      { p: 'Entries saved in an app’s database are read in the app. Email reaches you wherever you are, a reply goes straight to the visitor, and the messages are yours even if the app is unpublished or paused later. You can do both: ask WorkBuddy to keep saving entries and also post them to sendm8.' },
+      { h2: 'The prompt' },
+      { p: 'Change <code>you@example.com</code> to your own address and paste this into WorkBuddy. You can write the request around it in Chinese; keep the code lines as they are.' },
+      { code: builderPrompt('Don’t add a server function, email service or any secret for this. The form posts straight from the browser. If the app already saves entries to its database, keep that too.', 'guide-workbuddy'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { h2: 'What the code should look like' },
+      { p: 'WorkBuddy may write plain HTML and JavaScript or a React component. Either way, the submit handler should come down to this:' },
+      { code: `
+const form = document.querySelector("#contact");
+const status = form.querySelector(".status");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const res = await fetch("${EMAIL}", {
+    method: "POST",
+    body: new FormData(form),
+    headers: { Accept: "application/json" },
+  });
+  const result = await res.json();
+  if (result.ok) form.replaceWith("Thanks! Your message is on its way.");
+  else status.textContent = result.error.message;
+});`, lang: 'js', filename: 'contact.js', highlight: [6] },
+      { p: builderCheck },
+      { h2: 'Confirm your address, then publish' },
+      { steps: [`Send a test message from the preview. ${confirmStep}`, 'Publish. The form works unchanged on the <code>app.workbuddy.host</code> address, or wherever else you deploy the page.'] },
+      { p: cspPara },
+      { h2: 'Spam and limits' },
+      { p: `The <code>_gotcha</code> honeypot, rate limits, spam scoring and an AI check run on every submission. ${limitsPara}` },
+    ],
+    faq: [
+      { q: 'Does a WorkBuddy app email me when someone fills in a form?', a: 'WorkBuddy cloud apps can save entries to the app’s database. To get each one by email, post the form to a form backend such as sendm8 as well, using the prompt on this page.' },
+      { q: 'Does it work with the Chinese edition of WorkBuddy?', a: 'Yes. The form posts from the visitor’s browser to sendm8, so it works the same whichever edition built the app. Make sure your email provider doesn’t filter mail from notify@sendm8.com.' },
+      { q: 'Is the endpoint a secret?', a: 'No. It can only deliver to the address that confirmed it, so it can sit in the page source safely.' },
+    ],
+    related: { docs: ['ajax', 'zero-signup', 'spam', 'fields'], vs: ['formspree', 'web3forms'] },
+  },
+  {
+    slug: 'replit-contact-form',
+    kind: 'platform',
+    name: 'Replit',
+    h1: 'A Replit contact form that emails you, no database',
+    title: 'Replit contact form without a database',
+    description: 'Replit Agent tends to add a database and an email integration for a contact form. One prompt makes the form post to sendm8 instead and email you.',
+    intro: 'Ask Replit Agent for a contact form and it usually builds a server route, a database table and, if you ask for email, an email integration with an API key. For a contact form you can skip all of it: the prompt below makes the form post straight to sendm8, which emails each message to you.',
+    blocks: [
+      { h2: 'The prompt' },
+      { p: 'Change <code>you@example.com</code> to your own address and paste this into the Agent chat.' },
+      { code: builderPrompt('Don’t add a database table, server route, email integration or any secret for this. The form posts straight from the browser.', 'guide-replit'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { p: 'Agent reads <code>replit.md</code> at the start of every session. Add a line there, such as “The contact form posts to sendm8 from the browser; don’t add a backend for it”, and later changes won’t swap it for a database.' },
+      { h2: 'What the code should look like' },
+      { p: 'Under whatever styling Agent picks, the React component should come down to this:' },
+      { code: builderForm(false), lang: 'tsx', filename: 'src/components/ContactForm.tsx', highlight: builderHighlight(false) },
+      { p: builderCheck },
+      { h2: 'Test in the preview, then publish' },
+      { steps: [`Send a test message from the Preview pane. ${confirmStep}`, 'Publish. The form works the same on the <code>replit.app</code> address and on a custom domain.', 'The <code>replit.dev</code> address you see while building is private and changes between sessions, so share the published address, not that one.'] },
+      { p: 'The Preview pane shows your app inside a frame, which is why the prompt sends with <code>fetch</code>: a plain HTML post would try to load sendm8’s thank-you page in there instead.' },
+      { p: 'If your deployment sets a Content-Security-Policy (static deployments can, in <code>.replit</code>), allow <code>https://sendm8.com</code> in <code>connect-src</code>.' },
+      { h2: 'Spam and limits' },
+      { p: `The <code>_gotcha</code> honeypot, rate limits, spam scoring and an AI check run on every submission. ${limitsPara}` },
+    ],
+    faq: [
+      { q: 'Do I need a database for a Replit contact form?', a: 'No. If all you want is the message in your inbox, the form can post from the browser to sendm8, which stores it and emails you. A database only helps if your app needs to use the messages itself.' },
+      { q: 'Will it work on a static deployment?', a: 'Yes. Nothing runs on Replit for the form, so it works on static, autoscale and reserved deployments alike.' },
+      { q: 'Can Agent use @sendm8/react instead?', a: 'Yes. Ask it to install @sendm8/react and use the useForm hook with your address or form id. It has the same API as @formspree/react.' },
+    ],
+    related: { docs: ['ajax', 'zero-signup', 'spam', 'fields'], vs: ['formspree', 'web3forms'] },
+  },
+  {
+    slug: 'surge-contact-form',
+    kind: 'platform',
+    name: 'surge.sh',
+    h1: 'Add a contact form to a surge.sh site',
+    title: 'Contact form for surge.sh, free and no backend',
+    description: 'surge.sh serves static files only, so a form needs somewhere to post. Point it at sendm8 and every message is emailed to you, with no server or signup.',
+    intro: 'surge.sh publishes a folder of static files from the command line, and nothing on it can receive a form: a post to your own site just gets a 404. Point the form at sendm8 and each submission is emailed to you instead.',
+    blocks: [
+      { h2: 'The form' },
+      { p: 'Put this in any page of the folder you publish and change <code>you@example.com</code> to your own address.' },
+      { code: htmlForm('', 'guide-surge'), lang: 'html', filename: 'contact.html', highlight: [1] },
+      { p: 'Then publish as usual with <code>surge</code> (or <code>npx surge</code>), open the page and send yourself a test.' },
+      { h2: 'If an agent publishes for you' },
+      { p: 'Agents that use surge’s deploy skill can add the form in the same pass. Give yours this:' },
+      { code: staticPrompt('Publish with surge as usual. Nothing needs to change on surge itself.', 'guide-surge'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { h2: 'Confirm your address' },
+      { steps: [confirmStep, 'Messages come from <code>notify@sendm8.com</code>, with the visitor’s address as Reply-To.'] },
+      { note: 'surge’s own docs say a new account’s <code>surge.sh</code> sites stop serving after 90 minutes until you verify the account’s email (<code>surge verify</code>). If your fresh site and its form vanish, that’s why.', title: 'New surge account?', kind: 'warn' },
+      { h2: 'Your own thank-you page' },
+      { p: 'Add a hidden <code>_next</code> field with the full address of a page on the same site, such as <code>https://my-site.surge.sh/thanks.html</code>, and visitors land there after sending.' },
+      { h2: 'Staying on the page' },
+      { p: 'To show a thank-you message without leaving the page, add sendm8’s helper script and a <code>data-sendm8</code> attribute to the form. It sends in the background and swaps in your message; with JavaScript off, the form still posts normally.' },
+      { code: `<script src="${HELPER}" defer></script>\n<form action="${EMAIL}" method="POST"\n      data-sendm8 data-sendm8-success="Thanks! I’ll get back to you soon.">`, lang: 'html', filename: 'contact.html', highlight: [1, 3] },
+      { h2: 'File uploads' },
+      { p: uploadsPara },
+      { h2: 'Spam and limits' },
+      { p: `The <code>_gotcha</code> honeypot, rate limits, spam scoring and an AI check run on every submission. ${limitsPara}` },
+    ],
+    faq: [
+      { q: 'Does surge.sh support forms?', a: 'No. surge.sh serves static files only, and a form posted to your own surge address gets a 404. Point the form at a form backend such as sendm8.' },
+      { q: 'Does it work with a custom domain on surge?', a: 'Yes. The form posts to sendm8 from whatever domain the page is on, so nothing changes when you add one.' },
+      { q: 'Is it free?', a: `Yes. surge’s free plan hosts the page and sendm8 receives up to ${unclaimed} submissions a month for an email endpoint, with no account.` },
+    ],
+    related: { docs: ['basic-form', 'zero-signup', 'redirects', 'spam'], vs: ['formspree', 'formsubmit'] },
+  },
+  {
+    slug: 'firebase-hosting-contact-form',
+    kind: 'platform',
+    name: 'Firebase Hosting',
+    h1: 'Add a contact form to Firebase Hosting, no Cloud Functions',
+    title: 'Firebase Hosting contact form, no Functions',
+    description: 'Firebase Hosting serves static files, and a Cloud Function needs the Blaze plan. Post the form to sendm8 instead and every message is emailed to you, free.',
+    intro: 'Firebase Hosting serves your files but doesn’t receive forms, and the usual answer, a Cloud Function that sends email, needs the pay-as-you-go Blaze plan and an email provider. For a contact form, post it to sendm8 instead: it stays on the free Spark plan and messages arrive by email.',
+    blocks: [
+      { h2: 'The form' },
+      { p: 'Add this to a page in your <code>public</code> folder (or wherever <code>firebase.json</code> points) and change <code>you@example.com</code> to your own address.' },
+      { code: htmlForm('', 'guide-firebase'), lang: 'html', filename: 'public/contact.html', highlight: [1] },
+      { p: 'Deploy with <code>firebase deploy --only hosting</code>, open the page on your <code>web.app</code> address and send yourself a test.' },
+      { note: 'Firebase Hosting answers a post to your own site with the page itself and a <code>200</code>, so a form with the wrong <code>action</code> looks as if it sent and goes nowhere. Check the action is your sendm8 address.', title: 'A wrong action fails quietly', kind: 'warn' },
+      { h2: 'Confirm your address' },
+      { steps: [confirmStep, 'Each message arrives from <code>notify@sendm8.com</code>. Replying goes straight to the visitor.'] },
+      { h2: 'Content-Security-Policy in firebase.json' },
+      { p: 'Firebase sends no CSP unless you add one under <code>headers</code> in <code>firebase.json</code>. If yours has <code>form-action</code> or <code>connect-src</code>, add sendm8 to both, or the browser blocks the post:' },
+      { code: `
+"headers": [{
+  "source": "**",
+  "headers": [{
+    "key": "Content-Security-Policy",
+    "value": "default-src 'self'; form-action 'self' https://sendm8.com; connect-src 'self' https://sendm8.com"
+  }]
+}]`, lang: 'json', filename: 'firebase.json', highlight: [5] },
+      { h2: 'React, Angular or Vue apps' },
+      { p: 'If the site is a single-page app, post with <code>fetch</code> so the visitor stays on the page. The <a href="/docs/ajax/">fetch docs</a> have the code, and the <a href="/guides/nextjs-static-export-contact-form/">Next.js guide</a> has a full component.' },
+      { h2: 'Spam and limits' },
+      { p: `The <code>_gotcha</code> honeypot, rate limits, spam scoring and an AI check run on every submission. ${limitsPara}` },
+    ],
+    faq: [
+      { q: 'Can Firebase Hosting handle form submissions?', a: 'Not by itself: it serves static files. You can add a Cloud Function on the Blaze plan, or post the form to a form backend such as sendm8, which works on the free Spark plan.' },
+      { q: 'Do I need Firestore to store contact messages?', a: 'No. sendm8 stores each message and emails it to you. Sign in with the same address for a dashboard with search and CSV export.' },
+      { q: 'Does it work on a custom domain?', a: 'Yes. The form posts to sendm8 from any domain, including web.app, firebaseapp.com and your own.' },
+    ],
+    related: { docs: ['basic-form', 'ajax', 'zero-signup', 'spam'], vs: ['formspree', 'formsubmit'] },
   },
 ];

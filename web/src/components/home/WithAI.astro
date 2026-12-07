@@ -13,6 +13,8 @@ const builders = [
   { name: 'Lovable', href: '/guides/lovable-contact-form/' },
   { name: 'Bolt', href: '/guides/bolt-contact-form/' },
   { name: 'v0', href: '/guides/v0-contact-form/' },
+  { name: 'Replit', href: '/guides/replit-contact-form/' },
+  { name: 'WorkBuddy', href: '/guides/workbuddy-contact-form/' },
 ];
 
 const agentInstall = `
@@ -49,9 +51,7 @@ code --add-mcp '{"name":"sendm8","type":"http","url":"${MCP_URL}"}'`;
 
       <h3 class="ra-sub">Coding agents</h3>
       <p class="ra-p">
-        Give your agent the sendm8 MCP server and it gets working form code for your framework, the docs and the limits, with no sign-in. Or point it at <a
-          href="/llms.txt">llms.txt</a
-        >.
+        Give your agent the sendm8 MCP server and it gets working form code for your framework, the docs and the limits, with no sign-in. Or point it at <a href="/setup.md">setup.md</a>, the whole job as one skill file, or <a href="/llms.txt">llms.txt</a>.
       </p>
       <a class="btn btn-outline ra-cursor" href={cursorInstall}>Add to Cursor</a>
     </div>
