@@ -12,6 +12,7 @@ const form = `
   <label>Email <input name="email" type="email" required></label>
   <label>Message <textarea name="message" required></textarea></label>
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="guide">
   <button>Send</button>
 </form>`;
 

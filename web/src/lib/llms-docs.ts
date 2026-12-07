@@ -275,6 +275,7 @@ Quickstart: a working contact form, with no account and no API key. Replace \`yo
   <input type="email" name="email" placeholder="Your email" required>
   <textarea name="message" placeholder="Your message" required></textarea>
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="llms">
   <button type="submit">Send</button>
 </form>
 \`\`\`

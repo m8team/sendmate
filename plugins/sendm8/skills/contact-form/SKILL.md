@@ -22,6 +22,7 @@ Plain HTML (works with no JavaScript):
   <label>Email <input name="email" type="email" required></label>
   <label>Message <textarea name="message" required></textarea></label>
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="claude-plugin">
   <button type="submit">Send</button>
 </form>
 ```

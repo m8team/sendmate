@@ -52,6 +52,7 @@
   <input name="email" type="email" required>
   <textarea name="message"></textarea>
   <input type="text" name="_gotcha" style="display:none">
+  <input type="hidden" name="_via" value="readme">
   <button>Send</button>
 </form>
 ```

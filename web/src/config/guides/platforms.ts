@@ -15,6 +15,7 @@ const htmlForm = (indent = '') =>
   <label>Message <textarea name="message" required></textarea></label>
   <!-- Honeypot: people never see it, bots fill it in -->
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="guide">
   <button>Send</button>
 </form>`
     .split('\n')
@@ -31,7 +32,7 @@ const uploadsPara = `To accept files, add <code>enctype="multipart/form-data"</c
  * AI website builders (Lovable, Bolt, v0) all write a React form that posts nowhere. These guides
  * share one prompt to give the builder's AI and one component to check its work against.
  */
-const builderPrompt = (noBackend: string) =>
+const builderPrompt = (noBackend: string, via: string) =>
   `
 Make the contact form send messages to my inbox using sendm8, a free form backend.
 Docs: ${site.url}/llms.txt
@@ -42,8 +43,10 @@ Docs: ${site.url}/llms.txt
   fetch and the header "Accept: application/json". Don't set Content-Type.
 - Every input needs a name attribute: name, email, message. Keep the visitor's
   email field named "email" so my replies go to them.
-- Add a hidden honeypot field to the form:
+- Add these two hidden fields to the form, exactly as written (a honeypot that bots
+  fill in, and a label for which guide this came from):
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="${via}">
 - The response is JSON. If ok is true, replace the form with "Thanks! Your message
   is on its way." Otherwise show error.message from the response above the button.
   If fetch itself throws, show a short "Couldn't send, please try again" message.
@@ -91,6 +94,7 @@ export function ContactForm() {
       <label>Email <input name="email" type="email" required /></label>
       <label>Message <textarea name="message" required /></label>
       <input type="text" name="_gotcha" style={{ display: "none" }} tabIndex={-1} autoComplete="off" />
+      <input type="hidden" name="_via" value="guide" />
       {error && <p role="alert">{error}</p>}
       <button disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Send"}</button>
     </form>
@@ -197,12 +201,13 @@ const endpoint = "${EMAIL}";
   <label>Your email <input name="email" type="email" required /></label>
   <label>Message <textarea name="message" required></textarea></label>
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" />
+  <input type="hidden" name="_via" value="guide" />
   <input type="hidden" name="_next" value={new URL("/thanks/", Astro.site).href} />
   <button>Send</button>
 </form>`,
         lang: 'astro',
         filename: 'src/components/ContactForm.astro',
-        highlight: [3, 9],
+        highlight: [3, 10],
       },
       { p: 'The <code>_next</code> line sends visitors to your own <code>/thanks/</code> page and uses <code>site</code> from <code>astro.config.mjs</code>, so set that if you haven’t. Leave the line out and visitors see sendm8’s plain thank-you page instead.' },
       { h2: 'Confirm, then you’re done' },
@@ -261,6 +266,7 @@ const endpoint = "${EMAIL}";
   <label>Your email <input name="email" type="email" required></label>
   <label>Message <textarea name="message" required></textarea></label>
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="guide">
   <input type="hidden" name="_next" value="{{ "thanks/" | absURL }}">
   <button>Send</button>
 </form>`,
@@ -306,6 +312,7 @@ const endpoint = "${EMAIL}";
   <label>Your email <input name="email" type="email" required></label>
   <label>Message <textarea name="message" required></textarea></label>
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="guide">
   <input type="hidden" name="_next" value="{{ '/thanks/' | absolute_url }}">
   <button>Send</button>
 </form>`,
@@ -355,6 +362,7 @@ const endpoint = "${EMAIL}";
   <label>Your email <input name="email" type="email" required></label>
   <label>Message <textarea name="message" required></textarea></label>
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="guide">
   <input type="hidden" name="_next" value="{{ site.url }}/thanks/">
   <button>Send</button>
 </form>`,
@@ -402,6 +410,7 @@ export default function ContactPage() {
       <label>Your email <input name="email" type="email" required /></label>
       <label>Message <textarea name="message" required /></label>
       <input type="text" name="_gotcha" style={{ display: "none" }} tabIndex={-1} autoComplete="off" />
+      <input type="hidden" name="_via" value="guide" />
       <input type="hidden" name="_next" value="https://yoursite.com/thanks" />
       <button>Send</button>
     </form>
@@ -482,7 +491,7 @@ export function ContactForm() {
       { p: 'Lovable’s table is fine if you’re happy reading messages in Lovable and pay for a plan with email. sendm8 fits better if you want email with no sender domain or paid plan, want messages in Discord, Slack, Telegram or a webhook, might host the code elsewhere later, or would rather not look after a table.' },
       { h2: 'The prompt' },
       { p: 'Change <code>you@example.com</code> to your own address, then paste this into the Lovable chat. If you already have a form in the dashboard, use its URL instead, such as <code>https://sendm8.com/f/k3x9q2m7ab</code>.' },
-      { code: builderPrompt('Don’t save submissions to a table, and don’t add a server function, Edge Function, Resend or any secret for this. The form posts straight from the browser.'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { code: builderPrompt('Don’t save submissions to a table, and don’t add a server function, Edge Function, Resend or any secret for this. The form posts straight from the browser.', 'guide-lovable'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
       { p: 'The last but one line stops Lovable creating its default table. sendm8 needs no key, and a service without credentials needs no connector or setup.' },
       { h2: 'What the code should look like' },
       { p: 'Lovable usually puts the form in <code>src/components</code> and styles it with its own UI components. Under the styling, it should come down to this:' },
@@ -518,7 +527,7 @@ export function ContactForm() {
       { p: 'Unless you ask for something else, Bolt builds websites with React, Vite and Tailwind CSS. The preview runs in your browser on StackBlitz WebContainers, and publishing puts the site on a free <code>.bolt.host</code> address, or on Netlify if you connect it. The fix below is the same wherever it’s hosted.' },
       { h2: 'The prompt' },
       { p: 'Change <code>you@example.com</code> to your own address and paste this into the Bolt chat. With a form from the dashboard, use its URL instead.' },
-      { code: builderPrompt('Don’t add a database table, server function, Resend or any secret for this. The form posts straight from the browser.'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { code: builderPrompt('Don’t add a database table, server function, Resend or any secret for this. The form posts straight from the browser.', 'guide-bolt'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
       { p: 'Look for a fake handler before and after: a <code>setTimeout</code> that pretends to send, or a <code>console.log</code> of the values. The prompt asks Bolt to replace it, but it’s worth checking it’s gone.' },
       { h2: 'What the code should look like' },
       { p: 'Bolt keeps components in <code>src/components</code>. Without the Tailwind classes, the form should look like this:' },
@@ -556,7 +565,7 @@ export function ContactForm() {
       { p: 'v0 writes Next.js apps in React and TypeScript, styled with Tailwind CSS and shadcn/ui. The preview runs on a Vercel Sandbox, and publishing deploys to Vercel with a <code>vercel.app</code> address or your own domain. A client component that calls <code>fetch</code> works the same in all of them.' },
       { h2: 'The prompt' },
       { p: 'Change <code>you@example.com</code> to your own address and paste this into the v0 chat. If you’ve made a form in the dashboard, use its URL instead.' },
-      { code: builderPrompt('Make it a client component ("use client"). Don’t add a Server Action, API route, Resend or environment variable for this.'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { code: builderPrompt('Make it a client component ("use client"). Don’t add a Server Action, API route, Resend or environment variable for this.', 'guide-v0'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
       { h2: 'What the code should look like' },
       { p: 'v0 usually builds the form from shadcn/ui’s <code>Input</code>, <code>Textarea</code> and <code>Button</code>. Under those, it should come down to this:' },
       { code: builderForm(true), lang: 'tsx', filename: 'components/contact-form.tsx', highlight: builderHighlight(true) },

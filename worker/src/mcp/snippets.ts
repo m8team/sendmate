@@ -52,6 +52,9 @@ export interface SnippetInput {
 const HONEYPOT_HTML = `<input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">`;
 const HONEYPOT_JSX = `<input type="text" name="_gotcha" style={{ display: "none" }} tabIndex={-1} autoComplete="off" />`;
 const HONEYPOT_XHTML = `<input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" />`;
+/** Tells us a form was built from this tool's code (see `_via` in pickSpecial). Never shown to visitors. */
+const VIA_HTML = `<input type="hidden" name="_via" value="mcp">`;
+const VIA_JSX = `<input type="hidden" name="_via" value="mcp" />`;
 const THANKS = "Thanks! Your message is on its way.";
 const RETRY = "Couldn't send, please try again.";
 
@@ -95,6 +98,7 @@ function controls(fields: Field[], style: "html" | "jsx" | "xhtml", pad: string)
     ...fields.map((f) => fieldMarkup(f, style)),
     style === "jsx" ? "{/* Honeypot: people never see it, bots fill it in */}" : "<!-- Honeypot: people never see it, bots fill it in -->",
     honeypot,
+    style === "html" ? VIA_HTML : VIA_JSX,
   ];
   return indent(lines.join("\n"), pad);
 }
@@ -194,8 +198,10 @@ Docs: ${docsUrl}
 - On submit, call preventDefault, then POST new FormData(form) to the endpoint with
   fetch and the header "Accept: application/json". Don't set Content-Type.
 - Every input needs a name attribute: ${names}.${replyLine}
-- Add a hidden honeypot field to the form:
+- Add these two hidden fields to the form, exactly as written (a honeypot that bots
+  fill in, and a label for which guide this came from):
   ${HONEYPOT_HTML}
+  ${VIA_HTML}
 - The response is JSON. If ok is true, replace the form with "${THANKS}"
   Otherwise show error.message from the response above the button.
   If fetch itself throws, show a short "Couldn't send, please try again" message.
