@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import { docsSections } from '../components/docs/sections/docsSections';
 import { site } from '../config/site';
-import { docsToMarkdown, renderLlmsFullTxt, renderLlmsTxt, renderSectionMarkdown } from '../lib/llms-docs';
+import { docsToMarkdown, renderLlmsFullTxt, renderLlmsTxt, renderSectionMarkdown, renderSetupMd } from '../lib/llms-docs';
 
 /** After the build, publishes the /docs page as Markdown for AI assistants (see src/lib/llms-docs.ts). */
 export default function llmsDocs(): AstroIntegration {
@@ -25,9 +25,10 @@ export default function llmsDocs(): AstroIntegration {
         await Promise.all([
           writeFile(`${out}/llms.txt`, renderLlmsTxt(site, sections)),
           writeFile(`${out}/llms-full.txt`, renderLlmsFullTxt(site, sections)),
+          writeFile(`${out}/setup.md`, renderSetupMd(site)),
           ...sections.map((s) => writeFile(`${out}/docs/${s.id}.md`, renderSectionMarkdown(site, s))),
         ]);
-        logger.info(`wrote llms.txt, llms-full.txt and ${sections.length} section files`);
+        logger.info(`wrote llms.txt, llms-full.txt, setup.md and ${sections.length} section files`);
       },
     },
   };

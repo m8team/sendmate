@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { docsSections } from '../components/docs/sections/docsSections';
-import { docsToMarkdown, renderLlmsFullTxt, renderLlmsTxt, renderSectionMarkdown, type SiteInfo } from './llms-docs';
+import { docsToMarkdown, renderLlmsFullTxt, renderLlmsTxt, renderSectionMarkdown, renderSetupMd, type SiteInfo } from './llms-docs';
 
 const site: SiteInfo = {
   name: 'sendm8',
@@ -116,6 +116,22 @@ describe('rendered files', () => {
 
   it('writes a standalone file per section', () => {
     expect(renderSectionMarkdown(site, sections[0]!)).toMatch(/^# The basic form\n\nPart of the sendm8 docs: https:\/\/sendm8.com\/docs\/#basic\./);
+  });
+
+  it('writes setup.md as a skill an agent can follow or save', () => {
+    const md = renderSetupMd(site);
+    expect(md).toMatch(/^---\nname: sendm8-contact-form\ndescription: .+\n---\n/);
+    expect(md).toContain('<form action="https://sendm8.com/f/OWNER_EMAIL" method="POST">');
+    expect(md).toContain('name="_via" value="setup"');
+    expect(md).toContain('fetch("https://sendm8.com/f/OWNER_EMAIL"');
+    expect(md).toContain('"Confirm form submissions"');
+    expect(md).toContain("don't click the link for them");
+  });
+
+  it('links setup.md first in the llms.txt docs list', () => {
+    const txt = renderLlmsTxt(site, sections);
+    const docs = txt.slice(txt.indexOf('## Docs'));
+    expect(docs.split('\n')[2]).toContain('(https://sendm8.com/setup.md)');
   });
 
   it('has a summary for every docs section', () => {

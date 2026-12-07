@@ -292,6 +292,85 @@ Key facts:
 - Forms are created by a person in the dashboard at ${site.url}/app. There's no API key for creating forms.`;
 }
 
+/**
+ * /setup.md: the whole job for a coding agent, start to finish, as a skill (front matter, then steps).
+ * An agent can follow it as it is, or save it as SKILL.md; builder guides tell agents to read it.
+ * It matches plugins/sendm8/skills/contact-form/SKILL.md, apart from the `_via` value.
+ */
+export function renderSetupMd(site: SiteInfo): string {
+  const endpoint = `${site.endpointBase}OWNER_EMAIL`;
+  return `---
+name: sendm8-contact-form
+description: Add a working contact form (or any HTML form that should email its owner) to a website using sendm8, a free form backend that needs no server code, account or API key. Use when the user asks for a contact, enquiry, quote, booking or waitlist form on a static or frontend-only site, or when an existing form's submit handler doesn't actually send anything.
+---
+
+# Add a contact form with sendm8
+
+sendm8 receives form posts and emails them to the site's owner. The form posts straight from the browser to \`${endpoint}\`, so there's nothing to deploy, no account to create and no secret to store. To use this as a skill, save it as \`SKILL.md\` in a folder named \`sendm8-contact-form\`.
+
+## Before writing code
+
+1. Ask the user which email address should receive the messages, unless they've already said. Never invent one, and never use the visitor's address: the address in the URL is the owner's, and sendm8 only ever emails that owner.
+2. Find the existing form, if there is one. Keep its design, fields and copy. Most of the fix is the \`action\`, the \`name\` attributes and the submit handler.
+
+## The form
+
+Plain HTML (works with no JavaScript):
+
+\`\`\`html
+<form action="${endpoint}" method="POST">
+  <label>Name <input name="name" required></label>
+  <label>Email <input name="email" type="email" required></label>
+  <label>Message <textarea name="message" required></textarea></label>
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="_via" value="setup">
+  <button type="submit">Send</button>
+</form>
+\`\`\`
+
+Rules:
+- Every field needs a \`name\`. Browsers don't send unnamed fields.
+- Name the visitor's address field \`email\` so the owner can reply straight to them.
+- Keep the \`_gotcha\` honeypot: bots fill it, people never see it. Keep \`_via\` as written: it only tells sendm8 which guide was used.
+- Optional: \`<input type="hidden" name="_next" value="https://the-site/thanks">\` sends visitors to the site's own thank-you page after a plain post.
+
+## In React, Next.js, Vue, Svelte or an AI-built app
+
+Post with \`fetch\` so the visitor stays on the page, and so it works inside builder previews, which show the site in a frame. Send \`FormData\`, ask for JSON, and don't set \`Content-Type\`:
+
+\`\`\`ts
+const res = await fetch("${endpoint}", {
+  method: "POST",
+  body: new FormData(form),
+  headers: { Accept: "application/json" },
+});
+const result = await res.json();
+// Success: { ok: true, id }. Failure: { ok: false, error: { code, message } }.
+// error.message is a plain sentence that can be shown to the visitor as it is.
+\`\`\`
+
+Disable the button while sending, replace the form with a thank-you message when \`result.ok\` is true, and show \`result.error.message\` otherwise. In Next.js the component needs \`"use client"\`. For React there's also \`@sendm8/react\` (same API as \`@formspree/react\`).
+
+Don't add a server route, database table, serverless or Edge function, Resend, or any secret for this. If the site sets a Content-Security-Policy, add \`${site.url}\` to \`connect-src\` (and to \`form-action\` for a plain post).
+
+## After the code
+
+Send one test submission to the endpoint: a POST with the owner's address in \`email\` and a short message saying it's a setup test. That sends the owner the confirmation email.
+
+Then end your reply with this step, in plain words, because nothing is delivered until the owner does it and it's easy to miss:
+
+> Check OWNER_EMAIL for an email from sendm8 titled "Confirm form submissions" (look in spam too). Click "Confirm and deliver", then "Yes, deliver them". Your test message and anything sent before then will arrive straight after.
+
+If you read the owner's inbox yourself (an agent mailbox), don't click the link for them: tell your human about it, with the link, and let them confirm.
+
+Also tell the user:
+- Signing in at ${site.url}/app with the same address gives a dashboard, spam folder, CSV export, and delivery to Discord, Slack, Telegram or webhooks. It's optional.
+- Limits are at ${site.url}/pricing/.
+
+For anything else (file uploads, redirects, webhooks), read ${site.url}/llms.txt.
+`;
+}
+
 /** The llmstxt.org index: what sendm8 is, the key facts, and a link to each section. */
 export function renderLlmsTxt(site: SiteInfo, sections: (DocsSectionMarkdown & { summary?: string })[]): string {
   const links = sections.map((s) => `- [${s.title}](${sectionUrl(site, s.id)})${s.summary ? `: ${s.summary}` : ''}`);
@@ -299,6 +378,7 @@ export function renderLlmsTxt(site: SiteInfo, sections: (DocsSectionMarkdown & {
 
 ## Docs
 
+- [Setup for coding agents](${site.url}/setup.md): the whole job, start to finish, as a skill file you can follow or save as SKILL.md.
 ${links.join('\n')}
 - [All docs in one file](${site.url}/llms-full.txt): every section above, in order.
 
