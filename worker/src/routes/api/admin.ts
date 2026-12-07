@@ -7,7 +7,10 @@ import { abuseReports, blocklist, errorGroups, forms, session, submissions, user
 import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { hashIp } from "../../lib/crypto";
 import { isLocalHost, parseHttpUrl } from "../../lib/http";
+import { ulidFloor } from "../../lib/ids";
+import { dayKey } from "../../lib/time";
 import { computeUsage } from "../../lib/usage";
+import { MCP_BOT_SCOPE, MCP_SCOPE } from "../../mcp/usage";
 import { toErrorGroupDto } from "../../ops/errors";
 
 export const adminRoutes = createRouter();
@@ -28,7 +31,7 @@ adminRoutes.get("/growth", async (c) => {
   const month = now - 30 * DAY;
   const appHost = new URL(c.env.APP_URL).hostname;
 
-  const [counts, sources, recent] = (await c.env.DB.batch([
+  const [counts, sources, recent, named, via, mcp] = (await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT (SELECT count(*) FROM user) AS users, (SELECT count(*) FROM user WHERE created_at >= ?1) AS usersLast7d,
               (SELECT count(*) FROM forms) AS forms, (SELECT count(*) FROM forms WHERE created_at >= ?1) AS formsLast7d`,
@@ -42,7 +45,22 @@ adminRoutes.get("/growth", async (c) => {
        WHERE s.status = 'ok' AND s.created_at >= ?1
        ORDER BY s.created_at DESC LIMIT 5000`,
     ).bind(month),
-  ])) as [D1Result, D1Result, D1Result];
+    c.env.DB.prepare(
+      `SELECT lower(trim(heard_from_detail)) AS name, count(*) AS count FROM user_settings
+       WHERE heard_from IN ('ai_assistant', 'ai_builder') AND trim(coalesce(heard_from_detail, '')) != ''
+       GROUP BY 1 ORDER BY count DESC LIMIT 20`,
+    ),
+    // ULIDs sort by time, so an id range reads the primary key instead of scanning every submission.
+    c.env.DB.prepare(
+      `SELECT json_extract(meta, '$.special._via') AS via, count(DISTINCT form_id) AS forms, count(*) AS submissions
+       FROM submissions WHERE id >= ?1 AND status IN ('ok', 'held') AND json_extract(meta, '$.special._via') IS NOT NULL
+       GROUP BY 1 ORDER BY forms DESC, submissions DESC LIMIT 30`,
+    ).bind(ulidFloor(now - 90 * DAY)),
+    c.env.DB.prepare(
+      `SELECT scope, scope_id AS key, sum(submissions) AS calls FROM usage_daily
+       WHERE scope IN (?1, ?2) AND day >= ?3 GROUP BY scope, scope_id ORDER BY calls DESC`,
+    ).bind(MCP_SCOPE, MCP_BOT_SCOPE, dayKey(month)),
+  ])) as [D1Result, D1Result, D1Result, D1Result, D1Result, D1Result];
 
   type Row = { formId: string; createdAt: number; referrer: string | null; email: string | null; owner: string | null };
   const live = (recent.results as Row[]).flatMap((row) => {
@@ -69,9 +87,26 @@ adminRoutes.get("/growth", async (c) => {
       .map(([host, s]) => ({ host, forms: s.forms.size, submissions: s.submissions }))
       .sort((a, b) => b.submissions - a.submissions)
       .slice(0, 10),
+    aiNamed: named.results as AdminGrowthDto["aiNamed"],
+    via: via.results as AdminGrowthDto["via"],
+    mcp: mcpSummary(mcp.results as { scope: string; key: string; calls: number }[]),
   };
   return c.json({ data });
 });
+
+/** Totals for real clients and for bots, and the busiest real client/event pairs. */
+function mcpSummary(rows: { scope: string; key: string; calls: number }[]): AdminGrowthDto["mcp"] {
+  const real = rows.filter((r) => r.scope === MCP_SCOPE);
+  const sum = (list: typeof rows) => list.reduce((total, r) => total + r.calls, 0);
+  return {
+    calls: sum(real),
+    botCalls: sum(rows.filter((r) => r.scope === MCP_BOT_SCOPE)),
+    clients: real.slice(0, 15).map((r) => {
+      const at = r.key.lastIndexOf("|");
+      return { event: r.key.slice(0, at), client: r.key.slice(at + 1), calls: r.calls };
+    }),
+  };
+}
 
 // ── Hosts ──────────────────────────────────────────────────────────────────
 

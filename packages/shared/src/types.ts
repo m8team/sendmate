@@ -296,6 +296,12 @@ export interface AdminGrowthDto {
   sources: { source: HeardFrom | "skipped"; count: number }[];
   /** Public sites sending real submissions in the last 30 days. */
   topSites: { host: string; forms: number; submissions: number }[];
+  /** Which assistant or builder, for people who answered ai_assistant or ai_builder and named one. */
+  aiNamed: { name: string; count: number }[];
+  /** Forms by the `_via` field in the snippet they were built from (llms, mcp, guide-…), last 90 days. */
+  via: { via: string; forms: number; submissions: number }[];
+  /** Calls to the public MCP server in the last 30 days. Bots are counted apart, by user agent. */
+  mcp: { calls: number; botCalls: number; clients: { client: string; event: string; calls: number }[] };
 }
 
 /** Where forms are hosted, judged by the referrer's hostname. Fixed order: builders, then hosts, then the rest. */

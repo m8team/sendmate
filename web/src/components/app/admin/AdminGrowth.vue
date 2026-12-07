@@ -139,6 +139,66 @@ onMounted(load);
           </div>
         </div>
       </div>
+
+      <h3 class="label gr-sub gr-section">Where agents build from</h3>
+      <div class="gr-three">
+        <div>
+          <h4 class="label gr-sub">AI tools people named</h4>
+          <p v-if="!growth.aiNamed.length" class="office-empty">
+            Nobody has named one yet.
+          </p>
+          <ul v-else role="list" class="gr-list">
+            <li v-for="a in growth.aiNamed" :key="a.name">
+              <span>{{ a.name }}</span>
+              <span class="mono tabular gr-count">{{ a.count }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="label gr-sub">Snippet source · 90 days</h4>
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">
+                Forms by the _via label in the snippet they came from
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col"><code>_via</code></th>
+                  <th scope="col" class="num">Forms</th>
+                  <th scope="col" class="num">Submissions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="v in growth.via" :key="v.via">
+                  <td class="mono office-value">{{ v.via }}</td>
+                  <td class="num tabular">{{ v.forms }}</td>
+                  <td class="num tabular">{{ v.submissions }}</td>
+                </tr>
+                <tr v-if="!growth.via.length">
+                  <td colspan="3" class="muted">
+                    No forms built from a labelled snippet yet.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="label gr-sub">MCP server · 30 days</h4>
+          <p class="gr-note">
+            {{ n(growth.mcp.calls) }} calls from clients,
+            {{ n(growth.mcp.botCalls) }} from bots and registries.
+          </p>
+          <ul v-if="growth.mcp.clients.length" role="list" class="gr-list">
+            <li v-for="m in growth.mcp.clients" :key="`${m.client}|${m.event}`">
+              <span class="mono office-value">{{ m.client }} · {{ m.event }}</span>
+              <span class="mono tabular gr-count">{{ n(m.calls) }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
     </template>
   </section>
 </template>
@@ -185,6 +245,30 @@ onMounted(load);
   margin-bottom: var(--s-3);
   text-align: left;
 }
+.gr-section {
+  margin-top: var(--s-6);
+}
+.gr-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-6);
+}
+.gr-list {
+  display: grid;
+  gap: var(--s-2);
+  font-size: var(--fs-sm);
+}
+.gr-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.gr-list .office-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .gr-bars {
   display: grid;
   gap: var(--s-2);
@@ -201,7 +285,8 @@ onMounted(load);
 }
 @media (max-width: 900px) {
   .gr-tiles,
-  .gr-two {
+  .gr-two,
+  .gr-three {
     grid-template-columns: minmax(0, 1fr);
   }
   .gr-tile + .gr-tile {
