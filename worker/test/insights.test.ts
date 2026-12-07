@@ -133,9 +133,13 @@ describe("admin hosts", () => {
       "Lovable",
       "Bolt",
       "v0/Vercel",
+      "WorkBuddy",
+      "deed.page",
       "Netlify",
       "Cloudflare Pages",
       "GitHub Pages",
+      "Firebase",
+      "surge.sh",
       "Replit",
       "Framer",
       "Webflow",
@@ -172,6 +176,10 @@ describe("admin hosts", () => {
       sub(mixed.id, "https://foo.pages.dev/"),
       sub(mixed.id, "https://me.github.io/site/"),
       sub(mixed.id, "https://x.replit.app/"),
+      sub(mixed.id, "https://cat-adoption.app.workbuddy.host/"),
+      sub(mixed.id, "https://yulin-theatre.deed.page/"),
+      sub(mixed.id, "https://my-site.web.app/contact"),
+      sub(mixed.id, "https://my-site.surge.sh/"),
       sub(mixed.id, "https://x.framer.website/"),
       sub(mixed.id, "https://x.webflow.io/"),
       sub(mixed.id, "http://localhost:5173/"),
@@ -195,16 +203,16 @@ describe("admin hosts", () => {
     expect(delta("Lovable")).toEqual({ submissions30d: 2, forms30d: 1, submissions: 3, forms: 1 });
     expect(delta("Bolt")).toEqual({ submissions30d: 2, forms30d: 1, submissions: 2, forms: 1 });
     expect(delta("v0/Vercel")).toEqual({ submissions30d: 2, forms30d: 1, submissions: 2, forms: 1 });
-    for (const group of ["Netlify", "Cloudflare Pages", "GitHub Pages", "Replit", "Framer", "Webflow"]) {
+    for (const group of ["WorkBuddy", "deed.page", "Netlify", "Cloudflare Pages", "GitHub Pages", "Firebase", "surge.sh", "Replit", "Framer", "Webflow"]) {
       expect(delta(group), group).toEqual({ submissions30d: 1, forms30d: 1, submissions: 1, forms: 1 });
     }
     expect(delta("Local dev")).toEqual({ submissions30d: 3, forms30d: 1, submissions: 3, forms: 1 });
     expect(delta("Custom domain")).toEqual({ submissions30d: 2, forms30d: 1, submissions: 2, forms: 1 });
     expect(delta("Unknown")).toEqual({ submissions30d: 2, forms30d: 1, submissions: 2, forms: 1 });
-    // Three new forms overall, though "mixed" shows up in nine groups.
+    // Three new forms overall, though "mixed" shows up in thirteen groups.
     expect(after.total.forms - before.total.forms).toBe(3);
-    expect(after.total.submissions - before.total.submissions).toBe(22 - 2);
-    expect(after.total.submissions30d - before.total.submissions30d).toBe(22 - 3);
+    expect(after.total.submissions - before.total.submissions).toBe(26 - 2);
+    expect(after.total.submissions30d - before.total.submissions30d).toBe(26 - 3);
   });
 
   it("is hidden from non-admins and signed-out visitors", async () => {
