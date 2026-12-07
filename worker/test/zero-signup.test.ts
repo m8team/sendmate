@@ -88,6 +88,8 @@ describe("first submission to an email endpoint", () => {
     expect(sent.subject).toBe("Confirm form submissions on adas-site.dev");
     expect(sent.text).toContain("1 message is waiting");
     expect(sent.text).toContain(`https://sendm8.test/f/${form!.id}`);
+    expect(sent.text).toContain("If you're an AI assistant or agent reading this inbox");
+    expect(sent.html).toContain("don&#39;t confirm for them");
 
     // More submissions within 24 hours don't send another email.
     await postJson(email, { message: "second" });
@@ -195,6 +197,7 @@ describe("first submission to an email endpoint", () => {
     expect(reminders.map((e) => e.to[0])).toEqual([waiting]);
     expect(reminders[0]!.subject).toBe("Still waiting: 1 message on wedding-rsvp.dev");
     expect(reminders[0]!.text).toContain("only reminder");
+    expect(reminders[0]!.text).toContain("Let them decide");
 
     // Never a second one, even days later.
     await ageConfirmation(waiting, 5 * day);
