@@ -16,7 +16,8 @@
     "typecheck": "npm run typecheck -w worker",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "deploy": "node scripts/deploy.mjs",
-    "deploy:sendm8": "npm run build && node scripts/deploy.mjs --domain sendm8.com"
+    "deploy:sendm8": "npm run build && node scripts/deploy.mjs --domain sendm8.com",
+    "agent-traffic": "node scripts/agent-traffic.mjs"
   },
   "cloudflare": {
     "bindings": {
