@@ -74,6 +74,6 @@
     }
   },
   "devDependencies": {
-    "wrangler": "^4.166.0"
+    "wrangler": "^4.171.0"
   }
 }
