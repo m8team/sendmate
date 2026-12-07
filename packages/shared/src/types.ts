@@ -176,7 +176,7 @@ export interface DailyStat {
 }
 
 /** Answers to "How did you hear about sendm8?", asked once in the dashboard. */
-export const HEARD_FROM_SOURCES = ["search", "ai_assistant", "github", "social", "friend", "article", "other"] as const;
+export const HEARD_FROM_SOURCES = ["search", "ai_assistant", "ai_builder", "github", "social", "friend", "article", "other"] as const;
 export type HeardFrom = (typeof HEARD_FROM_SOURCES)[number];
 
 export interface MeDto {

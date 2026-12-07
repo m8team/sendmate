@@ -11,7 +11,7 @@ import Icon from '../../ui/Icon.vue';
 import { api } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
 import { invalidate } from '../../../lib/api/store';
-import { HEARD_FROM_CHOICES, HEARD_FROM_DETAIL_MAX } from '../../../lib/heardFrom';
+import { AI_NAMES, HEARD_FROM_CHOICES, HEARD_FROM_DETAIL_MAX } from '../../../lib/heardFrom';
 
 const emit = defineEmits<{ done: [answer: HeardFrom | 'skipped'] }>();
 
@@ -79,14 +79,28 @@ function onBackdrop(e: MouseEvent) {
           </label>
         </fieldset>
 
+        <fieldset v-if="choice && AI_NAMES[choice]" class="hf-names">
+          <legend class="field-label">Which one? <span class="muted">(optional)</span></legend>
+          <button
+            v-for="name in AI_NAMES[choice]"
+            :key="name"
+            type="button"
+            class="btn btn-ghost btn-xs hf-name"
+            :aria-pressed="detail === name ? 'true' : 'false'"
+            @click="detail = detail === name ? '' : name"
+          >
+            {{ name }}
+          </button>
+        </fieldset>
+
         <div v-if="choice" class="field hf-detail">
-          <label class="field-label" for="hf-detail">Anything to add? <span class="muted">(optional)</span></label>
+          <label class="field-label" for="hf-detail">{{ AI_NAMES[choice] ? 'Or type another' : 'Anything to add?' }} <span class="muted">(optional)</span></label>
           <input
             id="hf-detail"
             v-model="detail"
             class="input"
             :maxlength="HEARD_FROM_DETAIL_MAX"
-            :placeholder="choice === 'friend' ? 'Who should we thank?' : choice === 'ai_assistant' ? 'Which one?' : 'Which site, post or person?'"
+            :placeholder="choice === 'friend' ? 'Who should we thank?' : AI_NAMES[choice] ? 'Which one?' : 'Which site, post or person?'"
           />
         </div>
 
@@ -102,6 +116,22 @@ function onBackdrop(e: MouseEvent) {
 </template>
 
 <style scoped>
+.hf-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+.hf-names legend {
+  width: 100%;
+  margin-bottom: var(--s-2);
+}
+.hf-name[aria-pressed='true'] {
+  border-color: var(--fg);
+  background: var(--bg-sunk);
+}
 .hf {
   /* The global reset zeroes dialog margins; put the browser's centring back. */
   inset: 0;

@@ -4,6 +4,7 @@ import { HEARD_FROM_SOURCES, type HeardFrom } from '@sendm8/shared';
 export const HEARD_FROM_LABELS: Record<HeardFrom | 'skipped', string> = {
   search: 'Search engine',
   ai_assistant: 'AI assistant (ChatGPT, Claude…)',
+  ai_builder: 'AI site or app builder (Lovable, Bolt…)',
   github: 'GitHub',
   social: 'Social media',
   friend: 'A friend or colleague',
@@ -13,6 +14,15 @@ export const HEARD_FROM_LABELS: Record<HeardFrom | 'skipped', string> = {
 };
 
 export const HEARD_FROM_CHOICES = HEARD_FROM_SOURCES.map((value) => ({ value, label: HEARD_FROM_LABELS[value] }));
+
+/**
+ * One-tap names under the AI answers, because almost nobody types one into the box. The pick fills the
+ * free-text detail, so the API and the database stay as they are.
+ */
+export const AI_NAMES: Partial<Record<HeardFrom, string[]>> = {
+  ai_assistant: ['ChatGPT', 'Claude', 'Gemini', 'Grok', 'Copilot', 'Cursor', 'Perplexity'],
+  ai_builder: ['Lovable', 'Bolt', 'v0', 'Replit', 'Base44', 'WorkBuddy'],
+};
 
 /** The free-text box is optional and capped, matching the API. */
 export const HEARD_FROM_DETAIL_MAX = 200;
