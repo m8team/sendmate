@@ -301,14 +301,29 @@ submitRoutes.post("/:formId", async (c) => {
   }
 });
 
-/** Special fields worth keeping for delivery (subject line, reply-to, cc). Captcha tokens are dropped. */
-function pickSpecial(special: Record<string, string>): Record<string, string> {
+/**
+ * Special fields worth keeping: those used in delivery (subject line, reply-to, cc), and `_via`, the label
+ * our published snippets carry (llms, mcp, guide-lovable…) so we can tell which docs people build from.
+ * Captcha tokens are dropped.
+ */
+export function pickSpecial(special: Record<string, string>): Record<string, string> {
   const kept: Record<string, string> = {};
   for (const key of ["_subject", "_replyto", "_cc"]) {
     const value = special[key];
     if (value) kept[key] = value.slice(0, 500);
   }
+  const via = viaLabel(special._via);
+  if (via) kept._via = via;
   return kept;
+}
+
+/** A short, plain label, or nothing: `_via` is free for anyone to set, so only a tidy slug is kept. */
+export function viaLabel(value: string | undefined): string | null {
+  const clean = (value ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "")
+    .slice(0, 40);
+  return clean || null;
 }
 
 /**
