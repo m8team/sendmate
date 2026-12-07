@@ -190,8 +190,9 @@ describe("AI spam scoring", () => {
       { id: raffleId, formId: form.id, data: raffle, meta, status: "ok", createdAt: Date.now() },
       // A lead-gen bot writes a pitch, so it isn't spared.
       { id: botId, formId: form.id, data: { name: "Opal Enos", company: "CENTRE", phone: "568258658", email: "x@leadgen.example", message: "We help businesses like yours get more leads every month with our proven outreach system, reply for a free audit and sample results" }, meta, status: "ok", createdAt: Date.now() },
-      // Same shape as the raffle entry, but with a link in it.
-      { id: linkId, formId: form.id, data: { ...raffle, Factura: "https://spam.example/offer" }, meta, status: "ok", createdAt: Date.now() },
+      // Same shape as the raffle entry, but with a link in it. Its own address, so binning it first (ids made
+      // in the same millisecond sort randomly) can't count against the raffle entrant as an earlier spammer.
+      { id: linkId, formId: form.id, data: { ...raffle, email: "linker@example.org", Factura: "https://spam.example/offer" }, meta, status: "ok", createdAt: Date.now() },
     ]);
 
     await deliverBacklog({ ...env, AI: { run: vi.fn(async () => ({ response: 95 })) } as unknown as Ai } as Env, [form.id]);
