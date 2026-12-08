@@ -1,0 +1,202 @@
+import { plural } from "../locales";
+
+const pl = plural("en");
+const messages = (n: number) => pl(n, { one: "1 message", other: `${n} messages` });
+const isAre = (n: number) => `${messages(n)} ${n === 1 ? "is" : "are"}`;
+
+/**
+ * The English wording, and the shape every other language follows: `Messages` is this object's type,
+ * so a translation that misses a string or takes different arguments doesn't compile.
+ *
+ * Functions take the values to put in. Values that become markup in HTML (an address in bold, an
+ * endpoint in code) are passed already formatted, so a translation only decides where they go.
+ * Thank-you page strings are plain text with {tokens}, because that page fills them in in the browser.
+ */
+export const en = {
+  /** The language's own name, for the switcher on the confirm page. */
+  languageName: "English",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `New submission: ${v.form}`,
+      testPrefix: "[Test]",
+      testTag: "Test",
+      preheader: (v: { form: string }) => `${v.form} got a new submission.`,
+      heading: (v: { form: string }) => `${v.form} has mail.`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when} from ${v.site}` : v.when),
+      message: "Message",
+      leftBlank: "Left blank",
+      noFields: "No fields were submitted.",
+      attachments: "Attachments",
+      attachmentsNote: "Download links expire after a week. Files stay in your dashboard.",
+      claim: (v: { email: string }) =>
+        `This form isn't in an account yet. Sign in with ${v.email} and it moves into one, with every message kept, a spam folder, and alerts in Discord or Slack if you want them. It's free.`,
+      signIn: "Sign in to see it",
+      open: "Open in sendm8",
+      settings: "Notification settings",
+      report: "Report abuse",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) => (v.site ? `Confirm form submissions on ${v.site}` : "Confirm form submissions"),
+      preheader: (v: { waiting: number }) => `${isAre(v.waiting)} waiting for you. Confirm to receive them.`,
+      tag: "Waiting for you",
+      heading: "You've got mail waiting.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `A form${v.site ? ` on ${v.site}` : ""} is set up to send its submissions to ${v.email} using sendm8. ${isAre(v.waiting)} waiting.`,
+      button: "Confirm and deliver",
+      /** The decline button's name, as the confirm page shows it. */
+      notMe: "Not me",
+      notExpecting: (v: { notMe: string }) => `Not expecting this? Open the link and choose ${v.notMe}. We'll stop the form and never email you about it again.`,
+      tip: (v: { endpoint: string }) => `Tip: to keep your address out of your page source, use ${v.endpoint} as the form action instead.`,
+      footer: "You're receiving this once because a form submission named this address. The link expires in 24 hours.",
+      /** Plain-text version, before the link. */
+      linkLabel: "Confirm (or say it's not you)",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) => `Still waiting: ${messages(v.waiting)}${v.site ? ` on ${v.site}` : ""}`,
+      preheader: (v: { waiting: number }) => `${isAre(v.waiting)} waiting. Confirm to receive them. This is the only reminder.`,
+      tag: "Reminder",
+      heading: "Your form's post is piling up.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `On ${v.date} we asked whether ${v.email} should get submissions from a form${v.site ? ` on ${v.site}` : ""}. We haven't heard back, and ${isAre(v.waiting)} waiting.`,
+      notYours: (v: { notMe: string }) => `Not yours? Open the link and choose ${v.notMe}, and the form stops for good.`,
+      footer: "This is the only reminder we'll send about this form. The link expires in 24 hours.",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full ? `Your form${v.site ? ` on ${v.site}` : ""} has hit its monthly limit` : `Your form${v.site ? ` on ${v.site}` : ""} has used ${v.used} of ${v.limit} free submissions`,
+      preheader: (v: { full: boolean }) => (v.full ? "New submissions are being turned away. Signing in lifts the limit." : "Sign in to lift the limit before it runs out."),
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "Limit reached" : `${v.used} of ${v.limit} used`),
+      heading: (v: { full: boolean }) => (v.full ? "Your form has hit its monthly limit." : "Your form is getting popular."),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `Your sendm8 form${v.site ? ` on ${v.site}` : ""} has used all ${v.limit} of its free submissions this month, so new submissions are being turned away until the 1st, or until you sign in.`
+          : `Your sendm8 form${v.site ? ` on ${v.site}` : ""} has used ${v.used} of the ${v.limit} free submissions a form without an account gets each month. At ${v.limit}, new submissions are turned away.`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `Signing in with ${v.email} is free, takes a minute (Google or GitHub), and lifts the limit to ${v.accountLimit} a month. Your form moves into a dashboard with all its submissions, search and CSV export, and can post to Discord, Slack, Telegram or a webhook too.`,
+      instant: (v: { perDay: number; hour: string }) => `Without an account, only ${v.perDay} instant emails go out a day. The rest arrive in one digest at ${v.hour}.`,
+      button: "Sign in and lift the limit",
+      otherAddress: "Can't sign in with that address? Sign in with another, then add it under Email & BYOK. Once it's verified, the form moves in.",
+      footer: "We send this at most twice per form per month: once near the limit, once at it.",
+    },
+    spam: {
+      subject: (v: { total: number }) => `${messages(v.total)} went to your spam folder`,
+      headline: (v: { total: number }) => `${messages(v.total)} went to spam this week.`,
+      keptOut: (v: { total: number }) => `We kept ${v.total === 1 ? "it" : "them"} out of your inbox.`,
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? `${v.total === 1 ? "It looked" : "They all looked"} clear-cut, but filters can be wrong.`
+          : v.borderline === 1
+            ? `${v.total === 1 ? "It was" : "One was"} a close call, so it's worth a quick look.`
+            : `${v.borderline} were close calls, so they're worth a quick look.`,
+      inSpam: (v: { n: number }) => `${v.n} in spam`,
+      closeCalls: (v: { n: number }) => pl(v.n, { one: "1 close call", other: `${v.n} close calls` }),
+      reviewFolder: "Review this form's spam folder",
+      reviewButton: "Review spam",
+      unclaimed: (v: { total: number }) => `Sign in with this email address to see ${v.total === 1 ? "it" : "them"} and move anything real back to your inbox.`,
+      signInButton: "Sign in to review",
+      footer: (v: { days: number }) => `You get this at most once a week, and only when something lands in spam. Spam is kept for ${v.days} days, then deleted.`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `Your sendm8 digest: ${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })}`,
+      preheader: (v: { total: number }) => `${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })} today.`,
+      heading: (v: { total: number }) => `${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })}.`,
+      intro: "Here's what came in since your last digest.",
+      more: (v: { n: number }) => `…and ${v.n} more in your dashboard.`,
+      noFields: "(no fields)",
+      footer: "Want these instantly? Add your own Resend key for unlimited instant emails.",
+      settings: "Email settings",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `Powered by ${v.sendm8}`,
+    language: "Language",
+    back: (v: { host: string }) => `Back to ${v.host}`,
+    goBack: "Go back",
+    expired: {
+      title: "Link expired",
+      heading: "That link's gone stale.",
+      body: "Confirmation links last 24 hours and work once. A fresh one is sent with the next submission.",
+    },
+    confirm: {
+      title: "Confirm form submissions",
+      heading: "Deliver these to you?",
+      lead: (v: { email: string }) => `A website form wants to send its submissions to ${v.email}.`,
+      yes: "Yes, deliver them",
+      no: "Not me, stop it",
+    },
+    declined: {
+      title: "Stopped",
+      heading: "Done. It's stopped.",
+      body: (v: { email: string }) => `That form can't send anything to ${v.email} and we won't email you about it again. Waiting messages were deleted.`,
+    },
+    confirmed: {
+      title: "Confirmed",
+      heading: "Sorted. Mail's on its way.",
+      body: (v: { email: string }) => `Submissions will now arrive at ${v.email}, starting with any that were waiting.`,
+      pitch:
+        "Sign in with this email and the form moves into an account: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them. It's free, and it's one click with Google or GitHub.",
+      signIn: "Sign in to see your messages",
+    },
+    challenge: {
+      title: "One quick check",
+      heading: "One quick check.",
+      lead: (v: { form: string }) => `Your message to ${v.form} is ready to go. We just need to make sure you're human.`,
+      noScript: "This check needs JavaScript. Please enable it and reload.",
+      send: "Send my message",
+      tooMany: "Too many attempts. Wait a minute and try again.",
+      unavailable: "We couldn't run the check just now. Please try again.",
+      failed: "That didn't pass. Please try the check again.",
+      expiredTitle: "Link expired",
+      expiredHeading: "This check has expired.",
+      expiredBody: "Head back to the form and send your message again.",
+    },
+    error: {
+      title: "Submission not sent",
+      heading: "That didn't go through.",
+      slowDown: "Hold up a sec.",
+    },
+  },
+
+  /** What a site's visitors see when a submission fails, by error code. Developer-facing errors stay English. */
+  visitor: {
+    rate_limited: "Whoa, slow down. Too many submissions, try again in a minute.",
+    form_not_found: "This form doesn't exist. Check the form's action URL.",
+    form_disabled: "This form has been disabled.",
+    form_paused: "This form isn't accepting submissions right now.",
+    origin_not_allowed: "This form doesn't accept submissions from this website.",
+    blocked: "This submission has been blocked.",
+    quota_exceeded: "This form has reached its monthly submission limit.",
+    captcha_unavailable: "We couldn't check the captcha just now. Please try again.",
+    captcha_failed: "Please complete the captcha and try again.",
+    too_many_new_forms: "Too many new form endpoints right now. Try again tomorrow.",
+    internal_error: "Something went wrong on our end. Please try again.",
+    invalid_email: "Enter a valid email address.",
+    payload_too_large: (v: { size: string }) => `Submissions are limited to ${v.size}.`,
+    field_too_large: (v: { field: string; size: string }) => `The field "${v.field}" is too long (max ${v.size}).`,
+    file_too_large: (v: { file: string; size: string }) => `"${v.file}" is too big. Files are limited to ${v.size}.`,
+    too_many_files: (v: { n: number }) => `Submissions are limited to ${v.n} files.`,
+  },
+
+  /** The default thank-you page. Plain strings: {name}, {host} and {time} are filled in by the page. */
+  thanks: {
+    title: "Thanks",
+    titleNamed: "Thanks · {name}",
+    sent: "Message sent",
+    headingStrong: "Thanks.",
+    heading: "Your message is on its way.",
+    body: "It’s been passed on to whoever runs the site. If they need to get back to you, they’ll use the details you gave.",
+    bodyNamed: "It’s been passed on to {name}. If they need to get back to you, they’ll use the details you gave.",
+    pending: "It’s saved safely. This form is new, so it’ll be passed on as soon as whoever runs the site confirms their email address.",
+    back: "Back",
+    backTo: "Back to {host}",
+    received: "Received {time}",
+    justNow: "just now",
+    ref: "Ref",
+    poweredBy: "Powered by {sendm8}",
+    report: "Report abuse",
+  },
+};
+
+export type Messages = typeof en;

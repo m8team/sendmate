@@ -44,7 +44,7 @@ describe("weekly spam summary", () => {
     expect(extra).toHaveLength(0);
     expect(email!.subject).toBe("3 messages went to your spam folder");
     expect(email!.text).toContain("One was a close call");
-    expect(email!.text).toContain("- Contact: 2 in spam (1 close)");
+    expect(email!.text).toContain("- Contact: 2 in spam (1 close call)");
     expect(email!.text).toContain("- Quotes: 1 in spam");
     expect(email!.html).toContain(`/app/forms/${contact.id}?folder=spam`);
     expect(email!.html).toContain("Spam is kept for 30 days");

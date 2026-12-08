@@ -37,7 +37,7 @@ describe("warning no-account forms before they hit the monthly cap", () => {
     const first = http.emails().filter((e) => e.to[0] === ownerEmail);
     expect(first).toHaveLength(1);
     expect(first[0]!.subject).toBe(`Your form on sorteo.ferragro.dev has used ${Math.ceil(cap * 0.8)} of ${cap} free submissions`);
-    expect(first[0]!.text).toContain(`lift the limit to ${getLimits(env).submissionsPerFormPerMonth.toLocaleString("en-GB")} a month`);
+    expect(first[0]!.text).toContain(`lifts the limit to ${getLimits(env).submissionsPerFormPerMonth.toLocaleString("en-GB")} a month`);
     expect(first[0]!.text).toContain(`only ${getLimits(env).instantEmailsPerUserPerDay} instant emails`);
     expect(first[0]!.text).toContain("/app/sign-in");
     await waitFor(async () => (http.to("alerts.example.com").length > 0 ? true : undefined));
