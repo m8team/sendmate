@@ -1,0 +1,40 @@
+import { plural } from '@sendm8/shared/i18n';
+import type { AppMessages } from '../en';
+
+const pl = plural('es');
+
+export const data: AppMessages['data'] = {
+  spamReason: {
+    aiSure: (v: { pct: number }) => `Revisión con IA: ${v.pct} % de certeza de que es spam`,
+    ai: 'La revisión con IA lo consideró spam',
+    links: (v: { n: number }) => pl(v.n, { one: '1 enlace en un solo mensaje', many: `${v.n} de enlaces en un solo mensaje`, other: `${v.n} enlaces en un solo mensaje` }),
+    linksMany: 'Demasiados enlaces en un solo mensaje',
+    phrases: (v: { n: number }) => pl(v.n, { one: 'Una frase típica de spam', many: `${v.n} de frases típicas de spam`, other: `${v.n} frases típicas de spam` }),
+    phrasesMany: 'Varias frases típicas de spam',
+    markupLinks: 'Enlaces escritos en HTML o BBCode, algo que encanta a los bots de spam',
+    urlOnly: 'El mensaje es solo un enlace',
+    disposable: 'Enviado desde un proveedor de correo desechable',
+    disposableFrom: (v: { domain: string }) => `Enviado desde un proveedor de correo desechable (${v.domain})`,
+    gibberish: 'El mensaje parece escrito aporreando el teclado',
+    noBrowser: 'Enviado por un script: sin navegador y sin página de origen',
+    honeypot: 'Se rellenó el campo trampa oculto',
+    sensitive: 'Tiene un campo que parece pedir contraseñas o datos de tarjeta',
+    sensitiveField: (v: { field: string }) => `Tiene un campo que parece pedir contraseñas o datos de tarjeta («${v.field}»)`,
+    formFlagged: 'El formulario está marcado para revisión',
+  },
+  deliveryError: {
+    recipient_removed: 'la dirección se quitó de tu cuenta',
+    recipient_unverified: 'la dirección aún no está verificada',
+    byok_key_rejected: 'Resend rechazó tu clave de API, así que espera al resumen',
+    instant_limit_reached: 'se agotaron los correos instantáneos de hoy, así que espera al resumen',
+    channel_type_unsupported: 'este tipo de canal no es compatible con este formulario',
+  },
+  removedChannel: 'Canal eliminado',
+  request: {
+    serverError: 'Algo falló por nuestra parte. Inténtalo de nuevo en un momento.',
+    failed: 'No funcionó. Inténtalo de nuevo.',
+    network: 'No se pudo conectar con sendm8. Revisa tu conexión o si un bloqueador de anuncios está frenando la solicitud, y vuelve a intentarlo.',
+    networkShort: 'No se pudo conectar con sendm8. Revisa tu conexión y vuelve a intentarlo.',
+    badResponse: 'El servidor respondió algo que no entendimos. Inténtalo de nuevo.',
+  },
+};
