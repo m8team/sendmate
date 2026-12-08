@@ -6,6 +6,7 @@ import type { Submission } from '../../../lib/api/types';
 import { spamReasonLabel } from '../../../lib/api/adapters';
 import { SPAM_LINE, verdict } from '../InboxUtils';
 import { gaugeLabel } from './journey';
+import { t } from '../../../i18n';
 
 const props = defineProps<{ s: Submission }>();
 
@@ -24,8 +25,8 @@ const label = computed(() => gaugeLabel(props.s));
       <span class="g-line"></span>
     </div>
     <p class="g-axis" aria-hidden="true">
-      <span>0 · human</span>
-      <span>spam from {{ SPAM_LINE.toFixed(2) }}</span>
+      <span>{{ t.inbox.gauge.axisHuman }}</span>
+      <span>{{ t.inbox.gauge.axisSpam({ line: SPAM_LINE.toFixed(2) }) }}</span>
     </p>
   </div>
   <ul v-if="s.spamReasons.length" role="list" class="reasons">

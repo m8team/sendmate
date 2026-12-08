@@ -5,6 +5,7 @@ import Icon from '../../ui/Icon.vue';
 import type { Submission } from '../../../lib/api/types';
 import { ago, isoDate, preview, sender } from '../InboxUtils';
 import { rowChip } from './rows';
+import { t } from '../../../i18n';
 
 const props = defineProps<{ s: Submission; now: number; open: boolean; picked: boolean; tabStop: boolean }>();
 const emit = defineEmits<{ open: []; focus: []; pick: []; star: [] }>();
@@ -24,20 +25,20 @@ const chip = computed(() => rowChip(props.s));
       'is-blocked': s.status !== 'ok',
     }"
   >
-    <input type="checkbox" class="check row-check" :checked="picked" :aria-label="`Select submission from ${sender(s)}`" @change="emit('pick')" />
+    <input type="checkbox" class="check row-check" :checked="picked" :aria-label="t.inbox.row.select({ name: sender(s) })" @change="emit('pick')" />
     <button type="button" class="row-main" :tabindex="tabStop ? 0 : -1" :aria-current="open ? 'true' : undefined" @click="emit('open')" @focus="emit('focus')">
       <span class="row-top">
-        <span v-if="unread" class="sr-only">Unread.</span>
+        <span v-if="unread" class="sr-only">{{ t.inbox.row.unread }}</span>
         <span class="row-from">{{ sender(s) }}</span>
         <time class="row-time" :datetime="isoDate(s.createdAt)">{{ ago(s.createdAt, now) }}</time>
       </span>
-      <span class="row-prev">{{ preview(s) || '(no message)' }}</span>
+      <span class="row-prev">{{ preview(s) || t.inbox.row.noMessage }}</span>
       <span v-if="s.files.length || chip" class="row-foot">
-        <span v-if="s.files.length" class="row-clip"><Icon name="paperclip" :size="13" label="Has attachment" /></span>
+        <span v-if="s.files.length" class="row-clip"><Icon name="paperclip" :size="13" :label="t.inbox.row.hasAttachment" /></span>
         <span v-if="chip" class="chip" :class="chip.cls">{{ chip.text }}</span>
       </span>
     </button>
-    <button type="button" class="row-star" :aria-pressed="s.starred" :aria-label="`Star submission from ${sender(s)}`" @click="emit('star')">
+    <button type="button" class="row-star" :aria-pressed="s.starred" :aria-label="t.inbox.row.star({ name: sender(s) })" @click="emit('star')">
       <Icon name="star" :size="16" />
     </button>
   </li>

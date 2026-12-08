@@ -7,12 +7,13 @@ import FormSettings from './FormSettings.vue';
 import { limits } from '../../config/site';
 import { loadLimits } from '../../lib/api/store';
 import type { Form } from '../../lib/api/types';
+import { t } from '../../i18n';
 
 const statusTag: Record<Form['status'], { cls: string; text: string }> = {
-  active: { cls: 'tag-ok', text: 'Active' },
-  paused: { cls: 'tag-warn', text: 'Paused' },
-  pending_confirmation: { cls: 'tag-warn', text: 'Waiting for confirmation' },
-  disabled: { cls: 'tag-signal', text: 'Disabled' },
+  active: { cls: 'tag-ok', text: t.settings.status.active },
+  paused: { cls: 'tag-warn', text: t.settings.status.paused },
+  pending_confirmation: { cls: 'tag-warn', text: t.settings.status.pending },
+  disabled: { cls: 'tag-signal', text: t.settings.status.disabled },
 };
 
 /** Build-time defaults until /api/me brings the deployment's effective limits. */
@@ -33,10 +34,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <FormLoader v-slot="{ form, channels, rev, onFormUpdated }" title-template="Settings · {name}" :crumb-index="1" variant="settings">
+  <FormLoader v-slot="{ form, channels, rev, onFormUpdated }" :title-template="t.settings.titleTemplate" :crumb-index="1" variant="settings">
     <header class="app-head">
       <div>
-        <h1 class="app-title">Settings</h1>
+        <h1 class="app-title">{{ t.settings.title }}</h1>
         <p class="app-sub">
           {{ form.name }}
           <span v-if="form.status !== 'active'" class="tag" :class="statusTag[form.status].cls">{{ statusTag[form.status].text }}</span>

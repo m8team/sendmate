@@ -1,5 +1,6 @@
 import { computed, nextTick, ref, type ComputedRef, type Ref } from 'vue';
 import type { EmailSettingsDto } from '@sendm8/shared';
+import { t } from '../../../i18n';
 import { api } from '../../../lib/api/endpoints';
 import { joinFrom, splitFrom } from '../../../lib/api/adapters';
 import { fieldError, friendlyError } from '../../../lib/api/errors';
@@ -60,7 +61,7 @@ export function useSenderPicker(settings: Ref<EmailSettingsDto | null>, byok: Co
       const result = await api.patchResendFrom(nextFrom.value);
       if (settings.value) settings.value = { ...settings.value, byok: { ...settings.value.byok, from: result.from, healthy: true, error: null } };
       resetFromFields();
-      toast(`From address saved: ${result.from}`);
+      toast(t.account.sender.savedToast({ from: result.from }));
     } catch (err) {
       fromSaveError.value = fieldError(err).message;
     } finally {

@@ -7,6 +7,7 @@ import type { EmailAddressDto, EmailSettingsDto } from '@sendm8/shared';
 import { api } from '../../../lib/api/endpoints';
 import { fieldNamesFrom } from '../../../lib/api/adapters';
 import { loadEmailSettings, loadEmails } from '../../../lib/api/store';
+import { t } from '../../../i18n';
 import type { Channel, Form } from '../../../lib/api/types';
 import { useAddChannel } from './useAddChannel';
 import { useChannels } from './useChannels';
@@ -78,7 +79,7 @@ function createContext(props: FormSettingsProps, onFormUpdated: (form: Form) => 
 
   /** Client-side navigation doesn't fire beforeunload, so ask before leaving with unsaved changes. */
   function onBeforeNavigate(e: Event) {
-    if (unsaved() && !window.confirm('You have unsaved changes. Leave without saving?')) e.preventDefault();
+    if (unsaved() && !window.confirm(t.settings.saveBar.leave)) e.preventDefault();
   }
 
   onMounted(() => {

@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /** Phishing guard: some post is held for review, or the whole form is under review. */
 import InboxBanner from './InboxBanner.vue';
+import { t } from '../../../i18n';
 
 defineProps<{ flag: string | null; showReview: boolean }>();
 const emit = defineEmits<{ review: [] }>();
 </script>
 
 <template>
-  <InboxBanner class="notice-warn banner-slim" icon="alert" :title="flag ? 'This form is under review' : 'Some submissions are held'">
-    <p v-if="flag">It was flagged ({{ flag }}), so new submissions are held and not delivered until the review is done.</p>
-    <p v-else>They look like they’re collecting passwords or card details, so they weren’t delivered.</p>
+  <InboxBanner class="notice-warn banner-slim" icon="alert" :title="flag ? t.inbox.banners.underReview : t.inbox.banners.someHeld">
+    <p v-if="flag">{{ t.inbox.banners.flagged({ flag }) }}</p>
+    <p v-else>{{ t.inbox.banners.heldBody }}</p>
     <div v-if="showReview" class="banner-act">
-      <button type="button" class="btn btn-outline btn-sm" @click="emit('review')">Review held</button>
+      <button type="button" class="btn btn-outline btn-sm" @click="emit('review')">{{ t.inbox.banners.reviewHeld }}</button>
     </div>
   </InboxBanner>
 </template>

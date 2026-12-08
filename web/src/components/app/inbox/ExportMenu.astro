@@ -5,20 +5,23 @@
  * (see useInboxExport.ts).
  */
 import Icon from '../../ui/Icon.astro';
+import { en } from '../../../i18n/messages/en';
+
+const m = en.inbox.exportMenu;
 ---
 
 <button type="button" class="btn btn-outline btn-sm export-btn" popovertarget="inbox-export" aria-haspopup="true">
-  <Icon name="download" size={16} /> <span class="hide-narrow">Export</span>
+  <Icon name="download" size={16} /> <span class="hide-narrow" data-t="inbox.topbar.export">{en.inbox.topbar.export}</span>
 </button>
-<div id="inbox-export" popover class="export-menu" aria-label="Export submissions">
-  <p class="label export-scope" data-export-scope>Exports everything in the current folder</p>
+<div id="inbox-export" popover class="export-menu" aria-label={m.label} data-t-attr="aria-label:inbox.exportMenu.label">
+  <p class="label export-scope" data-export-scope data-t="inbox.exportMenu.scopeDefault">{m.scopeDefault}</p>
   <button type="button" class="export-opt" data-export="csv">
     <Icon name="file" size={18} />
-    <span><b>CSV</b><small>For spreadsheets</small></span>
+    <span><b>CSV</b><small data-t="inbox.exportMenu.csvHint">{m.csvHint}</small></span>
   </button>
   <button type="button" class="export-opt" data-export="json">
     <Icon name="code" size={18} />
-    <span><b>JSON</b><small>Everything, including delivery history</small></span>
+    <span><b>JSON</b><small data-t="inbox.exportMenu.jsonHint">{m.jsonHint}</small></span>
   </button>
 </div>
 

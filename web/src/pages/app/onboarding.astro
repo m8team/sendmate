@@ -1,13 +1,24 @@
 ---
 import App from '../../layouts/App.astro';
 import OnboardingFlow from '../../components/app/OnboardingFlow.vue';
+import { en } from '../../i18n/messages/en';
+
+const o = en.onboarding;
 ---
 
-<App title="New form" active="new" crumbs={[{ label: 'Forms', href: '/app' }, { label: 'New form' }]}>
+<App
+  title={o.title}
+  titleKey="onboarding.title"
+  active="new"
+  crumbs={[
+    { label: o.crumbForms, href: '/app', t: 'onboarding.crumbForms' },
+    { label: o.title, t: 'onboarding.title' },
+  ]}
+>
   <header class="app-head">
     <div>
-      <h1 class="app-title">New form</h1>
-      <p class="app-sub">Name it, choose where submissions go, then add the snippet to your site.</p>
+      <h1 class="app-title" data-t="onboarding.heading">{o.heading}</h1>
+      <p class="app-sub" data-t="onboarding.sub">{o.sub}</p>
     </div>
   </header>
 

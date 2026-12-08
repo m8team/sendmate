@@ -1,8 +1,9 @@
 ---
 import App from '../../layouts/App.astro';
 import FormsRack from '../../components/app/FormsRack.vue';
+import { en } from '../../i18n/messages/en';
 ---
 
-<App title="Forms" active="forms" crumbs={[{ label: 'Forms' }]}>
+<App title={en.rack.title} titleKey="rack.title" active="forms" crumbs={[{ label: en.rack.title, t: 'rack.title' }]}>
   <FormsRack client:load />
 </App>

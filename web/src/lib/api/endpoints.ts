@@ -1,4 +1,5 @@
 import type { Locale } from '@sendm8/shared/i18n';
+import { t } from '../../i18n';
 /** One typed function per API route. Shapes come from @sendm8/shared, the contract. */
 import type {
   AdminGrowthDto,
@@ -91,7 +92,7 @@ export const api = {
         body: JSON.stringify(data),
       });
     } catch {
-      throw new ApiRequestError(0, 'network', 'Couldn’t reach sendm8. Check your connection and try again.');
+      throw new ApiRequestError(0, 'network', t.data.request.networkShort);
     }
     const body = (await res.json().catch(() => null)) as SubmitSuccess | SubmitFailure | null;
     if (!res.ok || !body || body.ok !== true) {

@@ -3,24 +3,25 @@
 import Icon from '../../ui/Icon.vue';
 import FormRow from './FormRow.vue';
 import type { RackRow } from './rackRows';
+import { t } from '../../../i18n';
 
 defineProps<{ loading: boolean; rows: RackRow[]; now: number }>();
 </script>
 
 <template>
   <div v-if="!loading && !rows.length" class="ft-empty">
-    <p class="ft-empty-title">No forms yet</p>
-    <p class="ft-empty-body">Create a form to get an endpoint, then point your site’s form at it.</p>
-    <a class="btn btn-signal btn-sm" href="/app/onboarding"><Icon name="plus" :size="16" /> New form</a>
+    <p class="ft-empty-title">{{ t.rack.table.emptyTitle }}</p>
+    <p class="ft-empty-body">{{ t.rack.table.emptyBody }}</p>
+    <a class="btn btn-signal btn-sm" href="/app/onboarding"><Icon name="plus" :size="16" /> {{ t.rack.newForm }}</a>
   </div>
 
-  <div v-else class="ft" role="table" aria-label="Your forms">
+  <div v-else class="ft" role="table" :aria-label="t.rack.table.label">
     <div class="ft-row ft-head" role="row">
-      <span role="columnheader">Form</span>
-      <span role="columnheader" class="num">Unread</span>
-      <span role="columnheader" class="num">This month</span>
-      <span role="columnheader">Last submission</span>
-      <span role="columnheader"><span class="sr-only">Endpoint</span></span>
+      <span role="columnheader">{{ t.rack.table.colForm }}</span>
+      <span role="columnheader" class="num">{{ t.rack.table.colUnread }}</span>
+      <span role="columnheader" class="num">{{ t.rack.table.colMonth }}</span>
+      <span role="columnheader">{{ t.rack.table.colLast }}</span>
+      <span role="columnheader"><span class="sr-only">{{ t.rack.table.colEndpoint }}</span></span>
     </div>
     <template v-if="loading">
       <div v-for="n in 3" :key="n" class="ft-row ft-skel" role="row" aria-hidden="true">

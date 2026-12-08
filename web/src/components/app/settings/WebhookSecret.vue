@@ -2,6 +2,7 @@
 import Icon from '../../ui/Icon.vue';
 import { maskSecret, type ChanState } from './channelHelpers';
 import { useFormSettings } from './useFormSettings';
+import { t } from '../../../i18n';
 
 /** A webhook's signing secret: revealed once after it's made, rotatable any time. */
 defineProps<{ channel: ChanState }>();
@@ -12,27 +13,26 @@ const { limits, rotate } = useFormSettings();
 <template>
   <div class="secret">
     <div class="secret-row">
-      <span class="label">Signing secret</span>
+      <span class="label">{{ t.settings.secret.label }}</span>
       <template v-if="channel.secret">
         <code class="secret-val">{{ channel.reveal ? channel.secret : maskSecret(channel.secret) }}</code>
         <button type="button" class="btn btn-ghost btn-xs" :aria-pressed="channel.reveal" @click="channel.reveal = !channel.reveal">
-          <Icon :name="channel.reveal ? 'eye-off' : 'eye'" :size="14" /> {{ channel.reveal ? 'Hide' : 'Reveal' }}
+          <Icon :name="channel.reveal ? 'eye-off' : 'eye'" :size="14" /> {{ channel.reveal ? t.settings.secret.hide : t.settings.secret.reveal }}
         </button>
-        <button type="button" class="btn btn-ghost btn-xs copy-btn" :data-copy="channel.secret" data-copy-toast="Signing secret copied">
-          <span class="copy-idle"><Icon name="copy" :size="14" /><span>Copy</span></span>
-          <span class="copy-done" aria-hidden="true"><Icon name="check" :size="14" /><span>Copied</span></span>
+        <button type="button" class="btn btn-ghost btn-xs copy-btn" :data-copy="channel.secret" :data-copy-toast="t.settings.secret.copied">
+          <span class="copy-idle"><Icon name="copy" :size="14" /><span>{{ t.common.copy }}</span></span>
+          <span class="copy-done" aria-hidden="true"><Icon name="check" :size="14" /><span>{{ t.common.copied }}</span></span>
         </button>
       </template>
       <code v-else class="secret-val">whsec_••••••••••••••••••</code>
       <button type="button" class="btn btn-ghost btn-xs" :aria-disabled="channel.busy ? 'true' : undefined" @click="rotate(channel)">
-        <Icon name="refresh" :size="14" /> Rotate
+        <Icon name="refresh" :size="14" /> {{ t.settings.secret.rotate }}
       </button>
     </div>
     <p class="secret-help">
-      <template v-if="channel.secret"><b>Copy it now: it’s only shown this once.</b> </template>
-      <template v-else>Only shown when it’s made. Lost it? Rotate for a new one (the old one stops working straight away). </template>
-      Every request carries <code>X-Sendm8-Signature: t=…,v1=…</code>. Check that <code>v1</code> is the HMAC-SHA256 of <code>t.body</code> using this secret, and reject
-      anything older than 5 minutes. We give up after {{ limits.webhookTimeoutSeconds }}s, so reply fast and do the heavy lifting later.
+      <template v-if="channel.secret"><b>{{ t.settings.secret.copyNow }}</b> </template>
+      <template v-else>{{ t.settings.secret.onlyOnce }} </template>
+      <span v-html="t.settings.secret.howTo({ seconds: limits.webhookTimeoutSeconds })"></span>
     </p>
   </div>
 </template>
@@ -66,7 +66,7 @@ const { limits, rotate } = useFormSettings();
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
-.secret-help code {
+.secret-help :deep(code) {
   white-space: normal;
 }
 @media (max-width: 560px) {

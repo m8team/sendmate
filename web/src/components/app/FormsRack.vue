@@ -15,6 +15,7 @@ import { friendlyError } from '../../lib/api/errors';
 import { guardSession } from '../../lib/api/session';
 import { DATA_REFRESHED, FORMS_CHANGED, UNREAD_CHANGED, invalidate, loadForms, unreadFor } from '../../lib/api/store';
 import type { Form } from '../../lib/api/types';
+import { t } from '../../i18n';
 
 const loading = ref(true);
 const error = ref('');
@@ -90,21 +91,21 @@ const subtitle = computed(() => rackSubtitle(forms.value.length, unread));
   <div :aria-busy="loading ? 'true' : undefined">
     <header class="app-head">
       <div>
-        <h1 class="app-title">Forms</h1>
+        <h1 class="app-title">{{ t.rack.title }}</h1>
         <p class="app-sub">
           <span v-if="loading" class="skel" style="width: 8rem; height: 0.9rem"></span>
           <template v-else-if="!error">{{ subtitle }}</template>
         </p>
       </div>
-      <a class="btn btn-signal btn-sm" href="/app/onboarding"><Icon name="plus" :size="16" /> New form</a>
+      <a class="btn btn-signal btn-sm" href="/app/onboarding"><Icon name="plus" :size="16" /> {{ t.rack.newForm }}</a>
     </header>
 
     <div v-if="error" class="notice notice-signal" role="alert">
       <span class="notice-icon"><Icon name="alert" :size="18" /></span>
-      <p class="notice-title">Couldn’t load your forms</p>
+      <p class="notice-title">{{ t.rack.loadFailed }}</p>
       <div class="notice-body">
         <p>{{ error }}</p>
-        <p><button type="button" class="btn btn-outline btn-sm" @click="onFormsChanged"><Icon name="refresh" :size="16" /> Try again</button></p>
+        <p><button type="button" class="btn btn-outline btn-sm" @click="onFormsChanged"><Icon name="refresh" :size="16" /> {{ t.common.tryAgain }}</button></p>
       </div>
     </div>
 

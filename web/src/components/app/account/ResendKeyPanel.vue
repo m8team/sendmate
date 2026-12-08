@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../../ui/Icon.vue';
+import { t } from '../../../i18n';
 import ResendConnected from './ResendConnected.vue';
 import ResendKeyForm from './ResendKeyForm.vue';
 import { useEmailAccount } from './useEmailAccount';
@@ -12,8 +13,8 @@ const { connected } = resendKey;
 <template>
   <section class="panel keypanel" aria-labelledby="rk-key-title" :aria-busy="loading ? 'true' : undefined">
     <header class="panel-head">
-      <h2 id="rk-key-title" class="h3">Your own Resend key</h2>
-      <p>Removes the daily limit and sends from your own domain.</p>
+      <h2 id="rk-key-title" class="h3">{{ t.account.key.title }}</h2>
+      <p>{{ t.account.key.help }}</p>
     </header>
 
     <div v-if="loading" class="keyform" aria-hidden="true">
@@ -27,7 +28,7 @@ const { connected } = resendKey;
 
     <ResendKeyForm v-else />
 
-    <p class="security"><Icon name="lock" :size="13" /> Stored encrypted. Only the last four characters are ever shown.</p>
+    <p class="security"><Icon name="lock" :size="13" /> {{ t.account.key.security }}</p>
   </section>
 </template>
 

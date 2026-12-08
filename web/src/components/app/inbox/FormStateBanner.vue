@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Why the form isn't taking (or delivering) post: awaiting confirmation, switched off, or paused, with the resume switch. */
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { Form } from '../../../lib/api/types';
 import { api } from '../../../lib/api/endpoints';
 import { toForm } from '../../../lib/api/adapters';
@@ -10,6 +10,7 @@ import { toast } from '../../../lib/toast';
 import { ago } from '../InboxUtils';
 import { emailAddressOf } from './formStatus';
 import InboxBanner from './InboxBanner.vue';
+import { t } from '../../../i18n';
 
 const props = defineProps<{ form: Form; now: number }>();
 const formStatus = defineModel<Form['status']>('formStatus', { required: true });
@@ -18,6 +19,11 @@ const emit = defineEmits<{ 'form-updated': [form: Form] }>();
 /** Once paused, the banner stays (as "Back in business") after resuming. */
 const wasPaused = props.form.status === 'paused';
 const pauseBusy = ref(false);
+
+const awaitingTitle = computed(() => {
+  const email = emailAddressOf(props.form.emailEndpoint);
+  return email ? t.inbox.banners.awaiting({ email }) : t.inbox.banners.awaitingNoEmail;
+});
 
 async function togglePaused(e: Event) {
   const input = e.target as HTMLInputElement;
@@ -29,11 +35,11 @@ async function togglePaused(e: Event) {
     const dto = await api.updateForm(props.form.id, { status: on ? 'active' : 'paused' });
     emit('form-updated', toForm(dto, props.form.daily));
     announceFormsChanged();
-    toast(on ? 'Resumed. The form is taking post again.' : 'Paused. New submissions get turned away.');
+    toast(on ? t.inbox.banners.resumedToast : t.inbox.banners.pausedToast);
   } catch (err) {
     formStatus.value = prev;
     input.checked = prev === 'active';
-    toast(`Couldn’t ${on ? 'resume' : 'pause'} the form: ${friendlyError(err)}`);
+    toast((on ? t.inbox.banners.resumeFailed : t.inbox.banners.pauseFailed)({ reason: friendlyError(err) }));
   } finally {
     pauseBusy.value = false;
   }
@@ -41,23 +47,23 @@ async function togglePaused(e: Event) {
 </script>
 
 <template>
-  <InboxBanner v-if="formStatus === 'pending_confirmation'" class="notice-warn" icon="mail" :title="`Waiting for ${emailAddressOf(form.emailEndpoint) ?? 'the address'} to confirm`">
-    <p>We sent a confirmation email {{ ago(form.createdAt, now) }}. Until it’s clicked, submissions are saved here but not delivered.</p>
+  <InboxBanner v-if="formStatus === 'pending_confirmation'" class="notice-warn" icon="mail" :title="awaitingTitle">
+    <p>{{ t.inbox.banners.awaitingBody({ ago: ago(form.createdAt, now) }) }}</p>
   </InboxBanner>
-  <InboxBanner v-else-if="formStatus === 'disabled'" class="notice-signal" icon="lock" title="This form has been switched off">
-    <p>It isn’t taking new submissions{{ form.flag ? ` (${form.flag})` : '' }}. Existing ones are still here.</p>
+  <InboxBanner v-else-if="formStatus === 'disabled'" class="notice-signal" icon="lock" :title="t.inbox.banners.disabledTitle">
+    <p>{{ form.flag ? t.inbox.banners.disabledBodyFlag({ flag: form.flag }) : t.inbox.banners.disabledBody }}</p>
   </InboxBanner>
   <InboxBanner
     v-else-if="wasPaused || formStatus === 'paused'"
     :class="formStatus === 'active' ? 'notice-ok' : ''"
     :icon="formStatus === 'active' ? 'play' : 'pause'"
-    :title="formStatus === 'active' ? 'Form resumed' : 'This form is paused'"
+    :title="formStatus === 'active' ? t.inbox.banners.resumedTitle : t.inbox.banners.pausedTitle"
   >
-    <p v-if="formStatus === 'active'">New submissions are coming in again. Anything sent while it was paused was rejected.</p>
-    <p v-else>New submissions are rejected (HTTP 423) and not saved.</p>
+    <p v-if="formStatus === 'active'">{{ t.inbox.banners.resumedBody }}</p>
+    <p v-else>{{ t.inbox.banners.pausedBody }}</p>
     <label class="banner-switch">
       <input type="checkbox" role="switch" class="switch" :checked="formStatus === 'active'" :disabled="pauseBusy" @change="togglePaused" />
-      <span>{{ formStatus === 'active' ? 'Accepting submissions' : 'Resume the form' }}</span>
+      <span>{{ formStatus === 'active' ? t.inbox.banners.accepting : t.inbox.banners.resume }}</span>
     </label>
   </InboxBanner>
 </template>

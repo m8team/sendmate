@@ -12,6 +12,7 @@ import { isMobile } from './media';
 import { byNewest } from './rows';
 import type { InboxNav } from './useInboxNav';
 import type { Submissions } from './useSubmissions';
+import { t } from '../../../i18n';
 
 const UNDO_MS = 6000;
 
@@ -30,7 +31,7 @@ export function useUndoDelete(list: Submissions, nav: InboxNav, formId: () => st
     items.value = items.value.filter((s) => !ids.includes(s.id));
     selected.value = selected.value.filter((id) => !ids.includes(id));
     pending = { ids: removed.map((s) => s.id), removed };
-    undo.value = { label: removed.length === 1 ? `Deleted ${sender(removed[0])}.` : `Deleted ${removed.length}.` };
+    undo.value = { label: removed.length === 1 ? t.inbox.undo.deletedOne({ name: sender(removed[0]) }) : t.inbox.undo.deletedN({ n: removed.length }) };
     window.clearTimeout(undoTimer);
     undoTimer = window.setTimeout(() => void commitDelete(), UNDO_MS);
     syncUnread();
@@ -57,7 +58,7 @@ export function useUndoDelete(list: Submissions, nav: InboxNav, formId: () => st
       const have = new Set(items.value.map((s) => s.id));
       items.value = [...items.value, ...job.removed.filter((s) => !have.has(s.id))].sort(byNewest);
       syncUnread();
-      toast(`Couldn’t delete: ${friendlyError(err)}`);
+      toast(t.inbox.undo.failed({ reason: friendlyError(err) }));
     }
   }
 
@@ -73,7 +74,7 @@ export function useUndoDelete(list: Submissions, nav: InboxNav, formId: () => st
       openId.value = back[0].id;
       activeId.value = back[0].id;
     }
-    toast(back.length === 1 ? 'Restored' : `${back.length} restored`);
+    toast(back.length === 1 ? t.inbox.undo.restored : t.inbox.undo.restoredN({ n: back.length }));
   }
 
   function onPageHide() {

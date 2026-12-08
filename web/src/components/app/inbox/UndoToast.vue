@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** "Deleted Ada." with Undo, pinned to the bottom of the list while the undo window is open. */
 import Icon from '../../ui/Icon.vue';
+import { t } from '../../../i18n';
 
 defineProps<{ label: string }>();
 const emit = defineEmits<{ undo: []; dismiss: [] }>();
@@ -10,8 +11,8 @@ const emit = defineEmits<{ undo: []; dismiss: [] }>();
   <div class="undo" role="status">
     <Icon name="trash" :size="16" />
     <span class="undo-text">{{ label }}</span>
-    <button type="button" class="btn btn-xs undo-btn" @click="emit('undo')">Undo</button>
-    <button type="button" class="undo-x" aria-label="Dismiss" @click="emit('dismiss')"><Icon name="x" :size="14" /></button>
+    <button type="button" class="btn btn-xs undo-btn" @click="emit('undo')">{{ t.common.undo }}</button>
+    <button type="button" class="undo-x" :aria-label="t.inbox.undo.dismiss" @click="emit('dismiss')"><Icon name="x" :size="14" /></button>
   </div>
 </template>
 

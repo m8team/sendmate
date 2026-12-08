@@ -9,6 +9,8 @@ import ChannelsPanel from './settings/ChannelsPanel.vue';
 import SpamPanel from './settings/SpamPanel.vue';
 import DangerZonePanel from './settings/DangerZonePanel.vue';
 import SaveBar from './settings/SaveBar.vue';
+import { bold } from './settings/settingsHelpers';
+import { t } from '../../i18n';
 
 const props = defineProps<FormSettingsProps>();
 const emit = defineEmits<{ 'form-updated': [form: Form] }>();
@@ -20,16 +22,16 @@ const { tab, current, status, zeroSignupAddress } = provideFormSettings(props, (
   <div class="fs">
     <div v-if="status === 'pending_confirmation'" class="notice notice-warn fs-banner">
       <span class="notice-icon"><Icon name="clock" :size="20" /></span>
-      <p class="notice-title">Waiting for confirmation</p>
+      <p class="notice-title">{{ t.settings.banner.pendingTitle }}</p>
       <div class="notice-body">
-        <p>We sent a link to <b>{{ zeroSignupAddress ?? 'the address' }}</b>. Until it’s clicked, submissions are saved but not delivered.</p>
+        <p v-html="t.settings.banner.pendingBody({ address: bold(zeroSignupAddress ?? t.settings.banner.theAddress) })"></p>
       </div>
     </div>
     <div v-else-if="status === 'disabled'" class="notice notice-signal fs-banner">
       <span class="notice-icon"><Icon name="lock" :size="20" /></span>
-      <p class="notice-title">This form has been switched off</p>
+      <p class="notice-title">{{ t.settings.banner.disabledTitle }}</p>
       <div class="notice-body">
-        <p>It isn’t taking submissions{{ current.flag ? ` (${current.flag})` : '' }}.</p>
+        <p>{{ t.settings.banner.disabledBody({ flag: current.flag || null }) }}</p>
       </div>
     </div>
 

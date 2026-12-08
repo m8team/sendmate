@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Where a submission came from: country, browser, referrer, a note on IPs, its reference and its id. */
 import type { Submission } from '../../../lib/api/types';
+import { t } from '../../../i18n';
 
 defineProps<{ s: Submission }>();
 </script>
@@ -8,27 +9,27 @@ defineProps<{ s: Submission }>();
 <template>
   <dl class="meta">
     <div>
-      <dt>Country</dt>
-      <dd>{{ s.meta.countryName ?? 'Unknown' }}</dd>
+      <dt>{{ t.inbox.meta.country }}</dt>
+      <dd>{{ s.meta.countryName ?? t.inbox.meta.unknown }}</dd>
     </div>
     <div>
-      <dt>Browser</dt>
-      <dd :title="s.meta.userAgent ?? undefined">{{ s.meta.browser ?? 'Unknown' }}</dd>
+      <dt>{{ t.inbox.meta.browser }}</dt>
+      <dd :title="s.meta.userAgent ?? undefined">{{ s.meta.browser ?? t.inbox.meta.unknown }}</dd>
     </div>
     <div>
-      <dt>Referrer</dt>
-      <dd>{{ s.meta.referrer ?? 'None (direct)' }}</dd>
+      <dt>{{ t.inbox.meta.referrer }}</dt>
+      <dd>{{ s.meta.referrer ?? t.inbox.meta.direct }}</dd>
     </div>
     <div>
-      <dt>IP address</dt>
-      <dd>Not stored (hashed)</dd>
+      <dt>{{ t.inbox.meta.ip }}</dt>
+      <dd>{{ t.inbox.meta.ipNotStored }}</dd>
     </div>
     <div>
-      <dt>Reference</dt>
+      <dt>{{ t.inbox.meta.reference }}</dt>
       <dd class="mono">{{ s.tracking }}</dd>
     </div>
     <div>
-      <dt>ID</dt>
+      <dt>{{ t.inbox.meta.id }}</dt>
       <dd class="mono">{{ s.id }}</dd>
     </div>
   </dl>

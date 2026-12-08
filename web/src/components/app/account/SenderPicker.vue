@@ -1,24 +1,27 @@
 <script setup lang="ts">
 import Icon from '../../ui/Icon.vue';
+import { t } from '../../../i18n';
 import { useEmailAccount } from './useEmailAccount';
 
 /** "Send notifications from": a local part @ a verified Resend domain, or a typed address. */
 defineProps<{ savedFrom: string | null }>();
 
 const { senderName, fromPlaceholder, sender } = useEmailAccount();
+/** "Inboxes will say …", split around the address so it can be set in bold. */
+const [inboxesBefore, inboxesAfter = ''] = t.account.sender.inboxesSay({ from: '\u0000' }).split('\u0000');
 const { domains, domainsLoading, domainsRestricted, domainsError, fromName, localPart, fromDomain, fromFree, fromSaveError, savingFrom, nextFrom, saveFrom } = sender;
 </script>
 
 <template>
   <form class="fromform" novalidate @submit.prevent="saveFrom">
     <fieldset class="from">
-      <legend class="field-label">Send notifications from</legend>
+      <legend class="field-label">{{ t.account.sender.legend }}</legend>
       <p v-if="domainsLoading" class="skel" style="height: 2.75rem" aria-hidden="true"></p>
       <template v-else-if="domains.length && !domainsRestricted">
-        <label class="sr-only" for="rk-from-name">Sender name</label>
+        <label class="sr-only" for="rk-from-name">{{ t.account.sender.nameLabel }}</label>
         <input id="rk-from-name" v-model="fromName" class="input from-name" autocomplete="off" :placeholder="senderName" />
         <div class="from-row">
-          <label class="sr-only" for="rk-local">Name before the @</label>
+          <label class="sr-only" for="rk-local">{{ t.account.sender.localLabel }}</label>
           <input
             id="rk-local"
             v-model="localPart"
@@ -29,14 +32,14 @@ const { domains, domainsLoading, domainsRestricted, domainsError, fromName, loca
             :aria-describedby="fromSaveError ? 'rk-local-err rk-from-hint2' : 'rk-from-hint2'"
           />
           <span class="from-at mono" aria-hidden="true">@</span>
-          <label class="sr-only" for="rk-domain">Verified domain</label>
+          <label class="sr-only" for="rk-domain">{{ t.account.sender.domainLabel }}</label>
           <select id="rk-domain" v-model="fromDomain" class="select mono from-domain" aria-describedby="rk-from-hint2">
             <option v-for="d in domains" :key="d" :value="d">{{ d }}</option>
           </select>
         </div>
       </template>
       <template v-else>
-        <label class="sr-only" for="rk-from-free">From address</label>
+        <label class="sr-only" for="rk-from-free">{{ t.account.sender.freeLabel }}</label>
         <input
           id="rk-from-free"
           v-model="fromFree"
@@ -50,17 +53,17 @@ const { domains, domainsLoading, domainsRestricted, domainsError, fromName, loca
       </template>
       <p v-if="fromSaveError" id="rk-local-err" class="field-error"><Icon name="alert" :size="14" /> {{ fromSaveError }}</p>
       <p id="rk-from-hint2" class="field-hint">
-        <template v-if="domainsRestricted">That’s a sending-only key, so we can’t list your domains. Type an address on a domain you’ve verified in Resend.</template>
-        <template v-else-if="domainsError">{{ domainsError }} Type the address instead.</template>
-        <template v-else-if="domains.length">Only domains you’ve verified in Resend show up here.</template>
-        <template v-else>No verified domains found in Resend yet. Type an address on a domain you’ve verified.</template>
-        Inboxes will say <b>{{ nextFrom || fromPlaceholder }}</b>.
+        <template v-if="domainsRestricted">{{ t.account.sender.restricted }}</template>
+        <template v-else-if="domainsError">{{ t.account.sender.domainsError({ error: domainsError }) }}</template>
+        <template v-else-if="domains.length">{{ t.account.sender.onlyVerified }}</template>
+        <template v-else>{{ t.account.sender.noDomains }}</template>
+        {{ inboxesBefore }}<b>{{ nextFrom || fromPlaceholder }}</b>{{ inboxesAfter }}
       </p>
     </fieldset>
     <div class="from-actions">
-      <span v-if="nextFrom === savedFrom" class="tag tag-ok">Saved</span>
+      <span v-if="nextFrom === savedFrom" class="tag tag-ok">{{ t.common.saved }}</span>
       <button type="submit" class="btn btn-outline btn-sm" :disabled="nextFrom === savedFrom" :aria-disabled="savingFrom ? 'true' : undefined">
-        {{ savingFrom ? 'Checking with Resend…' : 'Save from address' }}
+        {{ savingFrom ? t.account.sender.checking : t.account.sender.save }}
       </button>
     </div>
   </form>

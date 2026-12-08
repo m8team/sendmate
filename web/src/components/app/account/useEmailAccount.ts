@@ -4,6 +4,7 @@
  */
 import { computed, inject, onBeforeUnmount, onMounted, provide, ref, type InjectionKey } from 'vue';
 import type { EmailAddressDto, EmailSettingsDto, MeDto } from '@sendm8/shared';
+import { t } from '../../../i18n';
 import { friendlyError } from '../../../lib/api/errors';
 import { guardSession } from '../../../lib/api/session';
 import { DATA_REFRESHED, invalidate, loadEmailSettings, loadEmails, peek, setCached } from '../../../lib/api/store';
@@ -26,7 +27,7 @@ function createContext() {
   const digestAt = computed(() => hourLabel(settings.value?.digestHourUtc ?? 18));
   const pct = computed(() => usagePct(used.value, limit.value));
   const left = computed(() => Math.max(0, limit.value - used.value));
-  const senderName = computed(() => me.value?.user.name || 'You');
+  const senderName = computed(() => me.value?.user.name || t.account.sender.you);
   const fromPlaceholder = computed(() => `${senderName.value} <forms@yourdomain.com>`);
 
   /** Tells the rest of the page (and the rail) that email settings changed. */

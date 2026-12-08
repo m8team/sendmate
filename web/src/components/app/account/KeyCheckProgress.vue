@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../../ui/Icon.vue';
+import { t } from '../../../i18n';
 import { keyChecks } from './resendRules';
 
 /** The checklist that ticks along while Resend checks a key. `step` is the check in progress. */
@@ -8,14 +9,14 @@ defineProps<{ step: number }>();
 
 <template>
   <div class="checking" role="status" aria-live="polite">
-    <p class="checking-title">Checking with Resend…</p>
+    <p class="checking-title">{{ t.account.key.checkingWithResend }}</p>
     <ol class="checklist" role="list">
       <li v-for="c in keyChecks" :key="c.n" :class="{ done: step > c.n, now: step === c.n }">
         <span class="checklist-mark" aria-hidden="true">
           <Icon v-if="step > c.n" name="check" :size="14" :stroke-width="2.5" />
           <span v-else-if="step === c.n" class="dot"></span>
         </span>
-        {{ c.text }}<span class="sr-only">{{ step > c.n ? ' (done)' : step === c.n ? ' (in progress)' : '' }}</span>
+        {{ c.text }}<span v-if="step >= c.n" class="sr-only"> {{ step > c.n ? t.account.key.stepDone : t.account.key.stepNow }}</span>
       </li>
     </ol>
   </div>

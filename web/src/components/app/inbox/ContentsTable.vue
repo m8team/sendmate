@@ -2,6 +2,7 @@
 /** What was in the form: each field's name above its value, then the special `_fields`. Held values show masked. */
 import { computed } from 'vue';
 import type { Submission } from '../../../lib/api/types';
+import { t } from '../../../i18n';
 
 const props = defineProps<{ s: Submission }>();
 
@@ -16,7 +17,7 @@ const specialFields = computed(() => Object.entries(props.s.special).filter(([, 
       <dt>{{ k }}</dt>
       <dd>
         <span v-if="val.trim()" class="val" :class="{ 'val-held': isHeld }">{{ val }}</span>
-        <span v-else class="val-empty">Left blank</span>
+        <span v-else class="val-empty">{{ t.inbox.detail.leftBlank }}</span>
       </dd>
     </div>
     <div v-for="[k, val] in specialFields" :key="`special-${k}`" class="field-row">

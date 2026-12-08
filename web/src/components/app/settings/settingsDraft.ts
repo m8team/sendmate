@@ -4,6 +4,7 @@
  */
 import type { SettingsDraft } from '../../../lib/api/adapters';
 import type { Form, TurnstileMode } from '../../../lib/api/types';
+import { t } from '../../../i18n';
 import { isDomain } from '../SettingsChannelRules';
 import type { TabId } from './settingsTabs';
 
@@ -29,8 +30,8 @@ export const draftFromForm = (f: Form): SettingsDraft => ({
 
 export function validateName(name: string): string | undefined {
   const n = name.trim();
-  if (!n) return 'A form needs a name, even a silly one.';
-  return n.length > 100 ? 'Keep it under 100 characters.' : undefined;
+  if (!n) return t.settings.errors.name;
+  return n.length > 100 ? t.settings.errors.nameLong : undefined;
 }
 
 const HONEYPOT_RE = /^[A-Za-z][A-Za-z0-9_-]{0,99}$/;
@@ -38,23 +39,23 @@ const HONEYPOT_RE = /^[A-Za-z][A-Za-z0-9_-]{0,99}$/;
 export function validateHoneypot(field: string): string | undefined {
   const hp = field.trim();
   if (!hp) return undefined;
-  return HONEYPOT_RE.test(hp) ? undefined : 'Start with a letter, then letters, numbers, dashes or underscores. For example website_url.';
+  return HONEYPOT_RE.test(hp) ? undefined : t.settings.errors.honeypot;
 }
 
 export function validateTurnstileSecret(mode: TurnstileMode, secret: string, hasStoredSecret: boolean): string | undefined {
   if (mode !== 'byo') return undefined;
   const s = secret.trim();
-  if (!s && !hasStoredSecret) return 'Paste your Turnstile secret key, or pick another mode.';
-  if (s && !/^0x[\w-]{20,}$/.test(s)) return 'Turnstile secret keys start with 0x and are about 35 characters long. Check you copied the secret, not the site key.';
+  if (!s && !hasStoredSecret) return t.settings.errors.turnstileMissing;
+  if (s && !/^0x[\w-]{20,}$/.test(s)) return t.settings.errors.turnstileInvalid;
   return undefined;
 }
 
 /** Why an (already normalised) domain can't join the allowed list, or undefined if it can. */
 export function domainError(domain: string, allowed: string[]): string | undefined {
-  if (!domain) return 'Type a domain first, like example.com.';
-  if (!isDomain(domain)) return `“${domain}” doesn’t look like a domain. Just the hostname, e.g. example.com.`;
-  if (allowed.includes(domain)) return `${domain} is already on the list.`;
-  if (allowed.length >= MAX_ALLOWED_DOMAINS) return 'That’s ten already, the most a form can have.';
+  if (!domain) return t.settings.errors.domainEmpty;
+  if (!isDomain(domain)) return t.settings.errors.domainInvalid({ domain });
+  if (allowed.includes(domain)) return t.settings.errors.domainDuplicate({ domain });
+  if (allowed.length >= MAX_ALLOWED_DOMAINS) return t.settings.errors.domainMax;
   return undefined;
 }
 

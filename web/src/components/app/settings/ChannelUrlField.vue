@@ -2,6 +2,7 @@
 import Icon from '../../ui/Icon.vue';
 import { channelMeta, hints, placeholders, type AddableChannel } from '../SettingsChannelRules';
 import { useFormSettings } from './useFormSettings';
+import { t } from '../../../i18n';
 
 /** Add channel, Discord / Slack / webhook: the one URL they need. */
 defineProps<{ type: Exclude<AddableChannel, 'telegram'> }>();
@@ -12,7 +13,7 @@ const { addDraft, addErr } = addChannel;
 
 <template>
   <div class="field">
-    <label class="field-label" for="fs-add-url">{{ type === 'webhook' ? 'Endpoint URL' : `${channelMeta[type].name} webhook URL` }}</label>
+    <label class="field-label" for="fs-add-url">{{ type === 'webhook' ? t.settings.add.endpointUrl : t.settings.add.webhookUrl({ name: channelMeta[type].name }) }}</label>
     <input
       id="fs-add-url"
       v-model="addDraft.url"
@@ -26,7 +27,7 @@ const { addDraft, addErr } = addChannel;
     />
     <p v-if="addErr.url" id="fs-add-url-err" class="field-error"><Icon name="alert" :size="14" /> {{ addErr.url }}</p>
     <p id="fs-add-url-hint" class="field-hint">
-      {{ hints[type] }}<template v-if="type === 'webhook'"> We’ll generate a signing secret when you add it.</template>
+      {{ hints[type] }}<template v-if="type === 'webhook'"> {{ t.settings.add.secretNote }}</template>
     </p>
   </div>
 </template>

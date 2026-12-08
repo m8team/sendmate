@@ -8,12 +8,14 @@ import { api, bulkAll } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
 import { toast } from '../../../lib/toast';
 import { sender } from '../InboxUtils';
-import { plural, rescueMessage, retryMessage } from './rows';
+import { rescueMessage, retryMessage } from './rows';
 import type { Submissions } from './useSubmissions';
+import { t } from '../../../i18n';
 
 export function useSubmissionActions(list: Submissions, opts: { formId: () => string; spamRetentionDays: () => number; releasedId: Ref<string | null> }) {
   const { selected, visibleIds, byId, load, refreshCounts, syncUnread, noteRead, replaceItem, refreshItem } = list;
   const { releasedId } = opts;
+  const a = t.inbox.actions;
 
   /* ---- Single actions ----------------------------------------------------- */
   async function toggleStar(s: Submission) {
@@ -22,30 +24,30 @@ export function useSubmissionActions(list: Submissions, opts: { formId: () => st
     try {
       await api.updateSubmission(s.id, { starred: on });
       refreshCounts();
-      toast(on ? `Starred ${sender(s)}` : 'Star removed');
+      toast(on ? a.starred({ name: sender(s) }) : a.starRemoved);
     } catch (err) {
       s.starred = !on;
-      toast(`Couldn’t ${on ? 'star' : 'unstar'} it: ${friendlyError(err)}`);
+      toast((on ? a.starFailed : a.unstarFailed)({ reason: friendlyError(err) }));
     }
   }
 
   async function markSpam(s: Submission) {
-    if (s.status === 'held') return toast('Held submissions can’t be moved to spam. Delete it if it isn’t yours.');
+    if (s.status === 'held') return toast(a.heldNoSpam);
     const prev = s.status;
     s.status = 'spam';
     try {
       await api.updateSubmission(s.id, { status: 'spam' });
-      toast(`Moved to spam. It’ll be binned in ${opts.spamRetentionDays()} days.`);
+      toast(a.movedToSpam({ days: opts.spamRetentionDays() }));
       syncUnread();
       refreshCounts();
     } catch (err) {
       s.status = prev;
-      toast(`Couldn’t move it to spam: ${friendlyError(err)}`);
+      toast(a.spamFailed({ reason: friendlyError(err) }));
     }
   }
 
   async function release(s: Submission) {
-    if (s.status === 'held') return toast('Held submissions stay put until they’ve been reviewed. You can star or delete it.');
+    if (s.status === 'held') return toast(a.heldNoRelease);
     const prev = s.status;
     s.status = 'ok';
     releasedId.value = s.id;
@@ -53,7 +55,7 @@ export function useSubmissionActions(list: Submissions, opts: { formId: () => st
     try {
       const dto = await api.updateSubmission(s.id, { status: 'ok' });
       replaceItem(dto);
-      toast(neverDelivered ? 'Rescued. Back in your inbox and queued for delivery to your channels.' : 'Not spam. It’s back in your inbox.');
+      toast(neverDelivered ? a.rescued : a.notSpam);
       syncUnread();
       refreshCounts();
       // Delivery runs in the background: fetch it again shortly so the journey fills in.
@@ -61,7 +63,7 @@ export function useSubmissionActions(list: Submissions, opts: { formId: () => st
     } catch (err) {
       s.status = prev;
       releasedId.value = null;
-      toast(`Couldn’t move it: ${friendlyError(err)}`);
+      toast(a.moveFailed({ reason: friendlyError(err) }));
     }
   }
 
@@ -75,7 +77,7 @@ export function useSubmissionActions(list: Submissions, opts: { formId: () => st
       replaceItem(dto);
       toast(retryMessage(dto.deliveries.filter((d) => d.status === 'failed' || d.status === 'skipped').length));
     } catch (err) {
-      toast(`Couldn’t retry: ${friendlyError(err)}`);
+      toast(t.inbox.journey.retryFailed({ reason: friendlyError(err) }));
     } finally {
       retryingId.value = null;
     }
@@ -101,7 +103,7 @@ export function useSubmissionActions(list: Submissions, opts: { formId: () => st
     const n = bulkItems.value.length;
     noteRead(bulkItems.value);
     selected.value = [];
-    toast(`Marked ${plural(n)} as read`);
+    toast(a.markedRead({ n }));
   }
 
   async function runBulk(targets: Submission[], action: 'star' | 'unstar' | 'spam' | 'not_spam', apply: (s: Submission) => void, done: (n: number) => string) {
@@ -124,7 +126,7 @@ export function useSubmissionActions(list: Submissions, opts: { formId: () => st
         s.starred = starred;
         s.status = status;
       });
-      toast(`That didn’t work: ${friendlyError(err)}`);
+      toast(a.bulkFailed({ reason: friendlyError(err) }));
     } finally {
       bulkBusy.value = false;
     }
@@ -136,15 +138,15 @@ export function useSubmissionActions(list: Submissions, opts: { formId: () => st
       bulkItems.value,
       on ? 'star' : 'unstar',
       (s) => (s.starred = on),
-      (n) => (on ? `Starred ${plural(n)}` : `Unstarred ${plural(n)}`),
+      (n) => (on ? a.starredN({ n }) : a.unstarredN({ n })),
     );
   }
   function bulkSpam() {
     const held = bulkItems.value.filter((s) => s.status === 'held').length;
-    const heldNote = held ? ` Held ones stay put.` : '';
+    const heldNote = held ? ` ${a.heldOnesStay}` : '';
     if (bulkAllBlocked.value) {
       const targets = bulkItems.value.filter((s) => s.status === 'spam');
-      if (!targets.length) return toast('Held submissions stay put until they’ve been reviewed.');
+      if (!targets.length) return toast(a.heldStay);
       const undelivered = targets.filter((s) => s.deliveries.length === 0).length;
       runBulk(
         targets,
@@ -155,7 +157,7 @@ export function useSubmissionActions(list: Submissions, opts: { formId: () => st
       if (undelivered) window.setTimeout(() => load(), 3000);
     } else {
       const targets = bulkItems.value.filter((s) => s.status !== 'held' && s.status !== 'spam');
-      runBulk(targets, 'spam', (s) => (s.status = 'spam'), (n) => `Moved ${plural(n)} to spam.${heldNote}`);
+      runBulk(targets, 'spam', (s) => (s.status = 'spam'), (n) => `${a.movedNToSpam({ n })}${heldNote}`);
     }
   }
 

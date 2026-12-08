@@ -5,6 +5,7 @@
  * Every response is `{ data }`, `{ data, nextCursor }` or `{ error: { code, message } }`.
  */
 import type { Page } from '@sendm8/shared';
+import { t } from '../../i18n';
 
 export class ApiRequestError extends Error {
   readonly status: number;
@@ -54,7 +55,7 @@ export function buildUrl(path: string, query?: Query): string {
 
 async function errorFrom(res: Response): Promise<ApiRequestError> {
   let code = `http_${res.status}`;
-  let message = res.status >= 500 ? 'Something went wrong on our end. Try again in a moment.' : 'That didn’t work. Try again.';
+  let message = res.status >= 500 ? t.data.request.serverError : t.data.request.failed;
   try {
     // Our API sends { error: { code, message } }; Better Auth (/api/auth/*) sends { code, message }.
     const body = (await res.json()) as { error?: { code?: string; message?: string }; code?: string; message?: string };
@@ -81,7 +82,7 @@ export async function apiFetch(path: string, opts: RequestOptions = {}): Promise
     res = await fetch(buildUrl(path, opts.query), init);
   } catch (err) {
     if ((err as Error)?.name === 'AbortError') throw err;
-    throw new ApiRequestError(0, 'network', 'Couldn’t reach sendm8. Check your connection, or whether an ad blocker is stopping the request, and try again.');
+    throw new ApiRequestError(0, 'network', t.data.request.network);
   }
   if (!res.ok) {
     const error = await errorFrom(res);
@@ -98,7 +99,7 @@ async function readJson<T>(res: Response): Promise<T> {
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new ApiRequestError(res.status, 'bad_response', 'The server sent something we didn’t understand. Try again.');
+    throw new ApiRequestError(res.status, 'bad_response', t.data.request.badResponse);
   }
 }
 

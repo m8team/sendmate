@@ -3,6 +3,7 @@ import { api } from '../../../lib/api/endpoints';
 import { clipText } from '../../../lib/api/adapters';
 import { friendlyError } from '../../../lib/api/errors';
 import { toast } from '../../../lib/toast';
+import { t } from '../../../i18n';
 import type { Channel } from '../../../lib/api/types';
 import { chanState, validateRename, type ChanState } from './channelHelpers';
 
@@ -25,15 +26,15 @@ export function useChannels(initial: Channel[], { byok, used }: ChannelOptions) 
   async function sendTest(c: ChanState) {
     if (c.testing) return;
     c.testing = true;
-    c.announce = `Sending a test to ${c.label}…`;
+    c.announce = t.settings.channelToasts.sendingTest({ label: c.label });
     try {
       await api.testChannel(c.id);
-      c.lastTest = { at: Date.now(), ok: true, message: c.type === 'email' ? 'Test email sent' : 'Delivered' };
-      c.announce = `Test to ${c.label} worked.`;
+      c.lastTest = { at: Date.now(), ok: true, message: c.type === 'email' ? t.settings.test.emailSent : t.settings.test.delivered };
+      c.announce = t.settings.channelToasts.testWorked({ label: c.label });
       if (c.type === 'email' && !byok.value) used.value++;
     } catch (err) {
       c.lastTest = { at: Date.now(), ok: false, message: clipText(friendlyError(err)) };
-      c.announce = `Test to ${c.label} failed: ${c.lastTest.message}`;
+      c.announce = t.settings.channelToasts.testFailed({ label: c.label, error: c.lastTest.message });
     } finally {
       clock.value = Date.now();
       c.testing = false;
@@ -62,7 +63,7 @@ export function useChannels(initial: Channel[], { byok, used }: ChannelOptions) 
     try {
       const dto = await api.updateChannel(c.id, { label });
       c.label = dto.label;
-      toast(`Renamed to ${dto.label}.`);
+      toast(t.settings.channelToasts.renamed({ label: dto.label }));
       await stopRename(c);
     } catch (err) {
       c.renameError = friendlyError(err);
@@ -76,10 +77,11 @@ export function useChannels(initial: Channel[], { byok, used }: ChannelOptions) 
     c.busy = true;
     try {
       await api.updateChannel(c.id, { enabled: on });
-      toast(on ? `${c.label} is on. It’ll get the next submission.` : `${c.label} is off. Nothing will be sent there.`);
+      toast(on ? t.settings.channelToasts.on({ label: c.label }) : t.settings.channelToasts.off({ label: c.label }));
     } catch (err) {
       c.enabled = !on;
-      toast(`Couldn’t switch ${c.label} ${on ? 'on' : 'off'}: ${friendlyError(err)}`);
+      const v = { label: c.label, error: friendlyError(err) };
+      toast(on ? t.settings.channelToasts.switchOnFailed(v) : t.settings.channelToasts.switchOffFailed(v));
     } finally {
       c.busy = false;
     }
@@ -91,12 +93,12 @@ export function useChannels(initial: Channel[], { byok, used }: ChannelOptions) 
       await api.deleteChannel(c.id);
       const i = chans.indexOf(c);
       if (i >= 0) chans.splice(i, 1);
-      toast(`Removed ${c.label}.`);
+      toast(t.settings.channelToasts.removed({ label: c.label }));
       nextTick(() => document.getElementById('fs-add-channel')?.focus());
     } catch (err) {
       c.busy = false;
       c.confirmRemove = false;
-      toast(`Couldn’t remove it: ${friendlyError(err)}`);
+      toast(t.settings.channelToasts.removeFailed({ error: friendlyError(err) }));
     }
   }
   async function askRemove(c: ChanState) {
@@ -117,9 +119,9 @@ export function useChannels(initial: Channel[], { byok, used }: ChannelOptions) 
       const dto = await api.rotateSecret(c.id);
       c.secret = dto.secret;
       c.reveal = true;
-      toast('New signing secret made. The old one stopped working just now.');
+      toast(t.settings.channelToasts.rotated);
     } catch (err) {
-      toast(`Couldn’t rotate the secret: ${friendlyError(err)}`);
+      toast(t.settings.channelToasts.rotateFailed({ error: friendlyError(err) }));
     } finally {
       c.busy = false;
     }

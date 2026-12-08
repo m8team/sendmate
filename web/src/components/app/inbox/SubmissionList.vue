@@ -5,6 +5,7 @@ import Icon from '../../ui/Icon.vue';
 import type { Submission } from '../../../lib/api/types';
 import { emptyCopy, type Filter } from './folders';
 import SubmissionRow from './SubmissionRow.vue';
+import { t } from '../../../i18n';
 
 const props = defineProps<{
   filter: Filter;
@@ -39,7 +40,7 @@ const empty = computed(() => emptyCopy(props.filter, props.appliedQuery, props.e
 
 <template>
   <div id="inbox-rows" class="rows-wrap" role="tabpanel" :aria-labelledby="`tab-${filter}`" :aria-busy="loading ? 'true' : undefined">
-    <ul v-if="loading" role="list" class="rows" aria-label="Loading submissions">
+    <ul v-if="loading" role="list" class="rows" :aria-label="t.inbox.list.loading">
       <li v-for="n in 6" :key="n" class="row row-skel" aria-hidden="true">
         <span class="skel row-skel-check"></span>
         <span class="row-skel-main">
@@ -51,9 +52,9 @@ const empty = computed(() => emptyCopy(props.filter, props.appliedQuery, props.e
     </ul>
 
     <div v-else-if="loadError" class="empty" role="alert">
-      <p class="empty-title">Couldn’t load submissions</p>
+      <p class="empty-title">{{ t.inbox.list.loadFailed }}</p>
       <p class="empty-body">{{ loadError }}</p>
-      <button type="button" class="btn btn-outline btn-sm" @click="emit('retry')"><Icon name="refresh" :size="16" /> Try again</button>
+      <button type="button" class="btn btn-outline btn-sm" @click="emit('retry')"><Icon name="refresh" :size="16" /> {{ t.common.tryAgain }}</button>
     </div>
 
     <ul v-else-if="visible.length" ref="listEl" role="list" class="rows">
@@ -72,7 +73,7 @@ const empty = computed(() => emptyCopy(props.filter, props.appliedQuery, props.e
       />
       <li v-if="hasMore" class="row-more">
         <button type="button" class="btn btn-outline btn-sm" :aria-disabled="loadingMore ? 'true' : undefined" @click="emit('load-more')">
-          <Icon :name="loadingMore ? 'clock' : 'arrow-down'" :size="16" /> {{ loadingMore ? 'Loading…' : 'Load older' }}
+          <Icon :name="loadingMore ? 'clock' : 'arrow-down'" :size="16" /> {{ loadingMore ? t.common.loading : t.inbox.list.loadOlder }}
         </button>
       </li>
     </ul>
@@ -80,9 +81,9 @@ const empty = computed(() => emptyCopy(props.filter, props.appliedQuery, props.e
     <div v-else class="empty">
       <p class="empty-title">{{ empty.title }}</p>
       <p class="empty-body">{{ empty.body }}</p>
-      <button v-if="appliedQuery" type="button" class="btn btn-outline btn-sm" @click="emit('clear-search')">Clear search</button>
-      <button v-else-if="hasMore" type="button" class="btn btn-outline btn-sm" @click="emit('load-more')">Load older submissions</button>
-      <button v-else-if="filter !== 'inbox'" type="button" class="btn btn-outline btn-sm" @click="emit('back-to-inbox')">Back to the inbox</button>
+      <button v-if="appliedQuery" type="button" class="btn btn-outline btn-sm" @click="emit('clear-search')">{{ t.inbox.list.clearSearch }}</button>
+      <button v-else-if="hasMore" type="button" class="btn btn-outline btn-sm" @click="emit('load-more')">{{ t.inbox.list.loadOlderSubmissions }}</button>
+      <button v-else-if="filter !== 'inbox'" type="button" class="btn btn-outline btn-sm" @click="emit('back-to-inbox')">{{ t.inbox.list.backToInbox }}</button>
     </div>
   </div>
 </template>

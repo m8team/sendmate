@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import type { EmailAddressDto } from '@sendm8/shared';
 import Icon from '../../ui/Icon.vue';
+import { t } from '../../../i18n';
 import { api } from '../../../lib/api/endpoints';
 import { countdown, resendCooldownLeft } from '../../../lib/api/adapters';
 import { errorCode, friendlyError } from '../../../lib/api/errors';
@@ -21,7 +22,9 @@ const newAddressError = ref('');
 const adding = ref(false);
 
 const isLogin = (a: EmailAddressDto) => isAccountAddress(a, me.value?.user.email);
-const sinceLabel = (t: number | null) => (t ? dayMonth(t) : '');
+const sinceLabel = (ts: number | null) => (ts ? dayMonth(ts) : null);
+/** "Resend in 0:42", split around the time so the countdown can be set in monospace. */
+const [resendInBefore, resendInAfter = ''] = t.account.addresses.resendIn({ time: '\u0000' }).split('\u0000');
 const refetch = () => api.listEmails().catch(() => addresses.value);
 
 function patchAddress(next: EmailAddressDto) {
@@ -50,7 +53,7 @@ async function resendVerification(a: EmailAddressDto) {
     tick.value = Date.now();
     patchAddress({ ...updated, verificationSentAt: Math.max(updated.verificationSentAt ?? 0, Date.now() - 1000) });
     resend[a.id] = 'sent';
-    toast(`Verification link sent to ${a.email}.`);
+    toast(t.account.addresses.linkSent({ email: a.email }));
   } catch (err) {
     resend[a.id] = 'idle';
     if (errorCode(err) === 'resend_cooldown') {
@@ -77,7 +80,7 @@ async function addAddress() {
     addresses.value = [...addresses.value, a.verified ? a : { ...a, verificationSentAt: a.verificationSentAt ?? Date.now() }];
     newAddress.value = '';
     if (!a.verified) resend[a.id] = 'sent';
-    toast(a.verified ? `${a.email} added.` : `Check ${a.email} for a verification link.`);
+    toast(a.verified ? t.account.addresses.added({ email: a.email }) : t.account.addresses.checkInbox({ email: a.email }));
   } catch (err) {
     newAddressError.value = friendlyError(err);
     // The address is kept even if the email failed to send, so show it.
@@ -94,7 +97,7 @@ async function removeAddress(a: EmailAddressDto) {
   try {
     await api.deleteEmail(a.id);
     addresses.value = addresses.value.filter((x) => x.id !== a.id);
-    toast(`Removed ${a.email}. Email channels sending there have stopped.`);
+    toast(t.account.addresses.removed({ email: a.email }));
   } catch (err) {
     recipErrors[a.id] = friendlyError(err);
   } finally {
@@ -106,8 +109,8 @@ async function removeAddress(a: EmailAddressDto) {
 <template>
   <section class="panel recips" aria-labelledby="rk-recips-title">
     <header class="panel-head">
-      <h2 id="rk-recips-title" class="h3">Email addresses</h2>
-      <p>Addresses that can receive notifications. Each one confirms by email first.</p>
+      <h2 id="rk-recips-title" class="h3">{{ t.account.addresses.title }}</h2>
+      <p>{{ t.account.addresses.help }}</p>
     </header>
     <ul class="recip-list" role="list" :aria-busy="loading ? 'true' : undefined">
       <li v-if="loading" class="recip" aria-hidden="true">
@@ -118,30 +121,37 @@ async function removeAddress(a: EmailAddressDto) {
         <span class="recip-icon" aria-hidden="true"><Icon name="mail" :size="18" /></span>
         <span class="recip-email">{{ r.email }}</span>
         <span class="recip-status">
-          <span v-if="r.bounced" class="tag tag-signal" title="Mail to this address bounced, or it was reported as spam, so we've stopped sending to it.">Bounced</span>
-          <span v-else-if="r.verified" class="tag tag-ok">Verified{{ r.verifiedAt ? ` ${sinceLabel(r.verifiedAt)}` : '' }}{{ isLogin(r) ? ' · your login' : '' }}</span>
-          <span v-else class="tag tag-warn">Not verified</span>
+          <span v-if="r.bounced" class="tag tag-signal" :title="t.account.addresses.bouncedHint">{{ t.account.addresses.bounced }}</span>
+          <span v-else-if="r.verified" class="tag tag-ok">{{ t.account.addresses.verified({ date: sinceLabel(r.verifiedAt), login: isLogin(r) }) }}</span>
+          <span v-else class="tag tag-warn">{{ t.account.addresses.notVerified }}</span>
         </span>
         <span class="recip-action">
           <span v-if="recipErrors[r.id]" class="small field-error" role="alert">{{ recipErrors[r.id] }}</span>
           <template v-else-if="!r.verified">
             <span v-if="cooldownLeft(r) > 0" class="small ok-text recip-cooldown">
-              <Icon name="check" :size="14" /> Sent. <span class="muted">Resend in <span class="mono tabular">{{ countdown(cooldownLeft(r)) }}</span></span>
+              <Icon name="check" :size="14" /> {{ t.account.addresses.sentStop }} <span class="muted">{{ resendInBefore }}<span class="mono tabular">{{ countdown(cooldownLeft(r)) }}</span>{{ resendInAfter }}</span>
             </span>
-            <span v-else-if="resend[r.id] === 'sent' && !r.verificationSentAt" class="small ok-text"><Icon name="check" :size="14" /> Sent</span>
-            <button v-else type="button" class="btn btn-outline btn-xs" :aria-disabled="resend[r.id] === 'sending' ? 'true' : undefined" @click="resendVerification(r)">
-              <Icon name="refresh" :size="14" /> {{ resend[r.id] === 'sending' ? 'Sending…' : 'Resend link' }}<span class="sr-only"> to {{ r.email }}</span>
+            <span v-else-if="resend[r.id] === 'sent' && !r.verificationSentAt" class="small ok-text"><Icon name="check" :size="14" /> {{ t.account.addresses.sent }}</span>
+            <button
+              v-else
+              type="button"
+              class="btn btn-outline btn-xs"
+              :aria-disabled="resend[r.id] === 'sending' ? 'true' : undefined"
+              :aria-label="resend[r.id] === 'sending' ? undefined : t.account.addresses.resendLinkTo({ email: r.email })"
+              @click="resendVerification(r)"
+            >
+              <Icon name="refresh" :size="14" /> {{ resend[r.id] === 'sending' ? t.account.addresses.sending : t.account.addresses.resendLink }}
             </button>
           </template>
           <button v-if="!isLogin(r)" type="button" class="btn btn-ghost btn-xs rk-remove" :aria-disabled="removingAddr === r.id ? 'true' : undefined" @click="removeAddress(r)">
-            <Icon name="trash" :size="14" /><span class="sr-only">Remove {{ r.email }}</span>
+            <Icon name="trash" :size="14" /><span class="sr-only">{{ t.account.addresses.removeAddress({ email: r.email }) }}</span>
           </button>
         </span>
       </li>
       <li class="recip recip-add">
         <span class="recip-icon" aria-hidden="true"><Icon name="plus" :size="18" /></span>
         <form class="recip-form" novalidate @submit.prevent="addAddress">
-          <label class="sr-only" for="rk-new-address">Add an address</label>
+          <label class="sr-only" for="rk-new-address">{{ t.account.addresses.addLabel }}</label>
           <input
             id="rk-new-address"
             v-model="newAddress"
@@ -152,7 +162,7 @@ async function removeAddress(a: EmailAddressDto) {
             :aria-invalid="newAddressError ? 'true' : undefined"
             :aria-describedby="newAddressError ? 'rk-new-address-err' : undefined"
           />
-          <button type="submit" class="btn btn-outline btn-sm" :aria-disabled="adding ? 'true' : undefined">{{ adding ? 'Sending…' : 'Add and verify' }}</button>
+          <button type="submit" class="btn btn-outline btn-sm" :aria-disabled="adding ? 'true' : undefined">{{ adding ? t.account.addresses.sending : t.account.addresses.add }}</button>
           <p v-if="newAddressError" id="rk-new-address-err" class="field-error"><Icon name="alert" :size="14" /> {{ newAddressError }}</p>
         </form>
       </li>

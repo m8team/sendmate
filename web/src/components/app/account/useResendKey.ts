@@ -1,5 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, ref, type ComputedRef, type Ref } from 'vue';
 import type { EmailSettingsDto } from '@sendm8/shared';
+import { t } from '../../../i18n';
 import { api } from '../../../lib/api/endpoints';
 import { errorCode, fieldError, friendlyError } from '../../../lib/api/errors';
 import { toast } from '../../../lib/toast';
@@ -65,15 +66,15 @@ export function useResendKey({ settings, byok, limit, loadDomains, announceSetti
       replacing.value = false;
       justVerified.value = true;
       announceSettings();
-      toast('Key verified. You’re on unlimited email.');
+      toast(t.account.key.verifiedToast);
       nextTick(() => document.getElementById('rk-verified-title')?.focus());
     } catch (err) {
       const code = errorCode(err);
       const fe = fieldError(err);
       if (code === 'validation_failed' && fe.field === 'from') fromError.value = fe.message;
       else if (code === 'validation_failed' && fe.field === 'apiKey') formatError.value = fe.message;
-      else if (code === 'resend_key_invalid') apiError.value = { title: 'Resend didn’t accept that', body: `${fe.message} Nothing was saved.` };
-      else apiError.value = { title: 'Couldn’t check the key', body: `${fe.message} Nothing was saved.` };
+      else if (code === 'resend_key_invalid') apiError.value = { title: t.account.key.rejectedTitle, body: t.account.key.nothingSaved({ message: fe.message }) };
+      else apiError.value = { title: t.account.key.checkFailedTitle, body: t.account.key.nothingSaved({ message: fe.message }) };
       await nextTick();
       document.getElementById(fromError.value && !formatError.value ? 'rk-from' : 'rk-key')?.focus();
     } finally {
@@ -119,11 +120,11 @@ export function useResendKey({ settings, byok, limit, loadDomains, announceSetti
       justVerified.value = false;
       apiError.value = null;
       announceSettings();
-      toast(`Key removed. You’re back on our sender, ${limit.value} instant emails a day.`);
+      toast(t.account.key.removedToast({ n: limit.value }));
       await nextTick();
       document.getElementById('rk-key')?.focus();
     } catch (err) {
-      toast(`Couldn’t remove the key: ${friendlyError(err)}`);
+      toast(t.account.key.removeFailed({ error: friendlyError(err) }));
     } finally {
       removing.value = false;
     }

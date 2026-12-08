@@ -12,6 +12,7 @@ import DeliveryNotice from './inbox/DeliveryNotice.vue';
 import SpamGauge from './inbox/SpamGauge.vue';
 import SubmissionHeader from './inbox/SubmissionHeader.vue';
 import SubmissionMeta from './inbox/SubmissionMeta.vue';
+import { t } from '../../i18n';
 
 defineProps<{
   s: Submission;
@@ -47,8 +48,8 @@ const emit = defineEmits<{
         <Icon name="arrow-left" :size="16" /> <span>{{ form.name }}</span>
       </button>
       <div class="det-flick">
-        <button type="button" class="icon-btn" :disabled="!hasPrev" aria-label="Newer submission" @click="emit('prev')"><Icon name="arrow-down" :size="16" style="transform: rotate(180deg)" /></button>
-        <button type="button" class="icon-btn" :disabled="!hasNext" aria-label="Older submission" @click="emit('next')"><Icon name="arrow-down" :size="16" /></button>
+        <button type="button" class="icon-btn" :disabled="!hasPrev" :aria-label="t.inbox.detail.newer" @click="emit('prev')"><Icon name="arrow-down" :size="16" style="transform: rotate(180deg)" /></button>
+        <button type="button" class="icon-btn" :disabled="!hasNext" :aria-label="t.inbox.detail.older" @click="emit('next')"><Icon name="arrow-down" :size="16" /></button>
       </div>
     </div>
 
@@ -57,13 +58,13 @@ const emit = defineEmits<{
       <DeliveryNotice :s="s" :spam-retention-days="spamRetentionDays" @release="emit('release')" />
 
       <section class="blk" aria-labelledby="blk-contents">
-        <h3 id="blk-contents" class="blk-h">Message</h3>
+        <h3 id="blk-contents" class="blk-h">{{ t.inbox.detail.message }}</h3>
         <ContentsTable :s="s" />
         <AttachedFiles :files="s.files" :dropped="s.droppedFiles" />
       </section>
 
       <section class="blk" aria-labelledby="blk-journey">
-        <h3 id="blk-journey" class="blk-h">Delivery</h3>
+        <h3 id="blk-journey" class="blk-h">{{ t.inbox.detail.delivery }}</h3>
         <DeliveryJourney
           :s="s"
           :form-id="form.id"
@@ -79,12 +80,12 @@ const emit = defineEmits<{
       </section>
 
       <section class="blk" aria-labelledby="blk-spam">
-        <h3 id="blk-spam" class="blk-h">Spam check</h3>
+        <h3 id="blk-spam" class="blk-h">{{ t.inbox.detail.spamCheck }}</h3>
         <SpamGauge :s="s" />
       </section>
 
       <section class="blk" aria-labelledby="blk-meta">
-        <h3 id="blk-meta" class="blk-h">Details</h3>
+        <h3 id="blk-meta" class="blk-h">{{ t.inbox.detail.details }}</h3>
         <SubmissionMeta :s="s" />
       </section>
     </div>

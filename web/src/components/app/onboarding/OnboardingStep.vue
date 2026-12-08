@@ -11,7 +11,7 @@ defineProps<{
   heading: string;
   /** Shown under the heading when set. */
   summary?: string;
-  /** The header button, e.g. { label: 'Edit', srLabel: 'name' }. Hidden when not set. */
+  /** The header button, e.g. { label: 'Edit', srLabel: 'Edit name' }: srLabel is the whole name screen readers hear. Hidden when not set. */
   action?: { label: string; srLabel: string };
 }>();
 const emit = defineEmits<{ action: [] }>();
@@ -28,7 +28,7 @@ const { stepState } = useOnboarding();
         <p v-if="summary" class="step-summary">{{ summary }}</p>
       </div>
       <button v-if="action" type="button" class="btn btn-ghost btn-xs" @click="emit('action')">
-        {{ action.label }}<span class="sr-only">{{ ` ${action.srLabel}` }}</span>
+        <span aria-hidden="true">{{ action.label }}</span><span class="sr-only">{{ action.srLabel }}</span>
       </button>
     </header>
     <slot />

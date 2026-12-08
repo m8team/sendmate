@@ -3,21 +3,22 @@
 import Icon from '../../ui/Icon.vue';
 import type { SubmissionFile } from '../../../lib/api/types';
 import { fileSize } from '../../../lib/api/adapters';
+import { t } from '../../../i18n';
 
 defineProps<{ files: SubmissionFile[]; dropped: string[] }>();
 </script>
 
 <template>
-  <ul v-if="files.length" role="list" class="files" aria-label="Attached files">
+  <ul v-if="files.length" role="list" class="files" :aria-label="t.inbox.detail.filesLabel">
     <li v-for="f in files" :key="f.id">
       <a class="file" :href="f.url" :download="f.name">
         <span class="file-ico" aria-hidden="true"><Icon name="paperclip" :size="18" /></span>
         <span class="file-name">{{ f.name }} <Icon name="download" :size="14" /></span>
-        <span class="mono file-meta">{{ fileSize(f.size) }} · {{ f.type.split('/')[1]?.toUpperCase() || 'FILE' }} · field “{{ f.field }}”</span>
+        <span class="mono file-meta">{{ t.inbox.detail.fileMeta({ size: fileSize(f.size), type: f.type.split('/')[1]?.toUpperCase() || t.inbox.detail.fileTypeUnknown, field: f.field }) }}</span>
       </a>
     </li>
   </ul>
-  <p v-if="dropped.length" class="dropped mono">Files not kept: {{ dropped.join(', ') }}</p>
+  <p v-if="dropped.length" class="dropped mono">{{ t.inbox.detail.filesDropped({ names: dropped.join(', ') }) }}</p>
 </template>
 
 <style scoped>

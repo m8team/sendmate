@@ -5,6 +5,7 @@ import { buildFormPatch, toForm, type SettingsDraft } from '../../../lib/api/ada
 import { fieldError, friendlyError } from '../../../lib/api/errors';
 import { announceFormsChanged } from '../../../lib/api/index';
 import { toast } from '../../../lib/toast';
+import { t } from '../../../i18n';
 import type { Form } from '../../../lib/api/types';
 import { validateRedirect } from '../SettingsChannelRules';
 import {
@@ -77,7 +78,7 @@ export function useSettingsDraft({ form, selectTab, onSaved }: DraftOptions) {
     const bad = validateAll();
     if (bad.length) {
       await focusError(bad[0]);
-      toast('Not saved. Fix the highlighted field first.');
+      toast(t.settings.saveBar.fixFirst);
       return;
     }
     const { patch, turnstile } = buildFormPatch(current.value, draft);
@@ -99,7 +100,7 @@ export function useSettingsDraft({ form, selectTab, onSaved }: DraftOptions) {
           const key = placeApiError(err);
           if (key) await focusError(key);
           else errors.general = friendlyError(err);
-          toast(`Not saved: ${friendlyError(err)}`);
+          toast(t.settings.saveBar.failed({ error: friendlyError(err) }));
           return;
         }
       }
@@ -111,10 +112,10 @@ export function useSettingsDraft({ form, selectTab, onSaved }: DraftOptions) {
       resetTo(fresh);
       onSaved(fresh);
       if (patch?.name) announceFormsChanged();
-      toast('Saved. Changes are live.');
+      toast(t.settings.saveBar.saved);
     } catch (err) {
       errors.general = friendlyError(err);
-      toast(`Not saved: ${friendlyError(err)}`);
+      toast(t.settings.saveBar.failed({ error: friendlyError(err) }));
     } finally {
       saving.value = false;
     }
@@ -125,7 +126,7 @@ export function useSettingsDraft({ form, selectTab, onSaved }: DraftOptions) {
     errorKeys.forEach((k) => (errors[k] = undefined));
     errors.general = undefined;
     newDomain.value = '';
-    toast('Changes discarded.');
+    toast(t.settings.saveBar.discarded);
   }
 
   // Re-check the redirect when domains change, so removing a domain flags a broken redirect straight away

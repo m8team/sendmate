@@ -3,6 +3,7 @@ import App from '../../../../layouts/App.astro';
 import Icon from '../../../../components/ui/Icon.astro';
 import ExportMenu from '../../../../components/app/inbox/ExportMenu.astro';
 import InboxPage from '../../../../components/app/InboxPage.vue';
+import { en } from '../../../../i18n/messages/en';
 
 /**
  * One static shell for every form: the Worker serves this page for /app/forms/<id>,
@@ -11,17 +12,28 @@ import InboxPage from '../../../../components/app/InboxPage.vue';
 export function getStaticPaths() {
   return [{ params: { id: '_' } }];
 }
+
+const b = en.inbox.topbar;
 ---
 
-<App title="Inbox" active="form" crumbs={[{ label: 'Forms', href: '/app' }, { label: 'Loading…' }]} bleed>
+<App
+  title={en.inbox.title}
+  titleKey="inbox.title"
+  active="form"
+  crumbs={[
+    { label: en.inbox.crumbForms, href: '/app', t: 'inbox.crumbForms' },
+    { label: en.common.loading, t: 'common.loading' },
+  ]}
+  bleed
+>
   <Fragment slot="actions">
-    <button type="button" class="btn btn-outline btn-sm copy-btn" data-form-endpoint data-copy-toast="Endpoint copied" hidden>
-      <span class="copy-idle"><Icon name="copy" size={16} /> <span class="hide-narrow">Copy endpoint</span></span>
-      <span class="copy-done" aria-hidden="true"><Icon name="check" size={16} /> <span class="hide-narrow">Copied</span></span>
+    <button type="button" class="btn btn-outline btn-sm copy-btn" data-form-endpoint data-copy-toast={b.endpointCopied} data-t-attr="data-copy-toast:inbox.topbar.endpointCopied" hidden>
+      <span class="copy-idle"><Icon name="copy" size={16} /> <span class="hide-narrow" data-t="inbox.topbar.copyEndpoint">{b.copyEndpoint}</span></span>
+      <span class="copy-done" aria-hidden="true"><Icon name="check" size={16} /> <span class="hide-narrow" data-t="common.copied">{en.common.copied}</span></span>
     </button>
     <ExportMenu />
     <a class="btn btn-outline btn-sm" href="/app" data-form-href="/settings">
-      <Icon name="settings" size={16} /> <span class="hide-narrow">Settings</span>
+      <Icon name="settings" size={16} /> <span class="hide-narrow" data-t="inbox.topbar.settings">{b.settings}</span>
     </a>
   </Fragment>
 

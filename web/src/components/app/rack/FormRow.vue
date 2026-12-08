@@ -8,6 +8,7 @@ import { ago } from '../InboxUtils';
 import { formStatusTag } from '../inbox/formStatus';
 import { fmtN, type RackRow } from './rackRows';
 import { prefetchForm } from '../../../lib/api/store';
+import { t } from '../../../i18n';
 
 defineProps<{ row: RackRow; now: number }>();
 </script>
@@ -20,28 +21,28 @@ defineProps<{ row: RackRow; now: number }>();
         <span v-if="row.idHint" class="fr-hint mono">{{ row.idHint }}</span>
         <span v-if="row.f.status !== 'active'" class="tag" :class="formStatusTag(row.f.status).cls">{{ formStatusTag(row.f.status).text }}</span>
       </p>
-      <p v-if="row.f.status === 'pending_confirmation'" class="fr-note">Confirm the email we sent to {{ row.address ?? 'the address' }} to start delivering.</p>
-      <p v-else-if="row.f.status === 'paused'" class="fr-note">New submissions are rejected until you resume it.</p>
-      <p v-else-if="row.f.status === 'disabled'" class="fr-note">Not taking submissions{{ row.f.flag ? ` (${row.f.flag})` : '' }}.</p>
+      <p v-if="row.f.status === 'pending_confirmation'" class="fr-note">{{ row.address ? t.rack.row.pending({ address: row.address }) : t.rack.row.pendingNoAddress }}</p>
+      <p v-else-if="row.f.status === 'paused'" class="fr-note">{{ t.rack.row.paused }}</p>
+      <p v-else-if="row.f.status === 'disabled'" class="fr-note">{{ row.f.flag ? t.rack.row.disabledFlag({ flag: row.f.flag }) : t.rack.row.disabled }}</p>
       <p v-else class="fr-endpoint mono">/f/{{ row.address ?? row.f.id }}</p>
     </div>
 
     <p class="num fr-unread" role="cell">
       <b v-if="row.unread">{{ row.unreadLabel }}</b>
-      <span v-else class="muted">{{ row.unreadLabel ? '0' : '·' }}</span><span class="fr-sfx"> unread</span>
+      <span v-else class="muted">{{ row.unreadLabel ? '0' : '·' }}</span><span class="fr-sfx">{{ t.rack.row.unreadSuffix }}</span>
     </p>
 
     <p class="num fr-month" role="cell" :class="{ 'is-high': row.pct > 80 }">
-      <span class="tabular">{{ fmtN(row.f.monthCount) }}</span><span class="muted tabular"> / {{ fmtN(row.f.monthlyLimit) }}</span><span class="fr-sfx"> this month</span>
+      <span class="tabular">{{ fmtN(row.f.monthCount) }}</span><span class="muted tabular"> / {{ fmtN(row.f.monthlyLimit) }}</span><span class="fr-sfx">{{ t.rack.row.monthSuffix }}</span>
     </p>
 
     <p class="fr-last" role="cell">
       <time v-if="row.f.lastReceivedAt" :datetime="new Date(row.f.lastReceivedAt).toISOString()">{{ ago(row.f.lastReceivedAt, now) }}</time>
-      <span v-else class="muted">None yet</span>
+      <span v-else class="muted">{{ t.rack.row.noneYet }}</span>
     </p>
 
     <span class="fr-copy" role="cell">
-      <button type="button" class="icon-btn copy-btn" :data-copy="row.f.endpoint" data-copy-toast="Endpoint copied" :aria-label="`Copy endpoint for ${row.f.name}`" title="Copy endpoint">
+      <button type="button" class="icon-btn copy-btn" :data-copy="row.f.endpoint" :data-copy-toast="t.rack.row.endpointCopied" :aria-label="t.rack.row.copyEndpointFor({ name: row.f.name })" :title="t.rack.row.copyEndpoint">
         <span class="copy-idle"><Icon name="copy" :size="15" /></span>
         <span class="copy-done" aria-hidden="true"><Icon name="check" :size="15" /></span>
       </button>

@@ -24,6 +24,7 @@ import { useInboxNav } from './inbox/useInboxNav';
 import { useSubmissionActions } from './inbox/useSubmissionActions';
 import { useSubmissions } from './inbox/useSubmissions';
 import { useUndoDelete } from './inbox/useUndoDelete';
+import { t } from '../../i18n';
 
 const props = defineProps<{
   form: Form;
@@ -90,11 +91,11 @@ onBeforeUnmount(() => window.clearInterval(clock));
 
     <div class="split">
       <!-- ============ List pane ============ -->
-      <section class="pane-list" aria-label="Submissions">
+      <section class="pane-list" :aria-label="t.inbox.list.label">
         <div class="tools">
           <FolderTabs :tabs="tabs" :filter="filter" @select="setFilter" />
           <InboxSearch ref="searchRef" v-model="query" />
-          <p v-if="!selectedInView.length" class="list-meta" aria-live="polite">{{ loading ? 'Loading…' : listMeta(visibleIds.length, !!nextCursor, appliedQuery) }}</p>
+          <p v-if="!selectedInView.length" class="list-meta" aria-live="polite">{{ loading ? t.common.loading : listMeta(visibleIds.length, !!nextCursor, appliedQuery) }}</p>
           <BulkBar
             v-if="selectedInView.length"
             :picked-count="selectedInView.length"
@@ -141,7 +142,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
       </section>
 
       <!-- ============ Detail pane ============ -->
-      <div ref="detailEl" class="pane-detail" :class="{ 'is-open': mobileOpen }" role="region" aria-label="Submission detail">
+      <div ref="detailEl" class="pane-detail" :class="{ 'is-open': mobileOpen }" role="region" :aria-label="t.inbox.detail.label">
         <InboxDetail
           v-if="current"
           :key="current.id"
@@ -167,8 +168,8 @@ onBeforeUnmount(() => window.clearInterval(clock));
         />
         <div v-else class="det-empty">
           <Icon name="inbox" :size="28" class="det-empty-icon" />
-          <p class="empty-title">No submission selected</p>
-          <p class="empty-body">Pick one from the list to see its contents, where it was delivered and its spam check.</p>
+          <p class="empty-title">{{ t.inbox.empty.detailTitle }}</p>
+          <p class="empty-body">{{ t.inbox.empty.detailBody }}</p>
         </div>
       </div>
     </div>

@@ -15,10 +15,11 @@ import { hydrateEndpoint, hydrateFormLinks, setCrumb, setTitle } from '../../lib
 import { DATA_REFRESHED, loadChannels, loadForm, markStale, peek } from '../../lib/api/store';
 import type { ChannelDto, FormDto } from '@sendm8/shared';
 import type { Channel, Form } from '../../lib/api/types';
+import { t } from '../../i18n';
 
 const props = defineProps<{
-  /** Page title once the form's name is known, e.g. "{name} inbox". */
-  titleTemplate: string;
+  /** Page title once the form's name is known: a catalogue function, or a string with "{name}" in it. */
+  titleTemplate: string | ((v: { name: string }) => string);
   /** Which breadcrumb shows the form name. */
   crumbIndex: number;
   /** Skeleton flavour. */
@@ -31,6 +32,8 @@ const form = ref<Form | null>(null);
 const channels = ref<Channel[]>([]);
 /** Bumped when a background refresh brings different data, so drafts built from the old copy restart. */
 const rev = ref(0);
+
+const pageTitle = (name: string) => (typeof props.titleTemplate === 'function' ? props.titleTemplate({ name }) : props.titleTemplate.replace('{name}', name));
 
 async function load() {
   state.value = 'loading';
@@ -53,12 +56,12 @@ async function load() {
     channels.value = chans.map(toChannel);
     setCrumb(props.crumbIndex, dto.name, `/app/forms/${id}`);
     hydrateEndpoint(form.value.endpoint);
-    setTitle(props.titleTemplate.replace('{name}', dto.name));
+    setTitle(pageTitle(dto.name));
     state.value = 'ready';
   } catch (err) {
     if (isApiError(err) && err.status === 404) {
       state.value = 'missing';
-      setCrumb(props.crumbIndex, 'Not found');
+      setCrumb(props.crumbIndex, t.inbox.loader.notFoundCrumb);
       return;
     }
     error.value = friendlyError(err);
@@ -69,7 +72,7 @@ async function load() {
 function onFormUpdated(next: Form) {
   form.value = next;
   setCrumb(props.crumbIndex, next.name, `/app/forms/${next.id}`);
-  setTitle(props.titleTemplate.replace('{name}', next.name));
+  setTitle(pageTitle(next.name));
 }
 
 /** A quiet background refresh of the cached form or channels: swap them in without a skeleton. */
@@ -106,7 +109,7 @@ onBeforeUnmount(() => {
   <slot v-if="state === 'ready' && form" :form="form" :channels="channels" :rev="rev" :on-form-updated="onFormUpdated" />
 
   <!-- Placeholders shaped like the real page, so nothing jumps when it arrives. -->
-  <div v-else-if="state === 'loading' && variant === 'inbox'" class="fl-inbox" aria-busy="true" aria-label="Loading form">
+  <div v-else-if="state === 'loading' && variant === 'inbox'" class="fl-inbox" aria-busy="true" :aria-label="t.inbox.loader.loading">
     <div class="fl-list">
       <span class="skel" style="width: 70%; height: 1.75rem"></span>
       <span class="skel" style="height: 2.25rem"></span>
@@ -120,7 +123,7 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <div v-else-if="state === 'loading'" class="fl-settings" aria-busy="true" aria-label="Loading form">
+  <div v-else-if="state === 'loading'" class="fl-settings" aria-busy="true" :aria-label="t.inbox.loader.loading">
     <span class="skel" style="width: 8rem; height: 1.5rem"></span>
     <span class="skel" style="width: 12rem; height: 0.9rem"></span>
     <span class="skel" style="height: 2.25rem; margin-top: var(--s-4)"></span>
@@ -129,14 +132,14 @@ onBeforeUnmount(() => {
 
   <div v-else class="fl-state" :role="state === 'error' ? 'alert' : undefined">
     <template v-if="state === 'missing'">
-      <h1 class="fl-title">Form not found</h1>
-      <p class="fl-body-text">It doesn’t exist, or it belongs to another account. Check the link, or pick one of your forms.</p>
-      <a class="btn btn-outline btn-sm" href="/app"><Icon name="arrow-left" :size="16" /> All forms</a>
+      <h1 class="fl-title">{{ t.inbox.loader.notFoundTitle }}</h1>
+      <p class="fl-body-text">{{ t.inbox.loader.notFoundBody }}</p>
+      <a class="btn btn-outline btn-sm" href="/app"><Icon name="arrow-left" :size="16" /> {{ t.inbox.loader.allForms }}</a>
     </template>
     <template v-else>
-      <h1 class="fl-title">Couldn’t open this form</h1>
+      <h1 class="fl-title">{{ t.inbox.loader.errorTitle }}</h1>
       <p class="fl-body-text">{{ error }}</p>
-      <button type="button" class="btn btn-outline btn-sm" @click="load"><Icon name="refresh" :size="16" /> Try again</button>
+      <button type="button" class="btn btn-outline btn-sm" @click="load"><Icon name="refresh" :size="16" /> {{ t.common.tryAgain }}</button>
     </template>
   </div>
 </template>

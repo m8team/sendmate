@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../../ui/Icon.vue';
+import { t } from '../../../i18n';
 import KeyCheckProgress from './KeyCheckProgress.vue';
 import { useEmailAccount } from './useEmailAccount';
 
@@ -11,7 +12,7 @@ const { replacing, checking, key, show, formatError, from, fromError, apiError, 
 <template>
   <form class="keyform" novalidate @submit.prevent="connect">
     <div class="field">
-      <label class="field-label" for="rk-key">Resend API key</label>
+      <label class="field-label" for="rk-key">{{ t.account.key.keyLabel }}</label>
       <div class="pwrow">
         <input
           id="rk-key"
@@ -26,18 +27,18 @@ const { replacing, checking, key, show, formatError, from, fromError, apiError, 
           :aria-describedby="formatError ? 'rk-key-err rk-key-hint' : apiError ? 'rk-api-err rk-key-hint' : 'rk-key-hint'"
           @input="formatError = ''"
         />
-        <button type="button" class="btn btn-outline pwbtn" :aria-pressed="show" @click="show = !show">
-          <Icon :name="show ? 'eye-off' : 'eye'" :size="16" /> <span class="pwbtn-text">{{ show ? 'Hide' : 'Show' }}</span><span class="sr-only"> key</span>
+        <button type="button" class="btn btn-outline pwbtn" :aria-pressed="show" :aria-label="show ? t.account.key.hideKey : t.account.key.showKey" @click="show = !show">
+          <Icon :name="show ? 'eye-off' : 'eye'" :size="16" /> <span class="pwbtn-text">{{ show ? t.account.key.hide : t.account.key.show }}</span>
         </button>
       </div>
       <p v-if="formatError" id="rk-key-err" class="field-error"><Icon name="alert" :size="14" /> {{ formatError }}</p>
       <p id="rk-key-hint" class="field-hint">
-        In Resend: API Keys → Create API key (full access).
+        {{ t.account.key.keyHint }}
       </p>
     </div>
 
     <div class="field">
-      <label class="field-label" for="rk-from">Send notifications from</label>
+      <label class="field-label" for="rk-from">{{ t.account.key.fromLabel }}</label>
       <input
         id="rk-from"
         v-model="from"
@@ -51,7 +52,7 @@ const { replacing, checking, key, show, formatError, from, fromError, apiError, 
         @input="fromError = ''"
       />
       <p v-if="fromError" id="rk-from-err" class="field-error"><Icon name="alert" :size="14" /> {{ fromError }}</p>
-      <p id="rk-from-hint" class="field-hint">Must be on a domain you’ve verified in Resend.</p>
+      <p id="rk-from-hint" class="field-hint">{{ t.account.key.fromHint }}</p>
     </div>
 
     <div v-if="apiError" id="rk-api-err" class="notice notice-signal" role="alert">
@@ -64,9 +65,9 @@ const { replacing, checking, key, show, formatError, from, fromError, apiError, 
 
     <div class="keyform-actions">
       <button type="submit" class="btn btn-outline" :aria-disabled="checking ? 'true' : undefined">
-        {{ checking ? 'Checking…' : replacing ? 'Replace key' : 'Connect' }}
+        {{ checking ? t.account.key.checking : replacing ? t.account.key.replace : t.account.key.connect }}
       </button>
-      <button v-if="replacing" type="button" class="btn btn-ghost" @click="cancelReplace">Cancel</button>
+      <button v-if="replacing" type="button" class="btn btn-ghost" @click="cancelReplace">{{ t.common.cancel }}</button>
     </div>
   </form>
 </template>

@@ -1,17 +1,18 @@
 /** Pure helpers for how a form's status and monthly usage read, shared by the inbox and the rack. */
 import type { FormStatus } from '../../../lib/api/types';
+import { t } from '../../../i18n';
 
 /** The status tag next to a form's name. */
 export function formStatusTag(status: FormStatus): { text: string; cls: string } {
   switch (status) {
     case 'active':
-      return { text: 'Active', cls: 'tag-ok' };
+      return { text: t.inbox.formStatus.active, cls: 'tag-ok' };
     case 'paused':
-      return { text: 'Paused', cls: '' };
+      return { text: t.inbox.formStatus.paused, cls: '' };
     case 'pending_confirmation':
-      return { text: 'Awaiting confirmation', cls: 'tag-warn' };
+      return { text: t.inbox.formStatus.awaiting, cls: 'tag-warn' };
     default:
-      return { text: 'Disabled', cls: 'tag-signal' };
+      return { text: t.inbox.formStatus.disabled, cls: 'tag-signal' };
   }
 }
 

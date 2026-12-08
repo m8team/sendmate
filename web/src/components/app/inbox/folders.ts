@@ -4,10 +4,11 @@
  */
 import type { SubmissionFilter } from '@sendm8/shared';
 import type { FolderCounts, Submission } from '../../../lib/api/types';
+import { intlLocale, t } from '../../../i18n';
 
 export type Filter = 'inbox' | 'unread' | 'starred' | 'spam' | 'held' | 'all';
 
-export const FILTER_LABEL: Record<Filter, string> = { inbox: 'Inbox', unread: 'Unread', starred: 'Starred', spam: 'Spam', held: 'Held', all: 'All' };
+export const FILTER_LABEL: Record<Filter, string> = t.inbox.folders;
 
 /** The folder a link asked for (`?folder=spam`, used by the weekly spam email), or the inbox. */
 export function filterFromSearch(search: string): Filter {
@@ -19,7 +20,7 @@ export function filterFromSearch(search: string): Filter {
 export function spamWeekNote(counts: FolderCounts | null | undefined): string | null {
   const n = counts?.spamThisWeek ?? 0;
   if (n <= 0) return null;
-  return n === 1 ? '1 message went to spam this week.' : `${n} messages went to spam this week.`;
+  return t.inbox.banners.spamWeek({ n });
 }
 
 /** Unread is the inbox, filtered in the browser (read state lives in localStorage). */
@@ -108,35 +109,33 @@ export function tabKeyTarget(keys: Filter[], current: Filter, key: string): Filt
 }
 
 export function emptyCopy(filter: Filter, appliedQuery: string, endpoint: string) {
-  if (appliedQuery) {
-    return {
-      title: 'No matches',
-      body: `No ${filter === 'all' ? '' : FILTER_LABEL[filter].toLowerCase() + ' '}submissions match “${appliedQuery}”. Try a name, an email or a word from the message.`,
-    };
-  }
+  const e = t.inbox.empty;
+  if (appliedQuery) return { title: e.noMatches, body: e.noMatchesBody[filter]({ query: appliedQuery }) };
   switch (filter) {
     case 'unread':
-      return { title: 'All caught up', body: 'Nothing unread.' };
+      return { title: e.unreadTitle, body: e.unreadBody };
     case 'starred':
-      return { title: 'Nothing starred', body: 'Star a submission (or press s) to keep it here.' };
+      return { title: e.starredTitle, body: e.starredBody };
     case 'spam':
-      return { title: 'No spam', body: 'Anything the spam check catches shows up here.' };
+      return { title: e.spamTitle, body: e.spamBody };
     case 'held':
-      return { title: 'Nothing held', body: 'Submissions held by the phishing check show up here for review.' };
+      return { title: e.heldTitle, body: e.heldBody };
     default:
-      return { title: 'No submissions yet', body: `When someone submits a form pointed at ${endpoint.replace(/^https?:\/\//, '')}, it shows up here.` };
+      return { title: e.inboxTitle, body: e.inboxBody({ endpoint: endpoint.replace(/^https?:\/\//, '') }) };
   }
 }
 
 /** The line at the top of the export menu, saying what an export will contain. */
 export function exportScopeNote(filter: Filter, appliedQuery: string, folderCounts: FolderCounts | null | undefined) {
   const f = apiFilter(filter);
-  if (appliedQuery) return `Exports ${FILTER_LABEL[f]} matching “${appliedQuery}”`;
+  const m = t.inbox.exportMenu;
+  if (appliedQuery) return m.scopeSearch({ folder: FILTER_LABEL[f], query: appliedQuery });
   const n = serverCount(folderCounts, f);
-  return `Exports everything in ${FILTER_LABEL[f]}${filter === 'unread' ? ' (read and unread)' : ''}${n !== null ? ` · ${n.toLocaleString('en-GB')}` : ''}`;
+  const note = (filter === 'unread' ? m.scopeAllUnread : m.scopeAll)({ folder: FILTER_LABEL[f] });
+  return n !== null ? `${note} · ${n.toLocaleString(intlLocale)}` : note;
 }
 
 /** "1 item", "12+ items found" under the search box. */
 export function listMeta(visibleCount: number, hasMore: boolean, appliedQuery: string) {
-  return `${visibleCount}${hasMore ? '+' : ''} ${visibleCount === 1 && !hasMore ? 'item' : 'items'}${appliedQuery ? ' found' : ''}`;
+  return (appliedQuery ? t.inbox.list.countFound : t.inbox.list.count)({ n: visibleCount, more: hasMore });
 }

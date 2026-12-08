@@ -10,6 +10,10 @@ import { api } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
 import { invalidate } from '../../../lib/api/store';
 import { addFormAddress } from '../../../lib/otherAddress';
+import { t } from '../../../i18n';
+
+/** The catalogue's HTML strings take the address already marked up: escaped, in bold. */
+const strong = (s: string) => `<strong>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')}</strong>`;
 
 defineProps<{ signedInAs: string }>();
 const emit = defineEmits<{ claimed: [] }>();
@@ -46,17 +50,12 @@ async function add() {
 
 <template>
   <section class="oa" aria-labelledby="oa-title">
-    <h2 id="oa-title" class="oa-title">Expecting a form here?</h2>
-    <p v-if="sentTo" class="oa-body" role="status">
-      We emailed <strong>{{ sentTo }}</strong> a link. Click it and any forms sending to that address move here.
-    </p>
+    <h2 id="oa-title" class="oa-title">{{ t.rack.otherAddress.title }}</h2>
+    <p v-if="sentTo" class="oa-body" role="status" v-html="t.rack.otherAddress.sent({ email: strong(sentTo) })"></p>
     <template v-else>
-      <p class="oa-body">
-        Forms made with an address in the URL (like <code>/f/hello@yourbusiness.com</code>) belong to that address. You’re signed in as <strong>{{ signedInAs }}</strong>. Add
-        the other address to bring its forms here.
-      </p>
+      <p class="oa-body" v-html="t.rack.otherAddress.body({ email: strong(signedInAs) })"></p>
       <form class="oa-form" novalidate @submit.prevent="add">
-        <label class="sr-only" for="oa-email">The address your form sends to</label>
+        <label class="sr-only" for="oa-email">{{ t.rack.otherAddress.inputLabel }}</label>
         <input
           id="oa-email"
           v-model="email"
@@ -67,7 +66,7 @@ async function add() {
           :aria-invalid="error ? 'true' : undefined"
           :aria-describedby="error ? 'oa-err' : undefined"
         />
-        <button type="submit" class="btn btn-outline btn-sm" :aria-disabled="busy ? 'true' : undefined">{{ busy ? 'Sending…' : 'Send link' }}</button>
+        <button type="submit" class="btn btn-outline btn-sm" :aria-disabled="busy ? 'true' : undefined">{{ busy ? t.rack.otherAddress.sending : t.rack.otherAddress.send }}</button>
       </form>
       <p v-if="error" id="oa-err" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
     </template>

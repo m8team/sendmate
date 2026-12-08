@@ -7,6 +7,7 @@ import { computed } from 'vue';
 import Icon from '../../ui/Icon.vue';
 import type { Channel, Form, Submission } from '../../../lib/api/types';
 import { TONE_ICON, journeySteps } from './journey';
+import { t } from '../../../i18n';
 
 const props = defineProps<{
   s: Submission;
@@ -36,9 +37,9 @@ const steps = computed(() =>
 
 /** Why nothing went out, for submissions that never reach the delivery stage. */
 const stopped = computed(() => {
-  if (props.s.status === 'spam') return 'Not delivered: marked as spam.';
-  if (props.s.status === 'held') return 'Not delivered while it’s held.';
-  if (props.s.status === 'pending_challenge') return 'Delivered once the visitor passes the captcha.';
+  if (props.s.status === 'spam') return t.inbox.journey.stoppedSpam;
+  if (props.s.status === 'held') return t.inbox.journey.stoppedHeld;
+  if (props.s.status === 'pending_challenge') return t.inbox.journey.stoppedCaptcha;
   return null;
 });
 
@@ -59,11 +60,11 @@ const firstRetryable = computed(() => retryable.value[0]?.key ?? null);
           <span v-if="st.time" class="dtime">{{ st.time }}</span>
         </p>
         <p v-for="(l, i) in st.lines" :key="i" class="dline">{{ l }}</p>
-        <p v-if="st.key === 'none'" class="dline"><a :href="`/app/forms/${formId}/settings#channels`">Set up a channel</a></p>
+        <p v-if="st.key === 'none'" class="dline"><a :href="`/app/forms/${formId}/settings#channels`">{{ t.inbox.journey.setUpChannel }}</a></p>
         <p v-if="st.retryable && s.status === 'ok' && st.key === firstRetryable" class="dact">
           <button type="button" class="btn btn-outline btn-xs" :aria-disabled="retrying ? 'true' : undefined" @click="!retrying && emit('retry')">
             <Icon name="refresh" :size="14" :class="{ spin: retrying }" />
-            {{ retrying ? 'Trying…' : retryable.length > 1 ? `Retry all ${retryable.length}` : 'Retry now' }}
+            {{ retrying ? t.inbox.journey.trying : retryable.length > 1 ? t.inbox.journey.retryAll({ n: retryable.length }) : t.inbox.journey.retryNow }}
           </button>
         </p>
       </div>

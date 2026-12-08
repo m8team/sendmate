@@ -4,15 +4,16 @@
  * destination), and its errors are shown inline too.
  */
 import type { ChannelType } from '../../lib/api/types';
+import { t } from '../../i18n';
 
 export type AddableChannel = Exclude<ChannelType, 'email'>;
 
 export const channelMeta: Record<ChannelType, { name: string; icon: 'mail' | 'discord' | 'slack' | 'telegram' | 'webhook' }> = {
-  email: { name: 'Email', icon: 'mail' },
+  email: { name: t.settings.channels.email, icon: 'mail' },
   discord: { name: 'Discord', icon: 'discord' },
   slack: { name: 'Slack', icon: 'slack' },
   telegram: { name: 'Telegram', icon: 'telegram' },
-  webhook: { name: 'Webhook', icon: 'webhook' },
+  webhook: { name: t.settings.channels.webhook, icon: 'webhook' },
 };
 
 export interface ChannelDraft {
@@ -43,25 +44,25 @@ export function validateChannel(type: AddableChannel, d: ChannelDraft): ChannelE
   const e: ChannelErrors = {};
   const url = d.url.trim();
   if (type === 'discord') {
-    if (!url) e.url = 'Paste the webhook URL from Discord.';
+    if (!url) e.url = t.settings.errors.discordEmpty;
     else if (!/^https:\/\/(canary\.|ptb\.)?(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+\/?$/.test(url))
-      e.url = 'That isn’t a Discord webhook. It should start with https://discord.com/api/webhooks/';
+      e.url = t.settings.errors.discordInvalid;
   } else if (type === 'slack') {
-    if (!url) e.url = 'Paste the incoming webhook URL from Slack.';
+    if (!url) e.url = t.settings.errors.slackEmpty;
     else if (!/^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\/[A-Za-z0-9/_-]{10,200}$/.test(url))
-      e.url = 'That isn’t a Slack incoming webhook. It should start with https://hooks.slack.com/services/';
+      e.url = t.settings.errors.slackInvalid;
   } else if (type === 'telegram') {
-    if (!d.botToken.trim()) e.botToken = 'Paste the token @BotFather gave you.';
-    else if (!/^\d{5,15}:[A-Za-z0-9_-]{30,50}$/.test(d.botToken.trim())) e.botToken = 'Bot tokens look like 123456789:AAH…, a number, a colon, then a long string.';
-    if (!d.chatId.trim()) e.chatId = 'Which chat should we post to?';
-    else if (!/^(-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/.test(d.chatId.trim())) e.chatId = 'Use a numeric chat id (e.g. -1001234567890) or a public @channelname.';
+    if (!d.botToken.trim()) e.botToken = t.settings.errors.botTokenEmpty;
+    else if (!/^\d{5,15}:[A-Za-z0-9_-]{30,50}$/.test(d.botToken.trim())) e.botToken = t.settings.errors.botTokenInvalid;
+    if (!d.chatId.trim()) e.chatId = t.settings.errors.chatIdEmpty;
+    else if (!/^(-?\d{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/.test(d.chatId.trim())) e.chatId = t.settings.errors.chatIdInvalid;
   } else if (type === 'webhook') {
     const u = parseUrl(url);
-    if (!url) e.url = 'Where should we POST each submission?';
-    else if (!u) e.url = 'That doesn’t look like a URL. Include the https:// bit.';
-    else if (u.protocol !== 'https:') e.url = 'Webhooks have to use https://, so submissions aren’t sent in the clear.';
-    else if (IPV4.test(u.hostname) || u.hostname.startsWith('[')) e.url = 'Use a hostname, not an IP address. We block raw IPs to keep private networks private.';
-    else if (PRIVATE_HOST.test(u.hostname)) e.url = 'We can’t reach localhost or internal hostnames from the internet. Use a public URL.';
+    if (!url) e.url = t.settings.errors.webhookEmpty;
+    else if (!u) e.url = t.settings.errors.webhookInvalid;
+    else if (u.protocol !== 'https:') e.url = t.settings.errors.webhookHttp;
+    else if (IPV4.test(u.hostname) || u.hostname.startsWith('[')) e.url = t.settings.errors.webhookIp;
+    else if (PRIVATE_HOST.test(u.hostname)) e.url = t.settings.errors.webhookPrivate;
   }
   return e;
 }
@@ -81,7 +82,7 @@ export function maskTarget(type: AddableChannel, d: ChannelDraft) {
     const [bot] = d.botToken.split(':');
     const chat = d.chatId.trim();
     const chatMasked = chat.startsWith('@') ? chat : `${chat.slice(0, 2)}•••••${chat.slice(-2)}`;
-    return `Bot ${bot.slice(0, 3)}••• → chat ${chatMasked}`;
+    return t.settings.telegramMasked({ bot: `${bot.slice(0, 3)}•••`, chat: chatMasked });
   }
   return url;
 }
@@ -93,12 +94,7 @@ export const placeholders: Record<AddableChannel, string> = {
   webhook: 'https://api.example.com/hooks/sendm8',
 };
 
-export const hints: Record<AddableChannel, string> = {
-  discord: 'In Discord: Server settings → Integrations → Webhooks → New webhook → Copy URL.',
-  slack: 'In Slack: add the “Incoming Webhooks” app, pick a channel, copy the URL.',
-  telegram: 'Message @BotFather, send /newbot, then add your bot to the chat you want pinged.',
-  webhook: 'We POST JSON to this URL, signed with your secret. Public https only.',
-};
+export const hints: Record<AddableChannel, string> = t.settings.channelHints;
 
 /** Domain chips: accept pasted URLs, keep just the hostname. */
 export function normaliseDomain(v: string) {
@@ -113,8 +109,8 @@ export function validateRedirect(url: string, allowed: string[]): string | undef
   const v = url.trim();
   if (!v) return undefined;
   const u = parseUrl(v);
-  if (!u || !/^https?:$/.test(u.protocol)) return 'That doesn’t look like a full URL. Start it with https://';
-  if (u.protocol !== 'https:') return 'Use https:// so visitors don’t get a browser warning on the way back.';
+  if (!u || !/^https?:$/.test(u.protocol)) return t.settings.errors.redirectInvalid;
+  if (u.protocol !== 'https:') return t.settings.errors.redirectHttp;
   // With no allowed domains the form takes posts from anywhere, so any https redirect is fine.
   if (!allowed.length) return undefined;
   const host = u.hostname.toLowerCase();
@@ -122,7 +118,7 @@ export function validateRedirect(url: string, allowed: string[]): string | undef
     const d = raw.replace(/^\*\./, '');
     return host === d || host.endsWith(`.${d}`);
   });
-  if (!ok) return `${host} isn’t on your allowed domains list. Add it below, or redirect to ${allowed[0]}.`;
+  if (!ok) return t.settings.errors.redirectDomain({ host, first: allowed[0] });
   return undefined;
 }
 

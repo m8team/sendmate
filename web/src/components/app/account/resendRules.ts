@@ -1,36 +1,37 @@
 /** Pure checks for the account Settings page: Resend keys, sender addresses and recipients. */
 import type { EmailAddressDto } from '@sendm8/shared';
+import { t } from '../../../i18n';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Why a pasted Resend API key can't be right, or '' if it looks fine. */
 export function checkKeyFormat(v: string) {
-  if (!v) return 'Paste your key first. It starts with re_.';
-  if (/\s/.test(v)) return 'There’s a space in there. Keys don’t have spaces, so something extra got copied.';
-  if (!v.startsWith('re_')) return 'Resend API keys start with re_. Check you copied the key itself, not its name or id.';
-  if (v.length < 11) return 'That’s too short to be a Resend key. Did the end get cut off?';
-  if (!/^re_[A-Za-z0-9_-]+$/.test(v)) return 'That has characters Resend keys don’t use. Try copying it again.';
+  if (!v) return t.account.key.formatEmpty;
+  if (/\s/.test(v)) return t.account.key.formatSpace;
+  if (!v.startsWith('re_')) return t.account.key.formatPrefix;
+  if (v.length < 11) return t.account.key.formatShort;
+  if (!/^re_[A-Za-z0-9_-]+$/.test(v)) return t.account.key.formatChars;
   return '';
 }
 
 /** Checks a from address, either `hello@domain.com` or `Name <hello@domain.com>`. */
 export function checkFrom(v: string) {
-  if (!v) return 'Which address should notifications come from? It has to be on a domain you’ve verified in Resend.';
+  if (!v) return t.account.sender.fromEmpty;
   const m = v.match(/^(?:[^<>]{1,100}<([^<>]+)>|([^<>\s]+))$/);
   const address = (m?.[1] ?? m?.[2])?.trim() ?? '';
-  if (!EMAIL_RE.test(address)) return 'Use an address like hello@yourdomain.com, or Your Name <hello@yourdomain.com>.';
+  if (!EMAIL_RE.test(address)) return t.account.sender.fromBad;
   return '';
 }
 
 /** Checks the part before the @ in the verified-domain picker. */
 export function checkLocalPart(v: string) {
-  return /^[a-z0-9][a-z0-9._+-]{0,63}$/i.test(v.trim()) ? '' : 'Use letters, numbers, dots, dashes or plus signs before the @.';
+  return /^[a-z0-9][a-z0-9._+-]{0,63}$/i.test(v.trim()) ? '' : t.account.sender.localBad;
 }
 
 /** Checks a recipient address typed into "Add an address". */
 export function checkNewAddress(v: string) {
-  if (!v) return 'Type the address you want notifications sent to.';
-  if (!EMAIL_RE.test(v)) return 'That email doesn’t look quite right. Check for typos.';
+  if (!v) return t.account.addresses.newEmpty;
+  if (!EMAIL_RE.test(v)) return t.account.addresses.newBad;
   return '';
 }
 
@@ -39,7 +40,7 @@ export const isAccountAddress = (a: Pick<EmailAddressDto, 'email'>, accountEmail
 
 /** The steps shown while Resend checks a key. */
 export const keyChecks = [
-  { n: 1, text: 'Key looks like a Resend key' },
-  { n: 2, text: 'Asking Resend who you are' },
-  { n: 3, text: 'Checking your sending domain' },
+  { n: 1, text: t.account.key.checkFormat },
+  { n: 2, text: t.account.key.checkWho },
+  { n: 3, text: t.account.key.checkDomain },
 ];

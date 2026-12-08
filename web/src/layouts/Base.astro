@@ -151,7 +151,9 @@ const entityLd = {
         if (!text) return;
         await copyText(text);
         btn.classList.add('is-copied');
-        toast(btn.dataset.copyToast ?? 'Copied to clipboard');
+        // Dashboard pages carry the default in their language (components/app/shell/I18nHead.astro).
+        const fallback = document.querySelector<HTMLMetaElement>('meta[name="t-copied"]')?.content ?? 'Copied to clipboard';
+        toast(btn.dataset.copyToast ?? fallback);
         window.setTimeout(() => btn.classList.remove('is-copied'), 1800);
       });
     </script>

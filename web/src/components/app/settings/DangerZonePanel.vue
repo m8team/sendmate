@@ -7,7 +7,8 @@ import { friendlyError } from '../../../lib/api/errors';
 import { announceFormsChanged, forgetForm } from '../../../lib/api/index';
 import { download, exportAll, exportFilename } from '../../../lib/api/export';
 import { toast } from '../../../lib/toast';
-import { pauseDescription, statusLocked as isLocked, statusTag, submissionsLabel } from './settingsHelpers';
+import { escapeHtml, formatCount, pauseDescription, statusLocked as isLocked, statusTag } from './settingsHelpers';
+import { t } from '../../../i18n';
 import { useFormSettings } from './useFormSettings';
 
 const { current, status, savedName, chans, deleted, onFormUpdated } = useFormSettings();
@@ -26,9 +27,10 @@ async function togglePause() {
     current.value = { ...current.value, status: fresh.status };
     onFormUpdated({ ...fresh, name: current.value.name });
     announceFormsChanged();
-    toast(next === 'active' ? 'Form resumed. Open for post.' : 'Form paused. New submissions get turned away and nothing is stored.');
+    toast(next === 'active' ? t.settings.danger.resumed : t.settings.danger.paused);
   } catch (err) {
-    toast(`Couldn’t ${next === 'active' ? 'resume' : 'pause'} it: ${friendlyError(err)}`);
+    const error = friendlyError(err);
+    toast(next === 'active' ? t.settings.danger.resumeFailed({ error }) : t.settings.danger.pauseFailed({ error }));
   } finally {
     statusBusy.value = false;
   }
@@ -38,23 +40,30 @@ const exporting = ref<'csv' | 'json' | null>(null);
 async function exportAs(kind: 'csv' | 'json') {
   if (exporting.value) return;
   exporting.value = kind;
-  toast(`Packing every submission as ${kind.toUpperCase()}. Your download starts when it’s ready.`);
+  const format = kind.toUpperCase();
+  toast(t.settings.danger.packing({ format }));
   try {
     const result = await exportAll(current.value.id, kind, 'all');
     download(exportFilename(current.value.name, 'all', kind), result.content, result.mime);
-    toast(result.rows === null ? `Exported as ${kind.toUpperCase()}` : `Exported ${result.rows.toLocaleString('en-GB')} submissions as ${kind.toUpperCase()}`);
+    toast(
+      result.rows === null
+        ? t.settings.danger.exported({ format })
+        : t.settings.danger.exportedRows({ n: result.rows, count: formatCount(result.rows), format }),
+    );
   } catch (err) {
-    toast(`Export failed: ${friendlyError(err)}`);
+    toast(t.settings.danger.exportFailed({ error: friendlyError(err) }));
   } finally {
     exporting.value = null;
   }
 }
 
-const totalLabel = computed(() => submissionsLabel(current.value.counts?.total));
+const total = computed(() => current.value.counts?.total);
+const totalCount = computed(() => (total.value === undefined ? '' : formatCount(total.value)));
 const confirmName = ref('');
 const deleting = ref(false);
 const deleteError = ref('');
 const canDelete = computed(() => confirmName.value.trim() === savedName.value);
+const nameTag = computed(() => `<span class="del-name">${escapeHtml(savedName.value)}</span>`);
 
 async function deleteForm() {
   if (!canDelete.value || deleting.value) return;
@@ -77,13 +86,13 @@ async function deleteForm() {
 <template>
   <section id="fs-panel-danger" role="tabpanel" aria-labelledby="fs-tab-danger" tabindex="0" class="panel panel-danger">
     <header class="panel-head">
-      <h2 class="h3">Danger zone</h2>
+      <h2 class="h3">{{ t.settings.danger.title }}</h2>
     </header>
 
     <div class="row">
       <div class="row-text">
         <p class="row-title">
-          {{ status === 'paused' ? 'Resume form' : 'Pause form' }}
+          {{ status === 'paused' ? t.settings.danger.resume : t.settings.danger.pause }}
           <span :class="tag.cls">
             {{ tag.text }}
           </span>
@@ -94,15 +103,17 @@ async function deleteForm() {
       </div>
       <div class="row-control row-control-end">
         <button type="button" class="btn btn-outline" :disabled="statusLocked" :aria-disabled="statusBusy ? 'true' : undefined" @click="togglePause">
-          <Icon :name="status === 'paused' ? 'play' : 'pause'" /> {{ statusBusy ? 'Working…' : status === 'paused' ? 'Resume form' : 'Pause form' }}
+          <Icon :name="status === 'paused' ? 'play' : 'pause'" /> {{ statusBusy ? t.settings.danger.working : status === 'paused' ? t.settings.danger.resume : t.settings.danger.pause }}
         </button>
       </div>
     </div>
 
     <div class="row">
       <div class="row-text">
-        <p class="row-title">Export everything</p>
-        <p class="row-desc">{{ totalLabel ? `All ${totalLabel}, including spam and held.` : 'Every submission, including spam and held.' }}</p>
+        <p class="row-title">{{ t.settings.danger.exportTitle }}</p>
+        <p class="row-desc">
+          {{ total === undefined ? t.settings.danger.exportEvery : t.settings.danger.exportAll({ n: total, count: totalCount }) }}
+        </p>
       </div>
       <div class="row-control row-control-end cluster">
         <button type="button" class="btn btn-outline" :aria-disabled="exporting ? 'true' : undefined" @click="exportAs('csv')">
@@ -116,22 +127,26 @@ async function deleteForm() {
 
     <div class="row row-delete">
       <div class="row-text">
-        <p class="row-title">Delete this form</p>
+        <p class="row-title">{{ t.settings.danger.deleteTitle }}</p>
         <p class="row-desc">
-          Deletes the form, {{ totalLabel ? `its ${totalLabel}` : 'all its submissions' }} and {{ chans.length }} {{ chans.length === 1 ? 'channel' : 'channels' }}. This can’t be undone.
+          {{ t.settings.danger.deleteDesc({ n: total ?? null, count: totalCount, channels: chans.length }) }}
         </p>
       </div>
       <div class="row-control">
         <div v-if="deleted" class="deleted" role="status">
-          <p>Deleted. Taking you back to your forms…</p>
+          <p>{{ t.settings.danger.deleted }}</p>
         </div>
         <form v-else class="field" novalidate @submit.prevent="deleteForm">
-          <label class="field-label del-label" for="fs-confirm">Type <span class="del-name">{{ savedName }}</span> to confirm</label>
+          <label
+            class="field-label del-label"
+            for="fs-confirm"
+            v-html="t.settings.danger.confirmLabel({ name: nameTag })"
+          ></label>
           <input id="fs-confirm" v-model="confirmName" class="input" autocomplete="off" spellcheck="false" aria-describedby="fs-confirm-hint" />
-          <p id="fs-confirm-hint" class="field-hint">{{ canDelete ? 'Name matches.' : 'Must match exactly.' }}</p>
+          <p id="fs-confirm-hint" class="field-hint">{{ canDelete ? t.settings.danger.nameMatches : t.settings.danger.mustMatch }}</p>
           <p v-if="deleteError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ deleteError }}</p>
           <button type="submit" class="btn btn-danger del-btn" :disabled="!canDelete" :aria-disabled="deleting ? 'true' : undefined">
-            <Icon name="trash" /> {{ deleting ? 'Deleting…' : 'Delete form' }}
+            <Icon name="trash" /> {{ deleting ? t.settings.danger.deleting : t.settings.danger.deleteForm }}
           </button>
         </form>
       </div>
@@ -144,7 +159,7 @@ async function deleteForm() {
 .del-label {
   font-weight: 500;
 }
-.del-name {
+.del-label :deep(.del-name) {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   padding: 0.05em 0.35em;

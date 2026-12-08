@@ -1,5 +1,6 @@
 /** Maps API DTOs to the view models in types.ts, and view drafts back to API payloads. */
 import type { ChannelDto, DailyStat, Delivery as DeliveryDto, EmailAddressDto, FieldValue, FormDto, SubmissionDto } from '@sendm8/shared';
+import { t } from '../../i18n';
 import type { UpdateFormInput } from './endpoints';
 import type { ChallengeMode, Channel, Delivery, DeliveryState, Form, NotifyMode, Submission, TurnstileMode } from './types';
 
@@ -62,41 +63,36 @@ export function referrerLabel(ref: string | null | undefined): string | null {
 export function spamReasonLabel(reason: string) {
   const [code, arg] = reason.split(':', 2) as [string, string | undefined];
   const n = Number(arg);
+  const r = t.data.spamReason;
   switch (code) {
     case 'ai':
-      return Number.isFinite(n) && arg ? `AI double-check: ${Math.min(100, n)}% sure it’s spam` : 'AI double-check thought it looked like spam';
+      return Number.isFinite(n) && arg ? r.aiSure({ pct: Math.min(100, n) }) : r.ai;
     case 'links':
-      return `${arg ?? 'Lots of'} links in one message`;
+      return Number.isFinite(n) && arg ? r.links({ n }) : r.linksMany;
     case 'phrases':
-      return n === 1 ? 'A known spam phrase' : `${arg ?? 'Several'} known spam phrases`;
+      return Number.isFinite(n) && arg ? r.phrases({ n }) : r.phrasesMany;
     case 'markup_links':
-      return 'Links written as HTML or BBCode, a favourite of spam bots';
+      return r.markupLinks;
     case 'url_only_message':
-      return 'The message is just a link';
+      return r.urlOnly;
     case 'disposable_email':
-      return arg ? `Sent from a throwaway email provider (${arg})` : 'Sent from a throwaway email provider';
+      return arg ? r.disposableFrom({ domain: arg }) : r.disposable;
     case 'gibberish':
-      return 'The message reads like keyboard mash';
+      return r.gibberish;
     case 'no_browser':
-      return 'Posted by a script: no browser and no page it came from';
+      return r.noBrowser;
     case 'honeypot':
-      return 'The hidden honeypot field was filled in';
+      return r.honeypot;
     case 'sensitive_field':
-      return arg ? `Has a field that looks like it collects passwords or card details (“${arg}”)` : 'Has a field that looks like it collects passwords or card details';
+      return arg ? r.sensitiveField({ field: arg }) : r.sensitive;
     case 'form_flagged':
-      return 'The form is flagged for review';
+      return r.formFlagged;
     default:
       return reason;
   }
 }
 
-const DELIVERY_ERRORS: Record<string, string> = {
-  recipient_removed: 'the address was removed from your account',
-  recipient_unverified: 'the address hasn’t been verified yet',
-  byok_key_rejected: 'Resend rejected your API key, so it waits for the digest',
-  instant_limit_reached: 'today’s instant emails were used up, so it waits for the digest',
-  channel_type_unsupported: 'this kind of channel isn’t supported for this form',
-};
+const DELIVERY_ERRORS: Record<string, string> = t.data.deliveryError;
 
 /** Delivery errors are either a destination's own words or one of the Worker's short codes. */
 export const deliveryErrorLabel = (error: string | null | undefined) => (error ? (DELIVERY_ERRORS[error] ?? error) : error);
@@ -226,7 +222,7 @@ export function toDelivery(d: DeliveryDto, channels: Channel[]): Delivery {
   return {
     channelId: d.channelId,
     type: channel?.type ?? null,
-    label: channel?.label ?? 'Removed channel',
+    label: channel?.label ?? t.data.removedChannel,
     status: DELIVERY_STATE[d.status] ?? 'failed',
     viaDigest: Boolean(d.viaDigest),
     attempts: d.attempts,

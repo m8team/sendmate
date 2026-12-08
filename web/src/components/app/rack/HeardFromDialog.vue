@@ -12,6 +12,7 @@ import { api } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
 import { invalidate } from '../../../lib/api/store';
 import { AI_NAMES, HEARD_FROM_CHOICES, HEARD_FROM_DETAIL_MAX } from '../../../lib/heardFrom';
+import { t } from '../../../i18n';
 
 const emit = defineEmits<{ done: [answer: HeardFrom | 'skipped'] }>();
 
@@ -63,16 +64,16 @@ function onBackdrop(e: MouseEvent) {
 <template>
   <dialog ref="dialog" class="hf" aria-labelledby="hf-title" @close="onClose" @click="onBackdrop">
     <div class="hf-inner">
-      <p v-if="thanked" class="hf-thanks" role="status"><Icon name="check" :size="16" /> Thanks, that helps.</p>
+      <p v-if="thanked" class="hf-thanks" role="status"><Icon name="check" :size="16" /> {{ t.rack.heardFrom.thanks }}</p>
       <form v-else novalidate @submit.prevent="choice && save(choice)">
         <header class="hf-head">
-          <h2 id="hf-title" class="hf-title">How did you hear about sendm8?</h2>
-          <button type="button" class="icon-btn" aria-label="Close" @click="dialog?.close()"><Icon name="x" :size="16" /></button>
+          <h2 id="hf-title" class="hf-title">{{ t.rack.heardFrom.title }}</h2>
+          <button type="button" class="icon-btn" :aria-label="t.common.close" @click="dialog?.close()"><Icon name="x" :size="16" /></button>
         </header>
-        <p class="hf-sub">One question, asked once. It helps us know what’s working.</p>
+        <p class="hf-sub">{{ t.rack.heardFrom.sub }}</p>
 
         <fieldset class="hf-choices">
-          <legend class="sr-only">How did you hear about sendm8?</legend>
+          <legend class="sr-only">{{ t.rack.heardFrom.title }}</legend>
           <label v-for="(c, i) in HEARD_FROM_CHOICES" :key="c.value" class="hf-choice">
             <input v-model="choice" type="radio" name="heard-from" class="check" :value="c.value" :autofocus="i === 0" />
             <span>{{ c.label }}</span>
@@ -80,7 +81,7 @@ function onBackdrop(e: MouseEvent) {
         </fieldset>
 
         <fieldset v-if="choice && AI_NAMES[choice]" class="hf-names">
-          <legend class="field-label">Which one? <span class="muted">(optional)</span></legend>
+          <legend class="field-label">{{ t.rack.heardFrom.whichOne }} <span class="muted">{{ t.rack.heardFrom.optional }}</span></legend>
           <button
             v-for="name in AI_NAMES[choice]"
             :key="name"
@@ -94,21 +95,21 @@ function onBackdrop(e: MouseEvent) {
         </fieldset>
 
         <div v-if="choice" class="field hf-detail">
-          <label class="field-label" for="hf-detail">{{ AI_NAMES[choice] ? 'Or type another' : 'Anything to add?' }} <span class="muted">(optional)</span></label>
+          <label class="field-label" for="hf-detail">{{ AI_NAMES[choice] ? t.rack.heardFrom.orTypeAnother : t.rack.heardFrom.anythingToAdd }} <span class="muted">{{ t.rack.heardFrom.optional }}</span></label>
           <input
             id="hf-detail"
             v-model="detail"
             class="input"
             :maxlength="HEARD_FROM_DETAIL_MAX"
-            :placeholder="choice === 'friend' ? 'Who should we thank?' : AI_NAMES[choice] ? 'Which one?' : 'Which site, post or person?'"
+            :placeholder="choice === 'friend' ? t.rack.heardFrom.placeholderFriend : AI_NAMES[choice] ? t.rack.heardFrom.placeholderAi : t.rack.heardFrom.placeholderOther"
           />
         </div>
 
         <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
 
         <footer class="hf-actions">
-          <button type="button" class="btn btn-ghost btn-sm" :aria-disabled="busy ? 'true' : undefined" @click="dialog?.close()">Skip</button>
-          <button type="submit" class="btn btn-signal btn-sm" :aria-disabled="!choice || busy ? 'true' : undefined">Send</button>
+          <button type="button" class="btn btn-ghost btn-sm" :aria-disabled="busy ? 'true' : undefined" @click="dialog?.close()">{{ t.rack.heardFrom.skip }}</button>
+          <button type="submit" class="btn btn-signal btn-sm" :aria-disabled="!choice || busy ? 'true' : undefined">{{ t.rack.heardFrom.send }}</button>
         </footer>
       </form>
     </div>

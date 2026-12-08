@@ -3,78 +3,79 @@ import Icon from '../../ui/Icon.vue';
 import DestinationCard from './DestinationCard.vue';
 import { channelMeta, hints, placeholders, type AddableChannel } from '../SettingsChannelRules';
 import { useOnboarding } from './useOnboarding';
+import { t } from '../../../i18n';
 
-defineProps<{ t: AddableChannel }>();
+defineProps<{ ch: AddableChannel }>();
 
 const { chOn, chDraft, chErr, chLabel } = useOnboarding();
 </script>
 
 <template>
   <DestinationCard
-    v-model="chOn[t]"
-    :icon="channelMeta[t].icon"
-    :name="channelMeta[t].name"
-    :sub="t === 'webhook' ? 'Signed JSON POST' : t === 'telegram' ? 'Bot message' : 'Webhook message'"
+    v-model="chOn[ch]"
+    :icon="channelMeta[ch].icon"
+    :name="channelMeta[ch].name"
+    :sub="ch === 'webhook' ? t.onboarding.channel.webhookSub : ch === 'telegram' ? t.onboarding.channel.telegramSub : t.onboarding.channel.chatSub"
   >
     <div class="field sub-label">
-      <label class="field-label" :for="`ob-${t}-label`">Label <span class="muted">(optional)</span></label>
+      <label class="field-label" :for="`ob-${ch}-label`">{{ t.onboarding.channel.label }} <span class="muted">{{ t.onboarding.destinations.optional }}</span></label>
       <input
-        :id="`ob-${t}-label`"
-        v-model="chLabel[t]"
+        :id="`ob-${ch}-label`"
+        v-model="chLabel[ch]"
         class="input"
         maxlength="60"
         autocomplete="off"
-        :placeholder="t === 'webhook' ? 'Zapier, CRM…' : t === 'telegram' ? 'My phone' : '#form-submissions'"
+        :placeholder="ch === 'webhook' ? t.onboarding.channel.webhookPlaceholder : ch === 'telegram' ? t.onboarding.channel.telegramPlaceholder : t.onboarding.channel.chatPlaceholder"
       />
     </div>
-    <template v-if="t === 'telegram'">
+    <template v-if="ch === 'telegram'">
       <div class="sub-grid">
         <div class="field">
-          <label class="field-label" :for="`ob-${t}-token`">Bot token</label>
+          <label class="field-label" :for="`ob-${ch}-token`">{{ t.onboarding.channel.botToken }}</label>
           <input
-            :id="`ob-${t}-token`"
-            v-model="chDraft[t].botToken"
+            :id="`ob-${ch}-token`"
+            v-model="chDraft[ch].botToken"
             class="input mono"
             autocomplete="off"
             spellcheck="false"
             placeholder="123456789:AAH…"
-            :aria-invalid="chErr[t].botToken ? 'true' : undefined"
-            :aria-describedby="chErr[t].botToken ? `ob-${t}-token-err` : undefined"
+            :aria-invalid="chErr[ch].botToken ? 'true' : undefined"
+            :aria-describedby="chErr[ch].botToken ? `ob-${ch}-token-err` : undefined"
           />
-          <p v-if="chErr[t].botToken" :id="`ob-${t}-token-err`" class="field-error"><Icon name="alert" :size="14" /> {{ chErr[t].botToken }}</p>
+          <p v-if="chErr[ch].botToken" :id="`ob-${ch}-token-err`" class="field-error"><Icon name="alert" :size="14" /> {{ chErr[ch].botToken }}</p>
         </div>
         <div class="field">
-          <label class="field-label" :for="`ob-${t}-chat`">Chat id</label>
+          <label class="field-label" :for="`ob-${ch}-chat`">{{ t.onboarding.channel.chatId }}</label>
           <input
-            :id="`ob-${t}-chat`"
-            v-model="chDraft[t].chatId"
+            :id="`ob-${ch}-chat`"
+            v-model="chDraft[ch].chatId"
             class="input mono"
             autocomplete="off"
             spellcheck="false"
             placeholder="-1001234567890"
-            :aria-invalid="chErr[t].chatId ? 'true' : undefined"
-            :aria-describedby="chErr[t].chatId ? `ob-${t}-chat-err` : undefined"
+            :aria-invalid="chErr[ch].chatId ? 'true' : undefined"
+            :aria-describedby="chErr[ch].chatId ? `ob-${ch}-chat-err` : undefined"
           />
-          <p v-if="chErr[t].chatId" :id="`ob-${t}-chat-err`" class="field-error"><Icon name="alert" :size="14" /> {{ chErr[t].chatId }}</p>
+          <p v-if="chErr[ch].chatId" :id="`ob-${ch}-chat-err`" class="field-error"><Icon name="alert" :size="14" /> {{ chErr[ch].chatId }}</p>
         </div>
       </div>
-      <p class="field-hint">{{ hints[t] }}</p>
+      <p class="field-hint">{{ hints[ch] }}</p>
     </template>
     <div v-else class="field">
-      <label class="field-label" :for="`ob-${t}-url`">{{ t === 'webhook' ? 'Endpoint URL' : `${channelMeta[t].name} webhook URL` }}</label>
+      <label class="field-label" :for="`ob-${ch}-url`">{{ ch === 'webhook' ? t.onboarding.channel.endpointUrl : t.onboarding.channel.webhookUrl({ channel: channelMeta[ch].name }) }}</label>
       <input
-        :id="`ob-${t}-url`"
-        v-model="chDraft[t].url"
+        :id="`ob-${ch}-url`"
+        v-model="chDraft[ch].url"
         class="input mono"
         type="url"
         autocomplete="off"
         spellcheck="false"
-        :placeholder="placeholders[t]"
-        :aria-invalid="chErr[t].url ? 'true' : undefined"
-        :aria-describedby="chErr[t].url ? `ob-${t}-url-err ob-${t}-url-hint` : `ob-${t}-url-hint`"
+        :placeholder="placeholders[ch]"
+        :aria-invalid="chErr[ch].url ? 'true' : undefined"
+        :aria-describedby="chErr[ch].url ? `ob-${ch}-url-err ob-${ch}-url-hint` : `ob-${ch}-url-hint`"
       />
-      <p v-if="chErr[t].url" :id="`ob-${t}-url-err`" class="field-error"><Icon name="alert" :size="14" /> {{ chErr[t].url }}</p>
-      <p :id="`ob-${t}-url-hint`" class="field-hint">{{ hints[t] }}</p>
+      <p v-if="chErr[ch].url" :id="`ob-${ch}-url-err`" class="field-error"><Icon name="alert" :size="14" /> {{ chErr[ch].url }}</p>
+      <p :id="`ob-${ch}-url-hint`" class="field-hint">{{ hints[ch] }}</p>
     </div>
   </DestinationCard>
 </template>

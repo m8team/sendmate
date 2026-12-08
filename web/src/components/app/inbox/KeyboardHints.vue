@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /** A cheat sheet for the shortcuts useInboxKeyboard handles. Hidden on touch screens. */
+import { t } from '../../../i18n';
 </script>
 
 <template>
   <p class="keys" aria-hidden="true">
-    <span><kbd class="kbd">j</kbd><kbd class="kbd">k</kbd> move</span>
-    <span><kbd class="kbd">↵</kbd> open</span>
-    <span><kbd class="kbd">s</kbd> star</span>
-    <span><kbd class="kbd">x</kbd> select</span>
-    <span><kbd class="kbd">/</kbd> search</span>
+    <span><kbd class="kbd">j</kbd><kbd class="kbd">k</kbd> {{ t.inbox.keys.move }}</span>
+    <span><kbd class="kbd">↵</kbd> {{ t.inbox.keys.open }}</span>
+    <span><kbd class="kbd">s</kbd> {{ t.inbox.keys.star }}</span>
+    <span><kbd class="kbd">x</kbd> {{ t.inbox.keys.select }}</span>
+    <span><kbd class="kbd">/</kbd> {{ t.inbox.keys.search }}</span>
   </p>
 </template>
 

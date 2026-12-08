@@ -2,6 +2,7 @@
 import Icon from '../../ui/Icon.vue';
 import { hints } from '../SettingsChannelRules';
 import { useFormSettings } from './useFormSettings';
+import { t } from '../../../i18n';
 
 /** Add channel, Telegram: bot token and chat id. */
 const { addChannel } = useFormSettings();
@@ -11,7 +12,7 @@ const { addDraft, addErr } = addChannel;
 <template>
   <div class="add-grid">
     <div class="field">
-      <label class="field-label" for="fs-add-token">Bot token</label>
+      <label class="field-label" for="fs-add-token">{{ t.settings.add.botToken }}</label>
       <input
         id="fs-add-token"
         v-model="addDraft.botToken"
@@ -25,7 +26,7 @@ const { addDraft, addErr } = addChannel;
       <p v-if="addErr.botToken" id="fs-add-token-err" class="field-error"><Icon name="alert" :size="14" /> {{ addErr.botToken }}</p>
     </div>
     <div class="field">
-      <label class="field-label" for="fs-add-chat">Chat id</label>
+      <label class="field-label" for="fs-add-chat">{{ t.settings.add.chatId }}</label>
       <input
         id="fs-add-chat"
         v-model="addDraft.chatId"

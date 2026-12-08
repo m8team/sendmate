@@ -1,10 +1,12 @@
+import { t } from '../../../i18n';
+
 /** The form settings tab rail: which tabs exist, and how the keyboard moves between them. */
 export const tabs = [
-  { id: 'general', label: 'General', icon: 'settings' },
-  { id: 'notifications', label: 'Notifications', icon: 'bell' },
-  { id: 'channels', label: 'Channels', icon: 'send' },
-  { id: 'spam', label: 'Spam', icon: 'shield' },
-  { id: 'danger', label: 'Danger zone', icon: 'alert' },
+  { id: 'general', label: t.settings.tabs.general, icon: 'settings' },
+  { id: 'notifications', label: t.settings.tabs.notifications, icon: 'bell' },
+  { id: 'channels', label: t.settings.tabs.channels, icon: 'send' },
+  { id: 'spam', label: t.settings.tabs.spam, icon: 'shield' },
+  { id: 'danger', label: t.settings.tabs.danger, icon: 'alert' },
 ] as const;
 
 export type TabId = (typeof tabs)[number]['id'];
@@ -21,5 +23,5 @@ export function nextTabIndex(key: string, current: number, count: number): numbe
 /** The tab a URL hash like `#spam` points at, if any. */
 export function tabFromHash(hash: string): TabId | null {
   const h = hash.startsWith('#') ? hash.slice(1) : hash;
-  return tabs.find((t) => t.id === h)?.id ?? null;
+  return tabs.find((tab) => tab.id === h)?.id ?? null;
 }

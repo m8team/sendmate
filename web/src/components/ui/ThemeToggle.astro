@@ -7,7 +7,17 @@ interface Props {
 const { class: className, withLabel = false } = Astro.props;
 ---
 
-<button type="button" class:list={['theme-toggle', withLabel ? 'with-label' : 'icon-btn', className]} data-theme-toggle>
+<!-- Labels sit in data attributes so the dashboard can swap them for its language (data-t-attr). -->
+<button
+  type="button"
+  class:list={['theme-toggle', withLabel ? 'with-label' : 'icon-btn', className]}
+  data-theme-toggle
+  data-to-dark="Switch to night shift"
+  data-to-light="Switch to day shift"
+  data-title-dark="Night shift (dark mode)"
+  data-title-light="Day shift (light mode)"
+  data-t-attr="data-to-dark:common.theme.toDark,data-to-light:common.theme.toLight,data-title-dark:common.theme.titleDark,data-title-light:common.theme.titleLight"
+>
   <span class="tt-icon tt-sun"><Icon name="sun" size={18} /></span>
   <span class="tt-icon tt-moon"><Icon name="moon" size={18} /></span>
   <span class:list={[withLabel ? 'tt-text label label-lg' : 'sr-only']} data-theme-label>Switch to night shift</span>
@@ -46,11 +56,10 @@ const { class: className, withLabel = false } = Astro.props;
 <script>
   function sync() {
     const dark = document.documentElement.dataset.theme === 'dark';
-    document.querySelectorAll<HTMLElement>('[data-theme-label]').forEach((el) => {
-      el.textContent = dark ? 'Switch to day shift' : 'Switch to night shift';
-    });
     document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((b) => {
-      b.title = dark ? 'Day shift (light mode)' : 'Night shift (dark mode)';
+      const label = b.querySelector<HTMLElement>('[data-theme-label]');
+      if (label) label.textContent = (dark ? b.dataset.toLight : b.dataset.toDark) ?? '';
+      b.title = (dark ? b.dataset.titleLight : b.dataset.titleDark) ?? '';
     });
   }
   document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
@@ -67,4 +76,6 @@ const { class: className, withLabel = false } = Astro.props;
     });
   });
   sync();
+  // The dashboard swaps in its language after this has run.
+  document.addEventListener('sendm8:translated', sync);
 </script>

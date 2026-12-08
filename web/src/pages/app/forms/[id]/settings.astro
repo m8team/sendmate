@@ -2,6 +2,7 @@
 import App from '../../../../layouts/App.astro';
 import Icon from '../../../../components/ui/Icon.astro';
 import SettingsPage from '../../../../components/app/SettingsPage.vue';
+import { en } from '../../../../i18n/messages/en';
 
 /**
  * One static shell for every form: the Worker serves this page for /app/forms/<id>/settings,
@@ -12,8 +13,17 @@ export function getStaticPaths() {
 }
 ---
 
-<App title="Settings" active="form" crumbs={[{ label: 'Forms', href: '/app' }, { label: 'Loading…', href: '/app' }, { label: 'Settings' }]}>
-  <a slot="actions" class="btn btn-outline btn-sm" href="/app" data-form-href=""><Icon name="inbox" size={16} /> Inbox</a>
+<App
+  title={en.settings.title}
+  titleKey="settings.title"
+  active="form"
+  crumbs={[
+    { label: en.settings.crumbForms, t: 'settings.crumbForms', href: '/app' },
+    { label: en.common.loading, href: '/app' },
+    { label: en.settings.title, t: 'settings.title' },
+  ]}
+>
+  <a slot="actions" class="btn btn-outline btn-sm" href="/app" data-form-href=""><Icon name="inbox" size={16} /> <span data-t="settings.inbox">{en.settings.inbox}</span></a>
 
   <SettingsPage client:load />
 </App>

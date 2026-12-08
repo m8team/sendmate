@@ -2,13 +2,14 @@
 import Icon from '../../ui/Icon.vue';
 import DestinationCard from './DestinationCard.vue';
 import { useOnboarding } from './useOnboarding';
+import { t } from '../../../i18n';
 
 const { emailOn, emailChoice, newEmail, newEmailError, addressesLoading, addressesError, verified, pending, loadAddresses } = useOnboarding();
 </script>
 
 <template>
-  <DestinationCard v-model="emailOn" icon="mail" name="Email" sub="One email per submission" sub-id="ob-email-sub" body-tag="fieldset">
-    <legend class="field-label">Send to</legend>
+  <DestinationCard v-model="emailOn" icon="mail" :name="t.onboarding.email.name" :sub="t.onboarding.email.sub" sub-id="ob-email-sub" body-tag="fieldset">
+    <legend class="field-label">{{ t.onboarding.email.sendTo }}</legend>
     <div class="pick" :aria-busy="addressesLoading ? 'true' : undefined">
       <div v-if="addressesLoading" class="pick-row is-disabled" aria-hidden="true">
         <span class="skel" style="width: 1.1rem; height: 1.1rem"></span>
@@ -16,37 +17,37 @@ const { emailOn, emailChoice, newEmail, newEmailError, addressesLoading, address
       </div>
       <p v-else-if="addressesError" class="pick-row field-error" role="alert">
         <Icon name="alert" :size="14" /> {{ addressesError }}
-        <button type="button" class="btn btn-ghost btn-xs" @click="loadAddresses">Try again</button>
+        <button type="button" class="btn btn-ghost btn-xs" @click="loadAddresses">{{ t.common.tryAgain }}</button>
       </p>
       <label v-for="e in verified" :key="e.id" class="pick-row">
         <input v-model="emailChoice" type="radio" class="check" name="ob-email" :value="e.id" />
         <span class="pick-main">{{ e.email }}</span>
       </label>
       <label v-for="e in pending" :key="e.id" class="pick-row">
-        <input v-model="emailChoice" type="radio" class="check" name="ob-email" :value="e.id" :aria-label="`${e.email}, waiting for verification`" />
+        <input v-model="emailChoice" type="radio" class="check" name="ob-email" :value="e.id" :aria-label="t.onboarding.email.pendingLabel({ email: e.email })" />
         <span class="pick-main">{{ e.email }}</span>
-        <span class="tag tag-warn">Not verified</span>
+        <span class="tag tag-warn">{{ t.onboarding.email.notVerified }}</span>
       </label>
       <label class="pick-row">
         <input v-model="emailChoice" type="radio" class="check" name="ob-email" value="__new" />
-        <span class="pick-main">A different address</span>
+        <span class="pick-main">{{ t.onboarding.email.different }}</span>
       </label>
     </div>
     <div v-if="emailChoice === '__new'" class="field sub-field">
-      <label class="field-label" for="ob-new-email">New address</label>
+      <label class="field-label" for="ob-new-email">{{ t.onboarding.email.newLabel }}</label>
       <input
         id="ob-new-email"
         v-model="newEmail"
         class="input"
         type="email"
         autocomplete="email"
-        placeholder="hello@yourdomain.com"
+        :placeholder="t.onboarding.email.placeholder"
         :aria-invalid="newEmailError ? 'true' : undefined"
         :aria-describedby="newEmailError ? 'ob-new-email-err' : 'ob-new-email-hint'"
       />
       <p v-if="newEmailError" id="ob-new-email-err" class="field-error"><Icon name="alert" :size="14" /> {{ newEmailError }}</p>
       <p v-else id="ob-new-email-hint" class="field-hint">
-        We’ll send it a verification link.
+        {{ t.onboarding.email.newHint }}
       </p>
     </div>
   </DestinationCard>

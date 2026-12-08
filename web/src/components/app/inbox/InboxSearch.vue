@@ -2,6 +2,7 @@
 /** Search submissions (contents or ID). The parent debounces; this just holds the text and the focus. */
 import { ref } from 'vue';
 import Icon from '../../ui/Icon.vue';
+import { t } from '../../../i18n';
 
 const query = defineModel<string>({ required: true });
 const input = ref<HTMLInputElement | null>(null);
@@ -16,7 +17,7 @@ defineExpose({ input, clear });
 
 <template>
   <div class="search">
-    <label for="inbox-search" class="sr-only">Search submissions</label>
+    <label for="inbox-search" class="sr-only">{{ t.inbox.list.search }}</label>
     <Icon name="search" :size="16" class="search-ico" />
     <input
       id="inbox-search"
@@ -26,10 +27,10 @@ defineExpose({ input, clear });
       type="search"
       autocomplete="off"
       spellcheck="false"
-      placeholder="Search submissions"
+      :placeholder="t.inbox.list.search"
     />
     <kbd v-if="!query" class="kbd search-kbd" aria-hidden="true">/</kbd>
-    <button v-else type="button" class="search-clear" aria-label="Clear search" @click="clear"><Icon name="x" :size="16" /></button>
+    <button v-else type="button" class="search-clear" :aria-label="t.inbox.list.clearSearch" @click="clear"><Icon name="x" :size="16" /></button>
   </div>
 </template>
 

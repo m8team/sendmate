@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Icon from '../../ui/Icon.vue';
 import { useFormSettings } from './useFormSettings';
+import { t } from '../../../i18n';
 
 /** Sticky "Unsaved changes" bar: appears once the draft differs from what's saved. */
 const { dirty, deleted, errors, saving, save, discard } = useFormSettings();
@@ -8,15 +9,15 @@ const { dirty, deleted, errors, saving, save, discard } = useFormSettings();
 
 <template>
   <Transition name="savebar">
-    <div v-if="dirty && !deleted" class="savebar" role="region" aria-label="Unsaved changes">
+    <div v-if="dirty && !deleted" class="savebar" role="region" :aria-label="t.settings.saveBar.unsaved">
       <p class="savebar-text">
-        <span class="savebar-dot" aria-hidden="true"></span> <b>{{ errors.general ? 'Not saved' : 'Unsaved changes' }}</b
+        <span class="savebar-dot" aria-hidden="true"></span> <b>{{ errors.general ? t.settings.saveBar.notSaved : t.settings.saveBar.unsaved }}</b
         ><span v-if="errors.general" class="savebar-sub"> · {{ errors.general }}</span>
       </p>
       <div class="savebar-actions">
-        <button type="button" class="btn btn-ghost btn-sm" :disabled="saving" @click="discard">Discard</button>
+        <button type="button" class="btn btn-ghost btn-sm" :disabled="saving" @click="discard">{{ t.settings.saveBar.discard }}</button>
         <button type="button" class="btn btn-signal btn-sm" :aria-disabled="saving ? 'true' : undefined" @click="save">
-          <Icon :name="saving ? 'clock' : 'check'" :size="16" /> {{ saving ? 'Saving…' : 'Save' }}
+          <Icon :name="saving ? 'clock' : 'check'" :size="16" /> {{ saving ? t.common.saving : t.common.save }}
         </button>
       </div>
     </div>

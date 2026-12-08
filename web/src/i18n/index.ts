@@ -84,9 +84,10 @@ export function applyTranslations(root: ParentNode = document): void {
       if (attr && value !== undefined) el.setAttribute(attr, value);
     }
   }
-  const title = document.querySelector<HTMLElement>('meta[name="t-title"]')?.content;
+  const title = (document.querySelector('meta[name="t-title"]') as HTMLMetaElement | null)?.content;
   if (title) {
     const value = text(title);
     if (value !== undefined) document.title = `${value} · sendm8`;
   }
+  if (root === document) document.dispatchEvent(new Event('sendm8:translated'));
 }

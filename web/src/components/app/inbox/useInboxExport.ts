@@ -6,9 +6,9 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { download, exportAll, exportFilename } from '../../../lib/api/export';
 import { friendlyError } from '../../../lib/api/errors';
 import { toast } from '../../../lib/toast';
-import { FILTER_LABEL, apiFilter, exportScopeNote } from './folders';
-import { plural } from './rows';
+import { apiFilter, exportScopeNote } from './folders';
 import type { Submissions } from './useSubmissions';
+import { t } from '../../../i18n';
 
 export function useInboxExport(list: Submissions, form: () => { id: string; name: string }) {
   const { filter, appliedQuery, folderCounts } = list;
@@ -18,17 +18,19 @@ export function useInboxExport(list: Submissions, form: () => { id: string; name
     if (exporting.value) return;
     exporting.value = true;
     const f = apiFilter(filter.value);
-    toast(`Packing ${FILTER_LABEL[f].toLowerCase()}${appliedQuery.value ? ' (search results)' : ''} as ${kind.toUpperCase()}…`);
+    const m = t.inbox.exportMenu;
+    const format = kind.toUpperCase();
+    toast((appliedQuery.value ? m.packingSearch : m.packing)({ folder: t.inbox.foldersInline[f], format }));
     try {
       const result = await exportAll(form().id, kind, f, appliedQuery.value);
       if (result.rows === 0) {
-        toast('Nothing in this view to export');
+        toast(m.nothing);
         return;
       }
       download(exportFilename(form().name, f, kind), result.content, result.mime);
-      toast(result.rows === null ? `Exported as ${kind.toUpperCase()}` : `Exported ${plural(result.rows)} as ${kind.toUpperCase()}`);
+      toast(result.rows === null ? m.exported({ format }) : m.exportedN({ n: result.rows, format }));
     } catch (err) {
-      toast(`Export failed: ${friendlyError(err)}`);
+      toast(m.failed({ reason: friendlyError(err) }));
     } finally {
       exporting.value = false;
     }

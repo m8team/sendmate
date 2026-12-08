@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EmailSettingsDto } from '@sendm8/shared';
 import Icon from '../../ui/Icon.vue';
+import { t } from '../../../i18n';
 import SenderPicker from './SenderPicker.vue';
 import { useEmailAccount } from './useEmailAccount';
 
@@ -15,40 +16,40 @@ const { confirmRemove, removing, startReplace, askRemove, keepKey, removeKey } =
   <div class="verified">
     <div class="verified-top">
       <div>
-        <h3 id="rk-verified-title" class="h4" tabindex="-1">{{ healthy ? 'Connected' : 'Resend rejected your key' }}</h3>
-        <p v-if="!healthy" class="muted small">Emails wait for the digest until you replace it.</p>
+        <h3 id="rk-verified-title" class="h4" tabindex="-1">{{ healthy ? t.account.key.connected : t.account.key.rejected }}</h3>
+        <p v-if="!healthy" class="muted small">{{ t.account.key.rejectedHelp }}</p>
       </div>
     </div>
 
     <div v-if="!healthy && byok.error" class="notice notice-signal" role="alert">
       <span class="notice-icon"><Icon name="alert" :size="18" /></span>
-      <p class="notice-title">What Resend said</p>
+      <p class="notice-title">{{ t.account.key.whatResendSaid }}</p>
       <div class="notice-body"><p class="mono">{{ byok.error }}</p></div>
     </div>
 
     <div class="keyline">
       <span class="keyline-icon" aria-hidden="true"><Icon name="key" :size="16" /></span>
-      <span class="sr-only">Saved key:</span>
+      <span class="sr-only">{{ t.account.key.savedKey }}</span>
       <code class="keyline-val">{{ byok.keyHint }}</code>
-      <span v-if="healthy" class="tag tag-ok">Can send</span>
-      <span v-else class="tag tag-signal">Rejected</span>
+      <span v-if="healthy" class="tag tag-ok">{{ t.account.key.canSend }}</span>
+      <span v-else class="tag tag-signal">{{ t.account.key.rejectedTag }}</span>
     </div>
 
     <SenderPicker :saved-from="byok.from" />
 
     <div class="removezone">
       <div v-if="!confirmRemove" class="cluster">
-        <button type="button" class="btn btn-outline btn-sm" @click="startReplace"><Icon name="refresh" :size="16" /> Replace key</button>
-        <button id="rk-remove" type="button" class="btn btn-ghost btn-sm rk-remove" @click="askRemove"><Icon name="trash" :size="16" /> Remove key</button>
+        <button type="button" class="btn btn-outline btn-sm" @click="startReplace"><Icon name="refresh" :size="16" /> {{ t.account.key.replace }}</button>
+        <button id="rk-remove" type="button" class="btn btn-ghost btn-sm rk-remove" @click="askRemove"><Icon name="trash" :size="16" /> {{ t.account.key.remove }}</button>
       </div>
       <div v-else class="confirm" role="group" aria-labelledby="rk-confirm-text">
         <p id="rk-confirm-text">
-          <b>Remove your key?</b> Emails go back to our sender, limited to {{ limit }} a day.
+          <b>{{ t.account.key.removeTitle }}</b> {{ t.account.key.removeBody({ limit }) }}
         </p>
         <div class="cluster">
-          <button id="rk-keep" type="button" class="btn btn-ghost btn-sm" @click="keepKey">Keep it</button>
+          <button id="rk-keep" type="button" class="btn btn-ghost btn-sm" @click="keepKey">{{ t.account.key.keep }}</button>
           <button type="button" class="btn btn-danger btn-sm" :aria-disabled="removing ? 'true' : undefined" @click="removeKey">
-            {{ removing ? 'Removing…' : 'Yes, remove key' }}
+            {{ removing ? t.account.key.removing : t.account.key.confirmRemove }}
           </button>
         </div>
       </div>

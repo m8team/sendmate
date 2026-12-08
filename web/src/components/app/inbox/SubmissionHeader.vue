@@ -5,6 +5,7 @@ import Icon from '../../ui/Icon.vue';
 import type { Submission } from '../../../lib/api/types';
 import { DAY, ago, fullTime, isoDate, replyTo, sender, toJson } from '../InboxUtils';
 import { deliveryStatus, replyMailto } from './journey';
+import { t } from '../../../i18n';
 
 const props = defineProps<{ s: Submission; formName: string; now: number }>();
 const emit = defineEmits<{ star: []; spam: []; release: []; delete: [] }>();
@@ -34,27 +35,27 @@ const mailto = computed(() => (email.value ? replyMailto(props.s, email.value, w
     </p>
 
     <div class="sh-actions">
-      <a v-if="email" class="btn btn-sm" :class="isBlocked ? 'btn-outline' : 'btn-signal'" :href="mailto"><Icon name="send" :size="14" /> Reply</a>
-      <button v-else type="button" class="btn btn-outline btn-sm" aria-disabled="true" aria-describedby="no-reply-why" disabled><Icon name="send" :size="14" /> Reply</button>
+      <a v-if="email" class="btn btn-sm" :class="isBlocked ? 'btn-outline' : 'btn-signal'" :href="mailto"><Icon name="send" :size="14" /> {{ t.inbox.detail.reply }}</a>
+      <button v-else type="button" class="btn btn-outline btn-sm" aria-disabled="true" aria-describedby="no-reply-why" disabled><Icon name="send" :size="14" /> {{ t.inbox.detail.reply }}</button>
       <button type="button" class="btn btn-outline btn-sm act" :aria-pressed="s.starred" @click="emit('star')">
-        <Icon name="star" :size="14" class="act-star" /> {{ s.starred ? 'Starred' : 'Star' }}
+        <Icon name="star" :size="14" class="act-star" /> {{ s.starred ? t.inbox.detail.starred : t.inbox.detail.star }}
       </button>
-      <button v-if="s.status === 'spam'" type="button" class="btn btn-outline btn-sm" @click="emit('release')"><Icon name="check" :size="14" /> Not spam</button>
+      <button v-if="s.status === 'spam'" type="button" class="btn btn-outline btn-sm" @click="emit('release')"><Icon name="check" :size="14" /> {{ t.inbox.detail.notSpam }}</button>
       <button v-else-if="!isHeld" type="button" class="btn btn-outline btn-sm" @click="emit('spam')">
-        <Icon name="shield" :size="14" /> <span class="sh-long">Mark as spam</span><span class="sh-short">Spam</span>
+        <Icon name="shield" :size="14" /> <span class="sh-long">{{ t.inbox.detail.markAsSpam }}</span><span class="sh-short">{{ t.inbox.detail.spamShort }}</span>
       </button>
 
       <span class="sh-spacer"></span>
-      <button type="button" class="btn btn-ghost btn-sm copy-btn" :data-copy="json" data-copy-toast="Copied as JSON" title="Copy as JSON">
-        <span class="copy-idle"><Icon name="code" :size="14" /> <span class="sh-act-text">Copy JSON</span></span>
-        <span class="copy-done" aria-hidden="true"><Icon name="check" :size="14" /> <span class="sh-act-text">Copied</span></span>
+      <button type="button" class="btn btn-ghost btn-sm copy-btn" :data-copy="json" :data-copy-toast="t.inbox.detail.copiedAsJson" :title="t.inbox.detail.copyAsJson">
+        <span class="copy-idle"><Icon name="code" :size="14" /> <span class="sh-act-text">{{ t.inbox.detail.copyJson }}</span></span>
+        <span class="copy-done" aria-hidden="true"><Icon name="check" :size="14" /> <span class="sh-act-text">{{ t.common.copied }}</span></span>
       </button>
-      <button type="button" class="btn btn-ghost btn-sm sh-delete" title="Delete" @click="emit('delete')">
-        <Icon name="trash" :size="14" /> <span class="sh-act-text">Delete</span>
+      <button type="button" class="btn btn-ghost btn-sm sh-delete" :title="t.common.delete" @click="emit('delete')">
+        <Icon name="trash" :size="14" /> <span class="sh-act-text">{{ t.common.delete }}</span>
       </button>
     </div>
     <p v-if="!email" id="no-reply-why" class="sh-why">
-      {{ isHeld ? 'Its contents are hidden while it’s held, so there’s nobody to reply to.' : 'This submission has no email field, so there’s nobody to reply to.' }}
+      {{ isHeld ? t.inbox.detail.noReplyHeld : t.inbox.detail.noReplyNoEmail }}
     </p>
   </header>
 </template>

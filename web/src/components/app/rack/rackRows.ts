@@ -1,6 +1,7 @@
 /** Pure view logic for the forms list (/app): one row per form, and the unread total for the page header. */
 import type { Form } from '../../../lib/api/types';
 import { emailAddressOf, usagePct } from '../inbox/formStatus';
+import { intlLocale, t } from '../../../i18n';
 
 export interface UnreadCount {
   count: number;
@@ -19,7 +20,7 @@ export interface RackRow {
   idHint: string | null;
 }
 
-export const fmtN = (n: number) => n.toLocaleString('en-GB');
+export const fmtN = (n: number) => n.toLocaleString(intlLocale);
 
 export function rackRows(forms: Form[], unread: Record<string, UnreadCount>): RackRow[] {
   const names = new Map<string, number>();
@@ -40,9 +41,8 @@ export function rackRows(forms: Form[], unread: Record<string, UnreadCount>): Ra
 
 /** "7 forms · 25 unread", once the counts are in. */
 export function rackSubtitle(formCount: number, unread: Record<string, UnreadCount>) {
-  const forms = formCount === 1 ? '1 form' : `${formCount} forms`;
   const counts = Object.values(unread);
-  if (!counts.length) return forms;
+  if (!counts.length) return t.rack.formCount({ n: formCount });
   const total = counts.reduce((sum, u) => sum + u.count, 0);
-  return `${forms} · ${total}${counts.some((u) => u.more) ? '+' : ''} unread`;
+  return t.rack.formCountUnread({ n: formCount, unread: `${total}${counts.some((u) => u.more) ? '+' : ''}` });
 }

@@ -5,6 +5,7 @@ import { LIMITS } from '../../config/limits';
 import FormLoader from './FormLoader.vue';
 import InboxApp from './InboxApp.vue';
 import { loadEmailSettings, loadLimits } from '../../lib/api/store';
+import { t } from '../../i18n';
 
 /** Build-time defaults until /api/me brings the deployment's real limits. */
 const limits = ref<Limits>(LIMITS);
@@ -16,7 +17,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <FormLoader v-slot="{ form, channels, onFormUpdated }" title-template="{name} inbox" :crumb-index="1" variant="inbox">
+  <FormLoader v-slot="{ form, channels, onFormUpdated }" :title-template="t.inbox.pageTitle" :crumb-index="1" variant="inbox">
     <InboxApp
       :form="form"
       :channels="channels"

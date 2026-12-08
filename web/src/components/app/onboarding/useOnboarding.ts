@@ -7,6 +7,7 @@ import { endpointBase as baseOf, trackingNo } from '../../../lib/api/adapters';
 import { errorCode, fieldError, friendlyError, splitValidation } from '../../../lib/api/errors';
 import { guardSession } from '../../../lib/api/session';
 import { announceFormsChanged } from '../../../lib/api/store';
+import { t } from '../../../i18n';
 import { channelMeta, emptyChannelDraft, validateChannel, type AddableChannel, type ChannelDraft, type ChannelErrors } from '../SettingsChannelRules';
 import {
   channelInput,
@@ -173,9 +174,9 @@ function createOnboarding() {
   function validateStep2() {
     newEmailError.value = emailOn.value && emailChoice.value === '__new' ? validateNewEmail(newEmail.value, verified.value) : '';
     let ok = !newEmailError.value;
-    for (const t of channelOrder) {
-      chErr[t] = chOn[t] ? validateChannel(t, chDraft[t]) : {};
-      if (Object.keys(chErr[t]).length) ok = false;
+    for (const c of channelOrder) {
+      chErr[c] = chOn[c] ? validateChannel(c, chDraft[c]) : {};
+      if (Object.keys(chErr[c]).length) ok = false;
     }
     return ok;
   }
@@ -229,25 +230,25 @@ function createOnboarding() {
       created.email = { id: ch.id, key: addressId };
     } catch (err) {
       if (errorCode(err) !== 'channel_exists') {
-        step2Error.value = `Email: ${friendlyError(err)}`;
+        step2Error.value = t.onboarding.destinations.emailFailed({ error: friendlyError(err) });
         return false;
       }
     }
     return true;
   }
 
-  async function ensureChannel(t: AddableChannel): Promise<boolean> {
-    if (!chOn[t]) {
-      await dropChannel(t);
+  async function ensureChannel(c: AddableChannel): Promise<boolean> {
+    if (!chOn[c]) {
+      await dropChannel(c);
       return true;
     }
-    const input = channelInput(t, chDraft[t]);
-    const key = JSON.stringify([input, chLabel[t].trim()]);
-    if (created[t]?.key === key) return true;
-    await dropChannel(t);
+    const input = channelInput(c, chDraft[c]);
+    const key = JSON.stringify([input, chLabel[c].trim()]);
+    if (created[c]?.key === key) return true;
+    await dropChannel(c);
     try {
-      const ch = await api.createChannel(formId.value, input, chLabel[t]);
-      created[t] = { id: ch.id, key };
+      const ch = await api.createChannel(formId.value, input, chLabel[c]);
+      created[c] = { id: ch.id, key };
       if (ch.secret) webhookSecret.value = ch.secret;
       return true;
     } catch (err) {
@@ -255,9 +256,9 @@ function createOnboarding() {
       if (errorCode(err) === 'channel_invalid' || errorCode(err) === 'validation_failed') {
         // channel_invalid messages can carry a field prefix too, e.g. "url: must be public".
         const fe = isApiError(err) && err.code === 'channel_invalid' ? splitValidation(err.message) : fieldError(err);
-        chErr[t] = { [draftField(fe.field, t)]: fe.message };
+        chErr[c] = { [draftField(fe.field, c)]: fe.message };
       } else {
-        step2Error.value = `${channelMeta[t].name}: ${friendlyError(err)}`;
+        step2Error.value = t.onboarding.destinations.channelFailed({ channel: channelMeta[c].name, error: friendlyError(err) });
       }
       return false;
     }
@@ -270,7 +271,7 @@ function createOnboarding() {
     saving.value = true;
     try {
       const results = [await ensureEmail()];
-      for (const t of channelOrder) results.push(await ensureChannel(t));
+      for (const c of channelOrder) results.push(await ensureChannel(c));
       if (results.includes(false)) return focusFirstInvalid();
     } finally {
       saving.value = false;
@@ -281,11 +282,11 @@ function createOnboarding() {
   }
 
   // Clear a channel's errors as soon as it's switched off or edited
-  for (const t of channelOrder) {
+  for (const c of channelOrder) {
     watch(
-      () => [chOn[t], chDraft[t].url, chDraft[t].botToken, chDraft[t].chatId],
+      () => [chOn[c], chDraft[c].url, chDraft[c].botToken, chDraft[c].chatId],
       () => {
-        if (Object.keys(chErr[t]).length) chErr[t] = chOn[t] ? validateChannel(t, chDraft[t]) : {};
+        if (Object.keys(chErr[c]).length) chErr[c] = chOn[c] ? validateChannel(c, chDraft[c]) : {};
       },
     );
   }
@@ -308,19 +309,19 @@ function createOnboarding() {
   async function sendTest() {
     if (test.value === 'sending' || !formId.value) return;
     test.value = 'sending';
-    testNote.value = 'Test submission in transit…';
+    testNote.value = t.onboarding.snippet.testInTransit;
     try {
       const result = await api.submit(formId.value, {
-        name: me.value?.user.name || 'Test Mate',
+        name: me.value?.user.name || t.onboarding.snippet.testName,
         email: me.value?.user.email ?? '',
-        message: 'G’day! This is a test submission sent from the sendm8 setup page.',
+        message: t.onboarding.snippet.testMessage,
       });
       test.value = 'delivered';
       tracking.value = trackingNo(result.id);
       testNote.value = testSentNote(tracking.value, destinations.value, emailNeedsVerify.value);
     } catch (err) {
       test.value = 'failed';
-      testNote.value = `The test didn’t go through: ${friendlyError(err)}`;
+      testNote.value = t.onboarding.snippet.testFailed({ error: friendlyError(err) });
     }
   }
 

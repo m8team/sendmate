@@ -4,6 +4,7 @@ import Icon from '../../ui/Icon.vue';
 import { normaliseDomain } from '../SettingsChannelRules';
 import { domainError } from './settingsDraft';
 import { useFormSettings } from './useFormSettings';
+import { t } from '../../../i18n';
 
 const { draft, errors, newDomain } = useFormSettings();
 
@@ -28,22 +29,22 @@ function removeDomain(d: string) {
 <template>
   <div class="row">
     <div class="row-text">
-      <p id="fs-domains-label" class="row-title">Allowed domains</p>
-      <p class="row-desc">Only these sites (and their subdomains) can post here. <code>localhost</code> always works.</p>
+      <p id="fs-domains-label" class="row-title">{{ t.settings.domains.title }}</p>
+      <p class="row-desc" v-html="t.settings.domains.desc"></p>
     </div>
     <div class="row-control">
       <ul v-if="draft.allowedOrigins.length" class="chips" role="list" aria-labelledby="fs-domains-label">
         <li v-for="d in draft.allowedOrigins" :key="d" class="chip">
           <span class="mono">{{ d }}</span>
-          <button type="button" class="chip-x" :aria-label="`Remove ${d}`" @click="removeDomain(d)"><Icon name="x" :size="14" /></button>
+          <button type="button" class="chip-x" :aria-label="t.settings.domains.remove({ domain: d })" @click="removeDomain(d)"><Icon name="x" :size="14" /></button>
         </li>
       </ul>
       <p v-else class="notice notice-warn chips-empty">
         <span class="notice-icon"><Icon name="alert" :size="18" /></span>
-        <span class="notice-body">Any website can post to this form until you add a domain.</span>
+        <span class="notice-body">{{ t.settings.domains.empty }}</span>
       </p>
       <form class="addrow" novalidate @submit.prevent="addDomain">
-        <label class="sr-only" for="fs-domain">Add a domain</label>
+        <label class="sr-only" for="fs-domain">{{ t.settings.domains.addLabel }}</label>
         <input
           id="fs-domain"
           v-model="newDomain"
@@ -54,7 +55,7 @@ function removeDomain(d: string) {
           :aria-invalid="errors.domain ? 'true' : undefined"
           :aria-describedby="errors.domain ? 'fs-domain-err' : undefined"
         />
-        <button type="submit" class="btn btn-outline">Add</button>
+        <button type="submit" class="btn btn-outline">{{ t.settings.domains.add }}</button>
       </form>
       <p v-if="errors.domain" id="fs-domain-err" class="field-error"><Icon name="alert" :size="14" /> {{ errors.domain }}</p>
     </div>

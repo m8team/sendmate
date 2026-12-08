@@ -5,6 +5,7 @@ import { isApiError } from '../../../lib/api/client';
 import { toChannel } from '../../../lib/api/adapters';
 import { errorCode, fieldError, friendlyError, splitValidation } from '../../../lib/api/errors';
 import { toast } from '../../../lib/toast';
+import { t } from '../../../i18n';
 import { channelMeta, emptyChannelDraft, validateChannel, type ChannelDraft } from '../SettingsChannelRules';
 import {
   NEW_ADDRESS,
@@ -104,8 +105,8 @@ export function useAddChannel({ formId, addresses, onAdded }: AddChannelOptions)
 
   async function addChannel() {
     if (addBusy.value) return;
-    const t = addType.value;
-    addErr.value = t === 'email' ? validateEmailChoice(addEmailChoice.value, addNewEmail.value) : validateChannel(t, addDraft);
+    const type = addType.value;
+    addErr.value = type === 'email' ? validateEmailChoice(addEmailChoice.value, addNewEmail.value) : validateChannel(type, addDraft);
     const label = labelError(addLabel.value);
     if (label) addErr.value = { ...addErr.value, label };
     if (Object.keys(addErr.value).length) return focusInvalid();
@@ -113,20 +114,20 @@ export function useAddChannel({ formId, addresses, onAdded }: AddChannelOptions)
     addBusy.value = true;
     try {
       let input: CreateChannelInput;
-      if (t === 'email') {
+      if (type === 'email') {
         const id = addEmailChoice.value === NEW_ADDRESS ? await newAddressId() : addEmailChoice.value;
         input = { type: 'email', emailAddressId: id };
       } else {
-        input = channelInput(t, addDraft);
+        input = channelInput(type, addDraft);
       }
       const dto = await api.createChannel(formId(), input, addLabel.value);
       onAdded(chanState(toChannel(dto), { reveal: Boolean(dto.secret), secret: dto.secret }));
       addLabel.value = '';
-      if (t === 'email' && dto.recipientVerified === false) {
+      if (type === 'email' && dto.recipientVerified === false) {
         checkInbox.value = dto.label;
-        toast(`Email channel added. Check ${dto.label} for a verification link.`);
+        toast(t.settings.channelToasts.emailAdded({ address: dto.label }));
       } else {
-        toast(`${channelMeta[t].name} channel added. Send it a test.`);
+        toast(t.settings.channelToasts.added({ name: channelMeta[type].name }));
       }
       adding.value = false;
       Object.assign(addDraft, emptyChannelDraft());
@@ -135,13 +136,13 @@ export function useAddChannel({ formId, addresses, onAdded }: AddChannelOptions)
       document.getElementById(`fs-test-${dto.id}`)?.focus();
     } catch (err) {
       const code = errorCode(err);
-      if (t === 'email') {
+      if (type === 'email') {
         addErr.value = { email: friendlyError(err) };
       } else if (code === 'channel_invalid' || code === 'validation_failed') {
         const fe = isApiError(err) && code === 'channel_invalid' ? splitValidation(err.message) : fieldError(err);
-        addErr.value = { [createErrorKey(t, fe.field)]: fe.message };
+        addErr.value = { [createErrorKey(type, fe.field)]: fe.message };
       } else {
-        addErr.value = { [t === 'telegram' ? 'botToken' : 'url']: friendlyError(err) };
+        addErr.value = { [type === 'telegram' ? 'botToken' : 'url']: friendlyError(err) };
       }
       await focusInvalid();
     } finally {

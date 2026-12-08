@@ -1,13 +1,14 @@
 ---
 import App from '../../../layouts/App.astro';
 import ResendKey from '../../../components/app/ResendKey.vue';
+import { en } from '../../../i18n/messages/en';
 ---
 
-<App title="Settings" active="email" crumbs={[{ label: 'Settings' }]}>
+<App title={en.account.title} titleKey="account.title" active="email" crumbs={[{ label: en.account.title, t: 'account.title' }]}>
   <header class="app-head">
     <div>
-      <h1 class="app-title">Settings</h1>
-      <p class="app-sub">Your email addresses and how notifications are sent. Each form’s own settings are under the form.</p>
+      <h1 class="app-title" data-t="account.title">{en.account.title}</h1>
+      <p class="app-sub" data-t="account.sub">{en.account.sub}</p>
     </div>
   </header>
 

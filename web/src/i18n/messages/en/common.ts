@@ -17,6 +17,14 @@ export const common = {
   edit: 'Edit',
   learnMore: 'Learn more',
   skipToContent: 'Skip to content',
+  copiedToClipboard: 'Copied to clipboard',
+  /** The light/dark switch. "Night shift" and "day shift" are a small postal joke: keep it if it works. */
+  theme: {
+    toDark: 'Switch to night shift',
+    toLight: 'Switch to day shift',
+    titleDark: 'Night shift (dark mode)',
+    titleLight: 'Day shift (light mode)',
+  },
   /** Shown when a request fails and there's nothing more specific to say. */
   somethingWrong: 'Something went wrong. Please try again.',
 };

@@ -13,6 +13,7 @@ import { INBOX_PAGE_SIZE, announceUnread, inboxKey, inboxSnapshot, rememberInbox
 import { toast } from '../../../lib/toast';
 import { apiFilter, filterFromSearch, folderTabs, inFilter, unreadIn, type Filter, type LocalCounts } from './folders';
 import { isMobile } from './media';
+import { t } from '../../../i18n';
 
 const PAGE_SIZE = INBOX_PAGE_SIZE;
 
@@ -140,13 +141,13 @@ export function useSubmissions(props: InboxSource, onFormUpdated: (form: Form) =
       if (seq !== requestSeq) return;
       if (reset && snap) {
         // Still showing the snapshot: say so quietly rather than blanking the list.
-        toast(`Couldn’t refresh: ${friendlyError(err)}`);
+        toast(t.inbox.list.refreshFailed({ reason: friendlyError(err) }));
       } else if (reset) {
         loadError.value = friendlyError(err);
         items.value = [];
         nextCursor.value = null;
       } else {
-        toast(`Couldn’t load more: ${friendlyError(err)}`);
+        toast(t.inbox.list.loadMoreFailed({ reason: friendlyError(err) }));
       }
     } finally {
       if (seq === requestSeq) {

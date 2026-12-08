@@ -1,28 +1,29 @@
 <script setup lang="ts">
 import { useFormSettings } from './useFormSettings';
+import { t } from '../../../i18n';
 
 const { tabs, tab, selectTab, onTabKey, tabHasError, chans } = useFormSettings();
 </script>
 
 <template>
-  <div class="fs-tabs" role="tablist" aria-label="Form settings">
+  <div class="fs-tabs" role="tablist" :aria-label="t.settings.tabs.label">
     <button
-      v-for="t in tabs"
-      :id="`fs-tab-${t.id}`"
-      :key="t.id"
+      v-for="tb in tabs"
+      :id="`fs-tab-${tb.id}`"
+      :key="tb.id"
       type="button"
       role="tab"
       class="fs-tab"
-      :class="{ 'is-danger': t.id === 'danger' }"
-      :aria-selected="tab === t.id"
-      :aria-controls="`fs-panel-${t.id}`"
-      :tabindex="tab === t.id ? 0 : -1"
-      @click="selectTab(t.id)"
+      :class="{ 'is-danger': tb.id === 'danger' }"
+      :aria-selected="tab === tb.id"
+      :aria-controls="`fs-panel-${tb.id}`"
+      :tabindex="tab === tb.id ? 0 : -1"
+      @click="selectTab(tb.id)"
       @keydown="onTabKey"
     >
-      <span class="fs-tab-label">{{ t.label }}</span>
-       <span v-if="t.id === 'channels'" class="fs-tab-count" :aria-label="`${chans.length} channels`">{{ chans.length }}</span>
-      <span v-if="tabHasError(t.id)" class="fs-tab-err" aria-hidden="true">!</span><span v-if="tabHasError(t.id)" class="sr-only">(has an error)</span>
+      <span class="fs-tab-label">{{ tb.label }}</span>
+       <span v-if="tb.id === 'channels'" class="fs-tab-count" :aria-label="t.settings.tabs.channelCount({ n: chans.length })">{{ chans.length }}</span>
+      <span v-if="tabHasError(tb.id)" class="fs-tab-err" aria-hidden="true">!</span><span v-if="tabHasError(tb.id)" class="sr-only">{{ t.settings.tabs.hasError }}</span>
     </button>
   </div>
 </template>

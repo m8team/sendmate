@@ -4,6 +4,7 @@ import Icon from '../../ui/Icon.vue';
 import TurnstileRow from './TurnstileRow.vue';
 import { honeypotSnippet, riskyFields as findRisky } from './settingsHelpers';
 import { useFormSettings } from './useFormSettings';
+import { t } from '../../../i18n';
 
 const { current, draft, errors, fieldNames, limits } = useFormSettings();
 
@@ -14,14 +15,14 @@ const riskyFields = computed(() => findRisky(fieldNames.value));
 <template>
   <section id="fs-panel-spam" role="tabpanel" aria-labelledby="fs-tab-spam" tabindex="0" class="panel">
     <header class="panel-head">
-      <h2 class="h3">Spam</h2>
-      <p class="muted">Spam is kept in your Spam folder for {{ limits.spamRetentionDays }} days but never delivered.</p>
+      <h2 class="h3">{{ t.settings.spam.title }}</h2>
+      <p class="muted">{{ t.settings.spam.sub({ days: limits.spamRetentionDays }) }}</p>
     </header>
 
     <div class="row">
       <div class="row-text">
-        <label class="row-title" for="fs-honeypot">Honeypot field</label>
-        <p class="row-desc">A hidden field only bots fill in. <code>_gotcha</code> always works.</p>
+        <label class="row-title" for="fs-honeypot">{{ t.settings.spam.honeypot }}</label>
+        <p class="row-desc" v-html="t.settings.spam.honeypotDesc"></p>
       </div>
       <div class="row-control field">
         <div class="pwrow">
@@ -31,28 +32,34 @@ const riskyFields = computed(() => findRisky(fieldNames.value));
             class="input mono"
             spellcheck="false"
             autocomplete="off"
-            placeholder="_gotcha (built in)"
+            :placeholder="t.settings.spam.honeypotPlaceholder"
             :aria-invalid="errors.honeypot ? 'true' : undefined"
             :aria-describedby="errors.honeypot ? 'fs-honeypot-err fs-honeypot-hint' : 'fs-honeypot-hint'"
           />
-          <button v-if="draft.honeypotField" type="button" class="btn btn-outline pwbtn" @click="draft.honeypotField = ''">
-            <Icon name="x" :size="16" /> Clear<span class="sr-only"> custom honeypot</span>
+          <button
+            v-if="draft.honeypotField"
+            type="button"
+            class="btn btn-outline pwbtn"
+            :aria-label="t.settings.spam.clearHoneypot"
+            @click="draft.honeypotField = ''"
+          >
+            <Icon name="x" :size="16" /> {{ t.settings.spam.clear }}
           </button>
         </div>
         <p v-if="errors.honeypot" id="fs-honeypot-err" class="field-error"><Icon name="alert" :size="14" /> {{ errors.honeypot }}</p>
         <p id="fs-honeypot-hint" class="field-hint">
           {{
             current.honeypotField && !draft.honeypotField.trim()
-              ? `Saving removes “${current.honeypotField}”. The built-in _gotcha and _honeypot keep working.`
-              : 'Optional. Add a custom field name.'
+              ? t.settings.spam.removesCustom({ field: current.honeypotField })
+              : t.settings.spam.honeypotOptional
           }}
         </p>
         <div class="codeblock codeblock-compact">
           <div class="cb-head">
             <span class="label cb-name">HTML</span>
-            <button type="button" class="btn btn-ghost btn-xs copy-btn" :data-copy="snippet" data-copy-toast="Honeypot copied">
-              <span class="copy-idle"><Icon name="copy" :size="14" /><span>Copy</span></span>
-              <span class="copy-done" aria-hidden="true"><Icon name="check" :size="14" /><span>Copied</span></span>
+            <button type="button" class="btn btn-ghost btn-xs copy-btn" :data-copy="snippet" :data-copy-toast="t.settings.spam.honeypotCopied">
+              <span class="copy-idle"><Icon name="copy" :size="14" /><span>{{ t.common.copy }}</span></span>
+              <span class="copy-done" aria-hidden="true"><Icon name="check" :size="14" /><span>{{ t.common.copied }}</span></span>
             </button>
           </div>
           <div class="cb-body"><pre><code>{{ snippet }}</code></pre></div>
@@ -64,35 +71,35 @@ const riskyFields = computed(() => findRisky(fieldNames.value));
 
     <div class="row">
       <div class="row-text">
-        <label class="row-title" for="fs-ai">AI spam check</label>
-        <p class="row-desc">Reads submissions that pass the other checks and catches spam by its wording.</p>
+        <label class="row-title" for="fs-ai">{{ t.settings.spam.ai }}</label>
+        <p class="row-desc">{{ t.settings.spam.aiDesc }}</p>
       </div>
       <div class="row-control switchrow">
         <input id="fs-ai" v-model="draft.aiSpamScoring" type="checkbox" class="switch" />
-        <span>{{ draft.aiSpamScoring ? 'On' : 'Off' }}</span>
+        <span>{{ draft.aiSpamScoring ? t.settings.spam.on : t.settings.spam.off }}</span>
       </div>
     </div>
 
     <div class="row">
       <div class="row-text">
-        <p class="row-title">Phishing check <span class="tag tag-ok">Always on</span></p>
-        <p class="row-desc">Submissions with fields like <code>password</code> or <code>card_number</code> are held, not delivered.</p>
+        <p class="row-title">{{ t.settings.spam.phishing }} <span class="tag tag-ok">{{ t.settings.spam.alwaysOn }}</span></p>
+        <p class="row-desc" v-html="t.settings.spam.phishingDesc"></p>
       </div>
       <div class="row-control">
-        <p v-if="fieldNames === null || !fieldNames.length" class="hint-line muted">Checked when the first submission arrives.</p>
-        <p v-else-if="!riskyFields.length" class="hint-line"><span class="tag tag-ok">All clear</span> No risky fields in recent submissions.</p>
-        <p v-else class="hint-line"><span class="tag tag-signal">Held</span> Risky fields: <span class="mono">{{ riskyFields.join(', ') }}</span></p>
+        <p v-if="fieldNames === null || !fieldNames.length" class="hint-line muted">{{ t.settings.spam.checkedLater }}</p>
+        <p v-else-if="!riskyFields.length" class="hint-line"><span class="tag tag-ok">{{ t.settings.spam.allClear }}</span> {{ t.settings.spam.noRisky }}</p>
+        <p v-else class="hint-line"><span class="tag tag-signal">{{ t.settings.spam.held }}</span> {{ t.settings.spam.riskyFields }} <span class="mono">{{ riskyFields.join(', ') }}</span></p>
       </div>
     </div>
 
     <div class="row">
       <div class="row-text">
-        <p class="row-title">Always on</p>
+        <p class="row-title">{{ t.settings.spam.alwaysOn }}</p>
       </div>
       <div class="row-control">
         <ul class="facts" role="list">
-          <li>Rate limit: {{ limits.ratePerIpPerMinute }}/min per visitor, {{ limits.ratePerFormPerMinute }}/min per form</li>
-          <li>Checks for spammy links, phrases and throwaway email addresses</li>
+          <li>{{ t.settings.spam.rateLimit({ perVisitor: limits.ratePerIpPerMinute, perForm: limits.ratePerFormPerMinute }) }}</li>
+          <li>{{ t.settings.spam.otherChecks }}</li>
         </ul>
       </div>
     </div>

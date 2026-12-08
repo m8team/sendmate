@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import Icon from '../../ui/Icon.vue';
 import { useFormSettings } from './useFormSettings';
+import { t } from '../../../i18n';
 
 /** Spam tab: the Cloudflare Turnstile mode, plus the secret key for "bring your own widget". */
 const { draft, errors, hasStoredSecret } = useFormSettings();
@@ -12,39 +13,39 @@ const showSecret = ref(false);
   <div class="row">
     <div class="row-text">
       <p id="fs-ts-title" class="row-title">Cloudflare Turnstile</p>
-      <p class="row-desc">A quick “are you human” check.</p>
+      <p class="row-desc">{{ t.settings.turnstile.desc }}</p>
     </div>
     <div class="row-control options" role="radiogroup" aria-labelledby="fs-ts-title">
       <label class="option" :class="{ on: draft.turnstile === 'off' }">
         <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="off" />
         <span class="option-body">
-          <span class="option-title">Off</span>
-          <span class="option-desc">Fine for most small sites.</span>
+          <span class="option-title">{{ t.settings.turnstile.off }}</span>
+          <span class="option-desc">{{ t.settings.turnstile.offDesc }}</span>
         </span>
       </label>
       <label class="option" :class="{ on: draft.turnstile === 'challenge' }">
         <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="challenge" />
         <span class="option-body">
-          <span class="option-title">Suspicious submissions only</span>
-          <span class="option-desc">No setup. Works with plain HTML forms.</span>
+          <span class="option-title">{{ t.settings.turnstile.challenge }}</span>
+          <span class="option-desc">{{ t.settings.turnstile.challengeDesc }}</span>
         </span>
       </label>
       <label class="option" :class="{ on: draft.turnstile === 'always' }">
         <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="always" />
         <span class="option-body">
-          <span class="option-title">Every submission</span>
-          <span class="option-desc">No setup. Not for AJAX forms.</span>
+          <span class="option-title">{{ t.settings.turnstile.always }}</span>
+          <span class="option-desc">{{ t.settings.turnstile.alwaysDesc }}</span>
         </span>
       </label>
       <label class="option" :class="{ on: draft.turnstile === 'byo' }">
         <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="byo" />
         <span class="option-body">
-          <span class="option-title">Your own widget</span>
-          <span class="option-desc">Add Turnstile to your site and paste its secret key. Works with AJAX.</span>
+          <span class="option-title">{{ t.settings.turnstile.byo }}</span>
+          <span class="option-desc">{{ t.settings.turnstile.byoDesc }}</span>
         </span>
       </label>
       <div v-if="draft.turnstile === 'byo'" class="field option-extra">
-        <label class="field-label" for="fs-secret">Turnstile secret key</label>
+        <label class="field-label" for="fs-secret">{{ t.settings.turnstile.secretLabel }}</label>
         <div class="pwrow">
           <input
             id="fs-secret"
@@ -53,17 +54,17 @@ const showSecret = ref(false);
             :type="showSecret ? 'text' : 'password'"
             autocomplete="off"
             spellcheck="false"
-            :placeholder="hasStoredSecret ? '0x4AAA•••••••••••••• (saved)' : '0x4AAAAAAA…'"
+            :placeholder="hasStoredSecret ? t.settings.turnstile.savedPlaceholder : '0x4AAAAAAA…'"
             :aria-invalid="errors.secret ? 'true' : undefined"
             :aria-describedby="errors.secret ? 'fs-secret-err fs-secret-hint' : 'fs-secret-hint'"
           />
           <button type="button" class="btn btn-outline pwbtn" :aria-pressed="showSecret" @click="showSecret = !showSecret">
-            <Icon :name="showSecret ? 'eye-off' : 'eye'" :size="16" /><span class="sr-only">{{ showSecret ? 'Hide' : 'Show' }} secret key</span>
+            <Icon :name="showSecret ? 'eye-off' : 'eye'" :size="16" /><span class="sr-only">{{ showSecret ? t.settings.turnstile.hideSecret : t.settings.turnstile.showSecret }}</span>
           </button>
         </div>
         <p v-if="errors.secret" id="fs-secret-err" class="field-error"><Icon name="alert" :size="14" /> {{ errors.secret }}</p>
         <p id="fs-secret-hint" class="field-hint">
-          {{ hasStoredSecret ? 'Saved. Paste a new one to replace it.' : 'Stored encrypted. It won’t be shown again.' }}
+          {{ hasStoredSecret ? t.settings.turnstile.savedHint : t.settings.turnstile.storedHint }}
         </p>
       </div>
     </div>
