@@ -1,0 +1,363 @@
+import { plural } from '@sendm8/shared/i18n';
+import type { AppMessages } from '../en';
+
+const pl = plural('de');
+const submissions = (n: number) => pl(n, { one: '1 Einsendung', other: `${n} Einsendungen` });
+const tryHint = 'Versuchen Sie es mit einem Namen, einer E-Mail-Adresse oder einem Wort aus der Nachricht.';
+
+export const inbox: AppMessages['inbox'] = {
+  title: 'Posteingang',
+  pageTitle: (v: { name: string }) => `${v.name} · Posteingang`,
+  crumbForms: 'Formulare',
+  submissions: (v: { n: number }) => submissions(v.n),
+
+  topbar: {
+    copyEndpoint: 'Endpunkt kopieren',
+    endpointCopied: 'Endpunkt kopiert',
+    settings: 'Einstellungen',
+    export: 'Exportieren',
+  },
+
+  exportMenu: {
+    label: 'Einsendungen exportieren',
+    scopeDefault: 'Exportiert alles im aktuellen Ordner',
+    csvHint: 'Für Tabellenkalkulationen',
+    jsonHint: 'Alles, inklusive Zustellverlauf',
+    scopeSearch: (v: { folder: string; query: string }) => `Exportiert Treffer für „${v.query}“ aus „${v.folder}“`,
+    scopeAll: (v: { folder: string }) => `Exportiert alles aus „${v.folder}“`,
+    scopeAllUnread: (v: { folder: string }) => `Exportiert alles aus „${v.folder}“ (gelesen und ungelesen)`,
+    packing: (v: { folder: string; format: string }) => `„${v.folder}“ wird als ${v.format} verpackt…`,
+    packingSearch: (v: { folder: string; format: string }) => `Suchergebnisse aus „${v.folder}“ werden als ${v.format} verpackt…`,
+    nothing: 'In dieser Ansicht gibt es nichts zu exportieren',
+    exported: (v: { format: string }) => `Als ${v.format} exportiert`,
+    exportedN: (v: { n: number; format: string }) => `${submissions(v.n)} als ${v.format} exportiert`,
+    failed: (v: { reason: string }) => `Export fehlgeschlagen: ${v.reason}`,
+  },
+
+  loader: {
+    loading: 'Formular wird geladen',
+    notFoundCrumb: 'Nicht gefunden',
+    notFoundTitle: 'Formular nicht gefunden',
+    notFoundBody: 'Es existiert nicht oder gehört zu einem anderen Konto. Prüfen Sie den Link oder wählen Sie eines Ihrer Formulare.',
+    allForms: 'Alle Formulare',
+    errorTitle: 'Dieses Formular konnte nicht geöffnet werden',
+  },
+
+  folders: { inbox: 'Posteingang', unread: 'Ungelesen', starred: 'Markiert', spam: 'Spam', held: 'Zurückgehalten', all: 'Alle' },
+  foldersInline: { inbox: 'Posteingang', unread: 'Ungelesen', starred: 'Markiert', spam: 'Spam', held: 'Zurückgehalten', all: 'Alle' },
+  filterLabel: 'Einsendungen filtern',
+
+  list: {
+    label: 'Einsendungen',
+    search: 'Einsendungen durchsuchen',
+    clearSearch: 'Suche löschen',
+    count: (v: { n: number; more: boolean }) => (v.more ? `${v.n}+ Einträge` : pl(v.n, { one: '1 Eintrag', other: `${v.n} Einträge` })),
+    countFound: (v: { n: number; more: boolean }) => (v.more ? `${v.n}+ Treffer` : pl(v.n, { one: '1 Treffer', other: `${v.n} Treffer` })),
+    loading: 'Einsendungen werden geladen',
+    loadFailed: 'Einsendungen konnten nicht geladen werden',
+    loadOlder: 'Ältere laden',
+    loadOlderSubmissions: 'Ältere Einsendungen laden',
+    backToInbox: 'Zurück zum Posteingang',
+    refreshFailed: (v: { reason: string }) => `Aktualisieren fehlgeschlagen: ${v.reason}`,
+    loadMoreFailed: (v: { reason: string }) => `Weitere konnten nicht geladen werden: ${v.reason}`,
+  },
+
+  keys: { move: 'blättern', open: 'öffnen', star: 'markieren', select: 'auswählen', search: 'suchen' },
+
+  empty: {
+    noMatches: 'Keine Treffer',
+    noMatchesBody: {
+      inbox: (v: { query: string }) => `Keine Einsendung im Posteingang passt zu „${v.query}“. ${tryHint}`,
+      unread: (v: { query: string }) => `Keine ungelesene Einsendung passt zu „${v.query}“. ${tryHint}`,
+      starred: (v: { query: string }) => `Keine markierte Einsendung passt zu „${v.query}“. ${tryHint}`,
+      spam: (v: { query: string }) => `Keine Einsendung im Spam passt zu „${v.query}“. ${tryHint}`,
+      held: (v: { query: string }) => `Keine zurückgehaltene Einsendung passt zu „${v.query}“. ${tryHint}`,
+      all: (v: { query: string }) => `Keine Einsendung passt zu „${v.query}“. ${tryHint}`,
+    },
+    unreadTitle: 'Alles gelesen',
+    unreadBody: 'Nichts Ungelesenes.',
+    starredTitle: 'Nichts markiert',
+    starredBody: 'Markieren Sie eine Einsendung mit einem Stern (oder drücken Sie s), um sie hier aufzubewahren.',
+    spamTitle: 'Kein Spam',
+    spamBody: 'Was die Spam-Prüfung abfängt, erscheint hier.',
+    heldTitle: 'Nichts zurückgehalten',
+    heldBody: 'Einsendungen, die die Phishing-Prüfung zurückhält, erscheinen hier zur Prüfung.',
+    inboxTitle: 'Noch keine Einsendungen',
+    inboxBody: (v: { endpoint: string }) => `Sobald jemand ein Formular absendet, das auf ${v.endpoint} zeigt, erscheint es hier.`,
+    detailTitle: 'Keine Einsendung ausgewählt',
+    detailBody: 'Wählen Sie eine aus der Liste, um Inhalt, Zustellung und Spam-Prüfung zu sehen.',
+  },
+
+  bulk: {
+    deselectAll: 'Auswahl aufheben',
+    selectAll: (v: { n: number }) => `Alle ${v.n} angezeigten auswählen`,
+    selected: (v: { n: number }) => `${v.n} ausgewählt`,
+    read: 'Gelesen',
+    star: 'Markieren',
+    unstar: 'Stern entfernen',
+    spam: 'Spam',
+    notSpam: 'Kein Spam',
+  },
+
+  row: {
+    select: (v: { name: string }) => `Einsendung von ${v.name} auswählen`,
+    star: (v: { name: string }) => `Einsendung von ${v.name} markieren`,
+    unread: 'Ungelesen.',
+    noMessage: '(keine Nachricht)',
+    hasAttachment: 'Mit Anhang',
+    chipSpam: (v: { score: string }) => `Spam ${v.score}`,
+    chipHeld: 'Zurückgehalten',
+    chipCaptcha: 'Captcha',
+    chipFailed: 'Zustellung fehlgeschlagen',
+    chipRetrying: 'Neuer Versuch',
+  },
+
+  undo: {
+    deletedOne: (v: { name: string }) => `${v.name} gelöscht.`,
+    deletedN: (v: { n: number }) => pl(v.n, { one: '1 gelöscht.', other: `${v.n} gelöscht.` }),
+    dismiss: 'Schließen',
+    failed: (v: { reason: string }) => `Löschen fehlgeschlagen: ${v.reason}`,
+    restored: 'Wiederhergestellt',
+    restoredN: (v: { n: number }) => pl(v.n, { one: '1 wiederhergestellt', other: `${v.n} wiederhergestellt` }),
+  },
+
+  banners: {
+    spamWeek: (v: { n: number }) =>
+      pl(v.n, { one: '1 Nachricht ist diese Woche im Spam gelandet.', other: `${v.n} Nachrichten sind diese Woche im Spam gelandet.` }),
+    reviewSpam: 'Spam prüfen',
+    dismiss: 'Schließen',
+    underReview: 'Dieses Formular wird geprüft',
+    someHeld: 'Einige Einsendungen werden zurückgehalten',
+    flagged: (v: { flag: string }) =>
+      `Es wurde beanstandet (${v.flag}). Neue Einsendungen werden daher zurückgehalten und erst nach Abschluss der Prüfung zugestellt.`,
+    heldBody: 'Sie scheinen Passwörter oder Kartendaten abzufragen, deshalb wurden sie nicht zugestellt.',
+    reviewHeld: 'Zurückgehaltene prüfen',
+    awaiting: (v: { email: string }) => `Wartet auf Bestätigung durch ${v.email}`,
+    awaitingNoEmail: 'Wartet auf Bestätigung der Adresse',
+    awaitingBody: (v: { ago: string }) =>
+      `Bestätigungs-E-Mail verschickt (${v.ago}). Bis darauf geklickt wird, werden Einsendungen hier gespeichert, aber nicht zugestellt.`,
+    disabledTitle: 'Dieses Formular wurde abgeschaltet',
+    disabledBody: 'Es nimmt keine neuen Einsendungen an. Die bisherigen sind weiterhin hier.',
+    disabledBodyFlag: (v: { flag: string }) => `Es nimmt keine neuen Einsendungen an (${v.flag}). Die bisherigen sind weiterhin hier.`,
+    resumedTitle: 'Formular fortgesetzt',
+    pausedTitle: 'Dieses Formular ist pausiert',
+    resumedBody: 'Neue Einsendungen kommen wieder an. Was während der Pause gesendet wurde, wurde abgewiesen.',
+    pausedBody: 'Neue Einsendungen werden abgewiesen (HTTP 423) und nicht gespeichert.',
+    accepting: 'Nimmt Einsendungen an',
+    resume: 'Formular fortsetzen',
+    resumedToast: 'Fortgesetzt. Das Formular nimmt wieder Post an.',
+    pausedToast: 'Pausiert. Neue Einsendungen werden abgewiesen.',
+    resumeFailed: (v: { reason: string }) => `Das Formular konnte nicht fortgesetzt werden: ${v.reason}`,
+    pauseFailed: (v: { reason: string }) => `Das Formular konnte nicht pausiert werden: ${v.reason}`,
+  },
+
+  detail: {
+    label: 'Einsendungsdetails',
+    newer: 'Neuere Einsendung',
+    older: 'Ältere Einsendung',
+    message: 'Nachricht',
+    delivery: 'Zustellung',
+    spamCheck: 'Spam-Prüfung',
+    details: 'Details',
+    reply: 'Antworten',
+    star: 'Markieren',
+    starred: 'Markiert',
+    notSpam: 'Kein Spam',
+    markAsSpam: 'Als Spam markieren',
+    spamShort: 'Spam',
+    copyJson: 'JSON kopieren',
+    copyAsJson: 'Als JSON kopieren',
+    copiedAsJson: 'Als JSON kopiert',
+    noReplyHeld: 'Der Inhalt ist verborgen, solange die Einsendung zurückgehalten wird, also gibt es niemanden, dem Sie antworten könnten.',
+    noReplyNoEmail: 'Diese Einsendung hat kein E-Mail-Feld, also gibt es niemanden, dem Sie antworten könnten.',
+    leftBlank: 'Nicht ausgefüllt',
+    filesLabel: 'Angehängte Dateien',
+    fileMeta: (v: { size: string; type: string; field: string }) => `${v.size} · ${v.type} · Feld „${v.field}“`,
+    fileTypeUnknown: 'DATEI',
+    filesDropped: (v: { names: string }) => `Nicht gespeicherte Dateien: ${v.names}`,
+  },
+
+  notice: {
+    heldTitle: 'Zur Prüfung zurückgehalten',
+    heldBody: 'Sie scheint Passwörter oder Kartendaten abzufragen, deshalb wurde sie nicht zugestellt und ihr Inhalt ist verborgen. Zurückgehaltene Einsendungen können nicht freigegeben werden.',
+    spamTitle: 'Als Spam markiert',
+    spamBody: (v: { days: number }) =>
+      pl(v.days, { one: 'Sie wurde nicht zugestellt und wird nach 1 Tag gelöscht.', other: `Sie wurde nicht zugestellt und wird nach ${v.days} Tagen gelöscht.` }),
+    notSpamMove: 'Kein Spam, in den Posteingang',
+    notSpamDeliver: 'Kein Spam, zustellen',
+    captchaTitle: 'Wartet auf ein Captcha',
+    captchaBody: 'Die Person wurde gebeten, ein Captcha zu lösen. Sobald sie es schafft, wird zugestellt.',
+  },
+
+  meta: {
+    country: 'Land',
+    browser: 'Browser',
+    referrer: 'Referrer',
+    unknown: 'Unbekannt',
+    direct: 'Keiner (direkt)',
+    ip: 'IP-Adresse',
+    ipNotStored: 'Nicht gespeichert (gehasht)',
+    reference: 'Sendungsnummer',
+    id: 'ID',
+  },
+
+  gauge: {
+    axisHuman: '0 · Mensch',
+    axisSpam: (v: { line: string }) => `Spam ab ${v.line}`,
+    label: (v: { score: string; line: string; verdict: string }) =>
+      `Spam-Score ${v.score} von 1. Ab ${v.line} gilt es als Spam. Urteil: ${v.verdict}.`,
+  },
+
+  verdict: {
+    held: 'Zur Prüfung zurückgehalten',
+    captcha: 'Wartet auf ein Captcha',
+    spam: 'Spam',
+    markedByYou: 'Von Ihnen als Spam markiert',
+    letThrough: 'Spamverdächtig, aber von Ihnen durchgelassen',
+    suspicious: 'Etwas verdächtig',
+    probablyFine: 'Wahrscheinlich in Ordnung',
+    human: 'Wirkt menschlich',
+  },
+
+  sender: {
+    held: 'Zur Prüfung zurückgehalten',
+    anonymous: 'Anonym',
+  },
+  previewHeld: (v: { fields: string }) => `Felder: ${v.fields}`,
+
+  channels: { channel: 'Kanal', email: 'E-Mail', webhook: 'Webhook' },
+
+  status: {
+    spam: 'Spam',
+    held: 'Zurückgehalten',
+    captcha: 'Wartet auf Captcha',
+    inboxOnly: 'Nur Posteingang',
+    partlyDelivered: 'Teilweise zugestellt',
+    notDelivered: 'Nicht zugestellt',
+    retrying: 'Neuer Versuch',
+    queuedDigest: 'Für Zusammenfassung vorgemerkt',
+    delivered: 'Zugestellt',
+  },
+
+  journey: {
+    stoppedSpam: 'Nicht zugestellt: als Spam markiert.',
+    stoppedHeld: 'Wird nicht zugestellt, solange sie zurückgehalten wird.',
+    stoppedCaptcha: 'Wird zugestellt, sobald die Person das Captcha löst.',
+    setUpChannel: 'Kanal einrichten',
+    trying: 'Wird versucht…',
+    retryAll: (v: { n: number }) => `Alle ${v.n} erneut versuchen`,
+    retryNow: 'Jetzt erneut versuchen',
+    retryFailed: (v: { reason: string }) => `Erneuter Versuch fehlgeschlagen: ${v.reason}`,
+    retryStillFailed: (v: { n: number }) =>
+      pl(v.n, {
+        one: 'Erneut versucht. 1 Zustellung ist weiterhin fehlgeschlagen.',
+        other: `Erneut versucht. ${v.n} Zustellungen sind weiterhin fehlgeschlagen.`,
+      }),
+    retryAllWent: 'Erneut versucht. Alles ist durchgegangen.',
+
+    received: 'Eingegangen',
+    saved: 'Gespeichert',
+    onHold: 'Zurückgehalten',
+    notSent: 'Nirgendwohin gesendet',
+    origin: (v: { country: string | null; referrer: string | null }) =>
+      `Herkunft: ${v.country ?? 'unbekannt'}, ${v.referrer ? `über ${v.referrer}` : 'ohne Referrer'}.`,
+    confirmFirst: 'Nichts geht raus, bevor die Adresse bestätigt ist.',
+    noChannels: 'Es sind keine Kanäle eingerichtet, daher wurde sie nur hier gespeichert.',
+
+    tagHeld: 'Zurückgehalten',
+    tagCaptcha: 'Captcha',
+    tagSpam: 'Spam',
+    tagLetThrough: 'Durchgelassen',
+    tagPassed: 'Bestanden',
+    checkHeld: (v: { score: string }) => `Score ${v.score}. Zur Prüfung zurückgehalten, daher ging es hier nicht weiter.`,
+    checkCaptcha: (v: { score: string }) =>
+      `Score ${v.score}. Wirkte etwas verdächtig, deshalb musste die Person zuerst ein kurzes Captcha lösen.`,
+    checkSpamOver: (v: { score: string; line: string }) => `Score ${v.score}, über der Grenze von ${v.line}.`,
+    checkSpamByYou: (v: { score: string }) => `Score ${v.score}. Sie haben sie als Spam markiert.`,
+    checkLetThrough: (v: { score: string }) => `Score ${v.score}, über der Grenze, aber laut Ihnen kein Spam.`,
+    checkPassedWarn: (v: { score: string; verdict: string; line: string }) =>
+      `Score ${v.score}. ${v.verdict}, aber unter der Spam-Grenze von ${v.line}.`,
+    checkPassed: (v: { score: string; verdict: string }) => `Score ${v.score}. ${v.verdict}.`,
+
+    storedSpam: (v: { date: string }) => `Im Spam-Ordner. Wird um den ${v.date} endgültig gelöscht, wenn Sie sie nicht retten.`,
+    storedHeld: 'Im Ordner „Zurückgehalten“, nirgendwohin gesendet.',
+    storedCaptcha: 'Wartet darauf, dass die Person das Captcha löst. Danach wird sofort zugestellt.',
+    storedOk: 'In diesem Posteingang gespeichert.',
+
+    tagInDigest: 'In Zusammenfassung',
+    tagDelivered: 'Zugestellt',
+    tagDigest: 'Zusammenfassung',
+    tagRetrying: 'Neuer Versuch',
+    tagFailed: 'Fehlgeschlagen',
+    wentInDigest: (v: { date: string }) => `Mit der Zusammenfassung vom ${v.date} verschickt.`,
+    gotThereOnAttempt: (v: { n: number }) => `Beim ${v.n}. Versuch angekommen.`,
+    took: (v: { seconds: string }) => `Dauer: ${v.seconds} s.`,
+    delivered: 'Zugestellt.',
+    due: (v: { time: string }) => `fällig ${v.time} UTC`,
+    nextDigest: 'nächste Zusammenfassung',
+    next: (v: { time: string }) => `nächster ${v.time} UTC`,
+    digestAt: (v: { time: string }) => `Kommt um ${v.time} UTC mit der Zusammenfassung, gebündelt mit der übrigen Post des Tages.`,
+    queuedNextDigest: 'Für die nächste Zusammenfassungs-E-Mail vorgemerkt.',
+    attemptFailed: (v: { n: number; max: number; reason: string }) => `Versuch ${v.n} von ${v.max} fehlgeschlagen: ${v.reason}`,
+    retryAt: (v: { time: string; in: string }) => `Nächster automatischer Versuch in ${v.in} (um ${v.time} UTC).`,
+    retryDueNow: 'Der nächste automatische Versuch ist jetzt fällig.',
+    keepTrying: 'Wir versuchen es automatisch weiter.',
+    notDelivered: (v: { reason: string }) => `Nicht zugestellt: ${v.reason}`,
+    gaveUp: (v: { n: number }) => `Nach ${v.n} Versuchen aufgegeben.`,
+    noAutoRetry: 'Es gibt keinen automatischen neuen Versuch.',
+    noResponse: 'keine Antwort',
+  },
+
+  reply: {
+    subject: (v: { subject: string }) => `Re: ${v.subject}`,
+    subjectDefault: (v: { form: string }) => `Re: Ihre Nachricht über ${v.form}`,
+    quoteIntro: (v: { date: string; who: string }) => `Am ${v.date} schrieb ${v.who}:`,
+  },
+
+  actions: {
+    starred: (v: { name: string }) => `${v.name} markiert`,
+    starRemoved: 'Stern entfernt',
+    starFailed: (v: { reason: string }) => `Markieren fehlgeschlagen: ${v.reason}`,
+    unstarFailed: (v: { reason: string }) => `Stern konnte nicht entfernt werden: ${v.reason}`,
+    heldNoSpam: 'Zurückgehaltene Einsendungen können nicht in den Spam verschoben werden. Löschen Sie sie, wenn sie nicht von Ihnen ist.',
+    movedToSpam: (v: { days: number }) =>
+      pl(v.days, { one: 'In den Spam verschoben. Sie wird in 1 Tag entsorgt.', other: `In den Spam verschoben. Sie wird in ${v.days} Tagen entsorgt.` }),
+    spamFailed: (v: { reason: string }) => `Verschieben in den Spam fehlgeschlagen: ${v.reason}`,
+    heldNoRelease: 'Zurückgehaltene Einsendungen bleiben, wo sie sind, bis sie geprüft wurden. Sie können sie markieren oder löschen.',
+    rescued: 'Gerettet. Wieder im Posteingang und zur Zustellung an Ihre Kanäle vorgemerkt.',
+    notSpam: 'Kein Spam. Sie ist wieder in Ihrem Posteingang.',
+    moveFailed: (v: { reason: string }) => `Verschieben fehlgeschlagen: ${v.reason}`,
+    markedRead: (v: { n: number }) => `${submissions(v.n)} als gelesen markiert`,
+    bulkFailed: (v: { reason: string }) => `Das hat nicht geklappt: ${v.reason}`,
+    starredN: (v: { n: number }) => `${submissions(v.n)} markiert`,
+    unstarredN: (v: { n: number }) => `Stern von ${submissions(v.n)} entfernt`,
+    heldStay: 'Zurückgehaltene Einsendungen bleiben, wo sie sind, bis sie geprüft wurden.',
+    heldOnesStay: 'Zurückgehaltene bleiben, wo sie sind.',
+    movedNToSpam: (v: { n: number }) => `${submissions(v.n)} in den Spam verschoben.`,
+    rescuedN: (v: { n: number }) => `${submissions(v.n)} zurück in den Posteingang verschoben.`,
+    rescuedNQueued: (v: { n: number; queued: number }) =>
+      `${submissions(v.n)} zurück in den Posteingang verschoben, ${v.queued} davon zur Zustellung vorgemerkt.`,
+    rescueCapped: (v: { max: number }) => `Pro Durchgang werden nur ${v.max} zugestellt, der Rest bleibt unzugestellt.`,
+  },
+
+  formStatus: {
+    active: 'Aktiv',
+    paused: 'Pausiert',
+    awaiting: 'Wartet auf Bestätigung',
+    disabled: 'Deaktiviert',
+  },
+
+  time: {
+    months: ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'],
+    dayMonth: (v: { day: number; month: string }) => `${v.day}. ${v.month}`,
+    at: (v: { date: string; time: string }) => `${v.date}, ${v.time} UTC`,
+    utc: (v: { time: string }) => `${v.time} UTC`,
+    inMinutes: (v: { n: number }) => `${v.n} Min.`,
+    inHours: (v: { n: number }) => `${v.n} Std.`,
+    justNow: 'gerade eben',
+    minutesAgo: (v: { n: number }) => `vor ${v.n} Min.`,
+    hoursAgo: (v: { n: number }) => `vor ${v.n} Std.`,
+    yesterday: 'gestern',
+    daysAgo: (v: { n: number }) => pl(v.n, { one: 'vor 1 Tag', other: `vor ${v.n} Tagen` }),
+  },
+};
