@@ -16,6 +16,8 @@ export const he: Messages = {
   languageName: "עברית",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "לשנות",
     notification: {
       subject: (v: { form: string }) => `הודעה חדשה: ${v.form}`,
       testPrefix: "[בדיקה]",
@@ -125,6 +127,13 @@ export const he: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "שפת המיילים",
+      heading: "באיזו שפה לכתוב לך?",
+      lead: (v: { email: string }) => `אפשר לבחור את השפה של המיילים ש־sendm8 שולח אל ${v.email} על טפסים שעדיין לא משויכים לחשבון.`,
+      saved: "נשמר. מעכשיו נכתוב לך בשפה הזו.",
+      none: "אין כאן מה לשנות: הטפסים של הכתובת הזו כבר משויכים לחשבון, ומיילים של חשבונות זמינים כרגע רק באנגלית.",
+    },
     poweredBy: (v: { sendm8: string }) => `מופעל על ידי ${v.sendm8}`,
     language: "שפה",
     back: (v: { host: string }) => `חזרה אל ${v.host}`,
@@ -196,6 +205,7 @@ export const he: Messages = {
   },
 
   thanks: {
+    language: "שפה",
     title: "תודה",
     titleNamed: "תודה · {name}",
     sent: "ההודעה נשלחה",

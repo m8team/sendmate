@@ -12,6 +12,8 @@ export const zhHans: Messages = {
   languageName: "简体中文",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "更改",
     notification: {
       subject: (v: { form: string }) => `新提交：${v.form}`,
       testPrefix: "[测试]",
@@ -103,6 +105,13 @@ export const zhHans: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "邮件语言",
+      heading: "我们用哪种语言给您写信？",
+      lead: (v: { email: string }) => `选择 sendm8 发往 ${v.email} 的邮件所用的语言（适用于尚未加入账户的表单）。`,
+      saved: "已保存。以后我们会用这种语言给您写信。",
+      none: "这里没有需要更改的：此地址的表单已加入账户，账户邮件目前只有英文版。",
+    },
     poweredBy: (v: { sendm8: string }) => `由 ${v.sendm8} 提供支持`,
     language: "语言",
     back: (v: { host: string }) => `返回 ${v.host}`,
@@ -172,6 +181,7 @@ export const zhHans: Messages = {
   },
 
   thanks: {
+    language: "语言",
     title: "谢谢",
     titleNamed: "谢谢 · {name}",
     sent: "留言已发送",

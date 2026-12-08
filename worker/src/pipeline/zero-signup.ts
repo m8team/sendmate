@@ -1,4 +1,5 @@
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
+import { languageUrl } from "../lib/language-link";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { SessionUser } from "../app";
 import { getLimits } from "../config";
@@ -188,6 +189,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
         confirmUrl: urls.confirmForm(env.APP_URL, token),
         firstSentAt: row.sentAt,
         locale: isLocale(row.locale) ? row.locale : undefined,
+        languageUrl: await languageUrl(env, row.email),
       }),
       idempotencyKey: `remind:${row.id}`,
     });
@@ -204,6 +206,11 @@ export async function addressLocale(env: Env, email: string): Promise<Locale | n
     .bind(email)
     .first<{ locale: string }>();
   return isLocale(row?.locale) ? row.locale : null;
+}
+
+/** Whether any form sending to this address is still outside an account, so its emails follow a language choice. */
+export async function hasUnclaimedForms(env: Env, email: string): Promise<boolean> {
+  return Boolean(await env.DB.prepare("SELECT 1 FROM forms WHERE owner_email = ?1 AND user_id IS NULL LIMIT 1").bind(email).first());
 }
 
 /** The owner picked a language on the confirm page: write their forms' emails in it from now on. */
@@ -251,6 +258,7 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
       confirmUrl: urls.confirmForm(env.APP_URL, token),
       formEndpoint: `${env.APP_URL}/f/${form.id}`,
       locale: form.settings.locale,
+      languageUrl: await languageUrl(env, address.email),
     }),
     idempotencyKey: `confirm:${tokenHash}`,
   });

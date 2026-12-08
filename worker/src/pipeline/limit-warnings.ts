@@ -1,4 +1,5 @@
 import { isLocale } from "@sendm8/shared/i18n";
+import { languageUrl } from "../lib/language-link";
 import { getLimits } from "../config";
 import { claimCounter, claimSystemEmail } from "../email/budget";
 import { sendSystemEmail } from "../email/sender";
@@ -78,6 +79,7 @@ export async function sendLimitWarnings(outerEnv: Env, now = Date.now(), budget:
         digestHourUtc: limits.digestHourUtc,
         signInUrl: urls.signIn(env.APP_URL),
         locale: isLocale(row.locale) ? row.locale : undefined,
+        languageUrl: await languageUrl(env, row.ownerEmail),
       }),
       idempotencyKey: `limit-warning:${row.id}:${level}:${month}`,
     });

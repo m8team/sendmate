@@ -9,6 +9,8 @@ export const ja: Messages = {
   languageName: "日本語",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "変更",
     notification: {
       subject: (v: { form: string }) => `新しいフォーム送信：${v.form}`,
       testPrefix: "[テスト]",
@@ -103,6 +105,13 @@ export const ja: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "メールの言語",
+      heading: "どの言語でお送りしましょうか？",
+      lead: (v: { email: string }) => `アカウントに未登録のフォームについて、sendm8が${v.email}宛てに送るメールの言語を選んでください。`,
+      saved: "保存しました。今後はこの言語でお送りします。",
+      none: "変更できる項目はありません。このアドレスのフォームはすでにアカウントに登録されており、アカウントのメールは現在英語のみです。",
+    },
     poweredBy: (v: { sendm8: string }) => `提供：${v.sendm8}`,
     language: "言語",
     back: (v: { host: string }) => `${v.host}に戻る`,
@@ -173,6 +182,7 @@ export const ja: Messages = {
   },
 
   thanks: {
+    language: "言語",
     title: "ありがとうございます",
     titleNamed: "ありがとうございます · {name}",
     sent: "送信しました",

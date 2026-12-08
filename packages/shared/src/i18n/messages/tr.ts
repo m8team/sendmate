@@ -13,6 +13,8 @@ export const tr: Messages = {
   languageName: "Türkçe",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "Değiştir",
     notification: {
       subject: (v: { form: string }) => `Yeni gönderim: ${v.form}`,
       testPrefix: "[Test]",
@@ -111,6 +113,13 @@ export const tr: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "E-posta dili",
+      heading: "Size hangi dilde yazalım?",
+      lead: (v: { email: string }) => `Henüz bir hesaba bağlı olmayan formlar için sendm8'in ${v.email} adresine gönderdiği e-postaların dilini seçin.`,
+      saved: "Kaydedildi. Bundan sonra size bu dilde yazacağız.",
+      none: "Burada değiştirilecek bir şey yok: bu adresin formları artık bir hesapta ve hesap e-postaları şimdilik yalnızca İngilizce.",
+    },
     poweredBy: (v: { sendm8: string }) => `${v.sendm8} ile çalışır`,
     language: "Dil",
     back: (v: { host: string }) => `${v.host} sitesine dön`,
@@ -181,6 +190,7 @@ export const tr: Messages = {
   },
 
   thanks: {
+    language: "Dil",
     title: "Teşekkürler",
     titleNamed: "Teşekkürler · {name}",
     sent: "Mesaj gönderildi",

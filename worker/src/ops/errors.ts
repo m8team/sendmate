@@ -48,7 +48,8 @@ export function scrubPath(value: string | null | undefined): string | undefined 
   } catch {
     path = value.split(/[?#]/)[0] ?? "";
   }
-  return scrub(path).slice(0, 300);
+  // Language links carry the owner's address (encoded), however short it is.
+  return scrub(path.replace(/^\/language\/[^/]+/, "/language/[token]")).slice(0, 300);
 }
 
 const BROWSERS: [string, RegExp][] = [

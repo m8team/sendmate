@@ -186,3 +186,39 @@ describe("the confirmation page", () => {
     expect(await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text()).toContain('lang="he"');
   });
 });
+
+describe("changing language from an email", () => {
+  it("links every owner email to a page that switches the language of the rest", async () => {
+    const http = mockFetch();
+    const email = `switch${Date.now()}@i18n-test.dev`;
+    await postForm(email, { message: "Hello there, a test message" }, { referer: "https://example.org/", "accept-language": "en" });
+    const sent = await waitFor(async () => http.emails().find((e) => e.to[0] === email));
+    const link = sent.text.match(/https:\/\/[^\s]+\/language\/[\w.-]+/)![0];
+    expect(sent.html).toContain(link);
+
+    // Opening it changes nothing: a mail scanner might.
+    const page = await (await SELF.fetch(link)).text();
+    for (const locale of LOCALES) expect(page).toContain(`?lang=${locale}`);
+    expect((await db().select().from(forms).where(eq(forms.ownerEmail, email)).get())!.settings.locale).toBe("en");
+
+    const picked = await (await SELF.fetch(`${link}?lang=tr`)).text();
+    expect(picked).toContain('<html lang="tr"');
+    expect(picked).toContain(escapeHtml(messagesFor("tr").page.languagePage.saved));
+    expect((await db().select().from(forms).where(eq(forms.ownerEmail, email)).get())!.settings.locale).toBe("tr");
+  });
+
+  it("refuses a link whose address was changed", async () => {
+    const http = mockFetch();
+    const email = `forge${Date.now()}@i18n-test.dev`;
+    await postForm(email, { message: "Hello there, a test message" }, { referer: "https://example.org/" });
+    const sent = await waitFor(async () => http.emails().find((e) => e.to[0] === email));
+    const signature = sent.text.match(/\/language\/[\w-]+\.(\w+)/)![1];
+    const forged = btoa("victim@example.com").replace(/=+$/, "");
+    expect((await SELF.fetch(`https://sendm8.test/language/${forged}.${signature}?lang=ar`)).status).toBe(400);
+  });
+
+  it("leaves the link out of emails to owners with an account", async () => {
+    const email = notificationEmail({ formName: "Contact", data: { message: "hi" }, submittedAt: 0, referrer: null, submissionUrl: "u", settingsUrl: "s", reportUrl: "r" });
+    expect(email.text).not.toContain("/language/");
+  });
+});

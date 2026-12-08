@@ -1,4 +1,5 @@
 import type { Delivery, Limits } from "@sendm8/shared";
+import { languageUrl } from "../lib/language-link";
 import { and, eq, isNull } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb, type Db, type FormRow, type SubmissionRow } from "../db/client";
@@ -52,6 +53,8 @@ export function buildNotification(
   submission: Pick<SubmissionRow, "id" | "data" | "meta" | "createdAt">,
   isTest = false,
   files: NotificationFile[] = [],
+  /** The owner's language page, for forms outside an account. */
+  languagePage?: string,
 ): OutgoingEmail {
   const replyTo = submission.meta.special._replyto ?? (typeof submission.data.email === "string" ? submission.data.email : undefined);
   const rendered = notificationEmail({
@@ -68,6 +71,7 @@ export function buildNotification(
     unclaimedEmail: form.userId ? undefined : (form.ownerEmail ?? undefined),
     // Forms in an account stay in English, like the dashboard, until there's a setting for it.
     locale: form.userId ? undefined : form.settings.locale,
+    languageUrl: languagePage,
   });
   return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
 }
@@ -100,7 +104,7 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
     .filter((e) => e && e !== recipient.email && verified.has(e));
 
   const message: OutgoingEmail = {
-    ...buildNotification(env, form, submission, false, input.files),
+    ...buildNotification(env, form, submission, false, input.files, form.userId ? undefined : await languageUrl(env, recipient.email)),
     to: [recipient.email],
     ...(cc.length && { cc }),
     idempotencyKey: `notify:${submission.id}:${channel.id}`,

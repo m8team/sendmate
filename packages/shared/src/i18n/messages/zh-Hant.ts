@@ -12,6 +12,8 @@ export const zhHant: Messages = {
   languageName: "繁體中文",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "變更",
     notification: {
       subject: (v: { form: string }) => `新的表單回覆：${v.form}`,
       testPrefix: "[測試]",
@@ -103,6 +105,13 @@ export const zhHant: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "郵件語言",
+      heading: "我們該用哪種語言寫信給您？",
+      lead: (v: { email: string }) => `選擇 sendm8 寄到 ${v.email} 的郵件所使用的語言（適用於尚未加入帳號的表單）。`,
+      saved: "已儲存。之後我們會用這個語言寫信給您。",
+      none: "這裡沒有可變更的項目：這個地址的表單已加入帳號，帳號郵件目前只有英文版。",
+    },
     poweredBy: (v: { sendm8: string }) => `由 ${v.sendm8} 提供技術支援`,
     language: "語言",
     back: (v: { host: string }) => `返回 ${v.host}`,
@@ -172,6 +181,7 @@ export const zhHant: Messages = {
   },
 
   thanks: {
+    language: "語言",
     title: "謝謝",
     titleNamed: "謝謝 · {name}",
     sent: "訊息已送出",

@@ -24,6 +24,7 @@
       "/f/*",
       "/c/*",
       "/confirm/*",
+      "/language/*",
       "/verify/*",
       "/files/*",
       "/report",

@@ -23,6 +23,8 @@ export const ru: Messages = {
   languageName: "Русский",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "Изменить",
     notification: {
       subject: (v: { form: string }) => `Новая заявка: ${v.form}`,
       testPrefix: "[Тест]",
@@ -123,6 +125,13 @@ export const ru: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "Язык писем",
+      heading: "На каком языке вам писать?",
+      lead: (v: { email: string }) => `Выберите язык писем, которые sendm8 отправляет на ${v.email} о формах, ещё не привязанных к аккаунту.`,
+      saved: "Сохранено. Теперь мы будем писать вам на этом языке.",
+      none: "Здесь нечего менять: формы этого адреса уже в аккаунте, а письма аккаунта пока только на английском.",
+    },
     poweredBy: (v: { sendm8: string }) => `Работает на ${v.sendm8}`,
     language: "Язык",
     back: (v: { host: string }) => `Вернуться на ${v.host}`,
@@ -193,6 +202,7 @@ export const ru: Messages = {
   },
 
   thanks: {
+    language: "Язык",
     title: "Спасибо",
     titleNamed: "Спасибо · {name}",
     sent: "Сообщение отправлено",

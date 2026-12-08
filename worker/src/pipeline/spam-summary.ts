@@ -1,4 +1,5 @@
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
+import { languageUrl } from "../lib/language-link";
 import { and, eq, gte, inArray } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
@@ -78,7 +79,7 @@ export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget:
     if (!(await claimSystemEmail(env.DB, limits, "digest", null, now))) break;
 
     owner.forms.sort((a, b) => b.borderline - a.borderline || b.spam - a.spam);
-    const message = spamSummaryEmail({ forms: owner.forms, claimed: owner.claimed, signInUrl: urls.signIn(env.APP_URL), retentionDays: limits.spamRetentionDays, locale: owner.locale });
+    const message = spamSummaryEmail({ forms: owner.forms, claimed: owner.claimed, signInUrl: urls.signIn(env.APP_URL), retentionDays: limits.spamRetentionDays, locale: owner.locale, languageUrl: owner.claimed ? undefined : await languageUrl(env, email) });
     const result = await sendSystemEmail(env, { to: [email], ...message, idempotencyKey: `spam-summary:${email}:${dayKey(now)}` });
     if (!result.ok) continue;
     await claimCounter(env.DB, SPAM_SUMMARY_SCOPE, email, dayKey(now), 1);

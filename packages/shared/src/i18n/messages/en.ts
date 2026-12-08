@@ -17,6 +17,8 @@ export const en = {
   languageName: "English",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "Change",
     notification: {
       subject: (v: { form: string }) => `New submission: ${v.form}`,
       testPrefix: "[Test]",
@@ -110,6 +112,13 @@ export const en = {
   },
 
   page: {
+    languagePage: {
+      title: "Email language",
+      heading: "Which language should we write in?",
+      lead: (v: { email: string }) => `Pick the language for the emails sendm8 sends to ${v.email} about forms that aren't in an account yet.`,
+      saved: "Saved. We'll write to you in this language from now on.",
+      none: "There's nothing to change here: this address's forms are in an account now, and account emails are in English for the moment.",
+    },
     poweredBy: (v: { sendm8: string }) => `Powered by ${v.sendm8}`,
     language: "Language",
     back: (v: { host: string }) => `Back to ${v.host}`,
@@ -181,6 +190,7 @@ export const en = {
 
   /** The default thank-you page. Plain strings: {name}, {host} and {time} are filled in by the page. */
   thanks: {
+    language: "Language",
     title: "Thanks",
     titleNamed: "Thanks · {name}",
     sent: "Message sent",

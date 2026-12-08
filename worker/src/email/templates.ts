@@ -66,7 +66,7 @@ function tag({ label, tone }: Tag): string {
 const LOGO = `<span class="e-ink" style="font:800 19px/1 ${FONT};letter-spacing:-0.02em;color:${INK};">sendm</span><span style="display:inline-block;width:16px;height:16px;overflow:hidden;margin-left:1px;border-radius:3px;background:${MARK};color:${ON_SIGNAL};font:800 12px/16px ${FONT};text-align:center;vertical-align:baseline;">8</span>`;
 
 /** Table-based, inline-styled layout that survives Outlook and Gmail. */
-function layout(opts: { locale: Locale; preheader: string; tag?: Tag; heading: string; body: string; footer: string; english?: string }): string {
+function layout(opts: { locale: Locale; preheader: string; tag?: Tag; heading: string; body: string; footer: string; english?: string; languageUrl?: string }): string {
   const dir = textDirection(opts.locale);
   const align = dir === "rtl" ? "right" : "left";
   // A wrong language guess shouldn't leave anyone stuck: translated emails end with one line in English.
@@ -84,12 +84,33 @@ function layout(opts: { locale: Locale; preheader: string; tag?: Tag; heading: s
 ${opts.tag ? `${tag(opts.tag)}\n` : ""}<h1 class="e-ink" style="margin:0 0 14px;font:700 21px/1.3 ${FONT};letter-spacing:-0.01em;color:${INK};">${escapeHtml(opts.heading)}</h1>
 ${opts.body}
 </td></tr>
-<tr><td class="e-muted" dir="${dir}" style="padding:16px 4px 0;font:12px/1.6 ${FONT};color:${MUTED};text-align:${align};">${opts.footer}${english}</td></tr>
+<tr><td class="e-muted" dir="${dir}" style="padding:16px 4px 0;font:12px/1.6 ${FONT};color:${MUTED};text-align:${align};">${opts.footer}${english}${languageHtml(opts.locale, opts.languageUrl)}</td></tr>
 </table>
 </td></tr>
 </table>
 </body>
 </html>`;
+}
+
+/**
+ * "Language: Español · Change", for owners without an account. A guess can be wrong, so the link says
+ * "Change language" in English too, for someone who can't read the language we picked.
+ */
+function languageParts(locale: Locale) {
+  const m = messagesFor(locale);
+  return { label: `${m.page.language}: ${m.languageName}`, change: locale === "en" ? m.email.changeLanguage : `${m.email.changeLanguage} / Change language` };
+}
+
+function languageHtml(locale: Locale, url: string | undefined): string {
+  if (!url) return "";
+  const { label, change } = languageParts(locale);
+  return `<span style="display:block;margin-top:8px;">${escapeHtml(label)} · <a href="${escapeHtml(url)}" style="color:${MUTED};">${escapeHtml(change)}</a></span>`;
+}
+
+function languageText(locale: Locale, url: string | undefined): string {
+  if (!url) return "";
+  const { label, change } = languageParts(locale);
+  return `\n${label} · ${change}: ${url}\n`;
 }
 
 /** The one primary action in an email: red, like the dashboard's primary button. */
@@ -165,6 +186,8 @@ export function notificationEmail(opts: {
   /** The owner's address when the form isn't in an account yet: adds one line on what signing in gets them. */
   unclaimedEmail?: string;
   locale?: Locale;
+  /** Where an owner without an account picks the language of their emails. */
+  languageUrl?: string;
 }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.notification;
@@ -196,8 +219,9 @@ ${claimHtml ? `<p class="e-sunk" style="margin:20px 0 0;padding:12px 14px;border
 <p style="margin:24px 0 0;">${button(opts.submissionUrl, action)}</p>`,
       footer: `${link(opts.settingsUrl, t.settings)} · ${link(opts.reportUrl, t.report)}`,
       english: ENGLISH.notification,
+      languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}`,
+    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
@@ -211,7 +235,7 @@ export const AGENT_NOTE =
 
 const agentNote = () => note(`<span lang="en" dir="ltr" style="display:block;text-align:left;">${escapeHtml(AGENT_NOTE)}</span>`, "0");
 
-export function zeroSignupConfirmEmail(opts: { email: string; site: string | null; waiting: number; confirmUrl: string; formEndpoint: string; locale?: Locale }): RenderedEmail {
+export function zeroSignupConfirmEmail(opts: { email: string; site: string | null; waiting: number; confirmUrl: string; formEndpoint: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.confirm;
   const values = { site: opts.site, email: opts.email, waiting: opts.waiting };
@@ -230,8 +254,9 @@ ${note(rich(t.tip, { endpoint: opts.formEndpoint }, { endpoint: code(opts.formEn
 ${agentNote()}`,
       footer: escapeHtml(t.footer),
       english: ENGLISH.confirm,
+      languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading}\n\n${t.lead(values)}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}`,
+    text: `${t.heading}\n\n${t.lead(values)}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
@@ -247,6 +272,8 @@ export function limitWarningEmail(opts: {
   digestHourUtc: number;
   signInUrl: string;
   locale?: Locale;
+  /** Where an owner without an account picks the language of their emails. */
+  languageUrl?: string;
 }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.limit;
@@ -268,13 +295,14 @@ ${note(escapeHtml(instant), "0 0 24px")}
 ${note(escapeHtml(t.otherAddress), "0")}`,
       footer: escapeHtml(t.footer),
       english: ENGLISH.limit,
+      languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ full })}\n\n${t.lead(v)}\n\n${t.fix(fix)}\n${t.button}: ${opts.signInUrl}\n\n${instant}\n\n${t.otherAddress}\n${locale === "en" ? "" : `\n${ENGLISH.limit}\n`}`,
+    text: `${t.heading({ full })}\n\n${t.lead(v)}\n\n${t.fix(fix)}\n${t.button}: ${opts.signInUrl}\n\n${instant}\n\n${t.otherAddress}\n${locale === "en" ? "" : `\n${ENGLISH.limit}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
 /** The one reminder for an email endpoint whose confirmation went unanswered while messages wait. */
-export function zeroSignupReminderEmail(opts: { email: string; site: string | null; waiting: number; confirmUrl: string; firstSentAt: number; locale?: Locale }): RenderedEmail {
+export function zeroSignupReminderEmail(opts: { email: string; site: string | null; waiting: number; confirmUrl: string; firstSentAt: number; locale?: Locale; languageUrl?: string }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.reminder;
   const notMe = messagesFor(locale).email.confirm.notMe;
@@ -293,8 +321,9 @@ ${note(rich(t.notYours, { notMe }, { notMe: strong(notMe) }))}
 ${agentNote()}`,
       footer: escapeHtml(t.footer),
       english: ENGLISH.reminder,
+      languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading}\n\n${t.lead(values)}\n\n${linkLabel}: ${opts.confirmUrl}\n\n${t.footer}\n\n${AGENT_NOTE}\n${locale === "en" ? "" : `\n${ENGLISH.reminder}\n`}`,
+    text: `${t.heading}\n\n${t.lead(values)}\n\n${linkLabel}: ${opts.confirmUrl}\n\n${t.footer}\n\n${AGENT_NOTE}\n${locale === "en" ? "" : `\n${ENGLISH.reminder}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
@@ -326,7 +355,7 @@ export interface SpamSummaryForm {
  * At most weekly, and only when something was binned: spam filters get things wrong, and a real
  * message caught by one should never disappear without the owner hearing about it.
  */
-export function spamSummaryEmail(opts: { forms: SpamSummaryForm[]; claimed: boolean; signInUrl: string; retentionDays: number; locale?: Locale }): RenderedEmail {
+export function spamSummaryEmail(opts: { forms: SpamSummaryForm[]; claimed: boolean; signInUrl: string; retentionDays: number; locale?: Locale; languageUrl?: string }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.spam;
   const total = opts.forms.reduce((sum, f) => sum + f.spam, 0);
@@ -361,8 +390,9 @@ ${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</d
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>${action}`,
       footer: escapeHtml(t.footer({ days: opts.retentionDays })),
       english: ENGLISH.spam,
+      languageUrl: opts.languageUrl,
     }),
-    text: `${headline}\n${check}\n\n${textRows}\n\n${opts.claimed ? "" : `${t.signInButton}: ${opts.signInUrl}\n`}${locale === "en" ? "" : `\n${ENGLISH.spam}\n`}`,
+    text: `${headline}\n${check}\n\n${textRows}\n\n${opts.claimed ? "" : `${t.signInButton}: ${opts.signInUrl}\n`}${locale === "en" ? "" : `\n${ENGLISH.spam}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
@@ -372,7 +402,7 @@ export interface DigestGroup {
   submissions: { data: Record<string, FieldValue>; submittedAt: number; url: string }[];
 }
 
-export function digestEmail(opts: { groups: DigestGroup[]; settingsUrl: string; locale?: Locale }): RenderedEmail {
+export function digestEmail(opts: { groups: DigestGroup[]; settingsUrl: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.digest;
   const total = opts.groups.reduce((sum, g) => sum + g.total, 0);
@@ -412,7 +442,8 @@ ${more > 0 ? note(escapeHtml(t.more({ n: more })), "8px 0 0") : ""}`;
       body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>${html}`,
       footer: `${escapeHtml(t.footer)} ${link(opts.settingsUrl, t.settings)}`,
       english: ENGLISH.digest,
+      languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ total })}\n\n${text}\n\n${t.settings}: ${opts.settingsUrl}\n${locale === "en" ? "" : `\n${ENGLISH.digest}\n`}`,
+    text: `${t.heading({ total })}\n\n${text}\n\n${t.settings}: ${opts.settingsUrl}\n${locale === "en" ? "" : `\n${ENGLISH.digest}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }

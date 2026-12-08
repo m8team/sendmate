@@ -45,6 +45,8 @@ export const ar: Messages = {
   languageName: "العربية",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "تغيير",
     notification: {
       subject: (v: { form: string }) => `رسالة جديدة: ${v.form}`,
       testPrefix: "[تجربة]",
@@ -171,6 +173,13 @@ export const ar: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "لغة الرسائل",
+      heading: "بأي لغة نكتب إليك؟",
+      lead: (v: { email: string }) => `اختر لغة الرسائل التي يرسلها sendm8 إلى ${v.email} بشأن النماذج غير المرتبطة بحساب بعد.`,
+      saved: "تم الحفظ. سنكتب إليك بهذه اللغة من الآن فصاعدًا.",
+      none: "لا يوجد ما يمكن تغييره هنا: نماذج هذا العنوان أصبحت مرتبطة بحساب، ورسائل الحسابات متاحة بالإنجليزية فقط حاليًا.",
+    },
     poweredBy: (v: { sendm8: string }) => `بدعم من ${v.sendm8}`,
     language: "اللغة",
     back: (v: { host: string }) => `العودة إلى ${v.host}`,
@@ -249,6 +258,7 @@ export const ar: Messages = {
   },
 
   thanks: {
+    language: "اللغة",
     title: "شكرًا",
     titleNamed: "شكرًا · {name}",
     sent: "تم إرسال الرسالة",

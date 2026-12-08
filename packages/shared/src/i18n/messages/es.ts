@@ -12,6 +12,8 @@ export const es: Messages = {
   languageName: "Español",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "Cambiar",
     notification: {
       subject: (v: { form: string }) => `Nuevo envío: ${v.form}`,
       testPrefix: "[Prueba]",
@@ -121,6 +123,13 @@ export const es: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "Idioma de los correos",
+      heading: "¿En qué idioma te escribimos?",
+      lead: (v: { email: string }) => `Elige el idioma de los correos que sendm8 envía a ${v.email} sobre formularios que aún no están en una cuenta.`,
+      saved: "Guardado. A partir de ahora te escribiremos en este idioma.",
+      none: "Aquí no hay nada que cambiar: los formularios de esta dirección ya están en una cuenta, y por ahora los correos de las cuentas están en inglés.",
+    },
     poweredBy: (v: { sendm8: string }) => `Funciona con ${v.sendm8}`,
     language: "Idioma",
     back: (v: { host: string }) => `Volver a ${v.host}`,
@@ -191,6 +200,7 @@ export const es: Messages = {
   },
 
   thanks: {
+    language: "Idioma",
     title: "Gracias",
     titleNamed: "Gracias · {name}",
     sent: "Mensaje enviado",

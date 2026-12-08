@@ -11,6 +11,8 @@ export const ko: Messages = {
   languageName: "한국어",
 
   email: {
+    /** The link in the footer to the page where an owner picks their language. */
+    changeLanguage: "변경",
     notification: {
       subject: (v: { form: string }) => `새 폼 제출: ${v.form}`,
       testPrefix: "[테스트]",
@@ -105,6 +107,13 @@ export const ko: Messages = {
   },
 
   page: {
+    languagePage: {
+      title: "메일 언어",
+      heading: "어떤 언어로 보내 드릴까요?",
+      lead: (v: { email: string }) => `아직 계정에 연결되지 않은 폼에 대해 sendm8이 ${v.email} 주소로 보내는 메일의 언어를 선택해 주세요.`,
+      saved: "저장했어요. 앞으로 이 언어로 보내 드릴게요.",
+      none: "여기서 바꿀 건 없어요. 이 주소의 폼은 이미 계정에 연결되어 있고, 계정 메일은 지금은 영어로만 보내요.",
+    },
     poweredBy: (v: { sendm8: string }) => `${v.sendm8} 제공`,
     language: "언어",
     back: (v: { host: string }) => `${v.host} 사이트로 돌아가기`,
@@ -175,6 +184,7 @@ export const ko: Messages = {
   },
 
   thanks: {
+    language: "언어",
     title: "감사합니다",
     titleNamed: "감사합니다 · {name}",
     sent: "메시지 전송됨",

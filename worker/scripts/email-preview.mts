@@ -17,11 +17,12 @@ const locales: Locale[] = asked.length ? asked.filter(isLocale) : [...LOCALES];
 
 const at = Date.UTC(2026, 11, 8, 9, 14);
 const app = "https://sendm8.com";
+const languageUrl = `${app}/language/b3duZXJAZXhhbXBsZS5jb20.0123456789abcdef0123456789abcdef`;
 
 function samples(locale: Locale) {
   return {
-    confirm: zeroSignupConfirmEmail({ email: "owner@example.com", site: "shop.example.com", waiting: 3, confirmUrl: `${app}/confirm/x`, formEndpoint: `${app}/f/k3x9q2m7ab`, locale }),
-    reminder: zeroSignupReminderEmail({ email: "owner@example.com", site: "shop.example.com", waiting: 5, confirmUrl: `${app}/confirm/x`, firstSentAt: at - 3 * 86_400_000, locale }),
+    confirm: zeroSignupConfirmEmail({ email: "owner@example.com", site: "shop.example.com", waiting: 3, confirmUrl: `${app}/confirm/x`, formEndpoint: `${app}/f/k3x9q2m7ab`, locale, languageUrl }),
+    reminder: zeroSignupReminderEmail({ email: "owner@example.com", site: "shop.example.com", waiting: 5, confirmUrl: `${app}/confirm/x`, firstSentAt: at - 3 * 86_400_000, locale, languageUrl }),
     notification: notificationEmail({
       formName: "Contact",
       data: { name: "Marta Oyelaran", email: "marta@example.com", message: "Hello! Are you open on Saturday?" },
@@ -32,15 +33,17 @@ function samples(locale: Locale) {
       reportUrl: `${app}/report/k3x9q2m7ab`,
       unclaimedEmail: "owner@example.com",
       locale,
+      languageUrl,
     }),
-    "limit-80": limitWarningEmail({ email: "owner@example.com", site: "shop.example.com", used: 40, limit: 50, level: 80, accountLimit: 1000, instantPerDay: 10, digestHourUtc: 17, signInUrl: `${app}/login`, locale }),
-    "limit-100": limitWarningEmail({ email: "owner@example.com", site: null, used: 50, limit: 50, level: 100, accountLimit: 1000, instantPerDay: 10, digestHourUtc: 17, signInUrl: `${app}/login`, locale }),
-    spam: spamSummaryEmail({ forms: [{ name: "Contact", spam: 7, borderline: 2, url: `${app}/app/forms/x` }], claimed: false, signInUrl: `${app}/login`, retentionDays: 30, locale }),
-    "spam-one": spamSummaryEmail({ forms: [{ name: "Contact", spam: 1, borderline: 0, url: `${app}/app/forms/x` }], claimed: false, signInUrl: `${app}/login`, retentionDays: 30, locale }),
+    "limit-80": limitWarningEmail({ email: "owner@example.com", site: "shop.example.com", used: 40, limit: 50, level: 80, accountLimit: 1000, instantPerDay: 10, digestHourUtc: 17, signInUrl: `${app}/login`, locale, languageUrl }),
+    "limit-100": limitWarningEmail({ email: "owner@example.com", site: null, used: 50, limit: 50, level: 100, accountLimit: 1000, instantPerDay: 10, digestHourUtc: 17, signInUrl: `${app}/login`, locale, languageUrl }),
+    spam: spamSummaryEmail({ forms: [{ name: "Contact", spam: 7, borderline: 2, url: `${app}/app/forms/x` }], claimed: false, signInUrl: `${app}/login`, retentionDays: 30, locale, languageUrl }),
+    "spam-one": spamSummaryEmail({ forms: [{ name: "Contact", spam: 1, borderline: 0, url: `${app}/app/forms/x` }], claimed: false, signInUrl: `${app}/login`, retentionDays: 30, locale, languageUrl }),
     digest: digestEmail({
       groups: [{ formName: "Contact", total: 12, submissions: [1, 2, 3].map((i) => ({ data: { name: `Visitor ${i}`, message: "Do you ship abroad?" }, submittedAt: at - i * 3_600_000, url: `${app}/app/forms/x` })) }],
       settingsUrl: `${app}/app/settings`,
       locale,
+      languageUrl,
     }),
   };
 }
