@@ -1,0 +1,46 @@
+import type { AppMessages } from '../en';
+
+export const signin: AppMessages['signin'] = {
+  title: 'Connexion',
+  kicker: 'Passage du facteur · 15 h 42',
+  headingStart: 'Nous sommes passés',
+  headingEnd: 'en votre absence.',
+  lede: 'Nous avons voulu vous remettre vos messages, mais personne n’était connecté. Ils vous attendent au centre de tri. Connectez-vous pour les retirer.',
+  noPasswordsTitle: 'Pas de mot de passe. Nous n’en voulons pas.',
+  noPasswordsBody: 'Vous vous connectez avec GitHub ou Google. Nous ne voyons jamais de mot de passe : rien à vous faire fuiter, rien à oublier.',
+  basicsTitle: 'Nous ne prenons que l’essentiel',
+  basicsBody: 'Votre nom et votre adresse e-mail vérifiée. C’est tout. Ni contacts, ni dépôts, ni publication en votre nom.',
+  zeroSignupTitle: 'Vous avez utilisé un formulaire sans compte ?',
+  zeroSignupBody:
+    'Connectez-vous avec la même adresse e-mail et tous les formulaires créés via <code>/f/you@example.com</code> rejoignent votre tableau de bord, messages compris.',
+  card: {
+    title: 'Avis de passage',
+    number: 'Avis n° 0001',
+    for: 'Destinataire',
+    forValue: 'La personne qui gère ces formulaires',
+    item: 'Objet',
+    itemValue: 'Vos messages',
+    itemNote: '(en lieu sûr, rien de perdu)',
+    reasonsLegend: 'Nous n’avons pas pu livrer car',
+    reasonSignedOut: 'Destinataire non connecté',
+    reasonTooBig: 'Trop gros pour la boîte aux lettres',
+    reasonDog: 'Chien peu commode',
+    ticked: '(coché)',
+    notTicked: '(non coché)',
+    collect: 'Pour les retirer, connectez-vous avec',
+    github: 'Continuer avec GitHub',
+    google: 'Continuer avec Google',
+    firstTime: 'Première fois ? Mêmes boutons. Nous créerons votre compte au passage.',
+    legal:
+      'En vous connectant, vous acceptez les <a href="/terms/">Conditions d’utilisation</a> et la <a href="/privacy/">Politique de confidentialité</a>.',
+    stamp: 'Présenté',
+  },
+  stub: {
+    cut: '✂ Détacher ici',
+    title: 'Pas envie d’un compte ?',
+    body: 'Inutile pour commencer. Faites pointer un formulaire vers votre adresse e-mail, et ça marche :',
+    link: 'Comment marchent les formulaires sans inscription',
+  },
+  offTo: (v: { provider: string }) => `Direction ${v.provider}…`,
+  failed: (v: { provider: string; reason: string }) => `Impossible de lancer la connexion avec ${v.provider}. ${v.reason}`,
+};
