@@ -54,6 +54,7 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
   [dir="rtl"] .logo { margin: 0 4px 16px 0; }
   .card { padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
   h1 { margin: 0 0 12px; font-size: 22px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; }
+  :lang(ar) h1 { letter-spacing: normal; }
   p { margin: 0 0 14px; }
   .muted { color: var(--muted); font-size: 14px; }
   .alert { color: var(--signal-text); font-weight: 600; }

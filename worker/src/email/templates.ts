@@ -81,7 +81,7 @@ function layout(opts: { locale: Locale; preheader: string; tag?: Tag; heading: s
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td dir="ltr" align="${align}" style="padding:0 4px 16px;">${LOGO}</td></tr>
 <tr><td class="e-card" dir="${dir}" style="padding:28px 28px 30px;background:${CARD};border:1px solid ${RULE};border-radius:4px;font:15px/1.55 ${FONT};color:${INK};text-align:${align};">
-${opts.tag ? `${tag(opts.tag)}\n` : ""}<h1 class="e-ink" style="margin:0 0 14px;font:700 21px/1.3 ${FONT};letter-spacing:-0.01em;color:${INK};">${escapeHtml(opts.heading)}</h1>
+${opts.tag ? `${tag(opts.tag)}\n` : ""}<h1 class="e-ink" style="margin:0 0 14px;font:700 21px/1.3 ${FONT};${opts.locale === "ar" ? "" : "letter-spacing:-0.01em;"}color:${INK};">${escapeHtml(opts.heading)}</h1>
 ${opts.body}
 </td></tr>
 <tr><td class="e-muted" dir="${dir}" style="padding:16px 4px 0;font:12px/1.6 ${FONT};color:${MUTED};text-align:${align};">${opts.footer}${english}${languageHtml(opts.locale, opts.languageUrl)}</td></tr>
