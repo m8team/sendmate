@@ -37,7 +37,7 @@ const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace
 const DARK_CSS = `@media (prefers-color-scheme: dark) {
 .e-bg { background: #16140f !important; }
 .e-card { background: #1b1914 !important; border-color: #3b362d !important; color: #f2ede2 !important; }
-.e-card div, .e-card p, .e-card td, .e-card a, .e-ink { color: #f2ede2 !important; }
+.e-card div, .e-card p, .e-card td, .e-card a, .e-card h2, .e-ink { color: #f2ede2 !important; }
 .e-muted, .e-card .e-muted, .e-muted a { color: #a39b8c !important; }
 .e-rule { border-color: #3b362d !important; }
 .e-sunk { background: #0d0c09 !important; color: #f2ede2 !important; }
