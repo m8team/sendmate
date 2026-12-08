@@ -1,0 +1,191 @@
+import { plural } from "../locales";
+import type { Messages } from "./en";
+
+const pl = plural("zh-Hant");
+const messages = (n: number) => pl(n, { other: `${n} 則訊息` });
+const responses = (n: number) => pl(n, { other: `${n} 則新回覆` });
+/** "the message" / "these messages": Chinese has no plural, but the pronoun choice still follows the count. */
+const these = (n: number) => (n === 1 ? "這則訊息" : "這些訊息");
+const on = (site: string | null) => (site ? ` ${site} 上` : "");
+
+export const zhHant: Messages = {
+  languageName: "繁體中文",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `新的表單回覆：${v.form}`,
+      testPrefix: "[測試]",
+      testTag: "測試",
+      preheader: (v: { form: string }) => `${v.form} 收到一則新回覆。`,
+      heading: (v: { form: string }) => `${v.form} 有新訊息囉。`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}，來自 ${v.site}` : v.when),
+      message: "訊息",
+      leftBlank: "未填寫",
+      noFields: "沒有送出任何欄位。",
+      attachments: "附件",
+      attachmentsNote: "下載連結一週後失效，檔案會保留在您的儀表板中。",
+      claim: (v: { email: string }) =>
+        `這個表單還沒歸到任何帳號底下。使用 ${v.email} 登入，它就會移進您的帳號：每則訊息都會保留，還有垃圾訊息匣，想要的話也能在 Discord 或 Slack 收到通知。完全免費。`,
+      signIn: "登入查看",
+      open: "在 sendm8 開啟",
+      settings: "通知設定",
+      report: "檢舉濫用",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) => (v.site ? `確認接收 ${v.site} 的表單回覆` : "確認接收表單回覆"),
+      preheader: (v: { waiting: number }) => `有 ${messages(v.waiting)}正在等您。確認後就會寄給您。`,
+      tag: "等您收件",
+      heading: "有信在等您。",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site} 上` : ""}有個表單設定透過 sendm8 將回覆寄到 ${v.email}。目前有 ${messages(v.waiting)}在等待。`,
+      button: "確認並接收",
+      notMe: "不是我",
+      notExpecting: (v: { notMe: string }) => `沒料到會收到這封信？請開啟連結並選擇「${v.notMe}」。我們會停用該表單，之後不會再為此寄信給您。`,
+      tip: (v: { endpoint: string }) => `小提醒：若不想讓您的電子郵件地址出現在網頁原始碼中，可以改用 ${v.endpoint} 作為表單的 action。`,
+      footer: "因為有人送出表單時填了這個地址，您才會收到這封信，而且只會收到這一次。連結將於 24 小時後失效。",
+      linkLabel: "確認（或表明不是您）",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) => `仍在等待：${v.site ? `${v.site} 上的 ` : ""}${messages(v.waiting)}`,
+      preheader: (v: { waiting: number }) => `有 ${messages(v.waiting)}在等待。確認後就會寄給您。這是唯一一次提醒。`,
+      tag: "提醒",
+      heading: "您表單的信件快堆積如山了。",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `我們在 ${v.date} 詢問過 ${v.email} 是否要接收${on(v.site)}某個表單的回覆，但一直沒收到答覆，目前已有 ${messages(v.waiting)}在等待。`,
+      notYours: (v: { notMe: string }) => `不是您的？開啟連結並選擇「${v.notMe}」，該表單就會永久停用。`,
+      footer: "這個表單我們只會提醒這一次。連結將於 24 小時後失效。",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full ? `您${on(v.site)}的表單已達本月上限` : `您${on(v.site)}的表單已用掉 ${v.limit} 筆免費回覆中的 ${v.used} 筆`,
+      preheader: (v: { full: boolean }) => (v.full ? "新的回覆目前會被拒收。登入即可解除上限。" : "趁額度用完前，登入解除上限吧。"),
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "已達上限" : `已用 ${v.used}/${v.limit}`),
+      heading: (v: { full: boolean }) => (v.full ? "您的表單已達本月上限。" : "您的表單越來越受歡迎了。"),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `您${on(v.site)}的 sendm8 表單本月 ${v.limit} 筆免費回覆已全數用完，因此在下個月 1 日或您登入之前，新的回覆都會被拒收。`
+          : `沒有帳號的表單每月可免費接收 ${v.limit} 筆回覆，您${on(v.site)}的 sendm8 表單已用了 ${v.used} 筆。達到 ${v.limit} 筆後，新的回覆將被拒收。`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `使用 ${v.email} 登入完全免費，一分鐘就能搞定（可用 Google 或 GitHub），上限會提高到每月 ${v.accountLimit} 筆。您的表單會移進儀表板，所有回覆一覽無遺，還能搜尋、匯出 CSV，也能傳送到 Discord、Slack、Telegram 或 webhook。`,
+      instant: (v: { perDay: number; hour: string }) => `沒有帳號時，每天只會寄出 ${v.perDay} 封即時通知信，其餘的會在 ${v.hour} 彙整成一封摘要寄出。`,
+      button: "登入並解除上限",
+      otherAddress: "無法用這個地址登入嗎？先用其他地址登入，再到「Email & BYOK」新增這個地址。驗證完成後，表單就會移進您的帳號。",
+      footer: "每個表單每月最多寄送兩次這類通知：一次在接近上限時，一次在達到上限時。",
+    },
+    spam: {
+      subject: (v: { total: number }) => `有 ${messages(v.total)}進了您的垃圾訊息匣`,
+      headline: (v: { total: number }) => `本週有 ${messages(v.total)}被歸為垃圾訊息。`,
+      keptOut: (v: { total: number }) => `我們已將${these(v.total)}擋在您的收件匣之外。`,
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? `${v.total === 1 ? "它看起來" : "它們看起來都"}明顯是垃圾訊息，不過過濾器也可能誤判。`
+          : v.borderline === 1
+            ? `${v.total === 1 ? "不過這則" : "其中一則"}不太好判斷，值得快速看一下。`
+            : `其中 ${v.borderline} 則不太好判斷，值得快速看一下。`,
+      inSpam: (v: { n: number }) => pl(v.n, { other: `${v.n} 則垃圾訊息` }),
+      closeCalls: (v: { n: number }) => pl(v.n, { other: `${v.n} 則難以判定` }),
+      reviewFolder: "查看此表單的垃圾訊息匣",
+      reviewButton: "查看垃圾訊息",
+      unclaimed: (v: { total: number }) => `使用這個電子郵件地址登入，即可查看${these(v.total)}，並將正常的訊息移回收件匣。`,
+      signInButton: "登入查看",
+      footer: (v: { days: number }) => `這封信每週最多寄一次，而且只在有訊息進入垃圾訊息匣時才會寄出。垃圾訊息會保留 ${v.days} 天，之後刪除。`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `您的 sendm8 摘要：${responses(v.total)}`,
+      preheader: (v: { total: number }) => `今天有 ${responses(v.total)}。`,
+      heading: (v: { total: number }) => `${responses(v.total)}。`,
+      intro: "以下是上次摘要之後收到的內容。",
+      more: (v: { n: number }) => `……另有 ${v.n} 則，請到儀表板查看。`,
+      noFields: "（沒有欄位）",
+      footer: "想即時收到通知？加入您自己的 Resend 金鑰，即時通知信就不限數量。",
+      settings: "電子郵件設定",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `由 ${v.sendm8} 提供技術支援`,
+    language: "語言",
+    back: (v: { host: string }) => `返回 ${v.host}`,
+    goBack: "返回上一頁",
+    expired: {
+      title: "連結已失效",
+      heading: "這個連結已經過期了。",
+      body: "確認連結的有效期限為 24 小時，且只能使用一次。下次有人送出表單時，會再寄一個新連結。",
+    },
+    confirm: {
+      title: "確認接收表單回覆",
+      heading: "要把這些寄給您嗎？",
+      lead: (v: { email: string }) => `有個網站表單想把回覆寄到 ${v.email}。`,
+      yes: "是，請寄給我",
+      no: "不是我，停止寄送",
+    },
+    declined: {
+      title: "已停止",
+      heading: "好了，已經停用。",
+      body: (v: { email: string }) => `該表單無法再寄任何內容到 ${v.email}，我們也不會再為此寄信給您。等待中的訊息已刪除。`,
+    },
+    confirmed: {
+      title: "已確認",
+      heading: "搞定，信件正在路上。",
+      body: (v: { email: string }) => `之後的回覆會寄到 ${v.email}，等待中的會最先寄出。`,
+      pitch:
+        "使用這個電子郵件地址登入，表單就會移進帳號：每則訊息集中保存，垃圾訊息匣隨時可查，想要的話也能在 Discord、Slack 或 Telegram 收到通知。完全免費，用 Google 或 GitHub 一鍵就能登入。",
+      signIn: "登入查看訊息",
+    },
+    challenge: {
+      title: "快速確認一下",
+      heading: "快速確認一下。",
+      lead: (v: { form: string }) => `你要給 ${v.form} 的訊息已準備好送出，我們只需要確認你是真人。`,
+      noScript: "此驗證需要 JavaScript，請啟用後重新整理頁面。",
+      send: "送出訊息",
+      tooMany: "嘗試次數過多，請稍候一分鐘再試。",
+      unavailable: "目前無法進行驗證，請再試一次。",
+      failed: "驗證未通過，請再試一次。",
+      expiredTitle: "連結已失效",
+      expiredHeading: "這次驗證已過期。",
+      expiredBody: "請回到表單，重新送出你的訊息。",
+    },
+    error: {
+      title: "未能送出",
+      heading: "沒有送出成功。",
+      slowDown: "請稍等一下。",
+    },
+  },
+
+  visitor: {
+    rate_limited: "慢一點！送出太頻繁了，請一分鐘後再試。",
+    form_not_found: "這個表單不存在，請檢查表單的 action 網址。",
+    form_disabled: "這個表單已停用。",
+    form_paused: "這個表單目前暫停收件。",
+    origin_not_allowed: "這個表單不接受從這個網站送出的資料。",
+    blocked: "這次送出已被封鎖。",
+    quota_exceeded: "這個表單已達本月的收件上限。",
+    captcha_unavailable: "目前無法檢查驗證碼，請再試一次。",
+    captcha_failed: "請完成驗證碼後再試一次。",
+    too_many_new_forms: "目前新建立的表單端點過多，請明天再試。",
+    internal_error: "我們這邊出了點問題，請再試一次。",
+    invalid_email: "請輸入有效的電子郵件地址。",
+    payload_too_large: (v: { size: string }) => `送出的內容不得超過 ${v.size}。`,
+    field_too_large: (v: { field: string; size: string }) => `「${v.field}」欄位過長（上限 ${v.size}）。`,
+    file_too_large: (v: { file: string; size: string }) => `「${v.file}」太大了，每個檔案上限為 ${v.size}。`,
+    too_many_files: (v: { n: number }) => pl(v.n, { other: `每次最多只能送出 ${v.n} 個檔案。` }),
+  },
+
+  thanks: {
+    title: "謝謝",
+    titleNamed: "謝謝 · {name}",
+    sent: "訊息已送出",
+    headingStrong: "謝謝。",
+    heading: "你的訊息已在路上。",
+    body: "訊息已轉交給網站負責人。如果對方需要聯絡你，會使用你留下的聯絡資料。",
+    bodyNamed: "訊息已轉交給 {name}。如果對方需要聯絡你，會使用你留下的聯絡資料。",
+    pending: "訊息已安全保存。這個表單是新建立的，網站負責人確認電子郵件地址後，就會立刻轉交。",
+    back: "返回",
+    backTo: "返回 {host}",
+    received: "{time}收到",
+    justNow: "剛剛",
+    ref: "編號",
+    poweredBy: "由 {sendm8} 提供技術支援",
+    report: "檢舉濫用",
+  },
+};

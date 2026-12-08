@@ -65,9 +65,9 @@ export const en = {
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
         v.full ? `Your form${v.site ? ` on ${v.site}` : ""} has hit its monthly limit` : `Your form${v.site ? ` on ${v.site}` : ""} has used ${v.used} of ${v.limit} free submissions`,
-      preheader: (v: { full: boolean }) => (v.full ? "New submissions are being turned away. Signing in lifts the limit." : "Sign in to lift the limit before it runs out."),
+      preheader: (v: { full: boolean }): string => (v.full ? "New submissions are being turned away. Signing in lifts the limit." : "Sign in to lift the limit before it runs out."),
       tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "Limit reached" : `${v.used} of ${v.limit} used`),
-      heading: (v: { full: boolean }) => (v.full ? "Your form has hit its monthly limit." : "Your form is getting popular."),
+      heading: (v: { full: boolean }): string => (v.full ? "Your form has hit its monthly limit." : "Your form is getting popular."),
       lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
         v.full
           ? `Your sendm8 form${v.site ? ` on ${v.site}` : ""} has used all ${v.limit} of its free submissions this month, so new submissions are being turned away until the 1st, or until you sign in.`

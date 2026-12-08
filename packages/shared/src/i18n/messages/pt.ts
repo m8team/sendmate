@@ -1,0 +1,212 @@
+import { plural } from "../locales";
+import type { Messages } from "./en";
+
+const pl = plural("pt");
+const messages = (n: number) => pl(n, { one: `${n} mensagem`, other: `${n} mensagens` });
+const youHaveWaiting = (n: number) => pl(n, { one: `Você tem ${n} mensagem esperando`, other: `Você tem ${n} mensagens esperando` });
+const isWaiting = (n: number) => pl(n, { one: `há ${n} mensagem esperando`, other: `há ${n} mensagens esperando` });
+const receiveThem = (n: number) => pl(n, { one: "recebê-la", other: "recebê-las" });
+const newSubmissions = (n: number) => pl(n, { one: `${n} envio novo`, other: `${n} envios novos` });
+const onSite = (site: string | null) => (site ? ` em ${site}` : "");
+
+export const pt: Messages = {
+  languageName: "Português",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `Novo envio: ${v.form}`,
+      testPrefix: "[Teste]",
+      testTag: "Teste",
+      preheader: (v: { form: string }) => `${v.form} recebeu um novo envio.`,
+      heading: (v: { form: string }) => `Chegou mensagem em ${v.form}.`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, de ${v.site}` : v.when),
+      message: "Mensagem",
+      leftBlank: "Em branco",
+      noFields: "Nenhum campo foi enviado.",
+      attachments: "Anexos",
+      attachmentsNote: "Os links de download expiram depois de uma semana. Os arquivos continuam no seu painel.",
+      claim: (v: { email: string }) =>
+        `Este formulário ainda não está em nenhuma conta. Entre com ${v.email} e ele passa para uma, com todas as mensagens guardadas, uma pasta de spam e alertas no Discord ou no Slack, se você quiser. É grátis.`,
+      signIn: "Entre para ver",
+      open: "Abrir no sendm8",
+      settings: "Configurações de notificação",
+      report: "Denunciar abuso",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) => (v.site ? `Confirme os envios do formulário em ${v.site}` : "Confirme os envios do formulário"),
+      preheader: (v: { waiting: number }) => `${youHaveWaiting(v.waiting)}. Confirme para ${receiveThem(v.waiting)}.`,
+      tag: "Esperando por você",
+      heading: "Tem mensagem esperando por você.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Um formulário${onSite(v.site)} está configurado para enviar as mensagens recebidas para ${v.email} pelo sendm8. No momento, ${isWaiting(v.waiting)}.`,
+      button: "Confirmar e entregar",
+      notMe: "Não sou eu",
+      notExpecting: (v: { notMe: string }) =>
+        `Não estava esperando por isso? Abra o link e escolha “${v.notMe}”. Vamos desativar o formulário e nunca mais mandar e-mails sobre ele.`,
+      tip: (v: { endpoint: string }) => `Dica: para não deixar seu endereço exposto no código da página, use ${v.endpoint} como action do formulário.`,
+      footer: "Você está recebendo este e-mail uma única vez porque alguém enviou um formulário destinado a este endereço. O link expira em 24 horas.",
+      linkLabel: "Confirmar (ou dizer que não é você)",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) => `Ainda esperando: ${messages(v.waiting)}${onSite(v.site)}`,
+      preheader: (v: { waiting: number }) => `${youHaveWaiting(v.waiting)}. Confirme para ${receiveThem(v.waiting)}. Este é o único lembrete.`,
+      tag: "Lembrete",
+      heading: "As mensagens do seu formulário estão se acumulando.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `Em ${v.date}, perguntamos se ${v.email} deveria receber os envios de um formulário${onSite(v.site)}. Não tivemos resposta, e ${isWaiting(v.waiting)}.`,
+      notYours: (v: { notMe: string }) => `Não é seu? Abra o link e escolha “${v.notMe}”, e o formulário para de vez.`,
+      footer: "Este é o único lembrete que vamos mandar sobre este formulário. O link expira em 24 horas.",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `Seu formulário${onSite(v.site)} atingiu o limite mensal`
+          : `Seu formulário${onSite(v.site)} já usou ${v.used} de ${v.limit} envios grátis`,
+      preheader: (v: { full: boolean }) =>
+        (v.full ? "Novos envios estão sendo recusados. Entrando na sua conta, o limite deixa de existir." : "Entre para tirar o limite antes que ele acabe."),
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "Limite atingido" : `${v.used} de ${v.limit} usados`),
+      heading: (v: { full: boolean }) => (v.full ? "Seu formulário atingiu o limite mensal." : "Seu formulário está fazendo sucesso."),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `Seu formulário do sendm8${onSite(v.site)} já usou todos os ${v.limit} envios grátis deste mês, então novos envios serão recusados até o dia 1º ou até você entrar na sua conta.`
+          : `Seu formulário do sendm8${onSite(v.site)} já usou ${v.used} dos ${v.limit} envios grátis que um formulário sem conta tem por mês. Ao chegar a ${v.limit}, novos envios são recusados.`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `Entrar com ${v.email} é grátis, leva um minuto (com Google ou GitHub) e aumenta o limite para ${v.accountLimit} por mês. Seu formulário passa para um painel com todos os envios, busca e exportação em CSV, e também pode publicar no Discord, Slack, Telegram ou em um webhook.`,
+      instant: (v: { perDay: number; hour: string }) =>
+        pl(v.perDay, {
+          one: `Sem conta, só ${v.perDay} e-mail instantâneo é enviado por dia. O resto chega em um resumo às ${v.hour}.`,
+          other: `Sem conta, só ${v.perDay} e-mails instantâneos são enviados por dia. O resto chega em um resumo às ${v.hour}.`,
+        }),
+      button: "Entrar e tirar o limite",
+      otherAddress:
+        "Não consegue entrar com esse endereço? Entre com outro e adicione este em Email & BYOK. Assim que ele for verificado, o formulário passa para a sua conta.",
+      footer: "Mandamos este aviso no máximo duas vezes por mês para cada formulário: uma perto do limite e outra quando ele é atingido.",
+    },
+    spam: {
+      subject: (v: { total: number }) =>
+        pl(v.total, { one: `${v.total} mensagem foi para a sua pasta de spam`, other: `${v.total} mensagens foram para a sua pasta de spam` }),
+      headline: (v: { total: number }) =>
+        pl(v.total, { one: `${v.total} mensagem foi para o spam esta semana.`, other: `${v.total} mensagens foram para o spam esta semana.` }),
+      keptOut: (v: { total: number }) => pl(v.total, { one: "Ela ficou fora da sua caixa de entrada.", other: "Elas ficaram fora da sua caixa de entrada." }),
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? v.total === 1
+            ? "Parecia um caso claro, mas filtros também erram."
+            : "Todas pareciam casos claros, mas filtros também erram."
+          : v.borderline === 1
+            ? v.total === 1
+              ? "Foi um caso duvidoso, então vale dar uma olhada rápida."
+              : "Uma delas foi um caso duvidoso, então vale dar uma olhada rápida."
+            : `${v.borderline} foram casos duvidosos, então vale dar uma olhada rápida.`,
+      inSpam: (v: { n: number }) => `${v.n} no spam`,
+      closeCalls: (v: { n: number }) => pl(v.n, { one: `${v.n} duvidosa`, other: `${v.n} duvidosas` }),
+      reviewFolder: "Revisar a pasta de spam deste formulário",
+      reviewButton: "Revisar spam",
+      unclaimed: (v: { total: number }) =>
+        `Entre com este endereço de e-mail para ${pl(v.total, { one: "vê-la", other: "vê-las" })} e devolver à caixa de entrada o que for de verdade.`,
+      signInButton: "Entrar para revisar",
+      footer: (v: { days: number }) =>
+        `Você recebe isto no máximo uma vez por semana, e só quando algo cai no spam. O spam fica guardado por ${pl(v.days, { one: `${v.days} dia`, other: `${v.days} dias` })} e depois é apagado.`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `Seu resumo do sendm8: ${newSubmissions(v.total)}`,
+      preheader: (v: { total: number }) => `${newSubmissions(v.total)} hoje.`,
+      heading: (v: { total: number }) => `${newSubmissions(v.total)}.`,
+      intro: "Veja o que chegou desde o último resumo.",
+      more: (v: { n: number }) => `…e mais ${v.n} no seu painel.`,
+      noFields: "(sem campos)",
+      footer: "Quer receber na hora? Adicione sua própria chave do Resend e tenha e-mails instantâneos ilimitados.",
+      settings: "Configurações de e-mail",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `Feito com ${v.sendm8}`,
+    language: "Idioma",
+    back: (v: { host: string }) => `Voltar para ${v.host}`,
+    goBack: "Voltar",
+    expired: {
+      title: "Link expirado",
+      heading: "Esse link já era.",
+      body: "Os links de confirmação valem por 24 horas e funcionam uma vez só. Um novo é enviado junto com o próximo envio.",
+    },
+    confirm: {
+      title: "Confirmar envios do formulário",
+      heading: "Entregar estas mensagens para você?",
+      lead: (v: { email: string }) => `Um formulário de um site quer enviar as mensagens recebidas para ${v.email}.`,
+      yes: "Sim, pode entregar",
+      no: "Não sou eu, desative",
+    },
+    declined: {
+      title: "Desativado",
+      heading: "Pronto. Está desativado.",
+      body: (v: { email: string }) =>
+        `Esse formulário não pode mais enviar nada para ${v.email}, e não vamos mandar mais e-mails sobre ele. As mensagens que estavam esperando foram apagadas.`,
+    },
+    confirmed: {
+      title: "Confirmado",
+      heading: "Tudo certo. As mensagens estão a caminho.",
+      body: (v: { email: string }) => `A partir de agora, os envios chegam em ${v.email}, começando pelos que estavam esperando.`,
+      pitch:
+        "Entre com este e-mail e o formulário passa para uma conta: todas as mensagens num só lugar, uma pasta de spam para conferir e alertas no Discord, Slack ou Telegram, se você quiser. É grátis e leva um clique com Google ou GitHub.",
+      signIn: "Entre para ver suas mensagens",
+    },
+    challenge: {
+      title: "Uma verificação rápida",
+      heading: "Uma verificação rápida.",
+      lead: (v: { form: string }) => `Sua mensagem para ${v.form} está pronta para sair. Só precisamos confirmar que você é humano.`,
+      noScript: "Esta verificação precisa de JavaScript. Ative-o e recarregue a página.",
+      send: "Enviar minha mensagem",
+      tooMany: "Tentativas demais. Espere um minuto e tente de novo.",
+      unavailable: "Não conseguimos fazer a verificação agora. Tente de novo.",
+      failed: "Não passou. Tente a verificação de novo.",
+      expiredTitle: "Link expirado",
+      expiredHeading: "Esta verificação expirou.",
+      expiredBody: "Volte ao formulário e envie sua mensagem de novo.",
+    },
+    error: {
+      title: "Mensagem não enviada",
+      heading: "Não deu certo.",
+      slowDown: "Calma aí, só um segundo.",
+    },
+  },
+
+  visitor: {
+    rate_limited: "Opa, mais devagar. Envios demais; tente de novo em um minuto.",
+    form_not_found: "Este formulário não existe. Confira a URL de action do formulário.",
+    form_disabled: "Este formulário foi desativado.",
+    form_paused: "Este formulário não está aceitando envios no momento.",
+    origin_not_allowed: "Este formulário não aceita envios deste site.",
+    blocked: "Este envio foi bloqueado.",
+    quota_exceeded: "Este formulário atingiu o limite mensal de envios.",
+    captcha_unavailable: "Não conseguimos verificar o captcha agora. Tente de novo.",
+    captcha_failed: "Complete o captcha e tente de novo.",
+    too_many_new_forms: "Há formulários novos demais no momento. Tente de novo amanhã.",
+    internal_error: "Algo deu errado do nosso lado. Tente de novo.",
+    invalid_email: "Digite um endereço de e-mail válido.",
+    payload_too_large: (v: { size: string }) => `Os envios têm limite de ${v.size}.`,
+    field_too_large: (v: { field: string; size: string }) => `O campo “${v.field}” é longo demais (máximo de ${v.size}).`,
+    file_too_large: (v: { file: string; size: string }) => `“${v.file}” é grande demais. Os arquivos têm limite de ${v.size}.`,
+    too_many_files: (v: { n: number }) =>
+      pl(v.n, { one: `Cada envio pode ter no máximo ${v.n} arquivo.`, other: `Cada envio pode ter no máximo ${v.n} arquivos.` }),
+  },
+
+  thanks: {
+    title: "Obrigado",
+    titleNamed: "Obrigado · {name}",
+    sent: "Mensagem enviada",
+    headingStrong: "Obrigado.",
+    heading: "Sua mensagem está a caminho.",
+    body: "Ela foi encaminhada para quem cuida do site. Se precisarem falar com você, vão usar os dados que você informou.",
+    bodyNamed: "Ela foi encaminhada para {name}. Se precisarem falar com você, vão usar os dados que você informou.",
+    pending:
+      "Ela está guardada em segurança. Este formulário é novo, então ela será encaminhada assim que quem cuida do site confirmar o endereço de e-mail.",
+    back: "Voltar",
+    backTo: "Voltar para {host}",
+    received: "Recebida: {time}",
+    justNow: "agora mesmo",
+    ref: "Ref.",
+    poweredBy: "Feito com {sendm8}",
+    report: "Denunciar abuso",
+  },
+};

@@ -1,0 +1,215 @@
+import { plural } from "../locales";
+import type { Messages } from "./en";
+
+const pl = plural("he");
+
+const messages = (n: number) => pl(n, { one: "הודעה אחת", two: "שתי הודעות", other: `${n} הודעות` });
+/** "N messages are waiting", with the verb agreeing. */
+const waiting = (n: number) => pl(n, { one: "הודעה אחת ממתינה", two: "שתי הודעות ממתינות", other: `${n} הודעות ממתינות` });
+/** "it" / "them" for messages (feminine). */
+const them = (n: number) => pl(n, { one: "אותה", other: "אותן" });
+const newMessages = (n: number) => pl(n, { one: "הודעה חדשה אחת", two: "שתי הודעות חדשות", other: `${n} הודעות חדשות` });
+
+const on = (site: string | null) => (site ? ` באתר ${site}` : "");
+
+export const he: Messages = {
+  languageName: "עברית",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `הודעה חדשה: ${v.form}`,
+      testPrefix: "[בדיקה]",
+      testTag: "בדיקה",
+      preheader: (v: { form: string }) => `הודעה חדשה הגיעה דרך ${v.form}.`,
+      heading: (v: { form: string }) => `יש דואר חדש בטופס ${v.form}.`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when} מהאתר ${v.site}` : v.when),
+      message: "הודעה",
+      leftBlank: "לא מולא",
+      noFields: "לא נשלחו שדות.",
+      attachments: "קבצים מצורפים",
+      attachmentsNote: "קישורי ההורדה פגים אחרי שבוע. הקבצים נשמרים בלוח הבקרה.",
+      claim: (v: { email: string }) =>
+        `הטופס הזה עדיין לא משויך לחשבון. אחרי התחברות עם ${v.email} הוא יעבור לחשבון, עם כל ההודעות שמורות, תיקיית ספאם, והתראות ב־Discord או ב־Slack אם רוצים. זה בחינם.`,
+      signIn: "להתחבר ולצפות",
+      open: "לפתוח ב־sendm8",
+      settings: "הגדרות התראות",
+      report: "דיווח על שימוש לרעה",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) => (v.site ? `אישור קבלת הודעות מטופס באתר ${v.site}` : "אישור קבלת הודעות מטופס"),
+      preheader: (v: { waiting: number }) => `${waiting(v.waiting)}. צריך רק לאשר כדי לקבל ${them(v.waiting)}.`,
+      tag: "מחכה לאישור",
+      heading: "יש לך דואר שמחכה.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `טופס${on(v.site)} מוגדר לשלוח את ההודעות שלו אל ${v.email} דרך sendm8. כרגע ${waiting(v.waiting)}.`,
+      button: "לאשר ולהעביר",
+      notMe: "זה לא אני",
+      notExpecting: (v: { notMe: string }) =>
+        `לא ציפית לזה? אפשר לפתוח את הקישור ולבחור "${v.notMe}". נעצור את הטופס ולא נשלח לך עליו שום מייל נוסף.`,
+      tip: (v: { endpoint: string }) => `טיפ: כדי שהכתובת שלך לא תופיע בקוד המקור של הדף, אפשר להגדיר במקום זאת את ${v.endpoint} כ־action של הטופס.`,
+      footer: "המייל הזה נשלח פעם אחת בלבד, כי הכתובת הזו צוינה בשליחה של טופס. הקישור יפוג בעוד 24 שעות.",
+      linkLabel: "לאשר (או לציין שזה לא אני)",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) =>
+        `${pl(v.waiting, { one: "עדיין ממתינה", other: "עדיין ממתינות" })}: ${messages(v.waiting)}${on(v.site)}`,
+      preheader: (v: { waiting: number }) => `${waiting(v.waiting)}. צריך רק לאשר כדי לקבל ${them(v.waiting)}. זו התזכורת היחידה.`,
+      tag: "תזכורת",
+      heading: "הדואר של הטופס שלך נערם.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `ב־${v.date} שאלנו אם הכתובת ${v.email} אמורה לקבל הודעות מטופס${on(v.site)}. לא קיבלנו תשובה, ובינתיים ${waiting(v.waiting)}.`,
+      notYours: (v: { notMe: string }) => `לא שלך? אפשר לפתוח את הקישור ולבחור "${v.notMe}", והטופס ייעצר לתמיד.`,
+      footer: "זו התזכורת היחידה שנשלח לגבי הטופס הזה. הקישור יפוג בעוד 24 שעות.",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `הטופס שלך${on(v.site)} הגיע למכסה החודשית`
+          : `הטופס שלך${on(v.site)} ניצל ${v.used} מתוך ${v.limit} ההודעות החינמיות`,
+      preheader: (v: { full: boolean }) =>
+        v.full ? "הודעות חדשות נדחות כרגע. התחברות מגדילה את המכסה." : "כדאי להתחבר ולהגדיל את המכסה לפני שהיא נגמרת.",
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "המכסה נוצלה" : `נוצלו ${v.used} מתוך ${v.limit}`),
+      heading: (v: { full: boolean }) => (v.full ? "הטופס שלך הגיע למכסה החודשית." : "הטופס שלך הפך ללהיט."),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `טופס ה־sendm8 שלך${on(v.site)} ניצל החודש את כל ${v.limit} ההודעות החינמיות שלו, ולכן הודעות חדשות נדחות עד ה־1 לחודש, או עד להתחברות לחשבון.`
+          : `טופס ה־sendm8 שלך${on(v.site)} ניצל ${v.used} מתוך ${v.limit} ההודעות החינמיות שטופס בלי חשבון מקבל בכל חודש. כשמגיעים ל־${v.limit}, הודעות חדשות נדחות.`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `ההתחברות עם ${v.email} היא בחינם, לוקחת דקה (עם Google או GitHub), ומגדילה את המכסה ל־${v.accountLimit} הודעות בחודש. הטופס יעבור ללוח בקרה עם כל ההודעות שלו, חיפוש וייצוא ל־CSV, ויוכל לשלוח גם ל־Discord, ל־Slack, ל־Telegram או ל־webhook.`,
+      instant: (v: { perDay: number; hour: string }) =>
+        `בלי חשבון, ${pl(v.perDay, {
+          one: "נשלח רק מייל מיידי אחד",
+          two: "נשלחים רק שני מיילים מיידיים",
+          other: `נשלחים רק ${v.perDay} מיילים מיידיים`,
+        })} ביום. השאר מגיעים בסיכום אחד בשעה ${v.hour}.`,
+      button: "להתחבר ולהגדיל את המכסה",
+      otherAddress: "אי אפשר להתחבר עם הכתובת הזו? אפשר להתחבר עם כתובת אחרת ואז להוסיף אותה תחת Email & BYOK. אחרי שהיא מאומתת, הטופס עובר לחשבון.",
+      footer: "אנחנו שולחים את המייל הזה לכל היותר פעמיים בחודש לכל טופס: פעם אחת כשמתקרבים למכסה, ופעם כשמגיעים אליה.",
+    },
+    spam: {
+      subject: (v: { total: number }) => `${messages(v.total)} ${pl(v.total, { one: "הועברה", other: "הועברו" })} לתיקיית הספאם`,
+      headline: (v: { total: number }) => `${messages(v.total)} ${pl(v.total, { one: "הועברה", other: "הועברו" })} לספאם השבוע.`,
+      keptOut: (v: { total: number }) => `שמרנו ${them(v.total)} מחוץ לתיבת הדואר הנכנס שלך.`,
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? `${pl(v.total, { one: "היא נראתה חד־משמעית", two: "שתיהן נראו חד־משמעיות", other: "כולן נראו חד־משמעיות" })}, אבל מסננים יכולים לטעות.`
+          : v.borderline === 1
+            ? `${pl(v.total, { one: "היא הייתה גבולית", other: "אחת מהן הייתה גבולית" })}, אז כדאי להציץ בה.`
+            : v.borderline === v.total
+              ? `${pl(v.total, { two: "שתיהן היו גבוליות", other: "כולן היו גבוליות" })}, אז כדאי להציץ בהן.`
+              : `${pl(v.borderline, { two: "שתיים מהן היו גבוליות", other: `${v.borderline} מהן היו גבוליות` })}, אז כדאי להציץ בהן.`,
+      inSpam: (v: { n: number }) => `${v.n} בספאם`,
+      closeCalls: (v: { n: number }) => pl(v.n, { one: "מקרה גבולי אחד", two: "שני מקרים גבוליים", other: `${v.n} מקרים גבוליים` }),
+      reviewFolder: "לבדוק את תיקיית הספאם של הטופס",
+      reviewButton: "לבדוק את הספאם",
+      unclaimed: (v: { total: number }) =>
+        `אפשר להתחבר עם כתובת המייל הזו כדי לראות ${them(v.total)} ולהחזיר לתיבת הדואר הנכנס כל מה שאמיתי.`,
+      signInButton: "להתחבר ולבדוק",
+      footer: (v: { days: number }) =>
+        `המייל הזה נשלח לכל היותר פעם בשבוע, ורק כשמשהו מגיע לספאם. הספאם נשמר למשך ${pl(v.days, {
+          one: "יום אחד",
+          two: "יומיים",
+          other: `${v.days} ימים`,
+        })} ואז נמחק.`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `הסיכום שלך מ־sendm8: ${newMessages(v.total)}`,
+      preheader: (v: { total: number }) => `${newMessages(v.total)} היום.`,
+      heading: (v: { total: number }) => `${newMessages(v.total)}.`,
+      intro: "זה מה שהגיע מאז הסיכום הקודם.",
+      more: (v: { n: number }) => `…ועוד ${v.n} בלוח הבקרה.`,
+      noFields: "(אין שדות)",
+      footer: "רוצה לקבל אותן מיד? אפשר להוסיף מפתח Resend משלך ולקבל מיילים מיידיים בלי הגבלה.",
+      settings: "הגדרות מייל",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `מופעל על ידי ${v.sendm8}`,
+    language: "שפה",
+    back: (v: { host: string }) => `חזרה אל ${v.host}`,
+    goBack: "חזרה",
+    expired: {
+      title: "תוקף הקישור פג",
+      heading: "הקישור הזה כבר עבר זמנו.",
+      body: "קישורי אישור תקפים ל־24 שעות ולשימוש אחד. קישור חדש יישלח עם ההודעה הבאה.",
+    },
+    confirm: {
+      title: "אישור קבלת הודעות מטופס",
+      heading: "להעביר אותן אליך?",
+      lead: (v: { email: string }) => `טופס באתר כלשהו רוצה לשלוח את ההודעות שלו אל ${v.email}.`,
+      yes: "כן, להעביר",
+      no: "זה לא אני, לעצור",
+    },
+    declined: {
+      title: "נעצר",
+      heading: "בוצע. הטופס נעצר.",
+      body: (v: { email: string }) =>
+        `הטופס הזה כבר לא יכול לשלוח שום דבר אל ${v.email}, ולא נשלח לך עליו מיילים נוספים. ההודעות שהמתינו נמחקו.`,
+    },
+    confirmed: {
+      title: "אושר",
+      heading: "סגרנו. הדואר בדרך.",
+      body: (v: { email: string }) => `מעכשיו ההודעות יגיעו אל ${v.email}, החל מאלה שהמתינו.`,
+      pitch:
+        "אחרי התחברות עם המייל הזה, הטופס עובר לחשבון: כל ההודעות שמורות במקום אחד, תיקיית ספאם שאפשר לבדוק, והתראות ב־Discord, ב־Slack או ב־Telegram אם רוצים. זה בחינם, וזה קליק אחד עם Google או GitHub.",
+      signIn: "להתחבר ולראות את ההודעות",
+    },
+    challenge: {
+      title: "בדיקה קצרה",
+      heading: "בדיקה קצרה.",
+      lead: (v: { form: string }) => `ההודעה שלך אל ${v.form} מוכנה לשליחה. רק צריך לוודא שמדובר באדם.`,
+      noScript: "הבדיקה הזו דורשת JavaScript. יש להפעיל אותו ולטעון את הדף מחדש.",
+      send: "לשלוח את ההודעה",
+      tooMany: "יותר מדי ניסיונות. כדאי לחכות דקה ולנסות שוב.",
+      unavailable: "לא הצלחנו להריץ את הבדיקה כרגע. אפשר לנסות שוב.",
+      failed: "הבדיקה לא עברה. אפשר לנסות שוב.",
+      expiredTitle: "תוקף הקישור פג",
+      expiredHeading: "תוקף הבדיקה פג.",
+      expiredBody: "יש לחזור לטופס ולשלוח את ההודעה שוב.",
+    },
+    error: {
+      title: "ההודעה לא נשלחה",
+      heading: "זה לא עבר.",
+      slowDown: "רגע, לאט לאט.",
+    },
+  },
+
+  visitor: {
+    rate_limited: "רגע, לאט יותר. יותר מדי שליחות, אפשר לנסות שוב בעוד דקה.",
+    form_not_found: "הטופס הזה לא קיים. כדאי לבדוק את כתובת ה־action של הטופס.",
+    form_disabled: "הטופס הזה הושבת.",
+    form_paused: "הטופס הזה לא מקבל הודעות כרגע.",
+    origin_not_allowed: "הטופס הזה לא מקבל הודעות מהאתר הזה.",
+    blocked: "השליחה הזו נחסמה.",
+    quota_exceeded: "הטופס הזה הגיע למכסת ההודעות החודשית שלו.",
+    captcha_unavailable: "לא הצלחנו לבדוק את ה־CAPTCHA כרגע. אפשר לנסות שוב.",
+    captcha_failed: "יש להשלים את ה־CAPTCHA ולנסות שוב.",
+    too_many_new_forms: "יותר מדי טפסים חדשים כרגע. אפשר לנסות שוב מחר.",
+    internal_error: "משהו השתבש אצלנו. אפשר לנסות שוב.",
+    invalid_email: "יש להזין כתובת מייל תקינה.",
+    payload_too_large: (v: { size: string }) => `גודל ההודעה מוגבל ל־${v.size}.`,
+    field_too_large: (v: { field: string; size: string }) => `השדה "${v.field}" ארוך מדי (עד ${v.size}).`,
+    file_too_large: (v: { file: string; size: string }) => `הקובץ "${v.file}" גדול מדי. גודל קובץ מוגבל ל־${v.size}.`,
+    too_many_files: (v: { n: number }) =>
+      `אפשר לצרף עד ${pl(v.n, { one: "קובץ אחד", two: "שני קבצים", other: `${v.n} קבצים` })}.`,
+  },
+
+  thanks: {
+    title: "תודה",
+    titleNamed: "תודה · {name}",
+    sent: "ההודעה נשלחה",
+    headingStrong: "תודה.",
+    heading: "ההודעה שלך בדרך.",
+    body: "היא הועברה למי שמנהל את האתר. אם יהיה צורך לחזור אליך, ייעשה שימוש בפרטים שמסרת.",
+    bodyNamed: "היא הועברה אל {name}. אם יהיה צורך לחזור אליך, ייעשה שימוש בפרטים שמסרת.",
+    pending: "היא נשמרה בבטחה. הטופס הזה חדש, ולכן היא תועבר ברגע שמי שמנהל את האתר יאשר את כתובת המייל שלו.",
+    back: "חזרה",
+    backTo: "חזרה אל {host}",
+    received: "התקבלה: {time}",
+    justNow: "עכשיו",
+    ref: "אסמכתה",
+    poweredBy: "מופעל על ידי {sendm8}",
+    report: "דיווח על שימוש לרעה",
+  },
+};

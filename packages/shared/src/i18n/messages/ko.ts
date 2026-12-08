@@ -1,0 +1,194 @@
+import { plural } from "../locales";
+import type { Messages } from "./en";
+
+const pl = plural("ko");
+const messages = (n: number) => pl(n, { other: `메시지 ${n}건` });
+const submissions = (n: number) => pl(n, { other: `새 제출 ${n}건` });
+const on = (site: string | null) => (site ? `${site}의 ` : "");
+
+// Particles after inserted values are kept invariant (에, 에서, 의, 주소로), since 이/가 and 을/를 depend on how the value ends.
+export const ko: Messages = {
+  languageName: "한국어",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `새 폼 제출: ${v.form}`,
+      testPrefix: "[테스트]",
+      testTag: "테스트",
+      preheader: (v: { form: string }) => `${v.form}에 새 제출이 들어왔어요.`,
+      heading: (v: { form: string }) => `${v.form}에 메일이 왔어요.`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when} · ${v.site}에서` : v.when),
+      message: "메시지",
+      leftBlank: "비워 둠",
+      noFields: "제출된 항목이 없어요.",
+      attachments: "첨부 파일",
+      attachmentsNote: "다운로드 링크는 일주일 후 만료돼요. 파일은 대시보드에 계속 남아 있어요.",
+      claim: (v: { email: string }) =>
+        `이 폼은 아직 계정에 연결되지 않았어요. ${v.email} 주소로 로그인하면 계정으로 옮겨져서 모든 메시지가 보관되고, 스팸함도 생기고, 원하면 Discord나 Slack 알림도 받을 수 있어요. 무료예요.`,
+      signIn: "로그인해서 보기",
+      open: "sendm8에서 열기",
+      settings: "알림 설정",
+      report: "악용 신고",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) => (v.site ? `${v.site}의 폼 제출을 확인해 주세요` : "폼 제출을 확인해 주세요"),
+      preheader: (v: { waiting: number }) => `${messages(v.waiting)}이 기다리고 있어요. 확인하면 받아 볼 수 있어요.`,
+      tag: "대기 중",
+      heading: "기다리는 메일이 있어요.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site}의` : "어떤"} 폼이 sendm8로 제출 내용을 ${v.email} 주소로 보내도록 설정되어 있어요. ${messages(v.waiting)}이 기다리고 있어요.`,
+      button: "확인하고 받기",
+      notMe: "제가 아니에요",
+      notExpecting: (v: { notMe: string }) =>
+        `받을 일이 없었나요? 링크를 열고 '${v.notMe}'를 선택해 주세요. 폼을 중지하고, 이 건으로 다시는 메일을 보내지 않을게요.`,
+      tip: (v: { endpoint: string }) => `팁: 페이지 소스에 주소를 드러내고 싶지 않다면, 폼 action에 대신 ${v.endpoint} 주소를 쓰세요.`,
+      footer: "폼 제출에 이 주소가 적혀 있어서 이 메일을 한 번만 보내 드려요. 링크는 24시간 후 만료돼요.",
+      linkLabel: "확인하기(본인이 아니라면 알려 주세요)",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) => `아직 대기 중: ${on(v.site)}${messages(v.waiting)}`,
+      preheader: (v: { waiting: number }) => `${messages(v.waiting)}이 기다리고 있어요. 확인하면 받아 볼 수 있어요. 다시 알려 드리는 건 이번 한 번뿐이에요.`,
+      tag: "다시 알림",
+      heading: "폼에 온 우편이 쌓이고 있어요.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `${v.date}에 ${v.email} 주소로 ${on(v.site)}폼 제출을 받을지 여쭤봤어요. 아직 답이 없고, ${messages(v.waiting)}이 기다리고 있어요.`,
+      notYours: (v: { notMe: string }) => `본인 것이 아닌가요? 링크를 열고 '${v.notMe}'를 선택하면 폼이 완전히 중지돼요.`,
+      footer: "이 폼에 대해 다시 알려 드리는 건 이번이 마지막이에요. 링크는 24시간 후 만료돼요.",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full ? `${on(v.site)}폼이 월 한도에 도달했어요` : `${on(v.site)}폼이 무료 제출 ${v.limit}건 중 ${v.used}건을 사용했어요`,
+      preheader: (v: { full: boolean }) =>
+        v.full ? "새 제출이 거부되고 있어요. 로그인하면 한도가 늘어나요." : "한도가 다 차기 전에 로그인해서 한도를 늘리세요.",
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "한도 도달" : `${v.used}/${v.limit}건 사용`),
+      heading: (v: { full: boolean }) => (v.full ? "폼이 월 한도에 도달했어요." : "폼이 인기를 끌고 있어요."),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `${on(v.site)}sendm8 폼이 이번 달 무료 제출 ${v.limit}건을 모두 사용해서, 다음 달 1일이 되거나 로그인할 때까지 새 제출이 거부돼요.`
+          : `${on(v.site)}sendm8 폼이 계정 없는 폼에 매달 주어지는 무료 제출 ${v.limit}건 중 ${v.used}건을 사용했어요. ${v.limit}건이 되면 새 제출이 거부돼요.`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `${v.email} 주소로 로그인하는 건 무료이고 1분이면 돼요(Google 또는 GitHub). 한도도 월 ${v.accountLimit}건으로 늘어나요. 폼은 모든 제출 내용과 검색, CSV 내보내기가 있는 대시보드로 옮겨지고, Discord, Slack, Telegram이나 webhook으로도 보낼 수 있어요.`,
+      instant: (v: { perDay: number; hour: string }) =>
+        `계정이 없으면 즉시 보내는 메일은 하루 ${v.perDay}통까지예요. 나머지는 ${v.hour}에 다이제스트 한 통으로 모아서 보내 드려요.`,
+      button: "로그인하고 한도 늘리기",
+      otherAddress: "그 주소로 로그인할 수 없나요? 다른 주소로 로그인한 다음 'Email & BYOK'에서 이 주소를 추가하세요. 인증이 끝나면 폼이 옮겨져요.",
+      footer: "이 메일은 폼마다 한 달에 최대 두 번, 한도에 가까워졌을 때와 도달했을 때 보내요.",
+    },
+    spam: {
+      subject: (v: { total: number }) => `${messages(v.total)}이 스팸함으로 들어갔어요`,
+      headline: (v: { total: number }) => `이번 주에 ${messages(v.total)}이 스팸으로 분류됐어요.`,
+      keptOut: (_v: { total: number }) => "받은편지함에는 들어가지 않게 막아 뒀어요.",
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? `${v.total === 1 ? "" : "모두 "}확실한 스팸으로 보였지만, 필터도 틀릴 수 있어요.`
+          : v.borderline === 1
+            ? `${v.total === 1 ? "" : "그중 1건은 "}판단이 애매했으니 한번 살펴보면 좋겠어요.`
+            : `${v.borderline}건은 판단이 애매했으니 한번 살펴보면 좋겠어요.`,
+      inSpam: (v: { n: number }) => `스팸 ${v.n}건`,
+      closeCalls: (v: { n: number }) => pl(v.n, { other: `애매한 판정 ${v.n}건` }),
+      reviewFolder: "이 폼의 스팸함 확인하기",
+      reviewButton: "스팸 확인",
+      unclaimed: (_v: { total: number }) => "이 이메일 주소로 로그인하면 내용을 확인하고, 진짜 메시지는 받은편지함으로 되돌릴 수 있어요.",
+      signInButton: "로그인해서 확인",
+      footer: (v: { days: number }) => `이 메일은 스팸이 들어왔을 때만, 일주일에 최대 한 번 보내요. 스팸은 ${v.days}일 동안 보관된 뒤 삭제돼요.`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `sendm8 다이제스트: ${submissions(v.total)}`,
+      preheader: (v: { total: number }) => `오늘 ${submissions(v.total)}이 들어왔어요.`,
+      heading: (v: { total: number }) => `${submissions(v.total)}이 있어요.`,
+      intro: "지난 다이제스트 이후 들어온 내용이에요.",
+      more: (v: { n: number }) => `…그리고 ${v.n}건 더 있어요. 대시보드에서 확인하세요.`,
+      noFields: "(항목 없음)",
+      footer: "바로 받고 싶나요? 직접 Resend 키를 추가하면 즉시 메일을 무제한으로 보낼 수 있어요.",
+      settings: "이메일 설정",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `${v.sendm8} 제공`,
+    language: "언어",
+    back: (v: { host: string }) => `${v.host} 사이트로 돌아가기`,
+    goBack: "돌아가기",
+    expired: {
+      title: "링크 만료",
+      heading: "이 링크는 유통기한이 지났어요.",
+      body: "확인 링크는 24시간 동안 한 번만 쓸 수 있어요. 다음 제출이 들어오면 새 링크를 보내 드려요.",
+    },
+    confirm: {
+      title: "폼 제출 확인",
+      heading: "제출 내용을 받아 보시겠어요?",
+      lead: (v: { email: string }) => `웹사이트의 폼이 제출 내용을 ${v.email} 주소로 보내려고 해요.`,
+      yes: "네, 받을게요",
+      no: "제가 아니에요, 중지해 주세요",
+    },
+    declined: {
+      title: "중지됨",
+      heading: "완료. 중지했어요.",
+      body: (v: { email: string }) =>
+        `이제 그 폼은 ${v.email} 주소로 아무것도 보낼 수 없고, 이 건으로 다시 메일을 보내지 않을게요. 대기 중이던 메시지는 삭제했어요.`,
+    },
+    confirmed: {
+      title: "확인됨",
+      heading: "됐어요. 메일이 가고 있어요.",
+      body: (v: { email: string }) => `이제 제출 내용이 ${v.email} 주소로 도착해요. 대기 중이던 것부터 보내 드릴게요.`,
+      pitch:
+        "이 이메일로 로그인하면 폼이 계정으로 옮겨져요. 모든 메시지를 한곳에 보관하고, 스팸함도 확인하고, 원하면 Discord, Slack, Telegram 알림도 받을 수 있어요. 무료이고, Google이나 GitHub로 클릭 한 번이면 돼요.",
+      signIn: "로그인해서 메시지 보기",
+    },
+    challenge: {
+      title: "간단한 확인",
+      heading: "간단한 확인이에요.",
+      lead: (v: { form: string }) => `${v.form}에 보낼 메시지가 준비됐어요. 사람인지만 확인할게요.`,
+      noScript: "이 확인에는 JavaScript가 필요해요. JavaScript를 켜고 새로고침해 주세요.",
+      send: "메시지 보내기",
+      tooMany: "시도 횟수가 너무 많아요. 1분 후에 다시 시도해 주세요.",
+      unavailable: "지금은 확인을 진행할 수 없었어요. 다시 시도해 주세요.",
+      failed: "확인을 통과하지 못했어요. 다시 시도해 주세요.",
+      expiredTitle: "링크 만료",
+      expiredHeading: "이 확인은 만료됐어요.",
+      expiredBody: "폼으로 돌아가서 메시지를 다시 보내 주세요.",
+    },
+    error: {
+      title: "제출되지 않음",
+      heading: "전송되지 않았어요.",
+      slowDown: "잠깐만요.",
+    },
+  },
+
+  visitor: {
+    rate_limited: "잠깐만요, 제출이 너무 많아요. 1분 후에 다시 시도해 주세요.",
+    form_not_found: "존재하지 않는 폼이에요. 폼의 action URL을 확인해 주세요.",
+    form_disabled: "이 폼은 비활성화됐어요.",
+    form_paused: "이 폼은 지금 제출을 받지 않고 있어요.",
+    origin_not_allowed: "이 폼은 이 웹사이트에서 보낸 제출을 받지 않아요.",
+    blocked: "이 제출은 차단됐어요.",
+    quota_exceeded: "이 폼은 월 제출 한도에 도달했어요.",
+    captcha_unavailable: "지금은 캡차를 확인할 수 없었어요. 다시 시도해 주세요.",
+    captcha_failed: "캡차를 완료한 후 다시 시도해 주세요.",
+    too_many_new_forms: "지금은 새 폼 엔드포인트가 너무 많아요. 내일 다시 시도해 주세요.",
+    internal_error: "저희 쪽에 문제가 생겼어요. 다시 시도해 주세요.",
+    invalid_email: "올바른 이메일 주소를 입력해 주세요.",
+    payload_too_large: (v: { size: string }) => `제출은 ${v.size}까지만 가능해요.`,
+    field_too_large: (v: { field: string; size: string }) => `'${v.field}' 항목이 너무 길어요(최대 ${v.size}).`,
+    file_too_large: (v: { file: string; size: string }) => `'${v.file}' 파일이 너무 커요. 파일은 ${v.size}까지 올릴 수 있어요.`,
+    too_many_files: (v: { n: number }) => `파일은 ${v.n}개까지 제출할 수 있어요.`,
+  },
+
+  thanks: {
+    title: "감사합니다",
+    titleNamed: "감사합니다 · {name}",
+    sent: "메시지 전송됨",
+    headingStrong: "감사합니다.",
+    heading: "메시지가 전달되고 있어요.",
+    body: "사이트 운영자에게 전달했어요. 답장이 필요하면 입력하신 연락처로 연락할 거예요.",
+    bodyNamed: "{name}에게 전달했어요. 답장이 필요하면 입력하신 연락처로 연락할 거예요.",
+    pending: "메시지는 안전하게 저장됐어요. 새로 만든 폼이라서, 사이트 운영자가 이메일 주소를 확인하는 대로 전달돼요.",
+    back: "돌아가기",
+    backTo: "{host} 사이트로 돌아가기",
+    received: "{time} 접수",
+    justNow: "방금",
+    ref: "참조 번호",
+    poweredBy: "{sendm8} 제공",
+    report: "악용 신고",
+  },
+};

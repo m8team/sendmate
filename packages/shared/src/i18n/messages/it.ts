@@ -1,0 +1,233 @@
+import { plural } from "../locales";
+import type { Messages } from "./en";
+
+const pl = plural("it");
+const messages = (n: number) => pl(n, { one: `${n} messaggio`, other: `${n} messaggi` });
+const waiting = (n: number) => pl(n, { one: `${messages(n)} è in attesa`, other: `${messages(n)} sono in attesa` });
+const thereAreWaiting = (n: number) => pl(n, { one: `c’è ${messages(n)} in attesa`, other: `ci sono ${messages(n)} in attesa` });
+const receiveThem = (n: number) => pl(n, { one: "Conferma per riceverlo.", other: "Conferma per riceverli." });
+const newMessages = (n: number) => pl(n, { one: `${n} nuovo messaggio`, other: `${n} nuovi messaggi` });
+
+export const it: Messages = {
+  languageName: "Italiano",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `Nuovo messaggio: ${v.form}`,
+      testPrefix: "[Test]",
+      testTag: "Test",
+      preheader: (v: { form: string }) => `${v.form} ha ricevuto un nuovo messaggio.`,
+      heading: (v: { form: string }) => `C’è posta per ${v.form}.`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, da ${v.site}` : v.when),
+      message: "Messaggio",
+      leftBlank: "Non compilato",
+      noFields: "Non è stato inviato nessun campo.",
+      attachments: "Allegati",
+      attachmentsNote: "I link per scaricarli scadono dopo una settimana. I file restano nella tua dashboard.",
+      claim: (v: { email: string }) =>
+        `Questo modulo non è ancora collegato a un account. Accedi con ${v.email} e verrà spostato in un account, con tutti i messaggi conservati, una cartella spam e, se vuoi, avvisi su Discord o Slack. È gratis.`,
+      signIn: "Accedi per vederlo",
+      open: "Apri in sendm8",
+      settings: "Impostazioni notifiche",
+      report: "Segnala un abuso",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) =>
+        v.site ? `Conferma la ricezione dei messaggi dal modulo su ${v.site}` : "Conferma la ricezione dei messaggi da un modulo",
+      preheader: (v: { waiting: number }) =>
+        pl(v.waiting, {
+          one: `${messages(v.waiting)} ti aspetta. Conferma per riceverlo.`,
+          other: `${messages(v.waiting)} ti aspettano. Conferma per riceverli.`,
+        }),
+      tag: "In attesa",
+      heading: "C’è posta che ti aspetta.",
+      lead: (v: { site: string | null; email: string; waiting: number }) => {
+        const n = thereAreWaiting(v.waiting);
+        return `Un modulo${v.site ? ` su ${v.site}` : ""} è configurato per inviare i suoi messaggi a ${v.email} tramite sendm8. ${n.charAt(0).toUpperCase()}${n.slice(1)}.`;
+      },
+      button: "Conferma e ricevi",
+      notMe: "Non sono io",
+      notExpecting: (v: { notMe: string }) =>
+        `Non te lo aspettavi? Apri il link e scegli «${v.notMe}». Bloccheremo il modulo e non ti scriveremo mai più a riguardo.`,
+      tip: (v: { endpoint: string }) =>
+        `Suggerimento: per non mostrare il tuo indirizzo nel codice sorgente della pagina, usa invece ${v.endpoint} come action del modulo.`,
+      footer: "Ricevi questa email una sola volta perché in un messaggio inviato tramite un modulo è stato indicato questo indirizzo. Il link scade tra 24 ore.",
+      linkLabel: "Conferma (o segnala che non sei tu)",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) => `Ancora in attesa: ${messages(v.waiting)}${v.site ? ` su ${v.site}` : ""}`,
+      preheader: (v: { waiting: number }) => `${waiting(v.waiting)}. ${receiveThem(v.waiting)} Questo è l’unico promemoria.`,
+      tag: "Promemoria",
+      heading: "La posta del tuo modulo si sta accumulando.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `Il giorno ${v.date} ti abbiamo chiesto se ${v.email} dovesse ricevere i messaggi di un modulo${v.site ? ` su ${v.site}` : ""}. Non abbiamo avuto risposta e intanto ${thereAreWaiting(v.waiting)}.`,
+      notYours: (v: { notMe: string }) => `Non è tuo? Apri il link e scegli «${v.notMe}»: il modulo verrà bloccato per sempre.`,
+      footer: "È l’unico promemoria che invieremo per questo modulo. Il link scade tra 24 ore.",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `Il tuo modulo${v.site ? ` su ${v.site}` : ""} ha raggiunto il limite mensile`
+          : `Il tuo modulo${v.site ? ` su ${v.site}` : ""} ha usato ${v.used} messaggi gratuiti su ${v.limit}`,
+      preheader: (v: { full: boolean }) =>
+        v.full ? "I nuovi messaggi vengono rifiutati. Accedi per alzare il limite." : "Accedi per alzare il limite prima di raggiungerlo.",
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "Limite raggiunto" : `${v.used} su ${v.limit} usati`),
+      heading: (v: { full: boolean }) => (v.full ? "Il tuo modulo ha raggiunto il limite mensile." : "Il tuo modulo va forte."),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `Il tuo modulo sendm8${v.site ? ` su ${v.site}` : ""} ha raggiunto quota ${v.limit} messaggi gratuiti questo mese, quindi i nuovi messaggi verranno rifiutati fino al primo del mese prossimo o finché non accedi.`
+          : `Il tuo modulo sendm8${v.site ? ` su ${v.site}` : ""} ha usato ${v.used} messaggi gratuiti su ${v.limit}, il massimo mensile per un modulo senza account. Raggiunta quota ${v.limit}, i nuovi messaggi vengono rifiutati.`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `Accedere con ${v.email} è gratis, richiede un minuto (con Google o GitHub) e alza il limite a ${v.accountLimit} messaggi al mese. Il tuo modulo passa in una dashboard con tutti i messaggi, la ricerca e l’esportazione CSV, e può anche inviare a Discord, Slack, Telegram o a un webhook.`,
+      instant: (v: { perDay: number; hour: string }) =>
+        `${pl(v.perDay, {
+          one: `Senza account, ogni giorno parte solo ${v.perDay} email immediata.`,
+          other: `Senza account, ogni giorno partono solo ${v.perDay} email immediate.`,
+        })} Le altre arrivano in un unico riepilogo alle ore ${v.hour}.`,
+      button: "Accedi e alza il limite",
+      otherAddress:
+        "Non puoi accedere con quell’indirizzo? Accedi con un altro, poi aggiungi quello originale in «Email & BYOK». Appena è verificato, il modulo passa nel tuo account.",
+      footer: "Inviamo questa email al massimo due volte al mese per modulo: una quando ti avvicini al limite, una quando lo raggiungi.",
+    },
+    spam: {
+      subject: (v: { total: number }) =>
+        pl(v.total, {
+          one: `${messages(v.total)} è finito nella cartella spam`,
+          other: `${messages(v.total)} sono finiti nella cartella spam`,
+        }),
+      headline: (v: { total: number }) =>
+        pl(v.total, {
+          one: `Questa settimana ${messages(v.total)} è finito nello spam.`,
+          other: `Questa settimana ${messages(v.total)} sono finiti nello spam.`,
+        }),
+      keptOut: (v: { total: number }) =>
+        pl(v.total, {
+          one: "L’abbiamo tenuto fuori dalla tua posta in arrivo.",
+          other: "Li abbiamo tenuti fuori dalla tua posta in arrivo.",
+        }),
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? pl(v.total, {
+              one: "Sembrava un caso netto, ma i filtri possono sbagliare.",
+              other: "Sembravano tutti casi netti, ma i filtri possono sbagliare.",
+            })
+          : v.borderline === 1
+            ? pl(v.total, {
+                one: "Era un caso dubbio, quindi conviene darci un’occhiata.",
+                other: "Uno era un caso dubbio, quindi conviene darci un’occhiata.",
+              })
+            : `${v.borderline} erano casi dubbi, quindi conviene darci un’occhiata.`,
+      inSpam: (v: { n: number }) => `${v.n} nello spam`,
+      closeCalls: (v: { n: number }) => pl(v.n, { one: `${v.n} caso dubbio`, other: `${v.n} casi dubbi` }),
+      reviewFolder: "Controlla la cartella spam di questo modulo",
+      reviewButton: "Controlla lo spam",
+      unclaimed: (v: { total: number }) =>
+        pl(v.total, {
+          one: "Accedi con questo indirizzo email per vederlo e, se è un messaggio vero, rimetterlo nella posta in arrivo.",
+          other: "Accedi con questo indirizzo email per vederli e rimettere nella posta in arrivo quelli veri.",
+        }),
+      signInButton: "Accedi per controllare",
+      footer: (v: { days: number }) =>
+        `Ricevi questa email al massimo una volta a settimana, e solo quando qualcosa finisce nello spam. Lo spam viene conservato per ${pl(v.days, { one: `${v.days} giorno`, other: `${v.days} giorni` })}, poi eliminato.`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `Il tuo riepilogo sendm8: ${newMessages(v.total)}`,
+      preheader: (v: { total: number }) => `Oggi: ${newMessages(v.total)}.`,
+      heading: (v: { total: number }) => `${newMessages(v.total)}.`,
+      intro: "Ecco cosa è arrivato dall’ultimo riepilogo.",
+      more: (v: { n: number }) =>
+        pl(v.n, { one: `…e ${v.n} altro nella tua dashboard.`, other: `…e altri ${v.n} nella tua dashboard.` }),
+      noFields: "(nessun campo)",
+      footer: "Li vuoi subito? Aggiungi la tua chiave Resend per avere email immediate senza limiti.",
+      settings: "Impostazioni email",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `Con la tecnologia di ${v.sendm8}`,
+    language: "Lingua",
+    back: (v: { host: string }) => `Torna a ${v.host}`,
+    goBack: "Torna indietro",
+    expired: {
+      title: "Link scaduto",
+      heading: "Questo link ha fatto il suo tempo.",
+      body: "I link di conferma durano 24 ore e funzionano una sola volta. Te ne arriverà uno nuovo con il prossimo messaggio.",
+    },
+    confirm: {
+      title: "Conferma la ricezione dei messaggi",
+      heading: "Li inviamo a te?",
+      lead: (v: { email: string }) => `Il modulo di un sito web vuole inviare i suoi messaggi a ${v.email}.`,
+      yes: "Sì, inviameli",
+      no: "Non sono io, blocca tutto",
+    },
+    declined: {
+      title: "Bloccato",
+      heading: "Fatto. Il modulo è bloccato.",
+      body: (v: { email: string }) =>
+        `Quel modulo non può più inviare nulla a ${v.email} e non ti scriveremo più a riguardo. I messaggi in attesa sono stati eliminati.`,
+    },
+    confirmed: {
+      title: "Confermato",
+      heading: "Tutto a posto. La posta è in arrivo.",
+      body: (v: { email: string }) => `Da ora i messaggi arriveranno a ${v.email}, a partire da quelli in attesa.`,
+      pitch:
+        "Accedi con questa email e il modulo passa in un account: tutti i messaggi in un unico posto, una cartella spam da controllare e, se vuoi, avvisi su Discord, Slack o Telegram. È gratis, e basta un clic con Google o GitHub.",
+      signIn: "Accedi per vedere i tuoi messaggi",
+    },
+    challenge: {
+      title: "Un controllo veloce",
+      heading: "Un controllo veloce.",
+      lead: (v: { form: string }) => `Il tuo messaggio per ${v.form} è pronto a partire. Dobbiamo solo verificare che tu sia una persona.`,
+      noScript: "Questo controllo richiede JavaScript. Attivalo e ricarica la pagina.",
+      send: "Invia il messaggio",
+      tooMany: "Troppi tentativi. Aspetta un minuto e riprova.",
+      unavailable: "Al momento non riusciamo a eseguire il controllo. Riprova.",
+      failed: "Controllo non superato. Riprova.",
+      expiredTitle: "Link scaduto",
+      expiredHeading: "Questo controllo è scaduto.",
+      expiredBody: "Torna al modulo e invia di nuovo il messaggio.",
+    },
+    error: {
+      title: "Messaggio non inviato",
+      heading: "Qualcosa non ha funzionato.",
+      slowDown: "Un attimo.",
+    },
+  },
+
+  visitor: {
+    rate_limited: "Ehi, piano! Troppi invii, riprova tra un minuto.",
+    form_not_found: "Questo modulo non esiste. Controlla l’URL nell’attributo action del modulo.",
+    form_disabled: "Questo modulo è stato disattivato.",
+    form_paused: "Al momento questo modulo non accetta invii.",
+    origin_not_allowed: "Questo modulo non accetta invii da questo sito.",
+    blocked: "Questo invio è stato bloccato.",
+    quota_exceeded: "Questo modulo ha raggiunto il limite mensile di invii.",
+    captcha_unavailable: "Al momento non riusciamo a verificare il captcha. Riprova.",
+    captcha_failed: "Completa il captcha e riprova.",
+    too_many_new_forms: "Troppi nuovi moduli creati in questo momento. Riprova domani.",
+    internal_error: "Qualcosa è andato storto da parte nostra. Riprova.",
+    invalid_email: "Inserisci un indirizzo email valido.",
+    payload_too_large: (v: { size: string }) => `Gli invii non possono superare ${v.size}.`,
+    field_too_large: (v: { field: string; size: string }) => `Il campo «${v.field}» è troppo lungo (max ${v.size}).`,
+    file_too_large: (v: { file: string; size: string }) => `«${v.file}» è troppo grande. I file non possono superare ${v.size}.`,
+    too_many_files: (v: { n: number }) => `Puoi allegare al massimo ${v.n} file per invio.`,
+  },
+
+  thanks: {
+    title: "Grazie",
+    titleNamed: "Grazie · {name}",
+    sent: "Messaggio inviato",
+    headingStrong: "Grazie.",
+    heading: "Il tuo messaggio è in viaggio.",
+    body: "È stato inoltrato a chi gestisce il sito. Se dovrà risponderti, userà i recapiti che hai indicato.",
+    bodyNamed: "È stato inoltrato a {name}. Se dovrà risponderti, userà i recapiti che hai indicato.",
+    pending: "È salvato al sicuro. Questo modulo è nuovo, quindi verrà inoltrato non appena chi gestisce il sito avrà confermato il proprio indirizzo email.",
+    back: "Indietro",
+    backTo: "Torna a {host}",
+    received: "Ricevuto: {time}",
+    justNow: "proprio ora",
+    ref: "Rif.",
+    poweredBy: "Con la tecnologia di {sendm8}",
+    report: "Segnala un abuso",
+  },
+};

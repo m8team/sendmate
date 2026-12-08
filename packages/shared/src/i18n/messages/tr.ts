@@ -1,0 +1,200 @@
+import { plural } from "../locales";
+import type { Messages } from "./en";
+
+const pl = plural("tr");
+// Turkish nouns stay singular after a number ("3 mesaj"), so one and other read the same.
+const messages = (n: number) => pl(n, { other: `${n} mesaj` });
+const newSubmissions = (n: number) => pl(n, { other: `${n} yeni gönderim` });
+// Inserted values never take a suffix directly (its vowel would depend on how the value is read),
+// so they lean on a noun that does: "example.com sitesindeki", "ad@example.com adresine".
+const formOn = (site: string | null) => (site ? `${site} sitesindeki formunuz` : "Formunuz");
+
+export const tr: Messages = {
+  languageName: "Türkçe",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `Yeni gönderim: ${v.form}`,
+      testPrefix: "[Test]",
+      testTag: "Test",
+      preheader: (v: { form: string }) => `${v.form} yeni bir gönderim aldı.`,
+      heading: (v: { form: string }) => `${v.form} için yeni posta var.`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, ${v.site} sitesinden` : v.when),
+      message: "Mesaj",
+      leftBlank: "Boş bırakıldı",
+      noFields: "Hiçbir alan gönderilmedi.",
+      attachments: "Ekler",
+      attachmentsNote: "İndirme bağlantıları bir hafta sonra geçersiz olur. Dosyalar panelinizde kalır.",
+      claim: (v: { email: string }) =>
+        `Bu form henüz bir hesaba bağlı değil. ${v.email} adresiyle giriş yaptığınızda tüm mesajlarıyla birlikte bir hesaba taşınır; bir spam klasörü ve isterseniz Discord ya da Slack bildirimleri de gelir. Ücretsizdir.`,
+      signIn: "Görmek için giriş yapın",
+      open: "sendm8'de aç",
+      settings: "Bildirim ayarları",
+      report: "Kötüye kullanımı bildir",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) => (v.site ? `${v.site} sitesindeki form gönderimlerini onaylayın` : "Form gönderimlerini onaylayın"),
+      preheader: (v: { waiting: number }) => `${messages(v.waiting)} sizi bekliyor. Almak için onaylayın.`,
+      tag: "Sizi bekliyor",
+      heading: "Bekleyen postanız var.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site} sitesindeki bir form` : "Bir form"}, gönderimlerini sendm8 aracılığıyla ${v.email} adresine iletecek şekilde ayarlanmış. ${messages(v.waiting)} bekliyor.`,
+      button: "Onayla ve teslim et",
+      notMe: "Ben değilim",
+      notExpecting: (v: { notMe: string }) =>
+        `Böyle bir e-posta beklemiyor muydunuz? Bağlantıyı açıp “${v.notMe}” seçeneğini seçin. Formu durdururuz ve bu konuda size bir daha asla e-posta göndermeyiz.`,
+      tip: (v: { endpoint: string }) => `İpucu: adresinizin sayfa kaynağında görünmemesi için form action'ı olarak bunun yerine ${v.endpoint} adresini kullanın.`,
+      footer: "Bir form gönderiminde bu adres belirtildiği için bu e-postayı yalnızca bir kez alıyorsunuz. Bağlantı 24 saat geçerlidir.",
+      linkLabel: "Onaylayın (ya da siz olmadığınızı bildirin)",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) => `Hâlâ bekliyor: ${messages(v.waiting)}${v.site ? ` (${v.site})` : ""}`,
+      preheader: (v: { waiting: number }) => `${messages(v.waiting)} bekliyor. Almak için onaylayın. Bu tek hatırlatmamız.`,
+      tag: "Hatırlatma",
+      heading: "Formunuzun postası birikiyor.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `${v.date} tarihinde, ${v.site ? `${v.site} sitesindeki ` : ""}bir formun gönderimlerinin ${v.email} adresine gelip gelmeyeceğini sorduk. Henüz yanıt alamadık ve ${messages(v.waiting)} bekliyor.`,
+      notYours: (v: { notMe: string }) => `Sizin değil mi? Bağlantıyı açıp “${v.notMe}” seçeneğini seçin, form da tamamen dursun.`,
+      footer: "Bu form için göndereceğimiz tek hatırlatma bu. Bağlantı 24 saat geçerlidir.",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full ? `${formOn(v.site)} aylık limitine ulaştı` : `${formOn(v.site)} ${v.limit} ücretsiz gönderimin ${v.used} tanesini kullandı`,
+      preheader: (v: { full: boolean }) =>
+        v.full ? "Yeni gönderimler geri çevriliyor. Giriş yaptığınızda limit kalkar." : "Limit dolmadan giriş yapıp kaldırın.",
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "Limit doldu" : `${v.used}/${v.limit} kullanıldı`),
+      heading: (v: { full: boolean }) => (v.full ? "Formunuz aylık limitine ulaştı." : "Formunuz ilgi görüyor."),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `${v.site ? `${v.site} sitesindeki ` : ""}sendm8 formunuz bu ayki ${v.limit} ücretsiz gönderimin tamamını kullandı. Bu yüzden yeni gönderimler ayın 1'ine kadar ya da siz giriş yapana kadar geri çevriliyor.`
+          : `${v.site ? `${v.site} sitesindeki ` : ""}sendm8 formunuz, hesabı olmayan bir formun her ay aldığı ${v.limit} ücretsiz gönderimin ${v.used} tanesini kullandı. Sayı ${v.limit} gönderime ulaştığında yeni gönderimler geri çevrilir.`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `${v.email} adresiyle giriş yapmak ücretsizdir, bir dakika sürer (Google ya da GitHub ile) ve limiti ayda ${v.accountLimit} gönderime çıkarır. Formunuz tüm gönderimleri, arama ve CSV dışa aktarma ile birlikte bir panele taşınır; isterseniz Discord, Slack, Telegram ya da bir webhook'a da gönderim yapabilir.`,
+      instant: (v: { perDay: number; hour: string }) =>
+        `Hesap olmadan günde yalnızca ${v.perDay} anlık e-posta gönderilir. Geri kalanı tek bir özet halinde gelir (saat ${v.hour}).`,
+      button: "Giriş yap ve limiti kaldır",
+      otherAddress:
+        "O adresle giriş yapamıyor musunuz? Başka bir adresle giriş yapın, ardından bu adresi Email & BYOK bölümünden ekleyin. Adres doğrulanınca form hesabınıza taşınır.",
+      footer: "Bu e-postayı her form için ayda en fazla iki kez göndeririz: biri limite yaklaşıldığında, biri limit dolduğunda.",
+    },
+    spam: {
+      subject: (v: { total: number }) => `${messages(v.total)} spam klasörünüze düştü`,
+      headline: (v: { total: number }) => `Bu hafta ${messages(v.total)} spam klasörüne düştü.`,
+      keptOut: (_v: { total: number }) => "Gelen kutunuzu temiz tuttuk.",
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? "Karar net görünüyordu ama filtreler de yanılabilir."
+          : v.borderline === 1
+            ? v.total === 1
+              ? "Kıl payı bir karardı, bir göz atmaya değer."
+              : "Biri kıl payıydı, bir göz atmaya değer."
+            : `${v.borderline} tanesi kıl payıydı, bir göz atmaya değer.`,
+      inSpam: (v: { n: number }) => `${v.n} spam`,
+      closeCalls: (v: { n: number }) => pl(v.n, { other: `${v.n} kıl payı` }),
+      reviewFolder: "Bu formun spam klasörünü inceleyin",
+      reviewButton: "Spam klasörünü incele",
+      unclaimed: (_v: { total: number }) => "Mesajları görmek ve gerçek olanları gelen kutunuza geri taşımak için bu e-posta adresiyle giriş yapın.",
+      signInButton: "Giriş yap ve incele",
+      footer: (v: { days: number }) =>
+        `Bu e-postayı haftada en fazla bir kez ve yalnızca spam klasörüne bir şey düştüğünde alırsınız. Spam ${v.days} gün saklanır, ardından silinir.`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `sendm8 özetiniz: ${newSubmissions(v.total)}`,
+      preheader: (v: { total: number }) => `Bugün ${newSubmissions(v.total)} var.`,
+      heading: (v: { total: number }) => `${newSubmissions(v.total)}.`,
+      intro: "Son özetinizden bu yana gelenler burada.",
+      more: (v: { n: number }) => `…ve panelinizde ${v.n} tane daha.`,
+      noFields: "(alan yok)",
+      footer: "Bunları anında mı almak istersiniz? Sınırsız anlık e-posta için kendi Resend anahtarınızı ekleyin.",
+      settings: "E-posta ayarları",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `${v.sendm8} ile çalışır`,
+    language: "Dil",
+    back: (v: { host: string }) => `${v.host} sitesine dön`,
+    goBack: "Geri dön",
+    expired: {
+      title: "Bağlantının süresi doldu",
+      heading: "Bu bağlantı bayatlamış.",
+      body: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Yenisi bir sonraki gönderimle birlikte gelir.",
+    },
+    confirm: {
+      title: "Form gönderimlerini onaylayın",
+      heading: "Bunlar size teslim edilsin mi?",
+      lead: (v: { email: string }) => `Bir web sitesindeki form, gönderimlerini ${v.email} adresine iletmek istiyor.`,
+      yes: "Evet, teslim et",
+      no: "Ben değilim, durdur",
+    },
+    declined: {
+      title: "Durduruldu",
+      heading: "Tamam. Durduruldu.",
+      body: (v: { email: string }) =>
+        `Bu form artık ${v.email} adresine hiçbir şey gönderemez ve bu konuda size bir daha e-posta göndermeyiz. Bekleyen mesajlar silindi.`,
+    },
+    confirmed: {
+      title: "Onaylandı",
+      heading: "Tamamdır. Postanız yolda.",
+      body: (v: { email: string }) => `Gönderimler artık ${v.email} adresine gelecek; önce bekleyenler.`,
+      pitch:
+        "Bu e-posta adresiyle giriş yaptığınızda form bir hesaba taşınır: tüm mesajlar tek bir yerde, kontrol edebileceğiniz bir spam klasörü ve isterseniz Discord, Slack ya da Telegram bildirimleri. Ücretsizdir ve Google ya da GitHub ile tek tıkla olur.",
+      signIn: "Mesajlarınızı görmek için giriş yapın",
+    },
+    challenge: {
+      title: "Kısa bir kontrol",
+      heading: "Kısa bir kontrol.",
+      lead: (v: { form: string }) => `${v.form} için mesajınız gönderilmeye hazır. Yalnızca insan olduğunuzdan emin olmamız gerekiyor.`,
+      noScript: "Bu kontrol için JavaScript gerekiyor. Lütfen etkinleştirip sayfayı yenileyin.",
+      send: "Mesajımı gönder",
+      tooMany: "Çok fazla deneme yapıldı. Bir dakika bekleyip tekrar deneyin.",
+      unavailable: "Kontrolü şu anda çalıştıramadık. Lütfen tekrar deneyin.",
+      failed: "Kontrol geçilemedi. Lütfen tekrar deneyin.",
+      expiredTitle: "Bağlantının süresi doldu",
+      expiredHeading: "Bu kontrolün süresi doldu.",
+      expiredBody: "Forma geri dönüp mesajınızı yeniden gönderin.",
+    },
+    error: {
+      title: "Gönderim başarısız",
+      heading: "Mesaj iletilemedi.",
+      slowDown: "Bir saniye, yavaş olun.",
+    },
+  },
+
+  visitor: {
+    rate_limited: "Biraz yavaş! Çok fazla gönderim yapıldı, bir dakika sonra tekrar deneyin.",
+    form_not_found: "Bu form mevcut değil. Formun action URL'sini kontrol edin.",
+    form_disabled: "Bu form devre dışı bırakıldı.",
+    form_paused: "Bu form şu anda gönderim kabul etmiyor.",
+    origin_not_allowed: "Bu form, bu web sitesinden gelen gönderimleri kabul etmiyor.",
+    blocked: "Bu gönderim engellendi.",
+    quota_exceeded: "Bu form aylık gönderim limitine ulaştı.",
+    captcha_unavailable: "Captcha şu anda doğrulanamadı. Lütfen tekrar deneyin.",
+    captcha_failed: "Lütfen captcha'yı tamamlayıp tekrar deneyin.",
+    too_many_new_forms: "Şu anda çok fazla yeni form adresi oluşturuluyor. Yarın tekrar deneyin.",
+    internal_error: "Bizim tarafımızda bir sorun oluştu. Lütfen tekrar deneyin.",
+    invalid_email: "Geçerli bir e-posta adresi girin.",
+    payload_too_large: (v: { size: string }) => `Bir gönderim en fazla ${v.size} olabilir.`,
+    field_too_large: (v: { field: string; size: string }) => `“${v.field}” alanı çok uzun (en fazla ${v.size}).`,
+    file_too_large: (v: { file: string; size: string }) => `“${v.file}” dosyası çok büyük. Dosyalar en fazla ${v.size} olabilir.`,
+    too_many_files: (v: { n: number }) => `Bir gönderimde en fazla ${v.n} dosya olabilir.`,
+  },
+
+  thanks: {
+    title: "Teşekkürler",
+    titleNamed: "Teşekkürler · {name}",
+    sent: "Mesaj gönderildi",
+    headingStrong: "Teşekkürler.",
+    heading: "Mesajınız yolda.",
+    body: "Mesajınız sitenin sahibine iletildi. Size dönmeleri gerekirse verdiğiniz bilgileri kullanacaklar.",
+    bodyNamed: "Mesajınız {name} tarafına iletildi. Size dönmeleri gerekirse verdiğiniz bilgileri kullanacaklar.",
+    pending: "Mesajınız güvenle kaydedildi. Bu form yeni; site sahibi e-posta adresini onaylar onaylamaz mesajınız iletilecek.",
+    back: "Geri",
+    backTo: "{host} sitesine dön",
+    received: "Alındı: {time}",
+    justNow: "az önce",
+    ref: "Referans",
+    poweredBy: "{sendm8} ile çalışır",
+    report: "Kötüye kullanımı bildir",
+  },
+};

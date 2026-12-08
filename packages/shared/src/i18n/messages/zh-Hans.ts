@@ -1,0 +1,191 @@
+import { plural } from "../locales";
+import type { Messages } from "./en";
+
+const pl = plural("zh-Hans");
+const messages = (n: number) => pl(n, { other: `${n} 条留言` });
+const submissions = (n: number) => pl(n, { other: `${n} 条新提交` });
+/** "the message" / "these messages": Chinese has no plural, but the pronoun choice still follows the count. */
+const these = (n: number) => (n === 1 ? "这条留言" : "这些留言");
+const on = (site: string | null) => (site ? ` ${site} 上` : "");
+
+export const zhHans: Messages = {
+  languageName: "简体中文",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `新提交：${v.form}`,
+      testPrefix: "[测试]",
+      testTag: "测试",
+      preheader: (v: { form: string }) => `${v.form} 收到一条新提交。`,
+      heading: (v: { form: string }) => `${v.form} 有新留言了。`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}，来自 ${v.site}` : v.when),
+      message: "留言",
+      leftBlank: "未填写",
+      noFields: "没有提交任何字段。",
+      attachments: "附件",
+      attachmentsNote: "下载链接一周后失效，文件会一直保存在您的控制台里。",
+      claim: (v: { email: string }) =>
+        `这个表单还没有归入任何账户。用 ${v.email} 登录，它就会移入您的账户：每条留言都会保留，还有垃圾信息文件夹，需要的话也能在 Discord 或 Slack 里收到提醒。完全免费。`,
+      signIn: "登录查看",
+      open: "在 sendm8 中打开",
+      settings: "通知设置",
+      report: "举报滥用",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) => (v.site ? `确认接收 ${v.site} 上的表单提交` : "确认接收表单提交"),
+      preheader: (v: { waiting: number }) => `有 ${messages(v.waiting)}在等您。确认后即可收到。`,
+      tag: "等您查收",
+      heading: "您有留言待查收。",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site} 上` : ""}有一个表单设置为通过 sendm8 将提交内容发送到 ${v.email}。目前有 ${messages(v.waiting)}在等待。`,
+      button: "确认并接收",
+      notMe: "不是我",
+      notExpecting: (v: { notMe: string }) => `没想到会收到这封邮件？打开链接，选择“${v.notMe}”即可。我们会停用该表单，以后不会再为此给您发邮件。`,
+      tip: (v: { endpoint: string }) => `提示：如果不想让您的邮箱地址出现在网页源代码里，可以改用 ${v.endpoint} 作为表单的 action。`,
+      footer: "因为有人提交表单时填写了这个地址，您才会收到这封邮件，仅此一次。链接 24 小时后失效。",
+      linkLabel: "确认（或说明不是您）",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) => `仍在等待：${v.site ? `${v.site} 上的 ` : ""}${messages(v.waiting)}`,
+      preheader: (v: { waiting: number }) => `有 ${messages(v.waiting)}在等待。确认后即可收到。这是唯一一次提醒。`,
+      tag: "提醒",
+      heading: "您表单的信快堆成山了。",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `${v.date}，我们询问过 ${v.email} 是否要接收${on(v.site)}一个表单的提交内容。至今没有收到回复，目前已有 ${messages(v.waiting)}在等待。`,
+      notYours: (v: { notMe: string }) => `不是您的？打开链接选择“${v.notMe}”，该表单就会永久停用。`,
+      footer: "关于这个表单，我们只会发这一次提醒。链接 24 小时后失效。",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full ? `您${on(v.site)}的表单已达到本月上限` : `您${on(v.site)}的表单已用掉 ${v.limit} 次免费提交中的 ${v.used} 次`,
+      preheader: (v: { full: boolean }) => (v.full ? "新的提交正在被拒收。登录即可解除上限。" : "趁额度还没用完，登录解除上限吧。"),
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "已达上限" : `已用 ${v.used}/${v.limit}`),
+      heading: (v: { full: boolean }) => (v.full ? "您的表单已达到本月上限。" : "您的表单越来越受欢迎了。"),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `您${on(v.site)}的 sendm8 表单本月 ${v.limit} 次免费提交已全部用完，在下月 1 日或您登录之前，新的提交都会被拒收。`
+          : `没有账户的表单每月可免费接收 ${v.limit} 次提交，您${on(v.site)}的 sendm8 表单已用掉 ${v.used} 次。达到 ${v.limit} 次后，新的提交将被拒收。`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `用 ${v.email} 登录完全免费，一分钟就能搞定（支持 Google 或 GitHub），上限会提高到每月 ${v.accountLimit} 次。您的表单会移入控制台，所有提交一目了然，支持搜索和 CSV 导出，还能推送到 Discord、Slack、Telegram 或 webhook。`,
+      instant: (v: { perDay: number; hour: string }) => `没有账户时，每天只发送 ${v.perDay} 封即时邮件，其余的会在 ${v.hour} 合并成一封摘要发出。`,
+      button: "登录并解除上限",
+      otherAddress: "无法用这个地址登录？先用其他地址登录，再在“Email & BYOK”中添加这个地址。验证通过后，表单就会移入您的账户。",
+      footer: "每个表单每月最多发送两次此类邮件：一次在接近上限时，一次在达到上限时。",
+    },
+    spam: {
+      subject: (v: { total: number }) => `有 ${messages(v.total)}进了您的垃圾信息文件夹`,
+      headline: (v: { total: number }) => `本周有 ${messages(v.total)}被归为垃圾信息。`,
+      keptOut: (v: { total: number }) => `我们已将${these(v.total)}挡在您的收件箱之外。`,
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? `${v.total === 1 ? "它看起来" : "它们看起来都"}明显是垃圾信息，不过过滤器也有出错的时候。`
+          : v.borderline === 1
+            ? `${v.total === 1 ? "不过这条" : "其中有一条"}不太好判断，值得花点时间看一眼。`
+            : `其中 ${v.borderline} 条不太好判断，值得花点时间看一眼。`,
+      inSpam: (v: { n: number }) => pl(v.n, { other: `${v.n} 条垃圾信息` }),
+      closeCalls: (v: { n: number }) => pl(v.n, { other: `${v.n} 条存疑` }),
+      reviewFolder: "查看该表单的垃圾信息文件夹",
+      reviewButton: "查看垃圾信息",
+      unclaimed: (v: { total: number }) => `用这个邮箱地址登录，即可查看${these(v.total)}，并把正常的留言移回收件箱。`,
+      signInButton: "登录查看",
+      footer: (v: { days: number }) => `这封邮件每周最多一封，且只在有内容进入垃圾信息文件夹时发送。垃圾信息保留 ${v.days} 天后删除。`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `您的 sendm8 摘要：${submissions(v.total)}`,
+      preheader: (v: { total: number }) => `今天有 ${submissions(v.total)}。`,
+      heading: (v: { total: number }) => `${submissions(v.total)}。`,
+      intro: "以下是自上次摘要以来收到的内容。",
+      more: (v: { n: number }) => `……另有 ${v.n} 条，请在控制台中查看。`,
+      noFields: "（无字段）",
+      footer: "想即时收到？添加您自己的 Resend 密钥，即时邮件不限量。",
+      settings: "邮件设置",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `由 ${v.sendm8} 提供支持`,
+    language: "语言",
+    back: (v: { host: string }) => `返回 ${v.host}`,
+    goBack: "返回",
+    expired: {
+      title: "链接已失效",
+      heading: "这个链接已经过期了。",
+      body: "确认链接的有效期为 24 小时，且只能使用一次。下次有人提交表单时，会再发送一个新链接。",
+    },
+    confirm: {
+      title: "确认接收表单提交",
+      heading: "要把这些留言发给您吗？",
+      lead: (v: { email: string }) => `有一个网站表单想把提交内容发送到 ${v.email}。`,
+      yes: "是的，发给我",
+      no: "不是我，停止发送",
+    },
+    declined: {
+      title: "已停止",
+      heading: "好了，已经停掉了。",
+      body: (v: { email: string }) => `该表单无法再向 ${v.email} 发送任何内容，我们也不会再为此给您发邮件。等待中的留言已删除。`,
+    },
+    confirmed: {
+      title: "已确认",
+      heading: "搞定，邮件已在路上。",
+      body: (v: { email: string }) => `今后的提交内容会发送到 ${v.email}，等待中的会最先送达。`,
+      pitch:
+        "用这个邮箱登录，表单就会移入账户：所有留言集中保存，垃圾信息文件夹随时可查，需要的话还能在 Discord、Slack 或 Telegram 里收到提醒。完全免费，用 Google 或 GitHub 一键登录。",
+      signIn: "登录查看留言",
+    },
+    challenge: {
+      title: "快速验证一下",
+      heading: "快速验证一下。",
+      lead: (v: { form: string }) => `你给 ${v.form} 的留言已准备好发送，我们只需确认你是真人。`,
+      noScript: "此验证需要 JavaScript。请启用后重新加载页面。",
+      send: "发送留言",
+      tooMany: "尝试次数过多，请等一分钟再试。",
+      unavailable: "暂时无法进行验证，请重试。",
+      failed: "验证未通过，请再试一次。",
+      expiredTitle: "链接已失效",
+      expiredHeading: "此验证已过期。",
+      expiredBody: "请返回表单，重新发送你的留言。",
+    },
+    error: {
+      title: "提交失败",
+      heading: "没能发送成功。",
+      slowDown: "请稍等一下。",
+    },
+  },
+
+  visitor: {
+    rate_limited: "慢一点！提交太频繁了，请一分钟后再试。",
+    form_not_found: "此表单不存在。请检查表单的 action 地址。",
+    form_disabled: "此表单已被停用。",
+    form_paused: "此表单暂不接受提交。",
+    origin_not_allowed: "此表单不接受来自这个网站的提交。",
+    blocked: "此次提交已被拦截。",
+    quota_exceeded: "此表单已达到本月提交上限。",
+    captcha_unavailable: "暂时无法校验验证码，请重试。",
+    captcha_failed: "请完成验证码后重试。",
+    too_many_new_forms: "当前新建的表单端点过多，请明天再试。",
+    internal_error: "我们这边出了点问题，请重试。",
+    invalid_email: "请输入有效的邮箱地址。",
+    payload_too_large: (v: { size: string }) => `提交内容不能超过 ${v.size}。`,
+    field_too_large: (v: { field: string; size: string }) => `字段“${v.field}”过长（最多 ${v.size}）。`,
+    file_too_large: (v: { file: string; size: string }) => `“${v.file}”太大了，单个文件不能超过 ${v.size}。`,
+    too_many_files: (v: { n: number }) => pl(v.n, { other: `每次提交最多 ${v.n} 个文件。` }),
+  },
+
+  thanks: {
+    title: "谢谢",
+    titleNamed: "谢谢 · {name}",
+    sent: "留言已发送",
+    headingStrong: "谢谢。",
+    heading: "你的留言已在路上。",
+    body: "留言已转交给网站的负责人。如果对方需要联系你，会使用你留下的联系方式。",
+    bodyNamed: "留言已转交给 {name}。如果对方需要联系你，会使用你留下的联系方式。",
+    pending: "留言已安全保存。这个表单是新建的，网站负责人确认邮箱地址后，留言就会立即转交。",
+    back: "返回",
+    backTo: "返回 {host}",
+    received: "{time}收到",
+    justNow: "刚刚",
+    ref: "编号",
+    poweredBy: "由 {sendm8} 提供支持",
+    report: "举报滥用",
+  },
+};

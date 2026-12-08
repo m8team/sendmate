@@ -1,0 +1,192 @@
+import { plural } from "../locales";
+import type { Messages } from "./en";
+
+const pl = plural("ja");
+const messages = (n: number) => pl(n, { other: `${n}件のメッセージ` });
+const on = (site: string | null) => (site ? `${site}の` : "");
+
+export const ja: Messages = {
+  languageName: "日本語",
+
+  email: {
+    notification: {
+      subject: (v: { form: string }) => `新しいフォーム送信：${v.form}`,
+      testPrefix: "[テスト]",
+      testTag: "テスト",
+      preheader: (v: { form: string }) => `${v.form}に新しい送信が届きました。`,
+      heading: (v: { form: string }) => `${v.form}にメッセージが届きました。`,
+      received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}・${v.site}から` : v.when),
+      message: "メッセージ",
+      leftBlank: "未入力",
+      noFields: "送信された項目はありません。",
+      attachments: "添付ファイル",
+      attachmentsNote: "ダウンロードリンクの有効期限は1週間です。ファイルはダッシュボードに残ります。",
+      claim: (v: { email: string }) =>
+        `このフォームはまだアカウントに登録されていません。${v.email}でサインインするとアカウントに移り、すべてのメッセージが保存されるほか、スパムフォルダや、必要ならDiscordやSlackへの通知も使えます。無料です。`,
+      signIn: "サインインして確認",
+      open: "sendm8で開く",
+      settings: "通知設定",
+      report: "不正利用を報告",
+    },
+    confirm: {
+      subject: (v: { site: string | null }) => (v.site ? `${v.site}のフォーム送信を確認してください` : "フォーム送信を確認してください"),
+      preheader: (v: { waiting: number }) => `${messages(v.waiting)}が届いています。確認すると受け取れます。`,
+      tag: "受け取り待ち",
+      heading: "お預かりしているメールがあります。",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site}の` : "ある"}フォームが、sendm8を使って送信内容を${v.email}宛てに送るよう設定されています。${messages(v.waiting)}が受け取りを待っています。`,
+      button: "確認して受け取る",
+      notMe: "私ではありません",
+      notExpecting: (v: { notMe: string }) =>
+        `お心当たりがない場合は、リンクを開いて「${v.notMe}」を選んでください。フォームを停止し、この件で今後メールをお送りすることはありません。`,
+      tip: (v: { endpoint: string }) => `ヒント：ページのソースにメールアドレスを載せたくない場合は、代わりに${v.endpoint}をフォームのactionに指定してください。`,
+      footer: "フォーム送信でこのアドレスが指定されたため、このメールを一度だけお送りしています。リンクの有効期限は24時間です。",
+      linkLabel: "確認する（ご本人でない場合もこちら）",
+    },
+    reminder: {
+      subject: (v: { waiting: number; site: string | null }) => `まだ受け取り待ちです：${on(v.site)}${messages(v.waiting)}`,
+      preheader: (v: { waiting: number }) => `${messages(v.waiting)}が受け取りを待っています。確認すると受け取れます。リマインダーはこの1回だけです。`,
+      tag: "リマインダー",
+      heading: "フォームの郵便受けがあふれそうです。",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `${v.date}に、${v.email}で${on(v.site)}フォームの送信内容を受け取るかどうかをお尋ねしました。まだお返事がなく、${messages(v.waiting)}が受け取りを待っています。`,
+      notYours: (v: { notMe: string }) => `お心当たりがなければ、リンクを開いて「${v.notMe}」を選んでください。フォームは完全に停止します。`,
+      footer: "このフォームについてお送りするリマインダーはこれが最後です。リンクの有効期限は24時間です。",
+    },
+    limit: {
+      subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full ? `${on(v.site)}フォームが今月の上限に達しました` : `${on(v.site)}フォームが無料枠${v.limit}件のうち${v.used}件を使いました`,
+      preheader: (v: { full: boolean }) =>
+        v.full ? "新しい送信は受け付けられていません。サインインすると上限が引き上げられます。" : "上限に達する前に、サインインして上限を引き上げましょう。",
+      tag: (v: { used: number; limit: number; full: boolean }) => (v.full ? "上限に到達" : `${v.used}／${v.limit}件使用`),
+      heading: (v: { full: boolean }) => (v.full ? "フォームが今月の上限に達しました。" : "フォームが人気になってきました。"),
+      lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
+        v.full
+          ? `${on(v.site)}sendm8フォームは、今月の無料枠${v.limit}件をすべて使い切りました。来月1日になるか、サインインするまで、新しい送信は受け付けられません。`
+          : `${on(v.site)}sendm8フォームは、アカウントのないフォームに毎月与えられる無料枠${v.limit}件のうち、${v.used}件を使いました。${v.limit}件に達すると、新しい送信は受け付けられなくなります。`,
+      fix: (v: { email: string; accountLimit: string }) =>
+        `${v.email}でのサインインは無料で、1分で済みます（GoogleまたはGitHub）。上限は月${v.accountLimit}件に引き上げられます。フォームはダッシュボードに移り、すべての送信内容の閲覧、検索、CSVエクスポートができるほか、Discord、Slack、Telegram、webhookへの転送も使えます。`,
+      instant: (v: { perDay: number; hour: string }) =>
+        `アカウントがない場合、即時メールは1日${v.perDay}通までです。残りは${v.hour}に1通のダイジェストにまとめてお届けします。`,
+      button: "サインインして上限を引き上げる",
+      otherAddress: "そのアドレスでサインインできない場合は、別のアドレスでサインインしてから「Email & BYOK」でこのアドレスを追加してください。確認が済むと、フォームが移ります。",
+      footer: "このお知らせは1つのフォームにつき月2回まで、上限が近づいたときと上限に達したときにお送りします。",
+    },
+    spam: {
+      subject: (v: { total: number }) => `${messages(v.total)}がスパムフォルダに振り分けられました`,
+      headline: (v: { total: number }) => `今週、${messages(v.total)}がスパムと判定されました。`,
+      keptOut: (_v: { total: number }) => "受信トレイには入れていません。",
+      check: (v: { total: number; borderline: number }) =>
+        v.borderline === 0
+          ? `${v.total === 1 ? "" : "どれも"}明らかなスパムに見えましたが、フィルタが間違うこともあります。`
+          : v.borderline === 1
+            ? `${v.total === 1 ? "" : "そのうち1件は"}判定が微妙だったので、念のため確認してみてください。`
+            : `${v.borderline}件は判定が微妙だったので、念のため確認してみてください。`,
+      inSpam: (v: { n: number }) => `スパム${v.n}件`,
+      closeCalls: (v: { n: number }) => pl(v.n, { other: `判定が微妙なもの${v.n}件` }),
+      reviewFolder: "このフォームのスパムフォルダを確認",
+      reviewButton: "スパムを確認",
+      unclaimed: (_v: { total: number }) => "このメールアドレスでサインインすると、内容を確認して、本物のメッセージを受信トレイに戻せます。",
+      signInButton: "サインインして確認",
+      footer: (v: { days: number }) => `このメールは、スパムが届いたときだけ、週に1回までお送りします。スパムは${v.days}日間保存された後、削除されます。`,
+    },
+    digest: {
+      subject: (v: { total: number }) => `sendm8ダイジェスト：新しい送信${pl(v.total, { other: `${v.total}件` })}`,
+      preheader: (v: { total: number }) => `今日は新しい送信が${pl(v.total, { other: `${v.total}件` })}ありました。`,
+      heading: (v: { total: number }) => `新しい送信が${pl(v.total, { other: `${v.total}件` })}あります。`,
+      intro: "前回のダイジェスト以降に届いたものです。",
+      more: (v: { n: number }) => `…ほか${v.n}件はダッシュボードでご覧ください。`,
+      noFields: "（項目なし）",
+      footer: "すぐに受け取りたい場合は、ご自身のResendキーを追加すると、即時メールが無制限になります。",
+      settings: "メール設定",
+    },
+  },
+
+  page: {
+    poweredBy: (v: { sendm8: string }) => `提供：${v.sendm8}`,
+    language: "言語",
+    back: (v: { host: string }) => `${v.host}に戻る`,
+    goBack: "戻る",
+    expired: {
+      title: "リンクの有効期限切れ",
+      heading: "このリンクは賞味期限切れです。",
+      body: "確認リンクの有効期限は24時間で、使えるのは1回だけです。次の送信があったときに、新しいリンクをお送りします。",
+    },
+    confirm: {
+      title: "フォーム送信の確認",
+      heading: "送信内容をお届けしますか？",
+      lead: (v: { email: string }) => `ウェブサイトのフォームが、送信内容を${v.email}宛てに送ろうとしています。`,
+      yes: "はい、届けてください",
+      no: "私ではありません（停止する）",
+    },
+    declined: {
+      title: "停止しました",
+      heading: "完了。停止しました。",
+      body: (v: { email: string }) =>
+        `このフォームから${v.email}には何も届かなくなり、この件で今後メールをお送りすることもありません。受け取り待ちのメッセージは削除しました。`,
+    },
+    confirmed: {
+      title: "確認しました",
+      heading: "完了です。メールをお届けします。",
+      body: (v: { email: string }) => `今後、送信内容は${v.email}に届きます。まずは受け取り待ちのものからお届けします。`,
+      pitch:
+        "このメールアドレスでサインインすると、フォームがアカウントに移ります。すべてのメッセージを1か所に保存でき、スパムフォルダも確認でき、必要ならDiscord、Slack、Telegramへの通知も使えます。無料で、GoogleかGitHubならワンクリックです。",
+      signIn: "サインインしてメッセージを見る",
+    },
+    challenge: {
+      title: "簡単な確認",
+      heading: "簡単な確認です。",
+      lead: (v: { form: string }) => `${v.form}へのメッセージは送信の準備ができています。人間による操作かどうかだけ確認させてください。`,
+      noScript: "この確認にはJavaScriptが必要です。有効にしてから再読み込みしてください。",
+      send: "メッセージを送信",
+      tooMany: "試行回数が多すぎます。1分ほど待ってから、もう一度お試しください。",
+      unavailable: "現在、確認を実行できませんでした。もう一度お試しください。",
+      failed: "確認に通りませんでした。もう一度お試しください。",
+      expiredTitle: "リンクの有効期限切れ",
+      expiredHeading: "この確認は期限切れです。",
+      expiredBody: "フォームに戻って、もう一度メッセージを送信してください。",
+    },
+    error: {
+      title: "送信できませんでした",
+      heading: "うまく届きませんでした。",
+      slowDown: "少しお待ちください。",
+    },
+  },
+
+  visitor: {
+    rate_limited: "送信回数が多すぎます。1分ほどおいて、もう一度お試しください。",
+    form_not_found: "このフォームは存在しません。フォームのaction URLを確認してください。",
+    form_disabled: "このフォームは無効になっています。",
+    form_paused: "このフォームは現在、送信を受け付けていません。",
+    origin_not_allowed: "このフォームは、このウェブサイトからの送信を受け付けていません。",
+    blocked: "この送信はブロックされました。",
+    quota_exceeded: "このフォームは今月の送信上限に達しました。",
+    captcha_unavailable: "現在、CAPTCHAを確認できませんでした。もう一度お試しください。",
+    captcha_failed: "CAPTCHAを完了してから、もう一度お試しください。",
+    too_many_new_forms: "現在、新しいフォームのエンドポイントが多すぎます。明日もう一度お試しください。",
+    internal_error: "こちら側で問題が発生しました。もう一度お試しください。",
+    invalid_email: "有効なメールアドレスを入力してください。",
+    payload_too_large: (v: { size: string }) => `送信できるサイズは${v.size}までです。`,
+    field_too_large: (v: { field: string; size: string }) => `「${v.field}」欄が長すぎます（上限${v.size}）。`,
+    file_too_large: (v: { file: string; size: string }) => `「${v.file}」は大きすぎます。ファイルは${v.size}までです。`,
+    too_many_files: (v: { n: number }) => `送信できるファイルは${v.n}個までです。`,
+  },
+
+  thanks: {
+    title: "ありがとうございます",
+    titleNamed: "ありがとうございます · {name}",
+    sent: "送信しました",
+    headingStrong: "ありがとうございます。",
+    heading: "メッセージをお届けしています。",
+    body: "サイトの運営者にお渡ししました。返信が必要な場合は、ご入力いただいた連絡先に連絡があります。",
+    bodyNamed: "{name}にお渡ししました。返信が必要な場合は、ご入力いただいた連絡先に連絡があります。",
+    pending: "メッセージは安全に保存されています。このフォームは新しいため、サイトの運営者がメールアドレスを確認しだい、お届けします。",
+    back: "戻る",
+    backTo: "{host}に戻る",
+    received: "受信：{time}",
+    justNow: "たった今",
+    ref: "参照番号",
+    poweredBy: "提供：{sendm8}",
+    report: "不正利用を報告",
+  },
+};
