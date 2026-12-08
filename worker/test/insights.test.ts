@@ -2,7 +2,7 @@ import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AdminGrowthDto, AdminHostsDto, FormDto, MeDto } from "@sendm8/shared";
+import type { AdminGrowthDto, AdminHostsDto, AdminPulseDto, FormDto, MeDto } from "@sendm8/shared";
 import { submissions, user, userSettings } from "../src/db/schema";
 import worker from "../src/index";
 import { newId } from "../src/lib/ids";
@@ -114,6 +114,68 @@ describe("admin growth", () => {
 
   it("is hidden from non-admins", async () => {
     expect((await api("/admin/growth", { headers: (await signIn()).headers })).status).toBe(404);
+  });
+});
+
+describe("admin pulse", () => {
+  const get = async (headers: Record<string, string>, days?: number) => {
+    const res = await api<{ data: AdminPulseDto }>(`/admin/pulse${days ? `?days=${days}` : ""}`, { headers });
+    expect(res.status).toBe(200);
+    return res.body.data;
+  };
+
+  it("adds today's arrivals to the daily series, the period totals and the funnel", async () => {
+    const headers = await adminHeaders();
+    const before = await get(headers, 7);
+    expect(before.days).toBe(7);
+    expect(before.daily).toHaveLength(7);
+    expect(before.daily.at(-1)!.day).toBe(new Date().toISOString().slice(0, 10));
+    expect(before.weeklyActive.length).toBeLessThanOrEqual(13);
+
+    const owner = await createUser({ email: `pulse-${crypto.randomUUID()}@growth.test` });
+    const live = await createForm({ userId: owner.id, name: "Pulse live" });
+    const quiet = await createForm({ userId: owner.id, name: "Pulse quiet" });
+    const site = `pulse-${crypto.randomUUID().slice(0, 8)}.example`;
+    const at = Date.now() - 60_000;
+    const sub = (formId: string, referrer: string | null, status: "ok" | "spam") => ({
+      id: newId(),
+      formId,
+      data: { email: "visitor@example.com" },
+      meta: { ...meta, referrer, country: "NZ" },
+      status,
+      createdAt: at,
+    });
+    await db()
+      .insert(submissions)
+      .values([sub(live.id, `https://${site}/`, "ok"), sub(live.id, `https://${site}/`, "ok"), sub(quiet.id, null, "spam")]);
+
+    const after = await get(headers, 7);
+    const today = after.daily.at(-1)!;
+    const was = before.daily.at(-1)!;
+    expect(today.delivered - was.delivered).toBe(2);
+    expect(today.spam - was.spam).toBe(1);
+    expect(today.forms - was.forms).toBe(2);
+    expect(today.accounts - was.accounts).toBe(1);
+    expect(after.current.delivered - before.current.delivered).toBe(2);
+    expect(after.current.activeForms - before.current.activeForms).toBe(1);
+    expect(after.current.liveForms - before.current.liveForms).toBe(1);
+    expect(after.funnel.created - before.funnel.created).toBe(2);
+    expect(after.funnel.submitted - before.funnel.submitted).toBe(1);
+    expect(after.funnel.live - before.funnel.live).toBe(1);
+    expect(after.countries).toEqual(expect.arrayContaining([expect.objectContaining({ country: "NZ" })]));
+    expect(new Set(after.languages.map((l) => l.locale)).size).toBe(after.languages.length);
+    expect(after.recentAccounts[0]).toMatchObject({ email: owner.email, forms: 2, channels: 0 });
+    expect(after.recentForms.find((f) => f.id === live.id)).toMatchObject({ site, submissions: 2, account: true });
+  });
+
+  it("falls back to 30 days for a range it doesn't offer", async () => {
+    const data = await get(await adminHeaders(), 12);
+    expect(data.days).toBe(30);
+    expect(data.daily).toHaveLength(30);
+  });
+
+  it("is hidden from non-admins", async () => {
+    expect((await api("/admin/pulse", { headers: (await signIn()).headers })).status).toBe(404);
   });
 });
 

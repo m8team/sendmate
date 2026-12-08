@@ -312,6 +312,69 @@ export interface AdminGrowthDto {
   mcp: { calls: number; botCalls: number; clients: { client: string; event: string; calls: number }[] };
 }
 
+/** Range for the admin pulse: the last N days against the N days before them. */
+export const PULSE_RANGES = [7, 30, 90] as const;
+export type PulseRange = (typeof PULSE_RANGES)[number];
+
+/** Totals for one period, so the pulse can show each against the period before it. */
+export interface PulseTotals {
+  delivered: number;
+  spam: number;
+  forms: number;
+  formsNoAccount: number;
+  accounts: number;
+  /** Forms with at least one delivered submission. */
+  activeForms: number;
+  /** Forms with a delivered submission from a public site, not from their owner. */
+  liveForms: number;
+  /** Emails sent by sendm8 (system and owner notifications). */
+  emails: number;
+  /** Hard bounces and complaints recorded. */
+  bounces: number;
+}
+
+/** The admin overview: daily series, period totals, the form funnel and who's arriving. */
+export interface AdminPulseDto {
+  days: PulseRange;
+  /** Everything ever, for scale. */
+  allTime: { accounts: number; forms: number; submissions: number };
+  current: PulseTotals;
+  previous: PulseTotals;
+  /** One row per UTC day in the current period, oldest first, with zeros filled in. */
+  daily: { day: string; delivered: number; spam: number; forms: number; formsNoAccount: number; accounts: number; emails: number; bounces: number }[];
+  /** Forms with a delivered submission, per week (Monday, UTC), the last 12 weeks, oldest first. */
+  weeklyActive: { week: string; forms: number }[];
+  /** Forms created in the period, and how far each got. */
+  funnel: { created: number; confirmed: number; submitted: number; live: number; claimed: number };
+  /** Where delivered submissions came from in the period (ISO country code), busiest first. */
+  countries: { country: string; submissions: number }[];
+  /** Language of forms created in the period: the account's for account forms, the detected one otherwise. */
+  languages: { locale: string; forms: number }[];
+  recentAccounts: {
+    id: string;
+    name: string;
+    email: string;
+    createdAt: number;
+    forms: number;
+    channels: number;
+    heardFrom: string | null;
+    heardFromDetail: string | null;
+    locale: string | null;
+  }[];
+  recentForms: {
+    id: string;
+    owner: string | null;
+    account: boolean;
+    status: FormStatus;
+    createdAt: number;
+    submissions: number;
+    /** The first public site it was posted from, if any. */
+    site: string | null;
+    country: string | null;
+    via: string | null;
+  }[];
+}
+
 /** Where forms are hosted, judged by the referrer's hostname. Fixed order: builders, then hosts, then the rest. */
 export const HOST_GROUPS = [
   "Lovable",

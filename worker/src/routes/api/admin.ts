@@ -1,4 +1,4 @@
-import { HOST_GROUPS, type AdminGrowthDto, type AdminHostsDto, type AdminReportDto, type AdminUsageDto, type BlocklistEntryDto, type ErrorGroupDto } from "@sendm8/shared";
+import { HOST_GROUPS, PULSE_RANGES, type AdminGrowthDto, type AdminPulseDto, type PulseRange, type PulseTotals, type AdminHostsDto, type AdminReportDto, type AdminUsageDto, type BlocklistEntryDto, type ErrorGroupDto } from "@sendm8/shared";
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter, requireAdmin } from "../../app";
@@ -107,6 +107,171 @@ function mcpSummary(rows: { scope: string; key: string; calls: number }[]): Admi
     }),
   };
 }
+
+// ── Pulse ──────────────────────────────────────────────────────────────────
+
+/** A public site's hostname, or null for no referrer, local dev servers and sendm8 itself. */
+function publicHost(referrer: string | null, appHost: string): string | null {
+  const host = parseHttpUrl(referrer)?.hostname.toLowerCase();
+  return host && !isLocalHost(host) && host !== appHost ? host : null;
+}
+
+/**
+ * The overview at the top of the admin page. The period is the last `days` UTC calendar days, today
+ * included, so the totals match the daily chart; the previous period is the `days` before that.
+ */
+adminRoutes.get("/pulse", async (c) => {
+  const asked = Number(c.req.query("days"));
+  const days: PulseRange = (PULSE_RANGES as readonly number[]).includes(asked) ? (asked as PulseRange) : 30;
+  const now = Date.now();
+  const today = Math.floor(now / DAY) * DAY;
+  const start = today - (days - 1) * DAY;
+  const prevStart = start - days * DAY;
+  const weeksStart = today - 7 * 12 * DAY;
+  const appHost = new URL(c.env.APP_URL).hostname;
+  const db = c.env.DB;
+  const dayOf = (column: string) => `date(${column} / 1000, 'unixepoch')`;
+
+  const results = (await db.batch([
+    db.prepare(
+      `SELECT ${dayOf("created_at")} AS day, sum(status = 'ok') AS delivered, sum(status = 'spam') AS spam
+       FROM submissions WHERE id >= ?1 GROUP BY day`,
+    ).bind(ulidFloor(prevStart)),
+    db.prepare(
+      `SELECT ${dayOf("created_at")} AS day, count(*) AS forms, sum(owner_email IS NOT NULL) AS formsNoAccount
+       FROM forms WHERE created_at >= ?1 GROUP BY day`,
+    ).bind(prevStart),
+    db.prepare(`SELECT ${dayOf("created_at")} AS day, count(*) AS accounts FROM user WHERE created_at >= ?1 GROUP BY day`).bind(prevStart),
+    db.prepare(
+      `SELECT day, sum(emails) AS emails FROM usage_daily
+       WHERE ((scope = 'system_email' AND scope_id = 'all') OR scope = 'user_email') AND day >= ?1 GROUP BY day`,
+    ).bind(dayKey(prevStart)),
+    db.prepare(`SELECT ${dayOf("created_at")} AS day, count(*) AS bounces FROM email_suppressions WHERE created_at >= ?1 GROUP BY day`).bind(prevStart),
+    // Delivered submissions with what's needed to tell a live form: the site and whether the owner sent it.
+    db.prepare(
+      `SELECT s.form_id AS formId, s.created_at AS createdAt, json_extract(s.meta, '$.referrer') AS referrer,
+              lower(coalesce(json_extract(s.data, '$.email'), json_extract(s.meta, '$.special._replyto'))) AS email,
+              lower(coalesce(u.email, f.owner_email)) AS owner
+       FROM submissions s JOIN forms f ON f.id = s.form_id LEFT JOIN user u ON u.id = f.user_id
+       WHERE s.id >= ?1 AND s.status = 'ok' LIMIT 50000`,
+    ).bind(ulidFloor(prevStart)),
+    db.prepare(
+      `SELECT date(created_at / 1000, 'unixepoch', '-6 days', 'weekday 1') AS week, count(DISTINCT form_id) AS forms
+       FROM submissions WHERE id >= ?1 AND status = 'ok' GROUP BY week ORDER BY week`,
+    ).bind(ulidFloor(weeksStart)),
+    db.prepare(
+      `SELECT id, status, user_id IS NOT NULL AS account,
+              EXISTS (SELECT 1 FROM submissions s WHERE s.form_id = forms.id AND s.status = 'ok') AS submitted
+       FROM forms WHERE created_at >= ?1`,
+    ).bind(start),
+    db.prepare(
+      `SELECT coalesce(json_extract(meta, '$.country'), '??') AS country, count(*) AS submissions
+       FROM submissions WHERE id >= ?1 AND status = 'ok' GROUP BY 1 ORDER BY submissions DESC LIMIT 10`,
+    ).bind(ulidFloor(start)),
+    db.prepare(
+      `SELECT coalesce(us.locale, json_extract(f.settings, '$.locale'), 'unknown') AS locale, count(*) AS forms
+       FROM forms f LEFT JOIN user_settings us ON us.user_id = f.user_id
+       WHERE f.created_at >= ?1 GROUP BY 1 ORDER BY forms DESC`,
+    ).bind(start),
+    db.prepare(
+      `SELECT u.id, u.name, u.email, u.created_at AS createdAt,
+              (SELECT count(*) FROM forms f WHERE f.user_id = u.id) AS forms,
+              (SELECT count(*) FROM channels ch JOIN forms f ON f.id = ch.form_id WHERE f.user_id = u.id) AS channels,
+              us.heard_from AS heardFrom, us.heard_from_detail AS heardFromDetail, us.locale
+       FROM user u LEFT JOIN user_settings us ON us.user_id = u.id ORDER BY u.created_at DESC LIMIT 12`,
+    ),
+    db.prepare(
+      `SELECT f.id, coalesce(u.email, f.owner_email) AS owner, f.user_id IS NOT NULL AS account, f.status, f.created_at AS createdAt,
+              (SELECT count(*) FROM submissions s WHERE s.form_id = f.id AND s.status = 'ok') AS submissions,
+              (SELECT json_extract(s.meta, '$.referrer') FROM submissions s WHERE s.form_id = f.id AND s.status = 'ok'
+                 AND json_extract(s.meta, '$.referrer') IS NOT NULL AND json_extract(s.meta, '$.referrer') NOT LIKE '%localhost%'
+                 AND json_extract(s.meta, '$.referrer') NOT LIKE '%127.0.0.1%' ORDER BY s.id LIMIT 1) AS referrer,
+              (SELECT json_extract(s.meta, '$.country') FROM submissions s WHERE s.form_id = f.id ORDER BY s.id LIMIT 1) AS country,
+              (SELECT json_extract(s.meta, '$.special._via') FROM submissions s WHERE s.form_id = f.id
+                 AND json_extract(s.meta, '$.special._via') IS NOT NULL LIMIT 1) AS via
+       FROM forms f LEFT JOIN user u ON u.id = f.user_id ORDER BY f.created_at DESC LIMIT 12`,
+    ),
+    db.prepare(`SELECT (SELECT count(*) FROM user) AS accounts, (SELECT count(*) FROM forms) AS forms, (SELECT count(*) FROM submissions WHERE status = 'ok') AS submissions`),
+  ])) as D1Result[];
+  type Rows = Record<string, unknown>[];
+  const [subs, formsByDay, accounts, emails, bounces, delivered, weekly, created, countries, languages, recentAccounts, recentForms, allTime] = results.map(
+    (r) => r.results as Rows,
+  ) as [Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows];
+
+  // Every day of both periods, zero-filled, so the chart has no gaps and the totals add up.
+  type Day = AdminPulseDto["daily"][number];
+  const byDay = new Map<string, Day>();
+  for (let t = prevStart; t <= today; t += DAY) {
+    const day = dayKey(t);
+    byDay.set(day, { day, delivered: 0, spam: 0, forms: 0, formsNoAccount: 0, accounts: 0, emails: 0, bounces: 0 });
+  }
+  for (const rows of [subs, formsByDay, accounts, emails, bounces]) {
+    for (const { day, ...counts } of rows) {
+      const target = byDay.get(String(day));
+      if (target) Object.assign(target, Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, Number(v) || 0])));
+    }
+  }
+  const allDays = [...byDay.values()];
+  const startKey = dayKey(start);
+
+  // Live: delivered from a public site by someone other than the owner.
+  type Sub = { formId: string; createdAt: number; referrer: string | null; email: string | null; owner: string | null };
+  const live = (delivered as Sub[]).filter((r) => publicHost(r.referrer, appHost) && !(r.email && r.email === r.owner));
+  const formsIn = (rows: Sub[], from: number, to: number) => new Set(rows.filter((r) => r.createdAt >= from && r.createdAt < to).map((r) => r.formId)).size;
+
+  const totals = (rows: Day[], from: number, to: number): PulseTotals => {
+    const sum = (key: keyof Omit<Day, "day">) => rows.reduce((total, d) => total + d[key], 0);
+    return {
+      delivered: sum("delivered"),
+      spam: sum("spam"),
+      forms: sum("forms"),
+      formsNoAccount: sum("formsNoAccount"),
+      accounts: sum("accounts"),
+      activeForms: formsIn(delivered as Sub[], from, to),
+      liveForms: formsIn(live, from, to),
+      emails: sum("emails"),
+      bounces: sum("bounces"),
+    };
+  };
+
+  const liveSet = new Set(live.map((r) => r.formId));
+  type Created = { id: string; status: string; account: number; submitted: number };
+  const createdRows = created as Created[];
+
+  type RecentForm = Omit<AdminPulseDto["recentForms"][number], "site" | "account"> & { referrer: string | null; account: number };
+  const data: AdminPulseDto = {
+    days,
+    allTime: allTime[0] as AdminPulseDto["allTime"],
+    current: totals(
+      allDays.filter((d) => d.day >= startKey),
+      start,
+      Infinity,
+    ),
+    previous: totals(
+      allDays.filter((d) => d.day < startKey),
+      prevStart,
+      start,
+    ),
+    daily: allDays.filter((d) => d.day >= startKey),
+    weeklyActive: weekly.map((w) => ({ week: String(w.week), forms: Number(w.forms) })),
+    funnel: {
+      created: createdRows.length,
+      confirmed: createdRows.filter((f) => f.status !== "pending_confirmation").length,
+      submitted: createdRows.filter((f) => f.submitted).length,
+      live: createdRows.filter((f) => liveSet.has(f.id)).length,
+      claimed: createdRows.filter((f) => f.account).length,
+    },
+    countries: countries as AdminPulseDto["countries"],
+    languages: languages as AdminPulseDto["languages"],
+    recentAccounts: recentAccounts as AdminPulseDto["recentAccounts"],
+    recentForms: (recentForms as RecentForm[]).map(({ referrer, account, ...form }) => ({
+      ...form,
+      account: Boolean(account),
+      site: publicHost(referrer, appHost),
+    })),
+  };
+  return c.json({ data });
+});
 
 // ── Hosts ──────────────────────────────────────────────────────────────────
 
