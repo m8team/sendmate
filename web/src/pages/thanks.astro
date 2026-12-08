@@ -14,7 +14,7 @@ import { site } from '../config/site';
 import { LOCALES, messagesFor, textDirection } from '@sendm8/shared/i18n';
 
 // Every language's wording ships with the page (a few KB); the script picks the visitor's own.
-const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), ...messagesFor(l).thanks }]));
+const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), name: messagesFor(l).languageName, ...messagesFor(l).thanks }]));
 ---
 
 <System title="Thanks" description="Your message has been sent." brand={false} centre>
@@ -43,6 +43,10 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
           <span aria-hidden="true">·</span>
           <a href={`mailto:${site.abuseEmail}?subject=Report%20a%20form`} data-ty-abuse>Report abuse</a>
         </p>
+        <details class="ty-lang">
+          <summary data-ty-lang-label>Language: English</summary>
+          <nav class="ty-lang-list" data-ty-lang-list></nav>
+        </details>
       </footer>
     </article>
   </div>
@@ -91,6 +95,20 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
       set('[data-ty-powered-before]', powered[0]);
       set('[data-ty-powered-after]', powered[1] || '');
     }
+
+    // Pick another language: the same page with ?lang=, which wins over the browser's preference.
+    root.querySelector('[data-ty-lang-label]').textContent = T.language + ': ' + T.name;
+    var list = root.querySelector('[data-ty-lang-list]');
+    Object.keys(all).forEach(function (l) {
+      var u = new URL(location.href);
+      u.searchParams.set('lang', l);
+      var a = document.createElement('a');
+      a.href = u.href;
+      a.lang = l;
+      a.textContent = all[l].name;
+      if (all[l] === T) a.setAttribute('aria-current', 'true');
+      list.appendChild(a);
+    });
 
     var clean = function (v, max) {
       return Array.from(v || '').filter(function (c) { return c.charCodeAt(0) > 31; }).join('').trim().slice(0, max);
@@ -250,6 +268,43 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
   .ty-links a:hover {
     color: var(--fg);
     text-decoration: underline;
+  }
+  .ty-lang {
+    flex-basis: 100%;
+  }
+  .ty-lang summary {
+    cursor: pointer;
+    width: fit-content;
+    list-style: none;
+  }
+  .ty-lang summary::-webkit-details-marker {
+    display: none;
+  }
+  .ty-lang summary::after {
+    content: ' ▾';
+  }
+  .ty-lang[open] summary::after {
+    content: ' ▴';
+  }
+  .ty-lang summary:hover {
+    color: var(--fg);
+  }
+  .ty-lang-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-3);
+    margin-top: var(--s-2);
+  }
+  .ty-lang-list a {
+    color: var(--fg-muted);
+  }
+  .ty-lang-list a:hover,
+  .ty-lang-list a[aria-current] {
+    color: var(--fg);
+  }
+  .ty-lang-list a[aria-current] {
+    font-weight: 600;
+    text-decoration: none;
   }
   .ty-powered .ty-brand {
     font-family: var(--font-display);
