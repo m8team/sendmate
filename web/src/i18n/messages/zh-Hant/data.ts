@@ -1,0 +1,40 @@
+import { plural } from '@sendm8/shared/i18n';
+import type { AppMessages } from '../en';
+
+const pl = plural('zh-Hant');
+
+export const data: AppMessages['data'] = {
+  spamReason: {
+    aiSure: (v: { pct: number }) => `AI 複查：有 ${v.pct}% 把握是垃圾訊息`,
+    ai: 'AI 複查認為它像是垃圾訊息',
+    links: (v: { n: number }) => pl(v.n, { other: `一則訊息中有 ${v.n} 個連結` }),
+    linksMany: '一則訊息中有大量連結',
+    phrases: (v: { n: number }) => pl(v.n, { other: `含有 ${v.n} 個已知的垃圾訊息用語` }),
+    phrasesMany: '含有多個已知的垃圾訊息用語',
+    markupLinks: '連結以 HTML 或 BBCode 寫成，這是垃圾訊息機器人的最愛',
+    urlOnly: '訊息只有一個連結',
+    disposable: '來自拋棄式電子郵件服務',
+    disposableFrom: (v: { domain: string }) => `來自拋棄式電子郵件服務（${v.domain}）`,
+    gibberish: '訊息看起來像是亂敲鍵盤',
+    noBrowser: '由程式送出：沒有瀏覽器，也沒有來源頁面',
+    honeypot: '隱藏的蜜罐欄位被填寫了',
+    sensitive: '有欄位看起來在收集密碼或信用卡資料',
+    sensitiveField: (v: { field: string }) => `有欄位看起來在收集密碼或信用卡資料（「${v.field}」）`,
+    formFlagged: '這個表單已被標記待審查',
+  },
+  deliveryError: {
+    recipient_removed: '該地址已從您的帳號中移除',
+    recipient_unverified: '該地址尚未驗證',
+    byok_key_rejected: 'Resend 拒絕了您的 API 金鑰，因此會改在摘要中寄出',
+    instant_limit_reached: '今天的即時通知信已用完，因此會改在摘要中寄出',
+    channel_type_unsupported: '這個表單不支援此類通知管道',
+  },
+  removedChannel: '已移除的管道',
+  request: {
+    serverError: '我們這邊出了點問題，請稍後再試。',
+    failed: '操作沒有成功，請再試一次。',
+    network: '無法連線到 sendm8。請檢查網路連線，或確認是否有廣告攔截器擋住了請求，然後再試一次。',
+    networkShort: '無法連線到 sendm8。請檢查網路連線後再試一次。',
+    badResponse: '伺服器傳回了我們看不懂的內容，請再試一次。',
+  },
+};

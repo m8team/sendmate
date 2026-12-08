@@ -1,0 +1,118 @@
+import { plural } from '@sendm8/shared/i18n';
+import type { AppMessages } from '../en';
+
+const pl = plural('zh-Hant');
+
+export const account: AppMessages['account'] = {
+  title: '設定',
+  sub: '您的電子郵件地址與通知寄送方式。各表單的設定請到該表單底下查看。',
+  loadFailed: '無法載入您的電子郵件設定',
+
+  addresses: {
+    title: '電子郵件地址',
+    help: '可以接收通知的地址。每個地址都需要先透過電子郵件確認。',
+    bounced: '已退信',
+    bouncedHint: '寄到這個地址的信被退回，或被檢舉為垃圾郵件，所以我們已停止寄信給它。',
+    verified: (v: { date: string | null; login: boolean }) => `${v.date ? `${v.date}已驗證` : '已驗證'}${v.login ? ' · 您的登入信箱' : ''}`,
+    notVerified: '未驗證',
+    sent: '已寄出',
+    sentStop: '已寄出。',
+    resendIn: (v: { time: string }) => `${v.time} 後可重寄`,
+    resendLink: '重寄連結',
+    resendLinkTo: (v: { email: string }) => `重寄連結到 ${v.email}`,
+    sending: '寄送中…',
+    removeAddress: (v: { email: string }) => `移除 ${v.email}`,
+    addLabel: '新增地址',
+    add: '新增並驗證',
+    linkSent: (v: { email: string }) => `已寄送驗證連結到 ${v.email}。`,
+    added: (v: { email: string }) => `已新增 ${v.email}。`,
+    checkInbox: (v: { email: string }) => `請到 ${v.email} 查收驗證連結。`,
+    removed: (v: { email: string }) => `已移除 ${v.email}，寄往該地址的電子郵件管道已停止。`,
+    newEmpty: '請輸入您想接收通知的地址。',
+    newBad: '這個電子郵件地址好像不太對，請檢查是否有錯字。',
+  },
+
+  usage: {
+    title: '每日郵件上限',
+    help: '由您所有的表單共用，每天 00:00 UTC 重置。',
+    noLimit: (v: { from: string }) => `沒有上限。郵件會透過您自己的 Resend 帳號從 ${v.from} 寄出。`,
+    sentToday: (v: { used: number; limit: number }) => `今天已寄出 ${v.used}/${v.limit} 封`,
+    meterLabel: '今天透過我們的寄件服務寄出的郵件',
+    meterValue: (v: { used: number; limit: number }) => `今天已寄出 ${v.limit} 封中的 ${v.used} 封`,
+    note: (v: { limit: number; digestAt: string }) =>
+      `超過 ${v.limit} 封後，郵件會等到 ${v.digestAt} 的摘要再寄出。Discord、Slack、Telegram 和 Webhook 不計入。`,
+  },
+
+  key: {
+    title: '您自己的 Resend 金鑰',
+    help: '解除每日上限，並從您自己的網域寄信。',
+    security: '加密儲存，永遠只會顯示最後四個字元。',
+
+    keyLabel: 'Resend API 金鑰',
+    show: '顯示',
+    hide: '隱藏',
+    showKey: '顯示金鑰',
+    hideKey: '隱藏金鑰',
+    keyHint: '在 Resend 中：API Keys → Create API key（完整存取權限）。',
+    fromLabel: '通知寄件地址',
+    fromHint: '必須是您在 Resend 驗證過的網域。',
+    checking: '檢查中…',
+    replace: '更換金鑰',
+    connect: '連結',
+
+    checkingWithResend: '正在向 Resend 確認…',
+    checkFormat: '金鑰格式符合 Resend 金鑰',
+    checkWho: '正在向 Resend 確認您的身分',
+    checkDomain: '正在檢查您的寄件網域',
+    stepDone: '（完成）',
+    stepNow: '（進行中）',
+
+    rejectedTitle: 'Resend 不接受這組金鑰',
+    checkFailedTitle: '無法檢查金鑰',
+    nothingSaved: (v: { message: string }) => `${v.message}沒有儲存任何變更。`,
+    verifiedToast: '金鑰已驗證，您的郵件已不限數量。',
+
+    connected: '已連結',
+    rejected: 'Resend 拒絕了您的金鑰',
+    rejectedHelp: '在您更換金鑰之前，郵件會等到摘要時再寄出。',
+    whatResendSaid: 'Resend 的回應',
+    savedKey: '已儲存的金鑰：',
+    canSend: '可寄信',
+    rejectedTag: '已拒絕',
+    remove: '移除金鑰',
+    removeTitle: '要移除您的金鑰嗎？',
+    removeBody: (v: { limit: number }) => `郵件會改回由我們的寄件服務寄出，每天上限 ${v.limit} 封。`,
+    keep: '保留',
+    removing: '移除中…',
+    confirmRemove: '是，移除金鑰',
+    removedToast: (v: { n: number }) =>
+      `已移除金鑰。已改回我們的寄件服務，${pl(v.n, { other: `每天 ${v.n} 封即時通知信` })}。`,
+    removeFailed: (v: { error: string }) => `無法移除金鑰：${v.error}`,
+
+    formatEmpty: '請先貼上您的金鑰，它以 re_ 開頭。',
+    formatSpace: '裡面有空格。金鑰不會有空格，應該是多複製到了其他內容。',
+    formatPrefix: 'Resend API 金鑰以 re_ 開頭。請確認您複製的是金鑰本身，而不是它的名稱或 ID。',
+    formatShort: '這太短了，不像是 Resend 金鑰。是不是結尾被截掉了？',
+    formatChars: '裡面有 Resend 金鑰不會用到的字元，請重新複製一次。',
+  },
+
+  sender: {
+    legend: '通知寄件地址',
+    nameLabel: '寄件者名稱',
+    localLabel: '@ 前面的名稱',
+    domainLabel: '已驗證網域',
+    freeLabel: '寄件地址',
+    you: '您',
+    restricted: '這是僅限寄信的金鑰，所以我們無法列出您的網域。請輸入一個位於您在 Resend 驗證過之網域的地址。',
+    domainsError: (v: { error: string }) => `${v.error}請直接輸入地址。`,
+    onlyVerified: '這裡只會顯示您在 Resend 驗證過的網域。',
+    noDomains: 'Resend 中還沒有已驗證的網域。請輸入一個位於您已驗證網域的地址。',
+    inboxesSay: (v: { from: string }) => `收件匣中會顯示為 ${v.from}。`,
+    checking: '正在向 Resend 確認…',
+    save: '儲存寄件地址',
+    savedToast: (v: { from: string }) => `已儲存寄件地址：${v.from}`,
+    fromEmpty: '通知要從哪個地址寄出？它必須位於您在 Resend 驗證過的網域。',
+    fromBad: '請使用類似 hello@yourdomain.com 或 Your Name <hello@yourdomain.com> 的地址。',
+    localBad: '@ 前面只能使用英文字母、數字、句點、連字號或加號。',
+  },
+};
