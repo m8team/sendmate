@@ -1,0 +1,40 @@
+import { plural } from '@sendm8/shared/i18n';
+import type { AppMessages } from '../en';
+
+const pl = plural('ja');
+
+export const data: AppMessages['data'] = {
+  spamReason: {
+    aiSure: (v: { pct: number }) => `AIによる再チェック：${v.pct}%の確率でスパム`,
+    ai: 'AIによる再チェックでスパムの疑いあり',
+    links: (v: { n: number }) => pl(v.n, { other: `1通のメッセージにリンクが${v.n}個` }),
+    linksMany: '1通のメッセージにリンクが大量',
+    phrases: (v: { n: number }) => pl(v.n, { other: `既知のスパム表現が${v.n}個` }),
+    phrasesMany: '既知のスパム表現が複数',
+    markupLinks: 'HTMLやBBCodeで書かれたリンク（スパムボットの常套手段）',
+    urlOnly: 'メッセージがリンクだけ',
+    disposable: '使い捨てメールのサービスから送信',
+    disposableFrom: (v: { domain: string }) => `使い捨てメールのサービスから送信（${v.domain}）`,
+    gibberish: 'メッセージがキーボードを適当に叩いたような文字列',
+    noBrowser: 'スクリプトによる送信（ブラウザも送信元ページもなし）',
+    honeypot: '隠しハニーポット欄が入力されていた',
+    sensitive: 'パスワードやカード情報を集めているような項目がある',
+    sensitiveField: (v: { field: string }) => `パスワードやカード情報を集めているような項目がある（「${v.field}」）`,
+    formFlagged: 'フォームが審査対象になっています',
+  },
+  deliveryError: {
+    recipient_removed: 'アドレスがアカウントから削除されました',
+    recipient_unverified: 'アドレスがまだ確認されていません',
+    byok_key_rejected: 'ResendがAPIキーを拒否したため、ダイジェストでお届けします',
+    instant_limit_reached: '今日の即時メールの上限に達したため、ダイジェストでお届けします',
+    channel_type_unsupported: 'この種類のチャンネルはこのフォームでは使えません',
+  },
+  removedChannel: '削除されたチャンネル',
+  request: {
+    serverError: 'こちら側で問題が発生しました。少し待ってからもう一度お試しください。',
+    failed: 'うまくいきませんでした。もう一度お試しください。',
+    network: 'sendm8に接続できませんでした。インターネット接続や、広告ブロッカーがリクエストを止めていないかを確認して、もう一度お試しください。',
+    networkShort: 'sendm8に接続できませんでした。接続を確認して、もう一度お試しください。',
+    badResponse: 'サーバーから想定外の応答がありました。もう一度お試しください。',
+  },
+};
