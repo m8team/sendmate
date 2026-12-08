@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { and, eq, gte, or, sql } from "drizzle-orm";
 import type { SubmissionMeta, SubmissionStatus, SubmitFailure, SubmitSuccess } from "@sendm8/shared";
-import { DEFAULT_LOCALE, detectLocale } from "@sendm8/shared/i18n";
+import { DEFAULT_LOCALE, detectLocale, messagesFor } from "@sendm8/shared/i18n";
 import { createRouter, type AppEnv } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type FormRow } from "../db/client";
@@ -17,7 +17,8 @@ import { dayKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
 import { captureError } from "../ops/errors";
 import { alertFormCreated, alertSubmissionHeld } from "../ops/events";
-import { renderPage, stamp } from "../pages/layout";
+import { pageLink, renderPage, stamp } from "../pages/layout";
+import { requestLocale, visitorMessage } from "../lib/i18n";
 import { isEmail } from "../pipeline/deliver";
 import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
@@ -384,20 +385,25 @@ function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pe
 }
 
 function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError): Response {
+  // Visitors' browsers say which language they read; scripts and agents send no Accept-Language and get English.
+  const locale = requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
+  const fields = error.fields.map((f) => ({ ...f, message: visitorMessage(locale, f.code, error.params, f.message) }));
+  const message = error.code === "invalid_fields" ? [...new Set(fields.map((f) => f.message))].join(" ") : visitorMessage(locale, error.code, error.params, error.message);
   if (json) {
-    const body: SubmitFailure = { ok: false, error: { code: error.code, message: error.message }, ...(error.fields.length && { errors: error.fields }) };
+    const body: SubmitFailure = { ok: false, error: { code: error.code, message }, ...(fields.length && { errors: fields }) };
     return new Response(JSON.stringify(body), {
       status: error.status,
       headers: { "content-type": "application/json", ...corsHeaders(c, form) },
     });
   }
+  const t = messagesFor(locale).page;
   const back = parseHttpUrl(c.req.header("referer"));
   return renderPage({
     status: error.status,
-    title: "Submission not sent",
-    heading: error.status === 429 ? "Hold up a sec." : "That didn't go through.",
-    body: `${stamp("Return to sender")}
-<p>${escapeHtml(error.message)}</p>
-${back ? `<p><a href="${escapeHtml(back.toString())}">← Go back</a></p>` : ""}`,
+    locale,
+    title: t.error.title,
+    heading: error.status === 429 ? t.error.slowDown : t.error.heading,
+    body: `<p>${escapeHtml(message)}</p>
+${back ? `<div class="actions">${pageLink(t.goBack, back.toString())}</div>` : ""}`,
   });
 }

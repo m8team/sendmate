@@ -7,6 +7,8 @@ export class SubmitError extends Error {
     message: string,
     /** The fields at fault, when the problem is with particular fields rather than the whole submission. */
     readonly fields: SubmitFieldError[] = [],
+    /** The values in the message, so it can be written again in a visitor's language. */
+    readonly params: Record<string, string | number> = {},
   ) {
     super(message);
   }

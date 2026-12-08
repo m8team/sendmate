@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { forms } from "../src/db/schema";
+import { SELF } from "cloudflare:test";
+import { escapeHtml } from "../src/lib/http";
 import { createForm, db, mockFetch, postForm, postJson, waitFor } from "./helpers";
 import { LOCALES, detectLocale, fromAcceptLanguage, matchLocale, messagesFor, plural, textDirection } from "@sendm8/shared/i18n";
 import { notificationEmail, zeroSignupConfirmEmail } from "../src/email/templates";
@@ -129,5 +131,58 @@ describe("remembering a form's language", () => {
     const form = await createForm({ status: "active" });
     await postJson(form.id, { message: "Bonjour, merci pour votre réponse" });
     expect((await db().select().from(forms).where(eq(forms.id, form.id)).get())!.settings.locale).toBeUndefined();
+  });
+});
+
+describe("pages and errors visitors read", () => {
+  it("writes submission errors in the browser's language and keeps the code for scripts", async () => {
+    const french = await postJson("frm_doesnotexist", { message: "hi" }, { "accept-language": "fr-FR,fr;q=0.9" });
+    const body = await french.json<{ error: { code: string; message: string } }>();
+    expect(body.error).toEqual({ code: "form_not_found", message: messagesFor("fr").visitor.form_not_found });
+
+    // No Accept-Language: an agent or curl, which gets the English it always did.
+    const plain = await postJson("frm_doesnotexist", { message: "hi" });
+    expect((await plain.json<{ error: { message: string } }>()).error.message).toBe("This form doesn't exist. Check the form's action URL.");
+
+    const page = await postForm("frm_doesnotexist", { message: "hi" }, { "accept-language": "ar" });
+    const html = await page.text();
+    expect(html).toContain('<html lang="ar" dir="rtl">');
+    expect(html).toContain(escapeHtml(messagesFor("ar").page.error.heading));
+  });
+
+  it("translates each field's error as well as the summary", async () => {
+    mockFetch();
+    const form = await createForm({ status: "active" });
+    const res = await postJson(form.id, { email: "not-an-address" }, { "accept-language": "ja" });
+    expect(res.status).toBe(422);
+    const body = await res.json<{ error: { message: string }; errors: { message: string }[] }>();
+    expect(body.errors[0]!.message).toBe(messagesFor("ja").visitor.invalid_email);
+    expect(body.error.message).toBe(messagesFor("ja").visitor.invalid_email);
+  });
+});
+
+describe("the confirmation page", () => {
+  async function tokenFor(email: string, headers: Record<string, string> = {}) {
+    const http = mockFetch();
+    await postForm(email, { message: "Hello there, a test message" }, { referer: "https://example.org/", ...headers });
+    const sent = await waitFor(async () => http.emails().find((e) => e.to[0] === email));
+    return sent.text.match(/\/confirm\/([\w-]+)/)![1]!;
+  }
+
+  it("opens in the owner's language and offers every other one", async () => {
+    const token = await tokenFor(`conf${Date.now()}@i18n-test.dev`, { "accept-language": "ko" });
+    const html = await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text();
+    expect(html).toContain('<html lang="ko" dir="ltr">');
+    for (const locale of LOCALES.filter((l) => l !== "ko")) expect(html).toContain(`?lang=${locale}`);
+  });
+
+  it("remembers a language picked on the page for the owner's later emails", async () => {
+    const email = `pick${Date.now()}@i18n-test.dev`;
+    const token = await tokenFor(email, { "accept-language": "en" });
+    const res = await SELF.fetch(`https://sendm8.test/confirm/${token}?lang=he`);
+    expect(await res.text()).toContain('<html lang="he" dir="rtl">');
+    expect((await db().select().from(forms).where(eq(forms.ownerEmail, email)).get())!.settings.locale).toBe("he");
+    // Reopened without asking, it stays in Hebrew.
+    expect(await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text()).toContain('lang="he"');
   });
 });

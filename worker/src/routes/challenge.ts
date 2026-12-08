@@ -5,7 +5,9 @@ import { forms, submissions } from "../db/schema";
 import { hashIp } from "../lib/crypto";
 import { clientIp, escapeHtml } from "../lib/http";
 import { CHALLENGE_ACTION, TURNSTILE_SCRIPT, turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
-import { renderPage, stamp } from "../pages/layout";
+import { pageButton, renderPage } from "../pages/layout";
+import { rich, requestLocale, strong } from "../lib/i18n";
+import { DEFAULT_LOCALE, messagesFor, type Locale } from "@sendm8/shared/i18n";
 import { dispatchStored } from "../pipeline/zero-signup";
 import { thanksUrl } from "./submit";
 import { captureError } from "../ops/errors";
@@ -26,47 +28,53 @@ async function loadPending(env: Env, id: string) {
   return row;
 }
 
-function expiredPage() {
+function expiredPage(locale: Locale) {
+  const t = messagesFor(locale).page.challenge;
   return renderPage({
     status: 410,
-    title: "Link expired",
-    heading: "This check has expired.",
-    body: `${stamp("Expired")}<p>Head back to the form and send your message again.</p>`,
+    locale,
+    title: t.expiredTitle,
+    heading: t.expiredHeading,
+    body: `<p>${escapeHtml(t.expiredBody)}</p>`,
   });
 }
 
-function challengePage(env: Env, id: string, formName: string, error?: string) {
+function challengePage(env: Env, locale: Locale, id: string, formName: string, error?: string) {
+  const t = messagesFor(locale).page.challenge;
   return renderPage({
     status: error ? 400 : 200,
-    title: "One quick check",
-    heading: "One quick check.",
-    head: `<script src="${TURNSTILE_SCRIPT}" async defer></script>`,
-    body: `${stamp("Nearly sent")}
-<p>Your message to <strong>${escapeHtml(formName)}</strong> is ready to go. We just need to make sure you're human.</p>
-${error ? `<p role="alert" style="color:var(--signal)">${escapeHtml(error)}</p>` : ""}
+    locale,
+    title: t.title,
+    heading: t.heading,
+    head: `<script src="${TURNSTILE_SCRIPT}?hl=${encodeURIComponent(locale.toLowerCase())}" async defer></script>`,
+    body: `<p>${rich(t.lead, { form: formName }, { form: strong(formName) })}</p>
+${error ? `<p class="alert" role="alert">${escapeHtml(error)}</p>` : ""}
 <form method="POST" action="/c/${escapeHtml(id)}" id="challenge">
-<div class="cf-turnstile" data-sitekey="${escapeHtml(env.TURNSTILE_SITE_KEY)}" data-action="${CHALLENGE_ACTION}" data-callback="sendm8Passed"></div>
-<noscript><p>This check needs JavaScript. Please enable it and reload.</p></noscript>
-<p><button type="submit" style="font:700 16px/1 system-ui,sans-serif;padding:14px 22px;background:#141414;color:#f4efe6;border:0;cursor:pointer;margin-top:16px">Send my message</button></p>
+<div class="cf-turnstile" data-sitekey="${escapeHtml(env.TURNSTILE_SITE_KEY)}" data-action="${CHALLENGE_ACTION}" data-language="${escapeHtml(locale.toLowerCase())}" data-callback="sendm8Passed"></div>
+<noscript><p>${escapeHtml(t.noScript)}</p></noscript>
+<div class="actions">${pageButton(t.send, 'type="submit"', true)}</div>
 </form>
 <script>function sendm8Passed(){document.getElementById("challenge").submit()}</script>`,
   });
 }
 
 challengeRoutes.get("/:id", async (c) => {
+  const locale = requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
   const row = await loadPending(c.env, c.req.param("id"));
-  if (!row || !turnstileEnabled(c.env)) return expiredPage();
-  return challengePage(c.env, row.submission.id, row.form.name);
+  if (!row || !turnstileEnabled(c.env)) return expiredPage(locale);
+  return challengePage(c.env, locale, row.submission.id, row.form.name);
 });
 
 challengeRoutes.post("/:id", async (c) => {
   const env = c.env;
+  const locale = requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).page.challenge;
   const row = await loadPending(env, c.req.param("id"));
-  if (!row || !turnstileEnabled(env)) return expiredPage();
+  if (!row || !turnstileEnabled(env)) return expiredPage(locale);
 
   const ip = clientIp(c.req.raw);
   const limited = await env.RL_PUBLIC_ACTIONS?.limit({ key: `challenge:${(await hashIp(env.IP_HASH_SECRET, ip)) ?? "unknown"}` });
-  if (limited?.success === false) return challengePage(env, row.submission.id, row.form.name, "Too many attempts. Wait a minute and try again.");
+  if (limited?.success === false) return challengePage(env, locale, row.submission.id, row.form.name, t.tooMany);
 
   const body = await c.req.parseBody();
   const token = typeof body["cf-turnstile-response"] === "string" ? body["cf-turnstile-response"] : undefined;
@@ -76,8 +84,8 @@ challengeRoutes.post("/:id", async (c) => {
     expectedHostname: new URL(env.APP_URL).hostname,
   });
   if (!result.success) {
-    const message = result.unavailable ? "We couldn't run the check just now. Please try again." : "That didn't pass. Please try the check again.";
-    return challengePage(env, row.submission.id, row.form.name, message);
+    const message = result.unavailable ? t.unavailable : t.failed;
+    return challengePage(env, locale, row.submission.id, row.form.name, message);
   }
 
   const { next, ...meta } = row.submission.meta;

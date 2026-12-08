@@ -48,7 +48,7 @@ async function readLimited(request: Request, maxBytes: number): Promise<Uint8Arr
 const size = (bytes: number) => (bytes >= 1024 * 1024 ? `${Math.round(bytes / 1024 / 1024)} MB` : `${Math.round(bytes / 1024)} KB`);
 
 function tooLarge(maxBytes: number) {
-  return new SubmitError(413, "payload_too_large", `Submissions are limited to ${size(maxBytes)}.`);
+  return new SubmitError(413, "payload_too_large", `Submissions are limited to ${size(maxBytes)}.`, [], { size: size(maxBytes) });
 }
 
 class FieldCollector {
@@ -67,8 +67,9 @@ class FieldCollector {
       throw new SubmitError(400, "field_name_too_long", `Field names are limited to ${this.limits.maxFieldNameLength} characters.`);
     }
     if (encoder.encode(value).byteLength > this.limits.maxFieldValueBytes) {
-      const message = `The field "${name}" is too long (max ${Math.round(this.limits.maxFieldValueBytes / 1024)} KB).`;
-      throw new SubmitError(413, "field_too_large", message, [{ field: name, code: "field_too_large", message }]);
+      const max = `${Math.round(this.limits.maxFieldValueBytes / 1024)} KB`;
+      const message = `The field "${name}" is too long (max ${max}).`;
+      throw new SubmitError(413, "field_too_large", message, [{ field: name, code: "field_too_large", message }], { field: name, size: max });
     }
 
     if (name.startsWith("_") || TOKEN_FIELDS.has(name)) {
@@ -143,10 +144,10 @@ export async function parseSubmission(request: Request, limits: Limits, opts: { 
         const field = name.trim().replace(/\[\]$/, "");
         if (value.size > limits.maxFileBytes) {
           const message = `"${value.name}" is too big. Files are limited to ${size(limits.maxFileBytes)}.`;
-          throw new SubmitError(413, "file_too_large", message, [{ field, code: "file_too_large", message }]);
+          throw new SubmitError(413, "file_too_large", message, [{ field, code: "file_too_large", message }], { file: value.name, size: size(limits.maxFileBytes) });
         }
         if (collector.files.length >= limits.maxFilesPerSubmission) {
-          throw new SubmitError(413, "too_many_files", `Submissions are limited to ${limits.maxFilesPerSubmission} files.`);
+          throw new SubmitError(413, "too_many_files", `Submissions are limited to ${limits.maxFilesPerSubmission} files.`, [], { n: limits.maxFilesPerSubmission });
         }
         collector.files.push({ field, file: value });
       }
