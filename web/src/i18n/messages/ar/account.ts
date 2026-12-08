@@ -1,0 +1,126 @@
+import { plural } from '@sendm8/shared/i18n';
+import type { AppMessages } from '../en';
+
+const pl = plural('ar');
+
+export const account: AppMessages['account'] = {
+  title: 'الإعدادات',
+  sub: 'عناوين بريدك الإلكتروني وطريقة إرسال الإشعارات. إعدادات كل نموذج موجودة ضمن النموذج نفسه.',
+  loadFailed: 'تعذّر تحميل إعدادات البريد',
+
+  addresses: {
+    title: 'عناوين البريد الإلكتروني',
+    help: 'العناوين التي يمكنها استقبال الإشعارات. يؤكد كل عنوان عبر البريد أولًا.',
+    bounced: 'مرتدّ',
+    bouncedHint: 'ارتدّ البريد المرسل إلى هذا العنوان، أو أُبلغ عنه كبريد عشوائي، لذا توقفنا عن الإرسال إليه.',
+    verified: (v: { date: string | null; login: boolean }) =>
+      `${v.date ? `تم التحقق في ${v.date}` : 'تم التحقق'}${v.login ? ' · عنوان تسجيل الدخول' : ''}`,
+    notVerified: 'لم يُتحقَّق منه',
+    sent: 'أُرسل',
+    sentStop: 'أُرسل.',
+    resendIn: (v: { time: string }) => `إعادة الإرسال بعد ${v.time}`,
+    resendLink: 'إعادة إرسال الرابط',
+    resendLinkTo: (v: { email: string }) => `إعادة إرسال الرابط إلى ${v.email}`,
+    sending: 'جارٍ الإرسال…',
+    removeAddress: (v: { email: string }) => `إزالة ${v.email}`,
+    addLabel: 'إضافة عنوان',
+    add: 'إضافة وتحقق',
+    linkSent: (v: { email: string }) => `أُرسل رابط التحقق إلى ${v.email}.`,
+    added: (v: { email: string }) => `أُضيف العنوان ${v.email}.`,
+    checkInbox: (v: { email: string }) => `ابحث في ${v.email} عن رابط التحقق.`,
+    removed: (v: { email: string }) => `أُزيل العنوان ${v.email}. توقفت قنوات البريد التي كانت ترسل إليه.`,
+    newEmpty: 'اكتب العنوان الذي تريد أن تصل إليه الإشعارات.',
+    newBad: 'يبدو أن هذا البريد الإلكتروني غير صحيح. تحقق من الأخطاء الإملائية.',
+  },
+
+  usage: {
+    title: 'حد البريد اليومي',
+    help: 'مشترك بين كل نماذجك. يُعاد ضبطه الساعة 00:00 UTC.',
+    noLimit: (v: { from: string }) => `بلا حد. تُرسَل الرسائل عبر حسابك في Resend من العنوان ${v.from}.`,
+    sentToday: (v: { used: number; limit: number }) => `أُرسل اليوم ${v.used} من ${v.limit}`,
+    meterLabel: 'رسائل البريد المرسلة اليوم عبر مُرسِلنا',
+    meterValue: (v: { used: number; limit: number }) => `أُرسل اليوم ${v.used} من ${v.limit} رسالة بريد`,
+    note: (v: { limit: number; digestAt: string }) =>
+      `بعد ${v.limit}، تنتظر الرسائل ملخص الساعة ${v.digestAt}. ولا تُحتسب Discord وSlack وTelegram وwebhooks.`,
+  },
+
+  key: {
+    title: 'مفتاح Resend الخاص بك',
+    help: 'يرفع الحد اليومي ويرسل من نطاقك الخاص.',
+    security: 'مخزَّن مشفَّرًا. لا تظهر منه إلا آخر أربعة أحرف.',
+
+    keyLabel: 'مفتاح Resend API',
+    show: 'إظهار',
+    hide: 'إخفاء',
+    showKey: 'إظهار المفتاح',
+    hideKey: 'إخفاء المفتاح',
+    keyHint: 'في Resend: API Keys ← Create API key (صلاحية كاملة).',
+    fromLabel: 'إرسال الإشعارات من',
+    fromHint: 'يجب أن يكون على نطاق تحققت منه في Resend.',
+    checking: 'جارٍ التحقق…',
+    replace: 'استبدال المفتاح',
+    connect: 'ربط',
+
+    checkingWithResend: 'جارٍ التحقق مع Resend…',
+    checkFormat: 'المفتاح يشبه مفاتيح Resend',
+    checkWho: 'نسأل Resend عن هويتك',
+    checkDomain: 'نتحقق من نطاق الإرسال',
+    stepDone: '(تم)',
+    stepNow: '(قيد التنفيذ)',
+
+    rejectedTitle: 'لم تقبل Resend المفتاح',
+    checkFailedTitle: 'تعذّر التحقق من المفتاح',
+    nothingSaved: (v: { message: string }) => `${v.message} لم يُحفظ شيء.`,
+    verifiedToast: 'تم التحقق من المفتاح. بريدك الآن بلا حدود.',
+
+    connected: 'مربوط',
+    rejected: 'رفضت Resend مفتاحك',
+    rejectedHelp: 'تنتظر الرسائل الملخص حتى تستبدله.',
+    whatResendSaid: 'ما قالته Resend',
+    savedKey: 'المفتاح المحفوظ:',
+    canSend: 'يمكنه الإرسال',
+    rejectedTag: 'مرفوض',
+    remove: 'إزالة المفتاح',
+    removeTitle: 'هل تريد إزالة مفتاحك؟',
+    removeBody: (v: { limit: number }) => `ستعود الرسائل إلى مُرسِلنا، بحد ${v.limit} يوميًا.`,
+    keep: 'الإبقاء عليه',
+    removing: 'جارٍ الإزالة…',
+    confirmRemove: 'نعم، أزل المفتاح',
+    removedToast: (v: { n: number }) =>
+      `أُزيل المفتاح. عدت إلى مُرسِلنا، بواقع ${pl(v.n, {
+        zero: `${v.n} رسالة فورية`,
+        one: 'رسالة فورية واحدة',
+        two: 'رسالتين فوريتين',
+        few: `${v.n} رسائل فورية`,
+        many: `${v.n} رسالة فورية`,
+        other: `${v.n} رسالة فورية`,
+      })} يوميًا.`,
+    removeFailed: (v: { error: string }) => `تعذّرت إزالة المفتاح: ${v.error}`,
+
+    formatEmpty: 'الصق مفتاحك أولًا. يبدأ بـ re_.',
+    formatSpace: 'فيه مسافة. المفاتيح لا تحتوي على مسافات، لذا نُسخ شيء زائد.',
+    formatPrefix: 'تبدأ مفاتيح Resend API بـ re_. تأكد أنك نسخت المفتاح نفسه، لا اسمه أو معرّفه.',
+    formatShort: 'هذا أقصر من أن يكون مفتاح Resend. هل اقتُطع آخره؟',
+    formatChars: 'فيه أحرف لا تستخدمها مفاتيح Resend. جرّب نسخه مرة أخرى.',
+  },
+
+  sender: {
+    legend: 'إرسال الإشعارات من',
+    nameLabel: 'اسم المُرسِل',
+    localLabel: 'الاسم قبل @',
+    domainLabel: 'النطاق المُتحقَّق منه',
+    freeLabel: 'عنوان المُرسِل',
+    you: 'أنت',
+    restricted: 'هذا مفتاح للإرسال فقط، لذا لا يمكننا عرض نطاقاتك. اكتب عنوانًا على نطاق تحققت منه في Resend.',
+    domainsError: (v: { error: string }) => `${v.error} اكتب العنوان بدلًا من ذلك.`,
+    onlyVerified: 'لا تظهر هنا إلا النطاقات التي تحققت منها في Resend.',
+    noDomains: 'لم نجد نطاقات مُتحقَّقًا منها في Resend بعد. اكتب عنوانًا على نطاق تحققت منه.',
+    inboxesSay: (v: { from: string }) => `ستظهر الرسائل في صناديق الوارد من ${v.from}.`,
+    checking: 'جارٍ التحقق مع Resend…',
+    save: 'حفظ عنوان المُرسِل',
+    savedToast: (v: { from: string }) => `تم حفظ عنوان المُرسِل: ${v.from}`,
+    fromEmpty: 'من أي عنوان تصل الإشعارات؟ يجب أن يكون على نطاق تحققت منه في Resend.',
+    fromBad: 'استخدم عنوانًا مثل hello@yourdomain.com، أو Your Name <hello@yourdomain.com>.',
+    localBad: 'استخدم أحرفًا أو أرقامًا أو نقاطًا أو شرطات أو علامات + قبل @.',
+  },
+};
