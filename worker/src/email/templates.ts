@@ -56,8 +56,12 @@ function tag({ label, tone }: Tag): string {
   return `<span class="e-tag-${tone}" style="display:inline-block;margin:0 0 12px;padding:2px 7px;border-radius:4px;background:${c.bg};color:${c.fg};font:600 12px/1.5 ${FONT};">${escapeHtml(label)}</span>`;
 }
 
-/** The wordmark with the favicon's red tile standing in for the 8, as on the site. */
-const LOGO = `<span class="e-ink" style="font:800 19px/1 ${FONT};letter-spacing:-0.02em;color:${INK};">sendm</span><span style="display:inline-block;width:18px;height:18px;margin-left:1px;border-radius:4px;background:${MARK};color:${ON_SIGNAL};font:800 13px/18px ${FONT};text-align:center;vertical-align:-1px;">8</span>`;
+/**
+ * The wordmark with the favicon's red tile standing in for the 8, as on the site. The tile sits on the
+ * text's baseline: an inline-block with overflow hidden takes its bottom edge as its baseline, whatever
+ * the font's metrics.
+ */
+const LOGO = `<span class="e-ink" style="font:800 19px/1 ${FONT};letter-spacing:-0.02em;color:${INK};">sendm</span><span style="display:inline-block;width:16px;height:16px;overflow:hidden;margin-left:1px;border-radius:3px;background:${MARK};color:${ON_SIGNAL};font:800 12px/16px ${FONT};text-align:center;vertical-align:baseline;">8</span>`;
 
 /** Table-based, inline-styled layout that survives Outlook and Gmail. */
 function layout(opts: { preheader: string; tag?: Tag; heading: string; body: string; footer: string }): string {
