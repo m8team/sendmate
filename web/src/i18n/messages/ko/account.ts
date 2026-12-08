@@ -1,0 +1,118 @@
+import { plural } from '@sendm8/shared/i18n';
+import type { AppMessages } from '../en';
+
+const pl = plural('ko');
+
+export const account: AppMessages['account'] = {
+  title: '설정',
+  sub: '내 이메일 주소와 알림을 보내는 방식이에요. 폼별 설정은 각 폼 안에 있어요.',
+  loadFailed: '이메일 설정을 불러오지 못했어요',
+
+  addresses: {
+    title: '이메일 주소',
+    help: '알림을 받을 수 있는 주소예요. 주소마다 먼저 메일로 확인을 거쳐요.',
+    bounced: '반송됨',
+    bouncedHint: '이 주소로 보낸 메일이 반송됐거나 스팸으로 신고되어 발송을 중단했어요.',
+    verified: (v: { date: string | null; login: boolean }) => `${v.date ? `${v.date} 인증됨` : '인증됨'}${v.login ? ' · 로그인 주소' : ''}`,
+    notVerified: '인증 안 됨',
+    sent: '보냈어요',
+    sentStop: '보냈어요.',
+    resendIn: (v: { time: string }) => `${v.time} 후 다시 보내기`,
+    resendLink: '링크 다시 보내기',
+    resendLinkTo: (v: { email: string }) => `${v.email} 주소로 링크 다시 보내기`,
+    sending: '보내는 중…',
+    removeAddress: (v: { email: string }) => `${v.email} 주소 제거`,
+    addLabel: '주소 추가',
+    add: '추가하고 인증',
+    linkSent: (v: { email: string }) => `${v.email} 주소로 인증 링크를 보냈어요.`,
+    added: (v: { email: string }) => `${v.email} 주소를 추가했어요.`,
+    checkInbox: (v: { email: string }) => `${v.email} 받은편지함에서 인증 링크를 확인하세요.`,
+    removed: (v: { email: string }) => `${v.email} 주소를 제거했어요. 그 주소로 보내던 이메일 채널은 중지됐어요.`,
+    newEmpty: '알림을 받을 주소를 입력해 주세요.',
+    newBad: '이메일 주소가 조금 이상해요. 오타가 없는지 확인해 주세요.',
+  },
+
+  usage: {
+    title: '일일 메일 한도',
+    help: '모든 폼이 함께 써요. 매일 00:00 UTC에 초기화돼요.',
+    noLimit: (v: { from: string }) => `한도 없음. 메일은 내 Resend 계정을 통해 ${v.from} 주소에서 발송돼요.`,
+    sentToday: (v: { used: number; limit: number }) => `오늘 ${v.limit}통 중 ${v.used}통 발송`,
+    meterLabel: '오늘 저희 발송 서버로 보낸 메일',
+    meterValue: (v: { used: number; limit: number }) => `오늘 메일 ${v.limit}통 중 ${v.used}통 발송`,
+    note: (v: { limit: number; digestAt: string }) =>
+      `${v.limit}통을 넘으면 메일은 ${v.digestAt} 다이제스트로 모아서 보내요. Discord, Slack, Telegram, webhook은 한도에 포함되지 않아요.`,
+  },
+
+  key: {
+    title: '내 Resend 키',
+    help: '일일 한도가 없어지고 내 도메인에서 메일을 보내요.',
+    security: '암호화해서 저장해요. 마지막 네 글자만 보여 드려요.',
+
+    keyLabel: 'Resend API 키',
+    show: '보기',
+    hide: '숨기기',
+    showKey: '키 보기',
+    hideKey: '키 숨기기',
+    keyHint: 'Resend에서: API Keys → Create API key(전체 권한).',
+    fromLabel: '알림 보내는 주소',
+    fromHint: 'Resend에서 인증한 도메인의 주소여야 해요.',
+    checking: '확인 중…',
+    replace: '키 교체',
+    connect: '연결',
+
+    checkingWithResend: 'Resend에 확인 중…',
+    checkFormat: 'Resend 키 형식이 맞음',
+    checkWho: 'Resend에 계정 정보 확인 중',
+    checkDomain: '발송 도메인 확인 중',
+    stepDone: '(완료)',
+    stepNow: '(진행 중)',
+
+    rejectedTitle: 'Resend가 받아들이지 않았어요',
+    checkFailedTitle: '키를 확인하지 못했어요',
+    nothingSaved: (v: { message: string }) => `${v.message} 아무것도 저장되지 않았어요.`,
+    verifiedToast: '키를 인증했어요. 이제 메일을 무제한으로 보낼 수 있어요.',
+
+    connected: '연결됨',
+    rejected: 'Resend가 키를 거부했어요',
+    rejectedHelp: '키를 교체할 때까지 메일은 다이제스트로 모아서 보내요.',
+    whatResendSaid: 'Resend의 응답',
+    savedKey: '저장된 키:',
+    canSend: '발송 가능',
+    rejectedTag: '거부됨',
+    remove: '키 제거',
+    removeTitle: '키를 제거할까요?',
+    removeBody: (v: { limit: number }) => `메일은 다시 저희 발송 서버로 보내지고, 하루 ${v.limit}통으로 제한돼요.`,
+    keep: '유지하기',
+    removing: '제거 중…',
+    confirmRemove: '네, 키 제거',
+    removedToast: (v: { n: number }) =>
+      `키를 제거했어요. 다시 저희 발송 서버를 써요(즉시 메일 ${pl(v.n, { other: `하루 ${v.n}통` })}).`,
+    removeFailed: (v: { error: string }) => `키를 제거하지 못했어요: ${v.error}`,
+
+    formatEmpty: '먼저 키를 붙여 넣으세요. re_로 시작해요.',
+    formatSpace: '중간에 공백이 있어요. 키에는 공백이 없으니 다른 게 같이 복사된 것 같아요.',
+    formatPrefix: 'Resend API 키는 re_로 시작해요. 키 이름이나 ID가 아니라 키 자체를 복사했는지 확인해 주세요.',
+    formatShort: 'Resend 키라기엔 너무 짧아요. 끝부분이 잘리지 않았나요?',
+    formatChars: 'Resend 키에 쓰지 않는 문자가 들어 있어요. 다시 복사해 보세요.',
+  },
+
+  sender: {
+    legend: '알림 보내는 주소',
+    nameLabel: '보내는 사람 이름',
+    localLabel: '@ 앞부분',
+    domainLabel: '인증된 도메인',
+    freeLabel: '보내는 주소',
+    you: '나',
+    restricted: '발송 전용 키라서 도메인 목록을 가져올 수 없어요. Resend에서 인증한 도메인의 주소를 입력해 주세요.',
+    domainsError: (v: { error: string }) => `${v.error} 주소를 직접 입력해 주세요.`,
+    onlyVerified: 'Resend에서 인증한 도메인만 여기에 표시돼요.',
+    noDomains: 'Resend에 인증된 도메인이 아직 없어요. 인증한 도메인의 주소를 입력해 주세요.',
+    inboxesSay: (v: { from: string }) => `받는 사람에게는 ${v.from} 주소로 표시돼요.`,
+    checking: 'Resend에 확인 중…',
+    save: '보내는 주소 저장',
+    savedToast: (v: { from: string }) => `보내는 주소를 저장했어요: ${v.from}`,
+    fromEmpty: '알림을 어느 주소에서 보낼까요? Resend에서 인증한 도메인의 주소여야 해요.',
+    fromBad: 'hello@yourdomain.com 또는 Your Name <hello@yourdomain.com> 형식의 주소를 쓰세요.',
+    localBad: '@ 앞에는 문자, 숫자, 점, 하이픈, 더하기 기호만 쓸 수 있어요.',
+  },
+};
