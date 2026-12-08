@@ -1,3 +1,4 @@
+import { isLocale } from "@sendm8/shared/i18n";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { SessionUser } from "../app";
 import { getLimits } from "../config";
@@ -131,6 +132,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
   const { results } = await env.DB.prepare(
     `SELECT a.id, a.email, a.token_sent_at AS sentAt,
             count(s.id) AS waiting,
+            max(json_extract(f.settings, '$.locale')) AS locale,
             (SELECT group_concat(DISTINCT json_extract(x.meta, '$.referrer')) FROM submissions x JOIN forms g ON g.id = x.form_id
               WHERE g.owner_email = a.email AND g.user_id IS NULL AND g.status = 'pending_confirmation' AND x.status = 'ok'
                 AND json_extract(x.meta, '$.referrer') LIKE 'http%') AS referrers
@@ -155,7 +157,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
   )
     // The SQL only prefilters; realWebsite() below decides, so a reserved domain can't pass as a site.
     .bind(now - REMIND_WITHIN_MS, now - REMIND_AFTER_MS, 25, `%://${new URL(env.APP_URL).hostname}%`)
-    .all<{ id: string; email: string; sentAt: number; waiting: number; referrers: string | null }>();
+    .all<{ id: string; email: string; sentAt: number; waiting: number; referrers: string | null; locale: string | null }>();
 
   const db = getDb(env);
   let sent = 0;
@@ -185,6 +187,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
         waiting: row.waiting,
         confirmUrl: urls.confirmForm(env.APP_URL, token),
         firstSentAt: row.sentAt,
+        locale: isLocale(row.locale) ? row.locale : undefined,
       }),
       idempotencyKey: `remind:${row.id}`,
     });
@@ -230,6 +233,7 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
       waiting: Math.max(waiting?.n ?? 0, 1),
       confirmUrl: urls.confirmForm(env.APP_URL, token),
       formEndpoint: `${env.APP_URL}/f/${form.id}`,
+      locale: form.settings.locale,
     }),
     idempotencyKey: `confirm:${tokenHash}`,
   });

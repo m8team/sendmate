@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { and, eq, gte, or, sql } from "drizzle-orm";
 import type { SubmissionMeta, SubmissionStatus, SubmitFailure, SubmitSuccess } from "@sendm8/shared";
+import { DEFAULT_LOCALE, detectLocale } from "@sendm8/shared/i18n";
 import { createRouter, type AppEnv } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type FormRow } from "../db/client";
@@ -246,10 +247,31 @@ submitRoutes.post("/:formId", async (c) => {
       }
       const fileMeta = uploads.files.length ? { files: uploads.files, storageScope: uploads.scope } : {};
 
+      // The language to write to the owner in, decided once, by the first real submission to a form that
+      // isn't in an account yet. New forms are inserted with it; older ones get it in this same batch.
+      const locale =
+        status === "ok" && !form.userId && !form.settings.locale
+          ? (detectLocale({
+              texts: Object.entries(parsed.fields).flatMap(([name, value]) => [name, ...[value].flat()]),
+              ownerEmail: form.ownerEmail,
+              referrer: c.req.header("referer"),
+              acceptLanguage: c.req.header("accept-language"),
+            }) ?? DEFAULT_LOCALE)
+          : null;
+      if (locale) form.settings = { ...form.settings, locale };
+
       try {
         // A new zero-signup form is inserted first, in the same batch, so the submission's foreign key holds.
         await db.batch([
           ...(newZeroSignup ? await zeroSignupInserts(db, newZeroSignup) : []),
+          ...(locale && !newZeroSignup
+            ? [
+                db
+                  .update(forms)
+                  .set({ settings: sql`json_set(${forms.settings}, '$.locale', ${locale})` })
+                  .where(and(eq(forms.id, form.id), sql`json_extract(${forms.settings}, '$.locale') IS NULL`)),
+              ]
+            : []),
           db.insert(submissions).values({
             id,
             formId,

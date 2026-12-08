@@ -112,7 +112,8 @@ export async function sendDueDigests(
 
     const message: OutgoingEmail = {
       to: [address.email],
-      ...digestEmail({ groups: [...byForm.values()], settingsUrl: urls.emailSettings(env.APP_URL) }),
+      // Recipients without an account get their form's language; account holders read English, like the dashboard.
+      ...digestEmail({ groups: [...byForm.values()], settingsUrl: urls.emailSettings(env.APP_URL), locale: userId ? undefined : items[0]!.form.settings.locale }),
       idempotencyKey: `digest:${addressId}:${items[0]!.submission.id}:${items.length}`,
     };
 

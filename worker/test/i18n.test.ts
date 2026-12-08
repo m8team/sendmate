@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { forms } from "../src/db/schema";
+import { createForm, db, mockFetch, postForm, postJson, waitFor } from "./helpers";
 import { LOCALES, detectLocale, fromAcceptLanguage, matchLocale, messagesFor, plural, textDirection } from "@sendm8/shared/i18n";
 import { notificationEmail, zeroSignupConfirmEmail } from "../src/email/templates";
 
@@ -87,5 +90,44 @@ describe("translated emails", () => {
     const email = notificationEmail({ formName: "Contact", data: { name: "Ada" }, submittedAt: Date.UTC(2026, 11, 8, 9, 14), referrer: null, submissionUrl: "u", settingsUrl: "s", reportUrl: "r" });
     expect(email.html).not.toContain("In English:");
     expect(email.text).toContain("8 Dec 2026, 09:14 UTC");
+  });
+});
+
+describe("remembering a form's language", () => {
+  const formFor = (email: string) => db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
+  let n = 0;
+  const unique = () => `lang${Date.now()}${n++}@i18n-test.dev`;
+
+  it("decides it from the first submission and writes the confirmation in it", async () => {
+    const http = mockFetch();
+    const email = unique();
+    await postJson(email, { 姓名: "王先生", 留言: "请问明天晚上还有包间吗？谢谢" }, { referer: "https://room-booking.example.cn/" });
+    expect((await formFor(email))!.settings.locale).toBe("zh-Hans");
+    const sent = await waitFor(async () => http.emails().find((e) => e.to[0] === email));
+    expect(sent.html).toContain('<html lang="zh-Hans" dir="ltr">');
+  });
+
+  it("goes by the browser when the text doesn't say, and keeps the first answer", async () => {
+    mockFetch();
+    const email = unique();
+    await postForm(email, { name: "Ana", message: "test" }, { referer: "https://example.org/", "accept-language": "es-MX,es;q=0.9" });
+    expect((await formFor(email))!.settings.locale).toBe("es");
+    await postForm(email, { name: "Ana", message: "Hallo, ich möchte eine Anfrage stellen" }, { referer: "https://example.org/" });
+    expect((await formFor(email))!.settings.locale).toBe("es");
+  });
+
+  it("gives an existing form without one a language on its next submission", async () => {
+    mockFetch();
+    const email = unique();
+    const form = await createForm({ userId: null, ownerEmail: email, status: "active" });
+    await postJson(form.id, { message: "Bonjour, merci pour votre réponse" });
+    expect((await db().select().from(forms).where(eq(forms.id, form.id)).get())!.settings.locale).toBe("fr");
+  });
+
+  it("leaves forms in an account alone: their owners read English, like the dashboard", async () => {
+    mockFetch();
+    const form = await createForm({ status: "active" });
+    await postJson(form.id, { message: "Bonjour, merci pour votre réponse" });
+    expect((await db().select().from(forms).where(eq(forms.id, form.id)).get())!.settings.locale).toBeUndefined();
   });
 });

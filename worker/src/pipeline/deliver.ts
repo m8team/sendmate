@@ -66,6 +66,8 @@ export function buildNotification(
     isTest,
     files,
     unclaimedEmail: form.userId ? undefined : (form.ownerEmail ?? undefined),
+    // Forms in an account stay in English, like the dashboard, until there's a setting for it.
+    locale: form.userId ? undefined : form.settings.locale,
   });
   return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
 }

@@ -1,3 +1,4 @@
+import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { and, eq, gte, inArray } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
@@ -31,6 +32,7 @@ interface Row {
   email: string | null;
   spam: number;
   borderline: number;
+  locale: string | null;
 }
 
 export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget: QueryBudget = withQueryBudget(outerEnv, getLimits(outerEnv).queriesPerInvocation)): Promise<number> {
@@ -40,7 +42,7 @@ export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget:
 
   // Only filter verdicts count: an owner moving something to spam themselves needn't be told about it.
   const { results } = await env.DB.prepare(
-    `SELECT f.id AS formId, f.name AS formName, f.user_id IS NOT NULL AS claimed,
+    `SELECT f.id AS formId, f.name AS formName, f.user_id IS NOT NULL AS claimed, json_extract(f.settings, '$.locale') AS locale,
             lower(coalesce(u.email, f.owner_email)) AS email,
             count(*) AS spam, sum(s.spam_score < ?3) AS borderline
      FROM submissions s JOIN forms f ON f.id = s.form_id LEFT JOIN user u ON u.id = f.user_id
@@ -51,10 +53,11 @@ export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget:
     .bind(SPAM_SCORE, now - WEEK_MS, CLOSE_CALL_SCORE)
     .all<Row>();
 
-  const byOwner = new Map<string, { claimed: boolean; forms: SpamSummaryForm[] }>();
+  const byOwner = new Map<string, { claimed: boolean; forms: SpamSummaryForm[]; locale?: Locale }>();
   for (const row of results) {
     if (!row.email) continue;
-    const owner = byOwner.get(row.email) ?? { claimed: Boolean(row.claimed), forms: [] };
+    // Owners with an account read English, like the dashboard; others, their form's language.
+    const owner = byOwner.get(row.email) ?? { claimed: Boolean(row.claimed), forms: [], locale: !row.claimed && isLocale(row.locale) ? row.locale : undefined };
     owner.forms.push({ name: row.formName, spam: row.spam, borderline: row.borderline, url: urls.spamFolder(env.APP_URL, row.formId) });
     byOwner.set(row.email, owner);
   }
@@ -75,7 +78,7 @@ export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget:
     if (!(await claimSystemEmail(env.DB, limits, "digest", null, now))) break;
 
     owner.forms.sort((a, b) => b.borderline - a.borderline || b.spam - a.spam);
-    const message = spamSummaryEmail({ forms: owner.forms, claimed: owner.claimed, signInUrl: urls.signIn(env.APP_URL), retentionDays: limits.spamRetentionDays });
+    const message = spamSummaryEmail({ forms: owner.forms, claimed: owner.claimed, signInUrl: urls.signIn(env.APP_URL), retentionDays: limits.spamRetentionDays, locale: owner.locale });
     const result = await sendSystemEmail(env, { to: [email], ...message, idempotencyKey: `spam-summary:${email}:${dayKey(now)}` });
     if (!result.ok) continue;
     await claimCounter(env.DB, SPAM_SUMMARY_SCOPE, email, dayKey(now), 1);

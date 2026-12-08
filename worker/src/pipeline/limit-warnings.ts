@@ -1,3 +1,4 @@
+import { isLocale } from "@sendm8/shared/i18n";
 import { getLimits } from "../config";
 import { claimCounter, claimSystemEmail } from "../email/budget";
 import { sendSystemEmail } from "../email/sender";
@@ -18,6 +19,7 @@ interface Row {
   ownerEmail: string;
   used: number;
   referrer: string | null;
+  locale: string | null;
 }
 
 /**
@@ -35,7 +37,7 @@ export async function sendLimitWarnings(outerEnv: Env, now = Date.now(), budget:
   const month = monthStartKey(now);
 
   const { results } = await env.DB.prepare(
-    `SELECT f.id, f.owner_email AS ownerEmail, sum(u.submissions) AS used,
+    `SELECT f.id, f.owner_email AS ownerEmail, sum(u.submissions) AS used, json_extract(f.settings, '$.locale') AS locale,
             (SELECT json_extract(s.meta, '$.referrer') FROM submissions s WHERE s.form_id = f.id AND json_extract(s.meta, '$.referrer') IS NOT NULL
               ORDER BY s.id DESC LIMIT 1) AS referrer
      FROM forms f
@@ -75,6 +77,7 @@ export async function sendLimitWarnings(outerEnv: Env, now = Date.now(), budget:
         instantPerDay: limits.instantEmailsPerUserPerDay,
         digestHourUtc: limits.digestHourUtc,
         signInUrl: urls.signIn(env.APP_URL),
+        locale: isLocale(row.locale) ? row.locale : undefined,
       }),
       idempotencyKey: `limit-warning:${row.id}:${level}:${month}`,
     });

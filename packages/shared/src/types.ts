@@ -1,3 +1,4 @@
+import type { Locale } from "./i18n/locales";
 import type { Limits } from "./limits";
 
 export type FormStatus = "active" | "paused" | "pending_confirmation" | "disabled";
@@ -20,6 +21,11 @@ export interface FormSettings {
   challenge?: "off" | "suspicious" | "always";
   /** Ask Workers AI to double-check submissions that passed the heuristics. On for forms created from now on. */
   aiSpamScoring?: boolean;
+  /**
+   * The language emails to the owner are written in, while the form isn't in an account. Detected from its
+   * first real submission (see i18n/detect.ts); the owner can change it from the confirm page.
+   */
+  locale?: Locale;
 }
 
 export interface SubmissionMeta {
