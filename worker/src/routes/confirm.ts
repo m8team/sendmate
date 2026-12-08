@@ -1,40 +1,44 @@
+import { DEFAULT_LOCALE, messagesFor, type Locale } from "@sendm8/shared/i18n";
 import { createRouter } from "../app";
 import { getDb } from "../db/client";
 import { findByToken } from "../email/verification";
 import { escapeHtml } from "../lib/http";
+import { askedLocale, requestLocale, rich, strong } from "../lib/i18n";
 import { urls } from "../lib/urls";
-import { renderPage, stamp } from "../pages/layout";
-import { confirmZeroSignup, declineZeroSignup, deliverBacklog } from "../pipeline/zero-signup";
+import { pageButton, pageLink, renderPage } from "../pages/layout";
+import { addressLocale, confirmZeroSignup, declineZeroSignup, deliverBacklog, setAddressLocale } from "../pipeline/zero-signup";
 import { captureError } from "../ops/errors";
 
 export const confirmRoutes = createRouter();
 
-const button = (label: string, value: string, primary: boolean) =>
-  `<button type="submit" name="action" value="${value}" style="font:700 16px/1 system-ui,sans-serif;padding:14px 22px;margin:0 12px 12px 0;cursor:pointer;${
-    primary ? "background:#141414;color:#f4efe6;border:2px solid #141414" : "background:transparent;color:inherit;border:2px solid currentColor"
-  }">${label}</button>`;
-
-function expired() {
-  return renderPage({
-    status: 400,
-    title: "Link expired",
-    heading: "That link's gone stale.",
-    body: `${stamp("Expired")}<p>Confirmation links last 24 hours and work once. A fresh one is sent with the next submission.</p>`,
-  });
+function expired(locale: Locale) {
+  const t = messagesFor(locale).page.expired;
+  return renderPage({ status: 400, locale, title: t.title, heading: t.heading, body: `<p>${escapeHtml(t.body)}</p>` });
 }
 
-/** Like /verify, this needs a click (POST) so link scanners can't confirm or decline on someone's behalf. */
+/**
+ * The page is in the language the owner picked, else the one their browser asks for, else the one their
+ * form was written in, else English. Picking one also switches the emails their forms send.
+ */
 confirmRoutes.get("/:token", async (c) => {
   const token = c.req.param("token");
   const address = await findByToken(getDb(c.env), token);
-  if (!address || address.userId !== null) return expired();
+  const asked = askedLocale(c.req.query("lang"));
+  if (!address || address.userId !== null) return expired(asked ?? requestLocale(c.req.raw) ?? DEFAULT_LOCALE);
+  if (asked) await setAddressLocale(c.env, address.email, asked);
+  const locale = asked ?? requestLocale(c.req.raw) ?? (await addressLocale(c.env, address.email)) ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).page.confirm;
+  const path = `/confirm/${encodeURIComponent(token)}`;
+  // Like /verify, this needs a click (POST) so link scanners can't confirm or decline on someone's behalf.
   return renderPage({
-    title: "Confirm form submissions",
-    heading: "Deliver these to you?",
-    body: `${stamp("Waiting")}
-<p>A website form wants to send its submissions to <strong>${escapeHtml(address.email)}</strong>.</p>
-<form method="POST" action="/confirm/${escapeHtml(encodeURIComponent(token))}">
-${button("Yes, deliver them", "confirm", true)}${button("Not me, stop it", "decline", false)}
+    locale,
+    title: t.title,
+    heading: t.heading,
+    switcher: (l) => `${path}?lang=${l}`,
+    body: `<p>${rich(t.lead, { email: address.email }, { email: strong(address.email) })}</p>
+<form method="POST" action="${escapeHtml(path)}" class="actions">
+<input type="hidden" name="lang" value="${locale}">
+${pageButton(t.yes, 'name="action" value="confirm"', true)}${pageButton(t.no, 'name="action" value="decline"')}
 </form>`,
   });
 });
@@ -42,25 +46,29 @@ ${button("Yes, deliver them", "confirm", true)}${button("Not me, stop it", "decl
 confirmRoutes.post("/:token", async (c) => {
   const token = c.req.param("token");
   const body = await c.req.parseBody();
+  const locale = askedLocale(body.lang) ?? requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).page;
 
   if (body.action === "decline") {
     const declined = await declineZeroSignup(c.env, token);
-    if (!declined) return expired();
+    if (!declined) return expired(locale);
     return renderPage({
-      title: "Stopped",
-      heading: "Done. It's stopped.",
-      body: `${stamp("Return to sender")}<p>That form can't send anything to <strong>${escapeHtml(declined.email)}</strong> and we won't email you about it again. Waiting messages were deleted.</p>`,
+      locale,
+      title: t.declined.title,
+      heading: t.declined.heading,
+      body: `<p>${rich(t.declined.body, { email: declined.email }, { email: strong(declined.email) })}</p>`,
     });
   }
 
   const confirmed = await confirmZeroSignup(c.env, token);
-  if (!confirmed) return expired();
+  if (!confirmed) return expired(locale);
   c.executionCtx.waitUntil(deliverBacklog(c.env, confirmed.formIds).catch((error) => captureError(c.env, error, { where: "backlog delivery" })));
   return renderPage({
-    title: "Confirmed",
-    heading: "Sorted. Mail's on its way.",
-    body: `${stamp("Delivered")}<p>Submissions will now arrive at <strong>${escapeHtml(confirmed.email)}</strong>, starting with any that were waiting.</p>
-<p>Sign in with this email and the form moves into an account: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them. It's free, and it's one click with Google or GitHub.</p>
-<p><a href="${escapeHtml(urls.signIn(c.env.APP_URL))}" style="display:inline-block;font:700 16px/1 system-ui,sans-serif;padding:14px 22px;background:#141414;color:#f4efe6;text-decoration:none;">Sign in to see your messages</a></p>`,
+    locale,
+    title: t.confirmed.title,
+    heading: t.confirmed.heading,
+    body: `<p>${rich(t.confirmed.body, { email: confirmed.email }, { email: strong(confirmed.email) })}</p>
+<p class="muted">${escapeHtml(t.confirmed.pitch)}</p>
+<div class="actions">${pageLink(t.confirmed.signIn, urls.signIn(c.env.APP_URL), true)}</div>`,
   });
 });

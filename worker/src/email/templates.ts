@@ -2,6 +2,7 @@ import type { FieldValue } from "@sendm8/shared";
 import { DEFAULT_LOCALE, intlTag, messagesFor, textDirection, type Locale, type Messages } from "@sendm8/shared/i18n";
 import { formatBytes } from "../channels/types";
 import { escapeHtml } from "../lib/http";
+import { rich, strong } from "../lib/i18n";
 
 export interface RenderedEmail {
   subject: string;
@@ -123,20 +124,6 @@ function fieldsTable(data: Record<string, FieldValue>, t: Messages["email"]["not
     .join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows || `<tr><td class="e-muted" style="padding:0 0 16px;color:${MUTED};">${escapeHtml(t.noFields)}</td></tr>`}</table>`;
 }
-
-/**
- * Puts values into a translated sentence for HTML. The sentence is escaped as a whole; the values named in
- * `markup` (an address in bold, an endpoint in code) go in as formatted HTML, wherever the language puts them.
- */
-function rich<V extends Record<string, unknown>>(message: (v: V) => string, values: V, markup: { [K in keyof V]?: string } = {}): string {
-  const tokens: Record<string, unknown> = { ...values };
-  for (const key of Object.keys(markup)) tokens[key] = `\u0001${key}\u0002`;
-  let out = escapeHtml(message(tokens as V));
-  for (const [key, html] of Object.entries(markup)) out = out.split(`\u0001${key}\u0002`).join(html as string);
-  return out;
-}
-
-const strong = (text: string) => `<strong>${escapeHtml(text)}</strong>`;
 
 /** Dates and times in the reader's language, always in UTC so every recipient sees the same moment. */
 const dateTime = (locale: Locale, ms: number) =>

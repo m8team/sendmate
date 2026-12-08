@@ -1,4 +1,4 @@
-import { isLocale } from "@sendm8/shared/i18n";
+import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { SessionUser } from "../app";
 import { getLimits } from "../config";
@@ -194,6 +194,23 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
     if (result.ok) sent++;
   }
   return sent;
+}
+
+/** The language stored on the forms waiting for this address, if any. */
+export async function addressLocale(env: Env, email: string): Promise<Locale | null> {
+  const row = await env.DB.prepare(
+    "SELECT json_extract(settings, '$.locale') AS locale FROM forms WHERE owner_email = ?1 AND user_id IS NULL AND json_extract(settings, '$.locale') IS NOT NULL LIMIT 1",
+  )
+    .bind(email)
+    .first<{ locale: string }>();
+  return isLocale(row?.locale) ? row.locale : null;
+}
+
+/** The owner picked a language on the confirm page: write their forms' emails in it from now on. */
+export async function setAddressLocale(env: Env, email: string, locale: Locale) {
+  await env.DB.prepare("UPDATE forms SET settings = json_set(settings, '$.locale', ?1) WHERE owner_email = ?2 AND user_id IS NULL")
+    .bind(locale, email)
+    .run();
 }
 
 /** Sends the one-off confirmation email, at most once per 24 hours per address. */

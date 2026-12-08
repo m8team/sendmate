@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, LOCALES, messagesFor, textDirection, type Locale } from "@sendm8/shared/i18n";
 import { escapeHtml } from "../lib/http";
 
 interface PageOptions {
@@ -8,51 +9,96 @@ interface PageOptions {
   status?: number;
   /** Extra trusted markup for <head>, e.g. third-party scripts. */
   head?: string;
+  /** The page's language. Pages without one are English. */
+  locale?: Locale;
+  /** Offer every language, linking each to this page in it (the confirm pages, read by owners). */
+  switcher?: (locale: Locale) => string;
 }
 
 /**
- * Minimal server-rendered pages (thank-you, errors). These are shown to other people's
- * visitors, so they stay quiet and fast. The designed versions from web/ replace them in M7.
+ * Server-rendered pages: the confirm pages owners see, and the captcha check, error and expiry pages a
+ * site's visitors see. Styled like the dashboard and the emails: the same paper and ink, plain type,
+ * 1px rules, one red button. They stay quiet and fast, with no web fonts or scripts of their own.
  */
-export function renderPage({ title, heading, body, status = 200, head = "" }: PageOptions): Response {
+export function renderPage({ title, heading, body, status = 200, head = "", locale = DEFAULT_LOCALE, switcher }: PageOptions): Response {
+  const t = messagesFor(locale).page;
+  const languages = switcher
+    ? `<nav class="langs" aria-label="${escapeHtml(t.language)}">${LOCALES.map((l) =>
+        l === locale
+          ? `<span aria-current="true" lang="${l}">${escapeHtml(messagesFor(l).languageName)}</span>`
+          : `<a href="${escapeHtml(switcher(l))}" lang="${l}" hreflang="${l}">${escapeHtml(messagesFor(l).languageName)}</a>`,
+      ).join("")}</nav>`
+    : "";
   const html = `<!doctype html>
-<html lang="en">
+<html lang="${locale}" dir="${textDirection(locale)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${escapeHtml(title)}</title>
 <style>
-  :root { color-scheme: light dark; --bg: #f4efe6; --ink: #141414; --muted: #5b5750; --signal: #e8412c; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #141414; --ink: #f4efe6; --muted: #a39e95; } }
+  :root { color-scheme: light dark;
+    --bg: #f2ede2; --card: #faf7f0; --sunk: #e8e1d3; --ink: #16140f; --muted: #5c564b; --line: #d6d2ca;
+    --signal: #cc3117; --on-signal: #fff8ee; --signal-text: #b32a10; --mark: #e23b1e; }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg: #16140f; --card: #1b1914; --sunk: #0d0c09; --ink: #f2ede2; --muted: #a39b8c; --line: #3b362d;
+    --signal: #ff5a38; --on-signal: #16140f; --signal-text: #ff8a6e; } }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-         background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 34rem; width: 100%; }
-  h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.05; margin: 0 0 16px; letter-spacing: -0.02em; }
-  p { margin: 0 0 16px; color: var(--muted); }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
+         background: var(--bg); color: var(--ink);
+         font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  main { width: 100%; max-width: 32rem; }
+  .logo { display: inline-block; margin: 0 0 16px 4px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; line-height: 1; }
+  .logo b { display: inline-block; width: 16px; height: 16px; overflow: hidden; margin-inline-start: 1px; border-radius: 3px;
+            background: var(--mark); color: #fff8ee; font-size: 12px; line-height: 16px; text-align: center; vertical-align: baseline; }
+  [dir="rtl"] .logo { margin: 0 4px 16px 0; }
+  .card { padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+  h1 { margin: 0 0 12px; font-size: 22px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; }
+  p { margin: 0 0 14px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .alert { color: var(--signal-text); font-weight: 600; }
   a { color: inherit; }
-  .stamp { display: inline-block; border: 2px solid var(--signal); color: var(--signal); padding: 2px 10px;
-           font: 600 12px/1.6 ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase;
-           transform: rotate(-3deg); margin-bottom: 20px; }
-  footer { margin-top: 40px; font-size: 13px; color: var(--muted); }
+  .tag { display: inline-block; margin: 0 0 12px; padding: 2px 7px; border-radius: 4px; background: var(--sunk); color: var(--muted); font-size: 12px; font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .btn { display: inline-block; padding: 11px 18px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink);
+         font: 600 15px/1 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
+  .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  footer { margin: 16px 4px 0; font-size: 12px; color: var(--muted); }
+  .langs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 16px 4px 0; font-size: 13px; color: var(--muted); }
+  .langs span { color: var(--ink); font-weight: 600; }
 </style>
 ${head}
 </head>
 <body>
 <main>
+<a class="logo" href="https://sendm8.com" dir="ltr">sendm<b>8</b></a>
+<div class="card">
 <h1>${escapeHtml(heading)}</h1>
 ${body}
-<footer>Powered by <a href="https://sendm8.com">sendm8</a></footer>
+</div>
+<footer>${escapeHtml(t.poweredBy({ sendm8: "\u0001" })).replace("\u0001", '<a href="https://sendm8.com">sendm8</a>')}</footer>
+${languages}
 </main>
 </body>
 </html>`;
   return new Response(html, {
     status,
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-language": locale },
   });
 }
 
+/** A quiet status label above the heading, on the pages that stay in English. */
 export function stamp(label: string): string {
-  return `<span class="stamp">${escapeHtml(label)}</span>`;
+  return `<span class="tag">${escapeHtml(label)}</span>`;
+}
+
+/** A form button, red for the one primary action on the page. */
+export function pageButton(label: string, attrs: string, primary = false): string {
+  return `<button type="submit" class="btn${primary ? " btn-primary" : ""}" ${attrs}>${escapeHtml(label)}</button>`;
+}
+
+/** A link styled as a button. */
+export function pageLink(label: string, href: string, primary = false): string {
+  return `<a class="btn${primary ? " btn-primary" : ""}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 }
