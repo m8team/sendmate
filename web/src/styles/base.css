@@ -821,3 +821,20 @@ mark,
 [data-user-text] {
   unicode-bidi: plaintext;
 }
+
+/* Arabic letters join up, and our display and mono fonts have none of their own. The browser then borrows
+   Arabic glyphs from whatever font it finds, often a monospace one that draws them unjoined, while the
+   narrow display font still supplies the spaces, so words run together. Arabic pages put real Arabic
+   fonts in the stacks (headings take their spaces from them too; Plex Mono keeps the Latin and digits),
+   drop all tracking, and leave the Latin wordmark exactly as drawn. */
+:root:lang(ar) {
+  --font-arabic: 'Geeza Pro', 'Segoe UI', 'Noto Sans Arabic', 'Noto Naskh Arabic', Tahoma, sans-serif;
+  --font-display: var(--font-arabic);
+  --font-mono: 'IBM Plex Mono', var(--font-arabic);
+}
+:lang(ar) .logo {
+  --font-display: 'Archivo Variable', 'Archivo', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+}
+:lang(ar) :not(.logo, .logo *) {
+  letter-spacing: normal !important;
+}
