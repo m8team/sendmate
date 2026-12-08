@@ -71,6 +71,13 @@
       "when": 1794907565966,
       "tag": "0009_email_suppressions",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796727434536,
+      "tag": "0010_user_locale",
+      "breakpoints": true
     }
   ]
 }

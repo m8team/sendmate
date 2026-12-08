@@ -1,3 +1,4 @@
+import type { Locale } from "@sendm8/shared/i18n";
 import type { Delivery, Limits } from "@sendm8/shared";
 import { languageUrl } from "../lib/language-link";
 import { and, eq, isNull } from "drizzle-orm";
@@ -53,8 +54,12 @@ export function buildNotification(
   submission: Pick<SubmissionRow, "id" | "data" | "meta" | "createdAt">,
   isTest = false,
   files: NotificationFile[] = [],
-  /** The owner's language page, for forms outside an account. */
-  languagePage?: string,
+  extra: {
+    /** The owner's language page, for forms outside an account. */
+    languagePage?: string;
+    /** The language an account holder picked in the dashboard. */
+    accountLocale?: Locale | null;
+  } = {},
 ): OutgoingEmail {
   const replyTo = submission.meta.special._replyto ?? (typeof submission.data.email === "string" ? submission.data.email : undefined);
   const rendered = notificationEmail({
@@ -69,9 +74,9 @@ export function buildNotification(
     isTest,
     files,
     unclaimedEmail: form.userId ? undefined : (form.ownerEmail ?? undefined),
-    // Forms in an account stay in English, like the dashboard, until there's a setting for it.
-    locale: form.userId ? undefined : form.settings.locale,
-    languageUrl: languagePage,
+    // Forms in an account follow the dashboard's language; the others, the language their form was given.
+    locale: form.userId ? (extra.accountLocale ?? undefined) : form.settings.locale,
+    languageUrl: extra.languagePage,
   });
   return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
 }
@@ -104,7 +109,7 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
     .filter((e) => e && e !== recipient.email && verified.has(e));
 
   const message: OutgoingEmail = {
-    ...buildNotification(env, form, submission, false, input.files, form.userId ? undefined : await languageUrl(env, recipient.email)),
+    ...buildNotification(env, form, submission, false, input.files, form.userId ? { accountLocale: settings?.locale } : { languagePage: await languageUrl(env, recipient.email) }),
     to: [recipient.email],
     ...(cc.length && { cc }),
     idempotencyKey: `notify:${submission.id}:${channel.id}`,

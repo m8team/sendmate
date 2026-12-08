@@ -26,12 +26,13 @@ apiRoutes.get("/me", async (c) => {
     c.executionCtx.waitUntil(deliverBacklog(c.env, reopened).catch((error) => captureError(c.env, error, { where: "backlog delivery" })));
   }
   const limits = getLimits(c.env);
-  const settings = await getDb(c.env).select({ heardFrom: userSettings.heardFrom }).from(userSettings).where(eq(userSettings.userId, user.id)).get();
+  const settings = await getDb(c.env).select({ heardFrom: userSettings.heardFrom, locale: userSettings.locale }).from(userSettings).where(eq(userSettings.userId, user.id)).get();
   const body: MeDto = {
     user: { id: user.id, name: user.name, email: user.email, image: user.image ?? null },
     limits,
     heardFrom: (settings?.heardFrom as MeDto["heardFrom"]) ?? null,
     isAdmin: isAdmin(c.env, user),
+    locale: settings?.locale ?? null,
   };
   return c.json({ data: body });
 });

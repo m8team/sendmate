@@ -193,6 +193,8 @@ export interface MeDto {
   heardFrom: HeardFrom | "skipped" | null;
   /** Whether /app/admin is theirs. Here rather than probed, since ad blockers block /api/admin/… requests. */
   isAdmin: boolean;
+  /** The dashboard's language, which their emails follow too. Null until the dashboard first saves it. */
+  locale: Locale | null;
 }
 
 export type ChannelType = "email" | "discord" | "slack" | "telegram" | "webhook";

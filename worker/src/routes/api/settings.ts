@@ -1,4 +1,5 @@
 import { HEARD_FROM_SOURCES, type EmailSettingsDto } from "@sendm8/shared";
+import { LOCALES } from "@sendm8/shared/i18n";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter } from "../../app";
@@ -31,6 +32,18 @@ settingsRoutes.put("/heard-from", async (c) => {
     .onConflictDoUpdate({ target: userSettings.userId, set: values });
   if (input.source !== "skipped") alertHeardFrom(c.env, user, input.source, values.heardFromDetail);
   return c.json({ data: { heardFrom: input.source } });
+});
+
+const localeSchema = z.object({ locale: z.enum(LOCALES) });
+
+/** The dashboard's language. Their emails are written in it too. */
+settingsRoutes.put("/locale", async (c) => {
+  const { locale } = await readJson(c.req.raw, localeSchema);
+  await getDb(c.env)
+    .insert(userSettings)
+    .values({ userId: c.get("user").id, locale })
+    .onConflictDoUpdate({ target: userSettings.userId, set: { locale } });
+  return c.json({ data: { locale } });
 });
 
 settingsRoutes.get("/email", async (c) => {

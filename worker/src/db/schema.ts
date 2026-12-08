@@ -1,3 +1,4 @@
+import type { Locale } from "@sendm8/shared/i18n";
 import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { AbuseReason, ChannelTestResult, Delivery, FormSettings, FormStatus, SubmissionMeta, SubmissionStatus } from "@sendm8/shared";
@@ -196,6 +197,8 @@ export const userSettings = sqliteTable("user_settings", {
   /** Optional free text with the answer ("a friend at work", "Claude"). */
   heardFromDetail: text("heard_from_detail"),
   heardFromAt: integer("heard_from_at"),
+  /** The language they read the dashboard in, and the one their emails are written in. Null until the dashboard first saves it. */
+  locale: text("locale").$type<Locale>(),
 });
 
 export const abuseReports = sqliteTable(

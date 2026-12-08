@@ -203,7 +203,7 @@ channelRoutes.post("/channels/:id/test", async (c) => {
   const recipient = addresses.find((a) => a.id === emailAddressId);
   if (!recipient?.verifiedAt) throw new ApiError(422, "recipient_unverified", "Verify this email address before sending a test.");
 
-  const message = { ...buildNotification(c.env, form, sampleSubmission(now, recipient.email), true), to: [recipient.email] };
+  const message = { ...buildNotification(c.env, form, sampleSubmission(now, recipient.email), true, [], { accountLocale: settings?.locale }), to: [recipient.email] };
 
   let result;
   if (byokUsable(settings)) {

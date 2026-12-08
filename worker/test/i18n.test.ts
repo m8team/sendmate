@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { forms } from "../src/db/schema";
 import { SELF } from "cloudflare:test";
 import { escapeHtml } from "../src/lib/http";
-import { createForm, db, mockFetch, postForm, postJson, waitFor } from "./helpers";
+import { addAddress, addEmailChannel, api, createForm, createUser, db, mockFetch, postForm, postJson, signIn, waitFor } from "./helpers";
 import { LOCALES, detectLocale, fromAcceptLanguage, matchLocale, messagesFor, plural, textDirection } from "@sendm8/shared/i18n";
 import { notificationEmail, zeroSignupConfirmEmail } from "../src/email/templates";
 
@@ -220,5 +220,25 @@ describe("changing language from an email", () => {
   it("leaves the link out of emails to owners with an account", async () => {
     const email = notificationEmail({ formName: "Contact", data: { message: "hi" }, submittedAt: 0, referrer: null, submissionUrl: "u", settingsUrl: "s", reportUrl: "r" });
     expect(email.text).not.toContain("/language/");
+  });
+});
+
+describe("the dashboard's language", () => {
+  it("is saved for the account and writes its emails in it", async () => {
+    const owner = await createUser();
+    const session = await signIn(owner.id);
+    expect((await api<{ data: { locale: string | null } }>("/me", { headers: session.headers })).body.data.locale).toBeNull();
+    expect((await api("/settings/locale", { method: "PUT", body: { locale: "de" }, headers: session.headers })).status).toBe(200);
+    expect((await api<{ data: { locale: string | null } }>("/me", { headers: session.headers })).body.data.locale).toBe("de");
+    expect((await api("/settings/locale", { method: "PUT", body: { locale: "nl" }, headers: session.headers })).status).toBe(422);
+
+    const http = mockFetch();
+    const form = await createForm({ userId: owner.id, name: "Kontakt" });
+    const address = await addAddress(owner.id, `${owner.id}@inbox.test`);
+    await addEmailChannel(form.id, address.id, address.email);
+    await postJson(form.id, { message: "Hallo" });
+    const sent = await waitFor(async () => http.emails().find((e) => e.to[0] === address.email));
+    expect(sent.html).toContain('<html lang="de" dir="ltr">');
+    expect(sent.text).not.toContain("/language/");
   });
 });

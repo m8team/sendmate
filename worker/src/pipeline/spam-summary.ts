@@ -43,10 +43,10 @@ export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget:
 
   // Only filter verdicts count: an owner moving something to spam themselves needn't be told about it.
   const { results } = await env.DB.prepare(
-    `SELECT f.id AS formId, f.name AS formName, f.user_id IS NOT NULL AS claimed, json_extract(f.settings, '$.locale') AS locale,
+    `SELECT f.id AS formId, f.name AS formName, f.user_id IS NOT NULL AS claimed, CASE WHEN f.user_id IS NULL THEN json_extract(f.settings, '$.locale') ELSE us.locale END AS locale,
             lower(coalesce(u.email, f.owner_email)) AS email,
             count(*) AS spam, sum(s.spam_score < ?3) AS borderline
-     FROM submissions s JOIN forms f ON f.id = s.form_id LEFT JOIN user u ON u.id = f.user_id
+     FROM submissions s JOIN forms f ON f.id = s.form_id LEFT JOIN user u ON u.id = f.user_id LEFT JOIN user_settings us ON us.user_id = f.user_id
      WHERE s.status = 'spam' AND s.spam_score >= ?1 AND s.created_at >= ?2
        AND f.status = 'active' AND coalesce(json_extract(f.settings, '$.notifyMode'), 'instant') != 'off'
      GROUP BY f.id`,
@@ -58,7 +58,7 @@ export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget:
   for (const row of results) {
     if (!row.email) continue;
     // Owners with an account read English, like the dashboard; others, their form's language.
-    const owner = byOwner.get(row.email) ?? { claimed: Boolean(row.claimed), forms: [], locale: !row.claimed && isLocale(row.locale) ? row.locale : undefined };
+    const owner = byOwner.get(row.email) ?? { claimed: Boolean(row.claimed), forms: [], locale: isLocale(row.locale) ? row.locale : undefined };
     owner.forms.push({ name: row.formName, spam: row.spam, borderline: row.borderline, url: urls.spamFolder(env.APP_URL, row.formId) });
     byOwner.set(row.email, owner);
   }
