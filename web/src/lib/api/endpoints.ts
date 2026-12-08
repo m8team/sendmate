@@ -4,6 +4,8 @@ import { t } from '../../i18n';
 import type {
   AdminGrowthDto,
   AdminHostsDto,
+  AdminPulseDto,
+  PulseRange,
   AdminReportDto,
   AdminUsageDto,
   BlocklistEntryDto,
@@ -161,6 +163,7 @@ export const api = {
   adminUsage: () => request<AdminUsageDto>('/api/admin/usage'),
   adminGrowth: () => request<AdminGrowthDto>('/api/admin/growth'),
   adminHosts: () => request<AdminHostsDto>('/api/admin/hosts'),
+  adminPulse: (days: PulseRange) => request<AdminPulseDto>(`/api/admin/pulse?days=${days}`),
   adminErrors: (status: 'open' | 'resolved' | 'all' = 'open') => request<ErrorGroupDto[]>('/api/admin/errors', { query: { status: status === 'open' ? undefined : status } }),
   resolveError: (id: string) => request<{ ok: true }>(`/api/admin/errors/${enc(id)}/resolve`, { method: 'POST' }),
   reopenError: (id: string) => request<{ ok: true }>(`/api/admin/errors/${enc(id)}/reopen`, { method: 'POST' }),

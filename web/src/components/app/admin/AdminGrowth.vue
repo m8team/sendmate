@@ -7,7 +7,7 @@ import { friendlyError } from "../../../lib/api/errors";
 import { sourceShares } from "../../../lib/heardFrom";
 
 /**
- * 02 Growth: who's signing up, how they found sendm8, and whether their forms get real traffic.
+ * Acquisition: how people found sendm8, which sites send real traffic, and where agents build from.
  * "Live" means a submission from a public website, from someone other than the form's owner.
  */
 const growth = ref<AdminGrowthDto | null>(null);
@@ -23,30 +23,6 @@ async function load() {
 }
 
 const n = (value: number) => value.toLocaleString("en-GB");
-const tiles = computed(() => {
-  const g = growth.value;
-  if (!g) return [];
-  return [
-    {
-      key: "users",
-      label: "Accounts",
-      value: n(g.users),
-      note: `+${n(g.usersLast7d)} this week`,
-    },
-    {
-      key: "forms",
-      label: "Forms",
-      value: n(g.forms),
-      note: `+${n(g.formsLast7d)} this week`,
-    },
-    {
-      key: "live",
-      label: "Live forms",
-      value: n(g.liveForms30d),
-      note: `${n(g.liveForms7d)} live this week · last 30 days`,
-    },
-  ];
-});
 const shares = computed(() =>
   growth.value ? sourceShares(growth.value.sources) : [],
 );
@@ -61,7 +37,7 @@ onMounted(load);
   <section class="office-section" aria-labelledby="office-growth">
     <div class="office-bar">
       <h2 id="office-growth" class="office-title">
-        Growth
+        Acquisition
       </h2>
       <button type="button" class="btn btn-ghost btn-xs" @click="load">
         <Icon name="refresh" :size="14" /> Refresh
@@ -78,15 +54,7 @@ onMounted(load);
       aria-hidden="true"
     ></div>
     <template v-else>
-      <div class="gr-tiles">
-        <div v-for="t in tiles" :key="t.key" class="gr-tile">
-          <p class="label gr-label">{{ t.label }}</p>
-          <p class="gr-num tabular">{{ t.value }}</p>
-          <p class="gr-note">{{ t.note }}</p>
-        </div>
-      </div>
-
-      <div class="gr-two">
+      <div class="gr-two gr-first">
         <div>
           <h3 class="label gr-sub">How people found sendm8</h3>
           <p v-if="!shares.length" class="office-empty">
@@ -205,34 +173,16 @@ onMounted(load);
 
 <style scoped src="./admin-section.css"></style>
 <style scoped>
-.gr-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--line);
-  border-radius: var(--r-3);
-  overflow: hidden;
-}
-.gr-tile {
-  display: grid;
-  gap: 0.4rem;
-  padding: var(--s-4);
-  min-width: 0;
-}
-.gr-tile + .gr-tile {
-  border-left: 1px solid var(--line);
-}
 .gr-label,
 .gr-sub {
   color: var(--fg-muted);
 }
-.gr-num {
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
 .gr-note {
   font-size: var(--fs-xs);
   color: var(--fg-muted);
+}
+.gr-two.gr-first {
+  margin-top: 0;
 }
 .gr-two {
   display: grid;
@@ -284,14 +234,9 @@ onMounted(load);
   text-align: right;
 }
 @media (max-width: 900px) {
-  .gr-tiles,
   .gr-two,
   .gr-three {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .gr-tile + .gr-tile {
-    border-left: 0;
-    border-top: 1px solid var(--line);
   }
 }
 </style>

@@ -9,6 +9,7 @@ import Icon from '../ui/Icon.vue';
 import { friendlyError } from '../../lib/api/errors';
 import { guardSession } from '../../lib/api/session';
 import AdminUsage from './admin/AdminUsage.vue';
+import AdminPulse from './admin/AdminPulse.vue';
 import AdminGrowth from './admin/AdminGrowth.vue';
 import AdminHosts from './admin/AdminHosts.vue';
 import AdminReports from './admin/AdminReports.vue';
@@ -42,7 +43,7 @@ onMounted(async () => {
     <header class="app-head">
       <div>
         <h1 class="app-title">Admin</h1>
-        <p class="app-sub">Usage, reports, errors and the blocklist. Actions here affect every account.</p>
+        <p class="app-sub">Growth, usage, reports, errors and the blocklist. Actions here affect every account.</p>
       </div>
     </header>
 
@@ -65,8 +66,9 @@ onMounted(async () => {
     </div>
 
     <template v-else>
-      <AdminUsage />
+      <AdminPulse />
       <AdminGrowth />
+      <AdminUsage />
       <AdminHosts />
       <AdminReports />
       <AdminErrors />
