@@ -32,7 +32,7 @@ const chip = computed(() => rowChip(props.s));
         <span class="row-from">{{ sender(s) }}</span>
         <time class="row-time" :datetime="isoDate(s.createdAt)">{{ ago(s.createdAt, now) }}</time>
       </span>
-      <span class="row-prev">{{ preview(s) || t.inbox.row.noMessage }}</span>
+      <span class="row-prev" data-user-text>{{ preview(s) || t.inbox.row.noMessage }}</span>
       <span v-if="s.files.length || chip" class="row-foot">
         <span v-if="s.files.length" class="row-clip"><Icon name="paperclip" :size="13" :label="t.inbox.row.hasAttachment" /></span>
         <span v-if="chip" class="chip" :class="chip.cls">{{ chip.text }}</span>

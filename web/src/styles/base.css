@@ -815,3 +815,9 @@ mark,
 :root.is-signed-in .auth-out {
   display: none !important;
 }
+
+/* Text people wrote takes its direction from its own words but keeps the page's alignment, so an
+   English message in a Hebrew dashboard puts its full stop at the right end without jumping sides. */
+[data-user-text] {
+  unicode-bidi: plaintext;
+}

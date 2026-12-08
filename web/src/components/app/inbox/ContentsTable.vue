@@ -15,14 +15,14 @@ const specialFields = computed(() => Object.entries(props.s.special).filter(([, 
   <dl class="fields">
     <div v-for="[k, val] in fields" :key="k" class="field-row">
       <dt>{{ k }}</dt>
-      <dd>
+      <dd data-user-text>
         <span v-if="val.trim()" class="val" :class="{ 'val-held': isHeld }">{{ val }}</span>
         <span v-else class="val-empty">{{ t.inbox.detail.leftBlank }}</span>
       </dd>
     </div>
     <div v-for="[k, val] in specialFields" :key="`special-${k}`" class="field-row">
       <dt>{{ k }}</dt>
-      <dd><span class="val">{{ val }}</span></dd>
+      <dd data-user-text><span class="val">{{ val }}</span></dd>
     </div>
   </dl>
 </template>
