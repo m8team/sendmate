@@ -1,4 +1,5 @@
 ---
+import { en } from '../../../i18n/messages/en';
 /**
  * The rail's form list: skeletons in the static build, filled in the browser by
  * railPigeonholes.ts from the <template> below (so the clones keep this component's styles).
@@ -17,11 +18,11 @@
     ))
   }
   <li data-holes-empty hidden>
-    <p class="holes-note">No forms yet.</p>
+    <p class="holes-note" data-t="shell.rail.noForms">{en.shell.rail.noForms}</p>
   </li>
   <li data-holes-error hidden>
     <p class="holes-note">
-      Couldn’t load forms. <button type="button" class="holes-retry" data-holes-retry>Try again</button>
+      <span data-t="shell.rail.loadFailed">{en.shell.rail.loadFailed}</span> <button type="button" class="holes-retry" data-holes-retry data-t="common.tryAgain">{en.common.tryAgain}</button>
     </p>
   </li>
 </ul>
@@ -34,8 +35,8 @@
       <span class="hole-count" hidden></span>
     </a>
     <ul role="list" class="hole-pages" hidden>
-      <li><a class="hole-page" href="/app" data-hole-inbox>Inbox</a></li>
-      <li><a class="hole-page" href="/app" data-hole-settings>Settings</a></li>
+      <li><a class="hole-page" href="/app" data-hole-inbox data-t="shell.rail.inbox">{en.shell.rail.inbox}</a></li>
+      <li><a class="hole-page" href="/app" data-hole-settings data-t="shell.rail.formSettings">{en.shell.rail.formSettings}</a></li>
     </ul>
   </li>
 </template>

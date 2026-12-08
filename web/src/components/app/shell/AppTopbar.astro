@@ -4,9 +4,12 @@
  * Islands rename crumbs at runtime by their `data-crumb` index (see lib/page.ts).
  */
 import Icon from '../../ui/Icon.astro';
+import { en } from '../../../i18n/messages/en';
 
 export interface Crumb {
   label: string;
+  /** Catalogue key for the label, e.g. 'shell.rail.forms', so it's translated. */
+  t?: string;
   href?: string;
 }
 interface Props {
@@ -17,19 +20,19 @@ const { crumbs } = Astro.props;
 
 <header class="topbar">
   <button type="button" class="icon-btn rail-open" aria-controls="app-rail" aria-expanded="false" data-rail-open>
-    <Icon name="menu" size={18} /><span class="sr-only">Open menu</span>
+    <Icon name="menu" size={18} /><span class="sr-only" data-t="shell.rail.openMenu">{en.shell.rail.openMenu}</span>
   </button>
-  <nav aria-label="Breadcrumb" class="crumbs">
+  <nav aria-label={en.shell.breadcrumb} data-t-attr="aria-label:shell.breadcrumb" class="crumbs">
     <ol role="list">
       {
         crumbs.map((c, i) => (
           <li>
             {c.href && i < crumbs.length - 1 ? (
-              <a href={c.href} data-crumb={i}>
+              <a href={c.href} data-crumb={i} data-t={c.t}>
                 {c.label}
               </a>
             ) : (
-              <span aria-current={i === crumbs.length - 1 ? 'page' : undefined} data-crumb={i}>
+              <span aria-current={i === crumbs.length - 1 ? 'page' : undefined} data-crumb={i} data-t={c.t}>
                 {c.label}
               </span>
             )}

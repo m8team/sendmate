@@ -17,6 +17,7 @@ import Base from './Base.astro';
 import '../styles/app.css';
 import AppRail from '../components/app/shell/AppRail.astro';
 import AppTopbar, { type Crumb } from '../components/app/shell/AppTopbar.astro';
+import I18nHead from '../components/app/shell/I18nHead.astro';
 
 interface Props {
   title: string;
@@ -25,12 +26,16 @@ interface Props {
   crumbs?: Crumb[];
   /** Full-bleed main area (no max width / padding), e.g. inbox split view */
   bleed?: boolean;
+  /** Catalogue key for the title, so the browser tab is translated too. */
+  titleKey?: string;
 }
-const { title, active = 'forms', crumbs = [], bleed = false } = Astro.props;
+const { title, active = 'forms', crumbs = [], bleed = false, titleKey } = Astro.props;
 ---
 
 <Base title={title} noindex bodyClass="app-body">
   <ClientRouter slot="head" fallback="swap" />
+  <I18nHead slot="head" />
+  {titleKey && <meta slot="head" name="t-title" content={titleKey} />}
   <div class="app">
     <AppRail active={active} />
 

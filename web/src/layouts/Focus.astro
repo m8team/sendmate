@@ -6,21 +6,26 @@
 import Base from './Base.astro';
 import Logo from '../components/brand/Logo.astro';
 import ThemeToggle from '../components/ui/ThemeToggle.astro';
+import I18nHead from '../components/app/shell/I18nHead.astro';
 
 interface Props {
   title: string;
   description?: string;
   /** Optional small link on the right, e.g. back to the dashboard */
-  aside?: { href: string; label: string };
+  aside?: { href: string; label: string; t?: string };
+  /** Catalogue key for the title, so the browser tab is translated too. */
+  titleKey?: string;
 }
-const { title, description, aside } = Astro.props;
+const { title, description, aside, titleKey } = Astro.props;
 ---
 
 <Base title={title} description={description} noindex bodyClass="focus-body">
+  <I18nHead slot="head" />
+  {titleKey && <meta slot="head" name="t-title" content={titleKey} />}
   <header class="focus-head">
     <Logo href="/" size="sm" />
     <div class="focus-actions">
-      {aside && <a class="focus-aside mono" href={aside.href}>{aside.label}</a>}
+      {aside && <a class="focus-aside mono" href={aside.href} data-t={aside.t}>{aside.label}</a>}
       <ThemeToggle />
     </div>
   </header>

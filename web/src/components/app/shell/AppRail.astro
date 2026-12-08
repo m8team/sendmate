@@ -9,6 +9,10 @@ import Logo from '../../brand/Logo.astro';
 import Icon from '../../ui/Icon.astro';
 import ThemeToggle from '../../ui/ThemeToggle.astro';
 import RailPigeonholes from './RailPigeonholes.astro';
+import LanguagePicker from './LanguagePicker.astro';
+import { en } from '../../../i18n/messages/en';
+
+const r = en.shell.rail;
 
 interface Props {
   /** 'forms' | 'new' | 'email' | 'admin' | 'form' (the form is read from the URL) */
@@ -17,34 +21,34 @@ interface Props {
 const { active } = Astro.props;
 ---
 
-<aside class="rail" id="app-rail" aria-label="Dashboard" transition:persist="app-rail">
+<aside class="rail" id="app-rail" aria-label={r.label} data-t-attr="aria-label:shell.rail.label" transition:persist="app-rail">
   <div class="rail-top">
     <Logo href="/app" size="sm" />
     <button type="button" class="icon-btn rail-close" data-rail-close>
-      <Icon name="x" size={16} /><span class="sr-only">Close menu</span>
+      <Icon name="x" size={16} /><span class="sr-only" data-t="shell.rail.closeMenu">{r.closeMenu}</span>
     </button>
   </div>
 
-  <nav class="rail-nav" aria-label="Dashboard sections">
+  <nav class="rail-nav" aria-label={r.sections} data-t-attr="aria-label:shell.rail.sections">
     <div class="rail-group">
       <a class="rail-link" href="/app" data-rail-section="forms" aria-current={active === 'forms' ? 'page' : undefined}>
-        <Icon name="grid" size={16} /> Forms
+        <Icon name="grid" size={16} /> <span data-t="shell.rail.forms">{r.forms}</span>
       </a>
-      <a class="rail-add" href="/app/onboarding" data-rail-section="new" aria-label="New form" title="New form" aria-current={active === 'new' ? 'page' : undefined}><Icon name="plus" size={14} /></a>
+      <a class="rail-add" href="/app/onboarding" data-rail-section="new" aria-label={r.newForm} title={r.newForm} data-t-attr="aria-label:shell.rail.newForm,title:shell.rail.newForm" aria-current={active === 'new' ? 'page' : undefined}><Icon name="plus" size={14} /></a>
     </div>
     <RailPigeonholes />
 
     <a class="rail-link rail-gap" href="/app/account/email" data-rail-section="email" aria-current={active === 'email' ? 'page' : undefined}>
-      <Icon name="settings" size={16} /> Settings
+      <Icon name="settings" size={16} /> <span data-t="shell.rail.settings">{r.settings}</span>
     </a>
     <a class="rail-link" href="/app/admin" data-rail-section="admin" aria-current={active === 'admin' ? 'page' : undefined} data-admin-link hidden>
-      <Icon name="shield" size={16} /> Admin
+      <Icon name="shield" size={16} /> <span data-t="shell.rail.admin">{r.admin}</span>
     </a>
   </nav>
 
   <div class="rail-bottom">
     <a class="rail-usage" href="/app/account/email">
-      <span class="rail-usage-row"><span>Emails today</span><span class="tabular" data-usage-count>··/··</span></span>
+      <span class="rail-usage-row"><span data-t="shell.rail.emailsToday">{r.emailsToday}</span><span class="tabular" data-usage-count>··/··</span></span>
       <span class="meter" data-usage-meter style="--pct:0%" aria-hidden="true"></span>
     </a>
     <div class="rail-account">
@@ -55,7 +59,8 @@ const { active } = Astro.props;
       </span>
       <ThemeToggle />
     </div>
-    <button type="button" class="rail-link rail-signout" data-signout><Icon name="logout" size={16} /> Sign out</button>
+    <LanguagePicker />
+    <button type="button" class="rail-link rail-signout" data-signout><Icon name="logout" size={16} /> <span data-t="shell.rail.signOut">{r.signOut}</span></button>
   </div>
 </aside>
 <div class="rail-scrim" data-rail-close aria-hidden="true" transition:persist="app-rail-scrim"></div>
@@ -249,6 +254,7 @@ const { active } = Astro.props;
   import { mountAccount } from './railAccount';
   import { mountPigeonholes } from './railPigeonholes';
   import { railSection } from './railFormat';
+  import { syncAccountLocale } from '../../../i18n/sync';
 
   /*
    * The rail is kept across client-side navigation (transition:persist in AppRail), so this runs once
@@ -302,6 +308,7 @@ const { active } = Astro.props;
       return null;
     });
     if (!me) return;
+    if (syncAccountLocale(me)) return;
     account.show(me);
     pigeonholes.refresh();
     account.refreshUsage();

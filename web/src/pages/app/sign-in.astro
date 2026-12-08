@@ -2,35 +2,38 @@
 import Focus from '../../layouts/Focus.astro';
 import MissedYouCard from '../../components/auth/MissedYouCard.astro';
 import TearOffStub from '../../components/auth/TearOffStub.astro';
+import { en } from '../../i18n/messages/en';
+
+const s = en.signin;
 ---
 
-<Focus title="Sign in" description="Sign in to sendm8 with GitHub or Google. No passwords.">
+<Focus title={s.title} titleKey="signin.title" description="Sign in to sendm8 with GitHub or Google. No passwords.">
   <div class="wrap signin">
     <div class="si-poster">
-      <p class="label label-lg si-kicker"><span class="bay-no">✕</span> Delivery attempted · 15:42</p>
-      <h1 class="display si-title">Sorry we <span class="si-missed">missed you.</span></h1>
-      <p class="lede si-lede">We tried to deliver your submissions, but you weren’t signed in. They’re safe in the sorting office. Sign in to collect.</p>
+      <p class="label label-lg si-kicker"><span class="bay-no">✕</span> <span data-t="signin.kicker">{s.kicker}</span></p>
+      <h1 class="display si-title"><span data-t="signin.headingStart">{s.headingStart}</span> <span class="si-missed" data-t="signin.headingEnd">{s.headingEnd}</span></h1>
+      <p class="lede si-lede" data-t="signin.lede">{s.lede}</p>
 
       <ol class="si-notes" role="list">
         <li>
           <span class="label si-note-no">01</span>
           <div>
-            <h2 class="h4">No passwords. We don’t want them.</h2>
-            <p class="muted">You sign in with GitHub or Google. We never see a password, so there’s nothing of yours to leak or forget.</p>
+            <h2 class="h4" data-t="signin.noPasswordsTitle">{s.noPasswordsTitle}</h2>
+            <p class="muted" data-t="signin.noPasswordsBody">{s.noPasswordsBody}</p>
           </div>
         </li>
         <li>
           <span class="label si-note-no">02</span>
           <div>
-            <h2 class="h4">We only take the basics</h2>
-            <p class="muted">Your name and verified email. That’s it. No contacts, no repos, no posting on your behalf.</p>
+            <h2 class="h4" data-t="signin.basicsTitle">{s.basicsTitle}</h2>
+            <p class="muted" data-t="signin.basicsBody">{s.basicsBody}</p>
           </div>
         </li>
         <li>
           <span class="label si-note-no">03</span>
           <div>
-            <h2 class="h4">Used a form without an account?</h2>
-            <p class="muted">Sign in with the same email and any forms you set up at <code>/f/you@example.com</code> move into your dashboard, submissions and all.</p>
+            <h2 class="h4" data-t="signin.zeroSignupTitle">{s.zeroSignupTitle}</h2>
+            <p class="muted" data-t-html="signin.zeroSignupBody" set:html={s.zeroSignupBody} />
           </div>
         </li>
       </ol>
@@ -48,6 +51,7 @@ import TearOffStub from '../../components/auth/TearOffStub.astro';
   import { api } from '../../lib/api/endpoints';
   import { friendlyError } from '../../lib/api/errors';
   import { nextFromSearch } from '../../lib/api/session';
+  import { t } from '../../i18n';
 
   // Where to land after signing in: the page that sent you here, if it's a dashboard page.
   const next = nextFromSearch(location.search);
@@ -74,7 +78,7 @@ import TearOffStub from '../../components/auth/TearOffStub.astro';
       const original = label.textContent;
       errorEl.hidden = true;
       btn.setAttribute('aria-disabled', 'true');
-      label.textContent = `Off to ${provider === 'github' ? 'GitHub' : 'Google'}…`;
+      label.textContent = t.signin.offTo({ provider: provider === 'github' ? 'GitHub' : 'Google' });
       try {
         const { url } = await api.signInSocial(provider, next);
         if (!url) throw new Error('no url');
@@ -82,7 +86,7 @@ import TearOffStub from '../../components/auth/TearOffStub.astro';
       } catch (err) {
         label.textContent = original;
         btn.removeAttribute('aria-disabled');
-        showError(`Couldn’t start signing in with ${provider === 'github' ? 'GitHub' : 'Google'}. ${friendlyError(err)}`);
+        showError(t.signin.failed({ provider: provider === 'github' ? 'GitHub' : 'Google', reason: friendlyError(err) }));
       }
     });
   });

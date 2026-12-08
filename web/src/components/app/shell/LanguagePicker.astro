@@ -1,0 +1,58 @@
+---
+/**
+ * The dashboard's language menu, at the bottom of the rail. Choosing one saves it to the account,
+ * which writes its emails in it too, and reloads the page in it.
+ */
+import { LOCALES, messagesFor } from '@sendm8/shared/i18n';
+import Icon from '../../ui/Icon.astro';
+import { en } from '../../../i18n/messages/en';
+---
+
+<label class="rail-lang">
+  <Icon name="globe" size={16} />
+  <span class="sr-only" data-t="shell.language">{en.shell.language}</span>
+  <select data-lang-select>
+    {LOCALES.map((l) => <option value={l} lang={l}>{messagesFor(l).languageName}</option>)}
+  </select>
+</label>
+
+<style>
+  .rail-lang {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--r-2);
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+  }
+  .rail-lang:hover {
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .rail-lang select {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { locale } from '../../../i18n';
+  import { chooseLocale } from '../../../i18n/sync';
+  import { isLocale } from '@sendm8/shared/i18n';
+
+  const select = document.querySelector<HTMLSelectElement>('[data-lang-select]');
+  if (select) {
+    select.value = locale;
+    select.addEventListener('change', () => {
+      if (isLocale(select.value)) void chooseLocale(select.value);
+    });
+  }
+</script>

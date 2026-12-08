@@ -50,5 +50,6 @@ export default defineConfig({
   devToolbar: { enabled: false },
   // The Worker applies wrangler.jsonc's LIMITS_JSON over the code defaults, so the pages are built with the
   // same overrides (src/config/limits.ts) and quote what this deployment enforces.
-  vite: { define: { __LIMITS_JSON__: JSON.stringify(wranglerLimitsJson()) } },
+  // es2022 for top-level await: the dashboard waits for its language's wording before it renders (src/i18n).
+  vite: { define: { __LIMITS_JSON__: JSON.stringify(wranglerLimitsJson()) }, build: { target: 'es2022' } },
 });

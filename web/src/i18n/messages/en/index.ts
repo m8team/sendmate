@@ -1,0 +1,17 @@
+/**
+ * The dashboard's English wording, and the shape every other language follows: AppMessages is this
+ * object's type, so a translation that misses a string, or takes different values, doesn't compile.
+ * Each area of the dashboard has its own file.
+ */
+import { account } from './account';
+import { common } from './common';
+import { inbox } from './inbox';
+import { onboarding } from './onboarding';
+import { rack } from './rack';
+import { settings } from './settings';
+import { shell } from './shell';
+import { signin } from './signin';
+
+export const en = { common, shell, signin, onboarding, rack, inbox, settings, account };
+
+export type AppMessages = typeof en;

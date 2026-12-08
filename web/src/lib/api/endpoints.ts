@@ -1,3 +1,4 @@
+import type { Locale } from '@sendm8/shared/i18n';
 /** One typed function per API route. Shapes come from @sendm8/shared, the contract. */
 import type {
   AdminGrowthDto,
@@ -71,6 +72,8 @@ export const api = {
       method: 'PUT',
       body: { source, ...(source !== 'skipped' && detail?.trim() && { detail: detail.trim() }) },
     }),
+  /** The dashboard's language, which the account's emails follow too. */
+  setLocale: (locale: Locale) => request<{ locale: Locale }>('/api/settings/locale', { method: 'PUT', body: { locale } }),
   /** Better Auth's session probe: 200 with `null` when signed out, so it doesn't log a 401. */
   hasSession: () =>
     apiFetch('/api/auth/get-session')

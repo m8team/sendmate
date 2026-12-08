@@ -5,42 +5,45 @@
  */
 import Icon from '../ui/Icon.astro';
 import Barcode from '../brand/Barcode.astro';
+import { en } from '../../i18n/messages/en';
+
+const c = en.signin.card;
 
 const cardNo = 'SM8 CARD 0001 KN';
 const reasons = [
-  { text: 'You weren’t signed in', ticked: true },
-  { text: 'Too big for the letterbox', ticked: false },
-  { text: 'Dog looked unfriendly', ticked: false },
+  { text: c.reasonSignedOut, key: 'reasonSignedOut', ticked: true },
+  { text: c.reasonTooBig, key: 'reasonTooBig', ticked: false },
+  { text: c.reasonDog, key: 'reasonDog', ticked: false },
 ];
 ---
 
 <article class="card" aria-labelledby="card-title">
   <header class="card-band">
-    <p id="card-title" class="caps-wide card-band-title">Sorry we missed you</p>
-    <p class="label card-band-no">Card No. 0001</p>
+    <p id="card-title" class="caps-wide card-band-title" data-t="signin.card.title">{c.title}</p>
+    <p class="label card-band-no" data-t="signin.card.number">{c.number}</p>
   </header>
 
   <dl class="card-rows">
     <div class="card-row">
-      <dt class="label">For</dt>
-      <dd class="card-hand">Whoever runs these forms</dd>
+      <dt class="label" data-t="signin.card.for">{c.for}</dt>
+      <dd class="card-hand" data-t="signin.card.forValue">{c.forValue}</dd>
     </div>
     <div class="card-row">
-      <dt class="label">Item</dt>
-      <dd class="card-hand">Your submissions <span class="muted">(kept safe, nothing dropped)</span></dd>
+      <dt class="label" data-t="signin.card.item">{c.item}</dt>
+      <dd class="card-hand"><span data-t="signin.card.itemValue">{c.itemValue}</span> <span class="muted" data-t="signin.card.itemNote">{c.itemNote}</span></dd>
     </div>
   </dl>
 
   <fieldset class="card-reasons">
-    <legend class="label">We couldn’t deliver because</legend>
+    <legend class="label" data-t="signin.card.reasonsLegend">{c.reasonsLegend}</legend>
     <ul role="list">
       {
         reasons.map((r) => (
           <li class:list={['reason', r.ticked && 'is-ticked']}>
             <span class="reason-box" aria-hidden="true">{r.ticked ? '✕' : ''}</span>
             <span>
-              {r.text}
-              {r.ticked ? <span class="sr-only"> (ticked)</span> : <span class="sr-only"> (not ticked)</span>}
+              <span data-t={`signin.card.${r.key}`}>{r.text}</span>
+              {r.ticked ? <span class="sr-only" data-t="signin.card.ticked"> {c.ticked}</span> : <span class="sr-only" data-t="signin.card.notTicked"> {c.notTicked}</span>}
             </span>
           </li>
         ))
@@ -49,18 +52,18 @@ const reasons = [
   </fieldset>
 
   <div class="card-collect">
-    <p class="label card-collect-label">To collect, sign in with</p>
+    <p class="label card-collect-label" data-t="signin.card.collect">{c.collect}</p>
     <div class="card-btns">
       <button type="button" class="btn btn-lg si-btn" data-provider="github">
-        <Icon name="github" size={22} /> <span data-provider-label>Continue with GitHub</span>
+        <Icon name="github" size={22} /> <span data-provider-label data-t="signin.card.github">{c.github}</span>
       </button>
       <button type="button" class="btn btn-outline btn-lg si-btn" data-provider="google">
-        <Icon name="google" size={22} /> <span data-provider-label>Continue with Google</span>
+        <Icon name="google" size={22} /> <span data-provider-label data-t="signin.card.google">{c.google}</span>
       </button>
     </div>
     <p class="field-error si-error" data-signin-error role="alert" hidden></p>
-    <p class="card-fine">First time? Same buttons. We’ll make your account on the way in.</p>
-    <p class="card-fine card-legal">By signing in you agree to the <a href="/terms/">Terms of service</a> and <a href="/privacy/">Privacy policy</a>.</p>
+    <p class="card-fine" data-t="signin.card.firstTime">{c.firstTime}</p>
+    <p class="card-fine card-legal" data-t-html="signin.card.legal" set:html={c.legal} />
     <div class="si-dev" data-dev-signin hidden>
       <p class="label">Local development only</p>
       <button type="button" class="btn btn-ghost btn-sm" data-dev-button>
@@ -71,7 +74,7 @@ const reasons = [
 
   <footer class="card-foot">
     <Barcode value={cardNo} height={34} class="card-barcode" />
-    <span class="stamp card-stamp" style="--stamp-rotate:-8deg" aria-hidden="true">Attempted</span>
+    <span class="stamp card-stamp" style="--stamp-rotate:-8deg" aria-hidden="true" data-t="signin.card.stamp">{c.stamp}</span>
   </footer>
 </article>
 

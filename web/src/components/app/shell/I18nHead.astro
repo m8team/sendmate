@@ -1,0 +1,75 @@
+---
+/**
+ * Goes in the <head> of every dashboard and sign-in page. Before anything paints, it works out the
+ * language (same rule as i18n/locale.ts: ?lang=, then this browser's saved choice, then the browser's
+ * languages) and sets the page's lang and dir. For any language but English it hides the page until
+ * the wording has been swapped in and the islands have rendered, so nobody sees English first; a
+ * timeout shows it anyway if something stalls.
+ */
+import { LOCALES } from '@sendm8/shared/i18n';
+---
+
+<style is:global>
+  html.i18n-pending body {
+    visibility: hidden;
+  }
+</style>
+<script is:inline define:vars={{ locales: LOCALES }}>
+  (function () {
+    function match(tag) {
+      var t = String(tag || '').toLowerCase();
+      var base = t.split('-')[0];
+      if (base === 'zh') return /-(hant|tw|hk|mo)(-|$)/.test(t) ? 'zh-Hant' : 'zh-Hans';
+      if (base === 'iw') return 'he';
+      return locales.indexOf(base) >= 0 ? base : null;
+    }
+    var l = match(new URLSearchParams(location.search).get('lang'));
+    if (!l) {
+      try {
+        var saved = localStorage.getItem('sendm8:locale');
+        if (locales.indexOf(saved) >= 0) l = saved;
+      } catch (e) {}
+    }
+    var wanted = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+    for (var i = 0; !l && i < wanted.length; i++) l = match(wanted[i]);
+    l = l || 'en';
+    var root = document.documentElement;
+    root.lang = l;
+    root.dir = l === 'ar' || l === 'he' ? 'rtl' : 'ltr';
+    if (l !== 'en') {
+      root.classList.add('i18n-pending');
+      setTimeout(function () {
+        root.classList.remove('i18n-pending');
+      }, 2500);
+    }
+  })();
+</script>
+<script>
+  import { applyTranslations, locale } from '../../../i18n';
+
+  const root = document.documentElement;
+  /** Shows the page once every island has replaced its English build-time render. */
+  function revealWhenHydrated() {
+    const pending = () => document.querySelector('astro-island[ssr]');
+    if (!pending()) return root.classList.remove('i18n-pending');
+    const observer = new MutationObserver(() => {
+      if (pending()) return;
+      observer.disconnect();
+      root.classList.remove('i18n-pending');
+    });
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['ssr'] });
+    setTimeout(() => {
+      observer.disconnect();
+      root.classList.remove('i18n-pending');
+    }, 2500);
+  }
+
+  applyTranslations();
+  revealWhenHydrated();
+  // Client-side navigation brings in a new page built in English: swap it before it shows.
+  document.addEventListener('astro:after-swap', () => {
+    if (locale !== 'en') root.classList.add('i18n-pending');
+    applyTranslations();
+    revealWhenHydrated();
+  });
+</script>
