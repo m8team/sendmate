@@ -59,7 +59,7 @@ defineProps<{ loading: boolean; rows: RackRow[]; now: number }>();
   color: var(--fg-muted);
 }
 .num {
-  text-align: right;
+  text-align: end;
 }
 .ft-skel {
   min-height: 3.5rem;

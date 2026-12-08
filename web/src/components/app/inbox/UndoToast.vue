@@ -19,8 +19,8 @@ const emit = defineEmits<{ undo: []; dismiss: [] }>();
 <style scoped>
 .undo {
   position: absolute;
-  left: var(--s-3);
-  right: var(--s-3);
+  inset-inline-start: var(--s-3);
+  inset-inline-end: var(--s-3);
   bottom: 2.6rem;
   z-index: 4;
   display: flex;
@@ -71,8 +71,8 @@ const emit = defineEmits<{ undo: []; dismiss: [] }>();
   .undo {
     position: fixed;
     bottom: var(--s-4);
-    left: var(--s-3);
-    right: var(--s-3);
+    inset-inline-start: var(--s-3);
+    inset-inline-end: var(--s-3);
   }
 }
 </style>

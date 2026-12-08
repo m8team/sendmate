@@ -29,7 +29,7 @@ const m = en.inbox.exportMenu;
   .export-menu {
     inset: auto;
     top: calc(var(--app-topbar-h) + 0.25rem);
-    right: var(--app-gutter);
+    inset-inline-end: var(--app-gutter);
     margin: 0;
     width: min(20rem, calc(100vw - 2rem));
     padding: var(--s-2);
@@ -55,7 +55,7 @@ const m = en.inbox.exportMenu;
     border: 0;
     border-radius: var(--r-2);
     background: transparent;
-    text-align: left;
+    text-align: start;
   }
   .export-opt:hover {
     background: var(--bg-sunk);

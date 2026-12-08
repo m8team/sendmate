@@ -136,7 +136,7 @@ const emit = defineEmits<{
   }
   .det-back {
     min-width: 0;
-    padding-left: 0.3rem;
+    padding-inline-start: 0.3rem;
   }
   .det-back span {
     overflow: hidden;

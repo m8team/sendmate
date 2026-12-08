@@ -122,7 +122,7 @@ const firstRetryable = computed(() => retryable.value[0]?.key ?? null);
   font-weight: 600;
 }
 .dtime {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: var(--fs-2xs);
   font-variant-numeric: tabular-nums;
   color: var(--fg-muted);

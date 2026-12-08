@@ -78,7 +78,7 @@ const { tabs, tab, selectTab, onTabKey, tabHasError, chans } = useFormSettings()
   font-weight: 700;
 }
 .fs-tab.is-danger {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .fs-tab.is-danger[aria-selected='true'] {
   color: var(--signal-text);

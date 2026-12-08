@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
   padding: var(--s-3);
 }
 .fl-list {
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
 }
 .fl-detail {
   gap: var(--s-3);
@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
     height: auto;
   }
   .fl-list {
-    border-right: 0;
+    border-inline-end: 0;
   }
   .fl-detail {
     display: none;

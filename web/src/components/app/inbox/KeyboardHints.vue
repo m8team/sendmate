@@ -24,7 +24,7 @@ import { t } from '../../../i18n';
   color: var(--fg-muted);
 }
 .keys .kbd {
-  margin-right: 0.15rem;
+  margin-inline-end: 0.15rem;
   color: var(--fg);
   font-size: 0.65rem;
 }

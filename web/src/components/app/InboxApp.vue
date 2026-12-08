@@ -197,7 +197,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
 }
 .pane-detail {
   min-height: 0;
@@ -257,7 +257,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
     display: block;
   }
   .pane-list {
-    border-right: 0;
+    border-inline-end: 0;
     min-height: 60dvh;
   }
   .tools {

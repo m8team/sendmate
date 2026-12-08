@@ -56,7 +56,7 @@ const on = defineModel<boolean>({ required: true });
   font-weight: 600;
 }
 .dest-sub {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
@@ -70,7 +70,7 @@ const on = defineModel<boolean>({ required: true });
   min-width: 0;
 }
 fieldset.dest-body :slotted(legend) {
-  float: left;
+  float: inline-start;
   width: 100%;
   margin-bottom: var(--s-2);
 }

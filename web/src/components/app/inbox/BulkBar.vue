@@ -65,7 +65,7 @@ const emit = defineEmits<{ 'toggle-all': []; read: []; star: []; spam: []; delet
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .bulk .btn-xs {
   padding-inline: 0.4rem;

@@ -73,7 +73,7 @@ const { active } = Astro.props;
     display: flex;
     flex-direction: column;
     background: var(--bg-sunk);
-    border-right: 1px solid var(--line);
+    border-inline-end: 1px solid var(--line);
     overflow-y: auto;
   }
   .rail-top {
@@ -118,12 +118,12 @@ const { active } = Astro.props;
     position: relative;
   }
   .rail-group .rail-link {
-    padding-right: 2.25rem;
+    padding-inline-end: 2.25rem;
   }
   .rail-add {
     position: absolute;
     top: 50%;
-    right: 0.25rem;
+    inset-inline-end: 0.25rem;
     transform: translateY(-50%);
     display: inline-grid;
     place-items: center;
@@ -147,7 +147,7 @@ const { active } = Astro.props;
     font: inherit;
     font-size: var(--fs-sm);
     font-weight: 500;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
   /* :global() because this img is inserted client-side (railAccount.ts), so it never gets
@@ -228,6 +228,11 @@ const { active } = Astro.props;
       transform: translateX(-102%);
       transition: transform var(--dur-3) var(--ease-out);
       box-shadow: 0 0 40px rgb(0 0 0 / 0.25);
+    }
+    /* Right-to-left languages: the drawer comes in from the right. */
+    :global([dir='rtl']) .rail {
+      inset: 0 0 0 auto;
+      transform: translateX(102%);
     }
     :global(.rail-is-open) .rail {
       transform: none;

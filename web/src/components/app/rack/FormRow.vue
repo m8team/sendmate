@@ -114,7 +114,7 @@ defineProps<{ row: RackRow; now: number }>();
   color: var(--warn);
 }
 .num {
-  text-align: right;
+  text-align: end;
 }
 .fr-unread b {
   font-weight: 650;
@@ -158,7 +158,7 @@ defineProps<{ row: RackRow; now: number }>();
   .fr-month,
   .fr-last {
     grid-row: 2;
-    text-align: left;
+    text-align: start;
     font-size: var(--fs-2xs);
     color: var(--fg-muted);
     white-space: nowrap;

@@ -40,15 +40,15 @@ defineExpose({ input, clear });
 }
 .search-ico {
   position: absolute;
-  left: 0.65rem;
+  inset-inline-start: 0.65rem;
   top: 50%;
   transform: translateY(-50%);
   color: var(--fg-muted);
   pointer-events: none;
 }
 .search-input {
-  padding-left: 2rem;
-  padding-right: 2.2rem;
+  padding-inline-start: 2rem;
+  padding-inline-end: 2.2rem;
   font-size: var(--fs-sm);
 }
 .search-input::-webkit-search-cancel-button {
@@ -56,14 +56,14 @@ defineExpose({ input, clear });
 }
 .search-kbd {
   position: absolute;
-  right: 0.6rem;
+  inset-inline-end: 0.6rem;
   top: 50%;
   transform: translateY(-50%);
   color: var(--fg-muted);
 }
 .search-clear {
   position: absolute;
-  right: 0.35rem;
+  inset-inline-end: 0.35rem;
   top: 50%;
   transform: translateY(-50%);
   display: grid;

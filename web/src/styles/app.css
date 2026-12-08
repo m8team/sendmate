@@ -243,7 +243,7 @@
 /* ---- Notices ------------------------------------------------------------ */
 .app-body .notice {
   padding: 0.75rem 0.9rem;
-  border-left-width: 3px;
+  border-inline-start-width: 3px;
   border-radius: var(--app-radius);
 }
 .app-body .notice-title {
@@ -268,7 +268,7 @@
   color: var(--fg);
 }
 .app-body .endpoint .copy-btn {
-  border-left: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
 }
 
 /* ---- Meter: a plain bar ------------------------------------------------- */
@@ -280,7 +280,8 @@
   overflow: hidden;
 }
 .app-body .meter::before {
-  inset: 0 auto 0 0;
+  inset-block: 0;
+  inset-inline-start: 0;
   width: var(--pct);
   max-width: 100%;
   border-radius: inherit;

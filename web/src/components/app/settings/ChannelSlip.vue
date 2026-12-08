@@ -207,7 +207,7 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  margin-left: var(--s-2);
+  margin-inline-start: var(--s-2);
   padding: 0.1rem 0.35rem;
   border: 0;
   border-radius: var(--r-2);

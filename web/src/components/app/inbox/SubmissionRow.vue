@@ -94,7 +94,7 @@ const chip = computed(() => rowChip(props.s));
   padding: var(--s-3) var(--s-1) var(--s-3) var(--s-2);
   border: 0;
   background: transparent;
-  text-align: left;
+  text-align: start;
   color: var(--fg);
 }
 .row-main:focus-visible {
