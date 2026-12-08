@@ -1,6 +1,6 @@
 /** Maps API DTOs to the view models in types.ts, and view drafts back to API payloads. */
 import type { ChannelDto, DailyStat, Delivery as DeliveryDto, EmailAddressDto, FieldValue, FormDto, SubmissionDto } from '@sendm8/shared';
-import { t } from '../../i18n';
+import { intlLocale, t } from '../../i18n';
 import type { UpdateFormInput } from './endpoints';
 import type { ChallengeMode, Channel, Delivery, DeliveryState, Form, NotifyMode, Submission, TurnstileMode } from './types';
 
@@ -17,7 +17,7 @@ export const fieldText = (v: FieldValue | null | undefined) => (Array.isArray(v)
 export function countryName(code: string | null | undefined): string | null {
   if (!code) return null;
   try {
-    return new Intl.DisplayNames(['en-GB'], { type: 'region' }).of(code.toUpperCase()) ?? code;
+    return new Intl.DisplayNames([intlLocale], { type: 'region' }).of(code.toUpperCase()) ?? code;
   } catch {
     return code;
   }
