@@ -13,10 +13,10 @@ const preheader = `${sub.data.name}: ${sub.data.message}`;
 const src = '/emails/new-submission.html';
 
 const notes = [
-  { k: 'Layout', v: 'Nested tables with role="presentation", inline styles, 600px max and fluid below that. It holds together in Outlook, Gmail and Apple Mail.' },
-  { k: 'Type', v: 'No web fonts. Arial Narrow stands in for Archivo, Arial for body text and Courier New for the tracking number.' },
-  { k: 'Safety', v: 'Every submitted value is HTML-escaped and shown in a table, never rendered as HTML. Reply-To is the sender, so replies skip us entirely.' },
-  { k: 'Night', v: 'A prefers-color-scheme block re-inks it for clients that support it. Everywhere else gets the paper version.' },
+  { k: 'Layout', v: 'Nested tables with role="presentation", inline styles, 560px max and fluid below that. It holds together in Outlook, Gmail and Apple Mail, and looks like the message view in your dashboard.' },
+  { k: 'Type', v: 'No web fonts: your device’s own sans-serif, the way the dashboard reads. Each field’s name sits small above its value.' },
+  { k: 'Safety', v: 'Every submitted value is HTML-escaped, never rendered as HTML. Reply-To is the sender, so replies skip us entirely.' },
+  { k: 'Plain text', v: 'Every email also carries a plain-text version with the same fields, for clients and people who’d rather not have HTML.' },
   { k: 'Privacy', v: 'No tracking pixel, no open tracking, no link redirects. We don’t know if you read it, and we like it that way.' },
   { k: 'Budget', v: `Counts towards ${limits.emailsPerDay} emails a day on our sender. With your own Resend key, it doesn’t.` },
 ];
@@ -29,7 +29,7 @@ const notes = [
     <div class="em-head">
       <h1 id="em-title" class="h1">Your form’s got mail. <span>Here’s the letter.</span></h1>
       <p class="lede">
-        One email per submission, or one digest a day if you’d rather. The fields in a plain table, the tracking number up top, and a reply button that goes straight to the person who wrote in.
+        One email per submission, or one digest a day if you’d rather. Every field, where it came from, and a Reply-To set to the person who wrote in, so hitting reply answers them.
       </p>
     </div>
 
