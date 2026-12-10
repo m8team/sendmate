@@ -44,3 +44,16 @@ export function undeliverableDomain(email: string): string | null {
   const tld = RESERVED_TLDS.find((t) => domain === t || domain.endsWith(`.${t}`));
   return tld ? `.${tld}` : null;
 }
+
+/**
+ * The address is on this instance's own domain (or a subdomain of it): nobody outside can own it, so it
+ * never owns an email endpoint. A probe tried test@sendm8.com (Dec 2026) to see whether sendm8 would
+ * email its own domain on a stranger's say-so.
+ */
+export function ownDomain(email: string | null | undefined, appUrl: string): boolean {
+  const domain = email?.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
+  if (!domain) return false;
+  const host = new URL(appUrl).hostname.toLowerCase();
+  const apex = host.replace(/^(www|app)\./, "");
+  return [host, apex].some((d) => domain === d || domain.endsWith(`.${d}`));
+}

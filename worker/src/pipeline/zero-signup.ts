@@ -12,7 +12,7 @@ import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templa
 import { findByToken } from "../email/verification";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
 import { sha256Hex } from "../lib/crypto";
-import { plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
+import { ownDomain, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
 import { isLocalHost, parseHttpUrl } from "../lib/http";
 import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
@@ -165,7 +165,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
   for (const row of results) {
     if (sent >= REMINDERS_PER_RUN) break;
     // Endpoints made before throwaway and reserved domains were refused still exist; never remind them.
-    if (disposableDomain(row.email) || undeliverableDomain(row.email)) continue;
+    if (disposableDomain(row.email) || undeliverableDomain(row.email) || ownDomain(row.email, env.APP_URL)) continue;
     const site = realWebsite(row.referrers, new URL(env.APP_URL).hostname);
     if (!site) continue;
     if (!budget.has(QUERIES_PER_REMINDER)) break;
@@ -223,6 +223,8 @@ export async function setAddressLocale(env: Env, email: string, locale: Locale) 
 /** Sends the one-off confirmation email, at most once per 24 hours per address. */
 export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: string | null, now = Date.now()): Promise<boolean> {
   const db = getDb(env);
+  // Never email our own domain on a submitter's say-so (endpoints made before that was refused still exist).
+  if (ownDomain(form.ownerEmail, env.APP_URL)) return false;
   const address = await unclaimedAddress(db, form.ownerEmail!);
   if (!address || address.verifiedAt) return false;
   // A hard bounce means nothing we send there arrives: don't spend a confirmation (or the cooldown) on it.

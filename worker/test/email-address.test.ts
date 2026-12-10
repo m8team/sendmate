@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plusBase, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
+import { ownDomain, plusBase, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
 
 describe("plus addressing", () => {
   it("strips the tag and lowercases", () => {
@@ -37,5 +37,18 @@ describe("reserved domains", () => {
     expect(undeliverableDomain("a@notexample.com")).toBeNull();
     expect(undeliverableDomain("a@latest.dev")).toBeNull();
     expect(undeliverableDomain("nope")).toBeNull();
+  });
+});
+
+describe("ownDomain", () => {
+  it("matches the instance's domain and its subdomains, and nothing else", () => {
+    const app = "https://sendm8.com";
+    expect(ownDomain("test@sendm8.com", app)).toBe(true);
+    expect(ownDomain("HELLO@Mail.Sendm8.com.", app)).toBe(true);
+    expect(ownDomain("a@www.sendm8.com", "https://www.sendm8.com")).toBe(true);
+    expect(ownDomain("a@sendm8.com", "https://app.sendm8.com")).toBe(true);
+    expect(ownDomain("a@notsendm8.com", app)).toBe(false);
+    expect(ownDomain("a@sendm8.co", app)).toBe(false);
+    expect(ownDomain(null, app)).toBe(false);
   });
 });

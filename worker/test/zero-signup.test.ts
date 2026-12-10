@@ -58,6 +58,20 @@ describe("first submission to an email endpoint", () => {
     expect(http.emails().filter((e) => /yopmail|mailinator/.test(e.to[0]))).toHaveLength(0);
   });
 
+  it("refuses addresses on sendm8's own domain, and never emails one made before that", async () => {
+    const http = mockFetch();
+    for (const address of [`test${counter++}@sendm8.test`, `hello${counter++}@mail.sendm8.test`]) {
+      const res = await postJson(address, { name: "Test", message: "hello from a script" });
+      expect(res.status, address).toBe(400);
+      expect((await res.json<{ error: { message: string } }>()).error.message).toContain("sendm8's own domain");
+      expect(await formFor(address)).toBeUndefined();
+    }
+    const old = await createForm({ userId: null, ownerEmail: `probe${counter++}@sendm8.test`, status: "pending_confirmation" });
+    expect(await sendOwnerConfirmation(env, old, "https://example.org/")).toBe(false);
+    expect((await postJson(old.id, { name: "Test", message: "hello from a script" })).status).toBe(400);
+    expect(http.emails().filter((e) => e.to[0]?.endsWith("sendm8.test"))).toHaveLength(0);
+  });
+
   it("stops taking submissions by form ID when the owner is a throwaway inbox", async () => {
     mockFetch();
     const form = await createForm({ userId: null, ownerEmail: `portfolio${counter++}@mailsac.com`, status: "active" });

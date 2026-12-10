@@ -9,7 +9,7 @@ import { blocklist, forms, submissions, usageDaily } from "../db/schema";
 import { deleteSubmissionFiles, storeUploads, type StoreResult } from "../files/storage";
 import { LOAD_SHED_SCOPE } from "../lib/usage";
 import { hashIp } from "../lib/crypto";
-import { undeliverableDomain } from "../lib/email-address";
+import { ownDomain, undeliverableDomain } from "../lib/email-address";
 import { clientIp, escapeHtml, hostAllowed, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
@@ -110,6 +110,9 @@ submitRoutes.post("/:formId", async (c) => {
         `Email endpoints need an address you own. Anyone can read ${throwaway} inboxes, so they can't receive submissions.`,
       );
     }
+    if (zeroSignupEmail && ownDomain(zeroSignupEmail, env.APP_URL)) {
+      throw new SubmitError(400, "undeliverable_endpoint", "Email endpoints need an address you own, not one on sendm8's own domain.");
+    }
     // No page on sendm8 itself posts to an email endpoint (the homepage demo doesn't send), so a request
     // claiming to come from our own site is a script with a forged Referer, probing whether sendm8
     // will email addresses of its choosing.
@@ -186,6 +189,9 @@ submitRoutes.post("/:formId", async (c) => {
     if (form.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
     // The same rule for an existing endpoint posted to by its form ID: an unclaimed form whose owner is a
     // throwaway inbox (made before that provider was on the list) stops taking submissions.
+    if (!form.userId && !zeroSignupEmail && ownDomain(form.ownerEmail, env.APP_URL)) {
+      throw new SubmitError(400, "undeliverable_endpoint", "Email endpoints need an address you own, not one on sendm8's own domain.");
+    }
     const ownerThrowaway = !form.userId && !zeroSignupEmail ? disposableDomain(form.ownerEmail) : null;
     if (ownerThrowaway) {
       throw new SubmitError(
