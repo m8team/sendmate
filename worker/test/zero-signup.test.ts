@@ -58,6 +58,19 @@ describe("first submission to an email endpoint", () => {
     expect(http.emails().filter((e) => /yopmail|mailinator/.test(e.to[0]))).toHaveLength(0);
   });
 
+  it("stops taking submissions by form ID when the owner is a throwaway inbox", async () => {
+    mockFetch();
+    const form = await createForm({ userId: null, ownerEmail: `portfolio${counter++}@mailsac.com`, status: "active" });
+    const res = await postJson(form.id, { name: "Visitor", message: "Hello there, a real question about your work." });
+    expect(res.status).toBe(400);
+    expect((await res.json<{ error: { code: string } }>()).error.code).toBe("disposable_endpoint");
+    expect(await listSubmissions(form.id)).toHaveLength(0);
+
+    // A claimed form is the account's: its notifications go wherever the account sends them.
+    const owned = await createForm({ ownerEmail: `claimed${counter++}@mailsac.com` });
+    expect((await postJson(owned.id, { name: "Visitor", message: "Hello there, a real question about your work." })).status).toBeLessThan(400);
+  });
+
   it("refuses reserved domains like example.com, where the confirmation could only bounce", async () => {
     const http = mockFetch();
     for (const address of [`alex${counter++}@example.com`, `dev${counter++}@mail.example.org`, `a${counter++}@site.test`, `b${counter++}@printer.local`]) {

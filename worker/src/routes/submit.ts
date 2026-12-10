@@ -184,6 +184,16 @@ submitRoutes.post("/:formId", async (c) => {
     if (!form) throw new SubmitError(404, "form_not_found", "This form doesn't exist. Check the form's action URL.");
     if (form.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
     if (form.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
+    // The same rule for an existing endpoint posted to by its form ID: an unclaimed form whose owner is a
+    // throwaway inbox (made before that provider was on the list) stops taking submissions.
+    const ownerThrowaway = !form.userId && !zeroSignupEmail ? disposableDomain(form.ownerEmail) : null;
+    if (ownerThrowaway) {
+      throw new SubmitError(
+        400,
+        "disposable_endpoint",
+        `Email endpoints need an address you own. Anyone can read ${ownerThrowaway} inboxes, so they can't receive submissions.`,
+      );
+    }
 
     const submittingHost = requestHost(c.req.raw);
     const strictOrigin = form.settings.strictOrigin ?? true;
