@@ -1,3 +1,4 @@
+import { DISPOSABLE_LIST } from "./disposable-domains";
 import type { FormSettings, SubmissionStatus } from "@sendm8/shared";
 import type { ParsedSubmission } from "./parse";
 
@@ -91,9 +92,13 @@ const PAYMENT_LURES = [
 
 /**
  * Throwaway inbox providers. Someone with a real question rarely writes from one, and bots often do.
- * It's a nudge, not a verdict: on its own it never reaches the spam line.
+ * It's a nudge, not a verdict: on its own it never reaches the spam line. For form owners it's a hard
+ * stop (see submit.ts): anyone can read a public inbox, so confirming one proves nothing.
+ * These are our own additions to the maintained list in disposable-domains.ts.
  */
 const DISPOSABLE_DOMAINS = new Set([
+  // Nodemailer's test SMTP service: mail is caught for the sender to inspect and never reaches a person.
+  "ethereal.email",
   "10minutemail.com",
   "20minutemail.com",
   "burnermail.io",
@@ -149,12 +154,26 @@ const DISPOSABLE_DOMAINS = new Set([
  */
 const DISPOSABLE_BRANDS = ["guerrillamail", "sharklasers", "mailinator", "yopmail", "10minutemail", "tempmail", "temp-mail", "trashmail", "throwawaymail", "fakeinbox", "getnada", "dispostable"];
 
+/**
+ * Domains the maintained list includes that we treat as real owners. agent.qq.com is Tencent's inbox for
+ * a person's own AI agent: private to them, like mail.grokbot.com, and owners use it for live sites.
+ */
+const NOT_DISPOSABLE = new Set(["agent.qq.com"]);
+
+/** The maintained list, as a set, built on first use so cold starts that never check an address don't pay for it. */
+let maintained: Set<string> | undefined;
+
 /** The throwaway provider behind an address, or null. Subdomains count (inbox.mailinator.com). */
 export function disposableDomain(email: string | null | undefined): string | null {
   const domain = email?.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
   if (!domain) return null;
-  for (const known of DISPOSABLE_DOMAINS) {
-    if (domain === known || domain.endsWith(`.${known}`)) return known;
+  maintained ??= new Set(DISPOSABLE_LIST.split("\n"));
+  // The domain itself, then each parent: inbox.mailinator.com → mailinator.com. Never the bare TLD.
+  const labels = domain.split(".");
+  for (let i = 0; i < labels.length - 1; i++) {
+    const candidate = labels.slice(i).join(".");
+    if (NOT_DISPOSABLE.has(candidate)) return null;
+    if (DISPOSABLE_DOMAINS.has(candidate) || maintained.has(candidate)) return candidate;
   }
   return domain.split(".").some((label) => DISPOSABLE_BRANDS.some((brand) => label.startsWith(brand))) ? domain : null;
 }

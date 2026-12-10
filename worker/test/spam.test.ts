@@ -35,6 +35,20 @@ describe("disposable addresses", () => {
     expect(disposableDomain("nonsense")).toBeNull();
   });
 
+  it("uses the maintained list and our own additions, without catching real providers", () => {
+    // Public inboxes agents used to get a form confirmed (Dec 2026), and a test-only SMTP service.
+    expect(disposableDomain("alex.morgan.portfolio@mailsac.com")).toBe("mailsac.com");
+    expect(disposableDomain("x@inbox.mailsac.com")).toBe("mailsac.com");
+    expect(disposableDomain("j4m6e7egoub7ilmn@ethereal.email")).toBe("ethereal.email");
+    // Real providers, including the inboxes AI agents read for their owners.
+    for (const fine of ["a@gmail.com", "a@outlook.com", "a@qq.com", "a@naver.com", "a@proton.me", "a@mail.grokbot.com", "a@agentmail.to", "a@agent.qq.com", "a@yahoo.com", "a@icloud.com"]) {
+      expect(disposableDomain(fine), fine).toBeNull();
+    }
+    // A listed subdomain doesn't condemn its parent: the list names one address host on dynv6.net, not all of it.
+    expect(disposableDomain("a@0-mailer.dynv6.net")).toBe("0-mailer.dynv6.net");
+    expect(disposableDomain("a@dynv6.net")).toBeNull();
+  });
+
   it("finds the submitter's address from _replyto or an email field", () => {
     expect(submitterEmail(parsed({ email: " Alex@Moreno.dev " }))).toBe("alex@moreno.dev");
     expect(submitterEmail(parsed({ email: "x@y.dev" }, { _replyto: "reply@moreno.dev" }))).toBe("reply@moreno.dev");
