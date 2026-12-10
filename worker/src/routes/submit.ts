@@ -277,16 +277,16 @@ submitRoutes.post("/:formId", async (c) => {
           : null;
       if (locale) form.settings = { ...form.settings, locale };
 
-      try {
-        // A new zero-signup form is inserted first, in the same batch, so the submission's foreign key holds.
-        await db.batch([
+      // A new zero-signup form is inserted first, in the same batch, so the submission's foreign key holds.
+      const write = async () =>
+        db.batch([
           ...(newZeroSignup ? await zeroSignupInserts(db, newZeroSignup) : []),
           ...(locale && !newZeroSignup
             ? [
                 db
                   .update(forms)
                   .set({ settings: sql`json_set(${forms.settings}, '$.locale', ${locale})` })
-                  .where(and(eq(forms.id, form.id), sql`json_extract(${forms.settings}, '$.locale') IS NULL`)),
+                  .where(and(eq(forms.id, formId), sql`json_extract(${forms.settings}, '$.locale') IS NULL`)),
               ]
             : []),
           db.insert(submissions).values({
@@ -316,6 +316,22 @@ submitRoutes.post("/:formId", async (c) => {
               set: { submissions: sql`${usageDaily.submissions} + 1` },
             }),
         ] as BatchItem[] as BatchList);
+      try {
+        try {
+          await write();
+        } catch (error) {
+          // Two first submissions to a new email endpoint (a double-click, a retry) race to create its form,
+          // and the owner address is unique, so the loser's insert fails. Its submission belongs in the
+          // winner's form: store it there instead of failing the visitor.
+          const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(eq(forms.ownerEmail, newZeroSignup.ownerEmail!)).get() : undefined;
+          if (!winner || uploads.files.length) throw error;
+          if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
+          if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
+          newZeroSignup = undefined;
+          form = winner;
+          formId = winner.id;
+          await write();
+        }
       } catch (error) {
         // Don't leave orphaned files (or reserved bytes) behind if the row never made it.
         if (uploads.files.length) await deleteSubmissionFiles(env, [{ meta: fileMeta as SubmissionMeta }]);
@@ -422,4 +438,10 @@ function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: Submit
     body: `<p>${escapeHtml(message)}</p>
 ${back ? `<div class="actions">${pageLink(t.goBack, back.toString())}</div>` : ""}`,
   });
+}
+
+/** The insert lost a race for an email endpoint: another request created the form for that owner address first. */
+function isOwnerConflict(error: unknown): boolean {
+  const text = (e: unknown): string => (e instanceof Error ? `${e.message} ${text(e.cause)}` : "");
+  return /UNIQUE constraint failed: forms\.owner_email/.test(text(error));
 }

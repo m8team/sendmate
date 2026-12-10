@@ -58,6 +58,20 @@ describe("first submission to an email endpoint", () => {
     expect(http.emails().filter((e) => /yopmail|mailinator/.test(e.to[0]))).toHaveLength(0);
   });
 
+  it("keeps every submission when the first few to a new endpoint arrive at once", async () => {
+    mockFetch();
+    const address = `race${counter++}@moreno.dev`;
+    // A double-click on a site's form: the requests race to create the endpoint's form.
+    const results = await Promise.all(
+      Array.from({ length: 4 }, (_, i) => postJson(address, { name: "Visitor", message: `Hello, a real question about your opening hours (${i}).` })),
+    );
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    const form = await formFor(address);
+    expect(form).toBeDefined();
+    expect(await db().select().from(forms).where(eq(forms.ownerEmail, address)).all()).toHaveLength(1);
+    expect(await listSubmissions(form!.id)).toHaveLength(4);
+  });
+
   it("refuses addresses on sendm8's own domain, and never emails one made before that", async () => {
     const http = mockFetch();
     for (const address of [`test${counter++}@sendm8.test`, `hello${counter++}@mail.sendm8.test`]) {
