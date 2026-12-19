@@ -5,7 +5,7 @@ import type { SessionUser } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type Db, type FormRow } from "../db/client";
 import { channels, emailAddresses, forms, submissions } from "../db/schema";
-import { claimCounter, claimSystemEmail } from "../email/budget";
+import { claimConfirmationEmail, claimCounter } from "../email/budget";
 import { isSuppressed } from "../email/suppression";
 import { sendSystemEmail } from "../email/sender";
 import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templates";
@@ -138,14 +138,15 @@ const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 /** Older than this and the owner has clearly moved on; a reminder would just be noise. */
 const REMIND_WITHIN_MS = 30 * 24 * 60 * 60 * 1000;
 const REMINDERS_PER_RUN = 5;
-/** Queries one reminder can spend: reserve, email budget (up to 2), and the send's own bookkeeping. */
-const QUERIES_PER_REMINDER = 5;
+/** Queries one reminder can spend: reserve, email budget (up to 3 claims and 2 releases), and the send's own bookkeeping. */
+const QUERIES_PER_REMINDER = 8;
 
 /**
  * Once, and only once, nudges an email endpoint's owner whose confirmation went unanswered for three
  * days while real submissions wait. A third of endpoints were sitting unconfirmed, some with genuine
  * messages, usually because the one confirmation went to spam. Safe by construction: it only reaches
- * addresses we've already emailed, never twice (`reminded_at`), and inside the system-email budget.
+ * addresses we've already emailed, never twice (`reminded_at`), and inside the system-email budget and
+ * the inbox's daily allowance of confirmation emails.
  */
 export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(), budget = withQueryBudget(outerEnv, getLimits(outerEnv).queriesPerInvocation)): Promise<number> {
   if (!budget.has(1 + QUERIES_PER_REMINDER)) return 0;
@@ -153,7 +154,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
   const { results } = await env.DB.prepare(
     `SELECT a.id, a.email, a.token_sent_at AS sentAt,
             count(s.id) AS waiting,
-            max(json_extract(f.settings, '$.locale')) AS locale,
+            max(json_extract(f.settings, '$.locale')) AS locale, max(f.owner_inbox) AS inbox,
             (SELECT group_concat(DISTINCT json_extract(x.meta, '$.referrer')) FROM submissions x JOIN forms g ON g.id = x.form_id
               WHERE g.owner_email = a.email AND g.user_id IS NULL AND g.status = 'pending_confirmation' AND x.status = 'ok'
                 AND json_extract(x.meta, '$.referrer') LIKE 'http%') AS referrers
@@ -181,7 +182,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
   )
     // The SQL only prefilters; realWebsite() below decides, so a reserved domain can't pass as a site.
     .bind(now - REMIND_WITHIN_MS, now - REMIND_AFTER_MS, 25, `%://${new URL(env.APP_URL).hostname}%`)
-    .all<{ id: string; email: string; sentAt: number; waiting: number; referrers: string | null; locale: string | null }>();
+    .all<{ id: string; email: string; inbox: string | null; sentAt: number; waiting: number; referrers: string | null; locale: string | null }>();
 
   const db = getDb(env);
   let sent = 0;
@@ -192,7 +193,8 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
     const site = realWebsite(row.referrers, new URL(env.APP_URL).hostname);
     if (!site) continue;
     if (!budget.has(QUERIES_PER_REMINDER)) break;
-    if (!(await claimSystemEmail(env.DB, getLimits(env), "account", null, now))) break;
+    // Today's confirmations for this inbox may be used up while the system budget isn't: try the next.
+    if (!(await claimConfirmationEmail(env.DB, getLimits(env), row.inbox ?? inboxKey(row.email), now))) continue;
     const token = randomToken();
     const tokenHash = await sha256Hex(token);
     // Conditional, so two overlapping runs can't both send it.
@@ -243,7 +245,10 @@ export async function setAddressLocale(env: Env, email: string, locale: Locale) 
     .run();
 }
 
-/** Sends the one-off confirmation email, at most once per 24 hours per address. */
+/**
+ * Sends the one-off confirmation email, at most once per 24 hours per address, and within the inbox's
+ * daily allowance across all its aliases.
+ */
 export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: string | null, now = Date.now()): Promise<boolean> {
   const db = getDb(env);
   // Never email our own domain on a submitter's say-so (endpoints made before that was refused still exist).
@@ -267,7 +272,7 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
     .get();
   if (!reserved) return false;
 
-  if (!(await claimSystemEmail(env.DB, getLimits(env), "account", null, now))) {
+  if (!(await claimConfirmationEmail(env.DB, getLimits(env), inbox ?? inboxKey(address.email), now))) {
     await db.update(emailAddresses).set({ tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id));
     return false;
   }

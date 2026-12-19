@@ -12,6 +12,7 @@ export type Limits = {
   submissionsPerUnclaimedFormPerMonth: number;
   zeroSignupFormsPerIpPerDay: number;
   unconfirmedFormsPerInbox: number;
+  confirmationEmailsPerInboxPerDay: number;
   instantEmailsPerUserPerDay: number;
   systemEmailsPerDay: number;
   reservedAccountEmailsPerDay: number;
@@ -69,6 +70,12 @@ export const LIMITS: Limits = {
    * signs in, so nobody can be sent a pile of confirmation emails (as three people were in Dec 2026).
    */
   unconfirmedFormsPerInbox: 3,
+  /**
+   * Confirmation emails (first ones, daily re-sends and reminders) one inbox gets per day (UTC), across
+   * all its aliases. Each address already waits 24 hours between confirmations; this stops several
+   * aliases of one inbox from each getting their own.
+   */
+  confirmationEmailsPerInboxPerDay: 3,
 
   /** Instant notification emails per user per day via the sendm8 sender. Overflow goes to the digest. */
   instantEmailsPerUserPerDay: 10,

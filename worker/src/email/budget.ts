@@ -12,6 +12,8 @@ export type EmailKind = "account" | "instant" | "digest";
 
 const SYSTEM_SCOPE = "system_email";
 const USER_SCOPE = "user_email";
+/** Confirmation emails per inbox per day, keyed by `inboxKey()`. */
+const CONFIRM_INBOX_SCOPE = "confirm_inbox";
 
 /** Atomically increments a daily counter only if it's below `limit`. Returns whether it was claimed. */
 export async function claimCounter(db: D1Database, scope: string, scopeId: string, day: string, limit: number): Promise<boolean> {
@@ -44,6 +46,21 @@ export async function claimSystemEmail(db: D1Database, limits: Limits, kind: Ema
       await release(db, SYSTEM_SCOPE, "all", day);
       return false;
     }
+  }
+  return true;
+}
+
+/**
+ * A confirmation-type email for a no-account form (the first confirmation, a daily re-send, the
+ * reminder): one of the inbox's few a day across all its aliases, and an "account" email from the system
+ * budget. Nothing is claimed unless all of it can be.
+ */
+export async function claimConfirmationEmail(db: D1Database, limits: Limits, inbox: string, now: number): Promise<boolean> {
+  const day = dayKey(now);
+  if (!(await claimCounter(db, CONFIRM_INBOX_SCOPE, inbox, day, limits.confirmationEmailsPerInboxPerDay))) return false;
+  if (!(await claimSystemEmail(db, limits, "account", null, now))) {
+    await release(db, CONFIRM_INBOX_SCOPE, inbox, day);
+    return false;
   }
   return true;
 }

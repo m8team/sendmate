@@ -724,3 +724,54 @@ describe("one inbox, however it's spelled", () => {
     expect(http.emails().length).toBe(sent);
   });
 });
+
+describe("confirmation emails per inbox", () => {
+  const day = 24 * 3600_000;
+  const ageConfirmation = (email: string, ms: number) => db().update(emailAddresses).set({ tokenSentAt: Date.now() - ms }).where(eq(emailAddresses.email, email));
+  // Confirmations and reminders only: a confirmed alias also gets the messages that waited for it.
+  const sentTo = (http: ReturnType<typeof mockFetch>, prefix: string) => http.emails().filter((e) => e.to[0]!.startsWith(prefix) && /\/confirm\//.test(e.text));
+
+  it("sends one inbox at most a few a day across all its aliases, counting re-sends and reminders", async () => {
+    const http = mockFetch();
+    const name = `inbox${Date.now()}${counter++}`;
+    const perDay = getLimits(env).confirmationEmailsPerInboxPerDay;
+    const aliases = Array.from({ length: perDay }, (_, i) => `${name}+${i}@gmail.com`);
+    for (const alias of aliases) await postForm(alias, { message: "a real enquiry" }, { referer: "https://bakery-orders.dev/" });
+    await waitFor(async () => sentTo(http, name).length === perDay);
+
+    // Confirming one makes room for a new alias, but today's emails for this inbox are used up.
+    await postConfirm((await confirmationToken(http, aliases[0]!)).token, "confirm");
+    const late = `${name.slice(0, 3)}.${name.slice(3)}+late@gmail.com`;
+    expect((await postJson(late, { message: "hi" })).status).toBe(200);
+    // Nor does a waiting alias get its daily re-send.
+    await ageConfirmation(aliases[1]!, day + 60_000);
+    await postJson(aliases[1]!, { message: "again" });
+    // Nor a reminder.
+    await ageConfirmation(aliases[2]!, 4 * day);
+    await sendConfirmationReminders(env);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(sentTo(http, name)).toHaveLength(perDay);
+    expect(sentTo(http, `${name.slice(0, 3)}.`)).toHaveLength(0);
+
+    // The next day there's room again.
+    await db().delete(usageDaily).where(and(eq(usageDaily.scope, "confirm_inbox"), eq(usageDaily.scopeId, `${name}@gmail.com`)));
+    await sendConfirmationReminders(env);
+    expect(sentTo(http, name)).toHaveLength(perDay + 1);
+    expect(sentTo(http, name).at(-1)).toMatchObject({ to: [aliases[2]], subject: "Still waiting: 1 message on bakery-orders.dev" });
+  }, 30_000);
+
+  it("never reminds an alias of an inbox whose owner said 'Not me' to another", async () => {
+    const http = mockFetch();
+    const name = `remind${Date.now()}${counter++}`;
+    const [declined, waiting] = [`${name}+a@example-mail.dev`, `${name}+b@example-mail.dev`];
+    await postForm(waiting, { message: "a real enquiry" }, { referer: "https://bakery-orders.dev/" });
+    await confirmationToken(http, waiting);
+    await postForm(declined, { message: "a real enquiry" }, { referer: "https://bakery-orders.dev/" });
+    await postConfirm((await confirmationToken(http, declined)).token, "decline");
+    await ageConfirmation(waiting, 4 * day);
+
+    const before = http.emails().length;
+    await sendConfirmationReminders(env);
+    expect(http.emails().slice(before).filter((e) => e.to[0]!.startsWith(name))).toHaveLength(0);
+  });
+});
