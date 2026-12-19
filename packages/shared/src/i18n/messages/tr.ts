@@ -187,6 +187,7 @@ export const tr: Messages = {
     origin_not_allowed: "Bu form, bu web sitesinden gelen gönderimleri kabul etmiyor.",
     blocked: "Bu gönderim engellendi.",
     site_blocked: "Bu web sitesinden gönderimler engellendi.",
+    new_endpoints_paused: "Yeni e-posta adresleri şimdilik duraklatıldı, bu yüzden bu mesaj gönderilmedi. Lütfen daha sonra tekrar deneyin.",
     quota_exceeded: "Bu form aylık gönderim limitine ulaştı.",
     captcha_unavailable: "Captcha şu anda doğrulanamadı. Lütfen tekrar deneyin.",
     captcha_failed: "Lütfen captcha'yı tamamlayıp tekrar deneyin.",

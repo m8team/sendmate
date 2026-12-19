@@ -201,6 +201,7 @@ export const he: Messages = {
     origin_not_allowed: "הטופס הזה לא מקבל הודעות מהאתר הזה.",
     blocked: "השליחה הזו נחסמה.",
     site_blocked: "שליחות מהאתר הזה נחסמו.",
+    new_endpoints_paused: "יצירת כתובות דוא״ל חדשות מושהית כרגע, ולכן ההודעה לא נשלחה. נסו שוב מאוחר יותר.",
     quota_exceeded: "הטופס הזה הגיע למכסת ההודעות החודשית שלו.",
     captcha_unavailable: "לא הצלחנו לבדוק את ה־CAPTCHA כרגע. אפשר לנסות שוב.",
     captcha_failed: "יש להשלים את ה־CAPTCHA ולנסות שוב.",

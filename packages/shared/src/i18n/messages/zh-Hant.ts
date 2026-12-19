@@ -178,6 +178,7 @@ export const zhHant: Messages = {
     origin_not_allowed: "這個表單不接受從這個網站送出的資料。",
     blocked: "這次送出已被封鎖。",
     site_blocked: "來自此網站的送出已被封鎖。",
+    new_endpoints_paused: "新的電子郵件端點暫時停用，這則訊息未送出。請稍後再試。",
     quota_exceeded: "這個表單已達本月的收件上限。",
     captcha_unavailable: "目前無法檢查驗證碼，請再試一次。",
     captcha_failed: "請完成驗證碼後再試一次。",

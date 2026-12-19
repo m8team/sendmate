@@ -220,6 +220,7 @@ export const it: Messages = {
     origin_not_allowed: "Questo modulo non accetta invii da questo sito.",
     blocked: "Questo invio è stato bloccato.",
     site_blocked: "Gli invii da questo sito sono stati bloccati.",
+    new_endpoints_paused: "I nuovi endpoint email sono in pausa per ora, quindi questo messaggio non è stato inviato. Riprova più tardi.",
     quota_exceeded: "Questo modulo ha raggiunto il limite mensile di invii.",
     captcha_unavailable: "Al momento non riusciamo a verificare il captcha. Riprova.",
     captcha_failed: "Completa il captcha e riprova.",

@@ -14,6 +14,7 @@ import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
 import { siteBlockKeys } from "../lib/site-block";
+import { newEndpointsPause } from "../lib/switches";
 import { dayKey, hourKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
 import { captureError } from "../ops/errors";
@@ -276,6 +277,11 @@ submitRoutes.post("/:formId", async (c) => {
       // Limits on new and waiting endpoints, checked here, after the spam check, so a honeypot hit still gets
       // its silent fake success. In order: the inbox, then per IP, then the whole instance, so a refused
       // request uses up no shared count.
+      // The admin's emergency switch (lib/switches.ts): no new email endpoints until it's turned off. First,
+      // because it's the same answer whatever the inbox or IP, and before any count is used up.
+      if (newZeroSignup && (await newEndpointsPause(env))) {
+        throw new SubmitError(503, "new_endpoints_paused", "New email endpoints are paused for now, so this message wasn't sent. Please try again later.");
+      }
       // First the inbox the endpoint lands in, across all its aliases (+tags, dots in Gmail). The Dec 2026
       // subscription bombing opened ~310 aliases per inbox, each with its own confirmation email. Two
       // requests at once can both pass this count and make one form too many; the per-inbox email cap is

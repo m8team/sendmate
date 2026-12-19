@@ -179,6 +179,7 @@ export const ja: Messages = {
     origin_not_allowed: "このフォームは、このウェブサイトからの送信を受け付けていません。",
     blocked: "この送信はブロックされました。",
     site_blocked: "このウェブサイトからの送信はブロックされています。",
+    new_endpoints_paused: "新しいメールエンドポイントの作成は一時停止中のため、このメッセージは送信されませんでした。しばらくしてからもう一度お試しください。",
     quota_exceeded: "このフォームは今月の送信上限に達しました。",
     captcha_unavailable: "現在、CAPTCHAを確認できませんでした。もう一度お試しください。",
     captcha_failed: "CAPTCHAを完了してから、もう一度お試しください。",

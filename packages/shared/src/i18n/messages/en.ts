@@ -187,6 +187,7 @@ export const en = {
     origin_not_allowed: "This form doesn't accept submissions from this website.",
     blocked: "This submission has been blocked.",
     site_blocked: "Submissions from this website have been blocked.",
+    new_endpoints_paused: "New email endpoints are paused for now, so this message wasn't sent. Please try again later.",
     quota_exceeded: "This form has reached its monthly submission limit.",
     captcha_unavailable: "We couldn't check the captcha just now. Please try again.",
     captcha_failed: "Please complete the captcha and try again.",

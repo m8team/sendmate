@@ -212,6 +212,7 @@ export const de: Messages = {
     origin_not_allowed: "Dieses Formular nimmt keine Einsendungen von dieser Website an.",
     blocked: "Diese Einsendung wurde blockiert.",
     site_blocked: "Einsendungen von dieser Website wurden blockiert.",
+    new_endpoints_paused: "Neue E-Mail-Endpunkte sind vorübergehend pausiert, daher wurde diese Nachricht nicht gesendet. Bitte versuchen Sie es später erneut.",
     quota_exceeded: "Dieses Formular hat sein monatliches Limit an Einsendungen erreicht.",
     captcha_unavailable: "Das Captcha konnte gerade nicht geprüft werden. Bitte versuchen Sie es erneut.",
     captcha_failed: "Bitte lösen Sie das Captcha und versuchen Sie es erneut.",
