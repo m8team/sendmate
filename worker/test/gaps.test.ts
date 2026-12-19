@@ -125,6 +125,30 @@ describe("submission actions", () => {
     await waitFor(async () => (http.to("hooks.slack.com").length === 2 ? true : undefined));
   });
 
+  it("remembers which way the owner moved a message, for the spam check's next look at that sender", async () => {
+    mockFetch();
+    const { session, form } = await ownedForm();
+    const post = async () => (await (await postJson(form.id, { email: "kim@example.org", message: "Hello, are you open on Sunday?" })).json<{ id: string }>()).id;
+    const [one, two, three] = [await post(), await post(), await post()];
+    const verdict = async (id: string) => (await getSubmission(id))?.meta.ownerVerdict;
+
+    await api(`/submissions/${one}`, { method: "PATCH", body: { status: "spam" }, headers: session.headers });
+    expect(await verdict(one)).toBe("spam");
+    await api(`/submissions/${one}`, { method: "PATCH", body: { status: "ok" }, headers: session.headers });
+    expect(await verdict(one)).toBe("not_spam");
+
+    await api(`/forms/${form.id}/submissions/bulk`, { method: "POST", body: { ids: [two, three], action: "spam" }, headers: session.headers });
+    expect([await verdict(two), await verdict(three)]).toEqual(["spam", "spam"]);
+    await api(`/forms/${form.id}/submissions/bulk`, { method: "POST", body: { ids: [two], action: "not_spam" }, headers: session.headers });
+    expect([await verdict(two), await verdict(three)]).toEqual(["not_spam", "spam"]);
+
+    // Starring says nothing about spam.
+    const four = await post();
+    await api(`/submissions/${four}`, { method: "PATCH", body: { starred: true }, headers: session.headers });
+    await api(`/forms/${form.id}/submissions/bulk`, { method: "POST", body: { ids: [four], action: "unstar" }, headers: session.headers });
+    expect(await verdict(four)).toBeUndefined();
+  });
+
   it("retries failed deliveries on demand", async () => {
     let down = true;
     const http = mockFetch((req) => (req.url.startsWith("https://hooks.slack.com") && down ? new Response("down", { status: 500 }) : undefined));

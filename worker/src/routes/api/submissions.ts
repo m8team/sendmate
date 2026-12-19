@@ -1,4 +1,5 @@
-import { and, eq, inArray, ne } from "drizzle-orm";
+import type { SubmissionMeta } from "@sendm8/shared";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter } from "../../app";
 import { getDb, type Db } from "../../db/client";
@@ -47,6 +48,12 @@ const updateSchema = z
   })
   .strict();
 
+/**
+ * Records that the owner moved a submission into or out of spam, in the same statement as the move. The
+ * spam check reads it the next time that sender writes to this form (see senderHistory in ai-spam.ts).
+ */
+const ownerVerdict = (verdict: NonNullable<SubmissionMeta["ownerVerdict"]>) => sql<SubmissionMeta>`json_set(${submissions.meta}, '$.ownerVerdict', ${verdict})`;
+
 submissionRoutes.patch("/submissions/:id", async (c) => {
   const input = await readJson(c.req.raw, updateSchema);
   const db = getDb(c.env);
@@ -58,7 +65,7 @@ submissionRoutes.patch("/submissions/:id", async (c) => {
     .update(submissions)
     .set({
       ...(input.starred !== undefined && { starred: input.starred }),
-      ...(input.status !== undefined && { status: input.status }),
+      ...(input.status !== undefined && { status: input.status, meta: ownerVerdict(input.status === "spam" ? "spam" : "not_spam") }),
     })
     .where(eq(submissions.id, row.id))
     .returning()
@@ -126,7 +133,13 @@ submissionRoutes.post("/forms/:formId/submissions/bulk", async (c) => {
 
   const result = await db
     .update(submissions)
-    .set(input.action === "spam" ? { status: "spam" } : input.action === "not_spam" ? { status: "ok" } : { starred: input.action === "star" })
+    .set(
+      input.action === "spam"
+        ? { status: "spam", meta: ownerVerdict("spam") }
+        : input.action === "not_spam"
+          ? { status: "ok", meta: ownerVerdict("not_spam") }
+          : { starred: input.action === "star" },
+    )
     .where(target)
     .returning({ id: submissions.id, deliveries: submissions.deliveries });
 

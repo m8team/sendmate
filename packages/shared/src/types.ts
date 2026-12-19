@@ -36,6 +36,11 @@ export interface SubmissionMeta {
   /** Special underscore fields submitted with the form (_subject, _replyto, _cc…). */
   special: Record<string, string>;
   spamReasons: string[];
+  /**
+   * Set when the form's owner moved this submission into or out of spam themselves. It's the only say on a
+   * sender that doesn't come from the spam check, so the check goes by it the next time that sender writes.
+   */
+  ownerVerdict?: "spam" | "not_spam";
   /** Field names of uploaded files that were ignored (uploads arrive in a later milestone). */
   droppedFiles?: string[];
   /** Uploaded files stored in R2. */
