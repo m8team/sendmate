@@ -16,7 +16,7 @@ import { decryptSecret } from "../lib/secrets";
 import { dayKey, hourKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
 import { captureError } from "../ops/errors";
-import { alertFormCreated, alertNewFormsPaused, alertSubmissionHeld } from "../ops/events";
+import { alertFormCreated, alertNewFormsPaused, alertNewFormsSurge, alertSubmissionHeld } from "../ops/events";
 import { pageLink, renderPage, stamp } from "../pages/layout";
 import { requestLocale, visitorMessage } from "../lib/i18n";
 import { isEmail } from "../pipeline/deliver";
@@ -279,13 +279,20 @@ submitRoutes.post("/:formId", async (c) => {
         throw new SubmitError(429, "too_many_new_forms", "Too many new form endpoints right now. Try again tomorrow.");
       }
       // After the per-IP limit, so one IP that's already refused can't use up the whole instance's hour.
-      if (newZeroSignup && !(await claimZeroSignupHour(env, now))) {
-        alertNewFormsPaused(env, limits.zeroSignupFormsPerHour, hourKey(now));
-        throw new SubmitError(
-          429,
-          "new_forms_paused",
-          "Too many new form endpoints were opened on sendm8 in the last hour, so new ones are paused. Try again in an hour, or sign in to sendm8 to create a form now.",
-        );
+      if (newZeroSignup) {
+        const opened = await claimZeroSignupHour(env, now);
+        if (opened === null) {
+          alertNewFormsPaused(env, limits.zeroSignupFormsPerHour, hourKey(now));
+          const paused = new SubmitError(
+            429,
+            "new_forms_paused",
+            "Too many new form endpoints were opened on sendm8 in the last hour, so new ones are paused. Try again in an hour, or sign in to sendm8 to create a form now.",
+          );
+          paused.retryAfter = Math.ceil((Math.floor(now / 3600_000 + 1) * 3600_000 - now) / 1000);
+          throw paused;
+        }
+        // An early warning at half the hour's allowance, from the one request that reached it.
+        if (opened === Math.floor(limits.zeroSignupFormsPerHour / 2)) alertNewFormsSurge(env, opened, limits.zeroSignupFormsPerHour, hourKey(now));
       }
 
       // Files are only kept for submissions that might be delivered; spam and held ones don't get storage.
@@ -459,12 +466,12 @@ function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: Submit
     const body: SubmitFailure = { ok: false, error: { code: error.code, message }, ...(fields.length && { errors: fields }) };
     return new Response(JSON.stringify(body), {
       status: error.status,
-      headers: { "content-type": "application/json", ...corsHeaders(c, form) },
+      headers: { "content-type": "application/json", ...corsHeaders(c, form), ...retryAfter(error) },
     });
   }
   const t = messagesFor(locale).page;
   const back = parseHttpUrl(c.req.header("referer"));
-  return renderPage({
+  const page = renderPage({
     status: error.status,
     locale,
     title: t.error.title,
@@ -472,7 +479,11 @@ function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: Submit
     body: `<p>${escapeHtml(message)}</p>
 ${back ? `<div class="actions">${pageLink(t.goBack, back.toString())}</div>` : ""}`,
   });
+  for (const [name, value] of Object.entries(retryAfter(error))) page.headers.set(name, value);
+  return page;
 }
+
+const retryAfter = (error: SubmitError): Record<string, string> => (error.retryAfter ? { "retry-after": String(error.retryAfter) } : {});
 
 /** The insert lost a race for an email endpoint: another request created the form for that owner address first. */
 function isOwnerConflict(error: unknown): boolean {

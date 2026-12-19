@@ -5,7 +5,7 @@ import type { SessionUser } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type Db, type FormRow } from "../db/client";
 import { channels, emailAddresses, forms, submissions } from "../db/schema";
-import { claimConfirmationEmail, claimCounter } from "../email/budget";
+import { claimConfirmationEmail, claimCount, claimCounter } from "../email/budget";
 import { isSuppressed } from "../email/suppression";
 import { sendSystemEmail } from "../email/sender";
 import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templates";
@@ -77,9 +77,12 @@ export async function inboxStanding(env: Env, inbox: string): Promise<{ waiting:
 /** The inbox a no-account form's owner address lands in. */
 export const formInbox = (form: Pick<FormRow, "ownerEmail" | "ownerInbox">): string | null => form.ownerInbox ?? (form.ownerEmail ? inboxKey(form.ownerEmail) : null);
 
-/** Counts a new email endpoint against the instance's hourly allowance. False once this hour's is used up. */
+/**
+ * Counts a new email endpoint against the instance's hourly allowance. Returns how many have opened this
+ * hour including this one, or null once this hour's are used up.
+ */
 export function claimZeroSignupHour(env: Env, now: number) {
-  return claimCounter(env.DB, "zero_signup_hour", "all", hourKey(now), getLimits(env).zeroSignupFormsPerHour);
+  return claimCount(env.DB, "zero_signup_hour", "all", hourKey(now), getLimits(env).zeroSignupFormsPerHour);
 }
 
 const unclaimedAddress = (db: Db, email: string) =>

@@ -17,7 +17,15 @@ const CONFIRM_INBOX_SCOPE = "confirm_inbox";
 
 /** Atomically increments a daily counter only if it's below `limit`. Returns whether it was claimed. */
 export async function claimCounter(db: D1Database, scope: string, scopeId: string, day: string, limit: number): Promise<boolean> {
-  if (limit <= 0) return false;
+  return (await claimCount(db, scope, scopeId, day, limit)) !== null;
+}
+
+/**
+ * claimCounter that also says where the count now stands: the new count, or null if it was already at
+ * `limit`. Each count is handed to exactly one caller, so "the request that reached N" is a single request.
+ */
+export async function claimCount(db: D1Database, scope: string, scopeId: string, day: string, limit: number): Promise<number | null> {
+  if (limit <= 0) return null;
   const row = await db
     .prepare(
       `INSERT INTO usage_daily (scope, scope_id, day, submissions, emails) VALUES (?1, ?2, ?3, 0, 1)
@@ -26,10 +34,11 @@ export async function claimCounter(db: D1Database, scope: string, scopeId: strin
     )
     .bind(scope, scopeId, day, limit)
     .first<{ emails: number }>();
-  return row !== null;
+  return row?.emails ?? null;
 }
 
-async function release(db: D1Database, scope: string, scopeId: string, day: string) {
+/** Gives back one count claimed with claimCounter, when what it was claimed for didn't happen. */
+export async function release(db: D1Database, scope: string, scopeId: string, day: string) {
   await db
     .prepare("UPDATE usage_daily SET emails = max(emails - 1, 0) WHERE scope = ?1 AND scope_id = ?2 AND day = ?3")
     .bind(scope, scopeId, day)

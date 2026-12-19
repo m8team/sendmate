@@ -795,16 +795,51 @@ describe("the site-wide limit on new endpoints per hour", () => {
       const body = await res.json<{ ok: false; error: { code: string; message: string } }>();
       expect(body.error.code).toBe("new_forms_paused");
       expect(body.error.message).toContain("sign in");
+      // Seconds until the next clock hour, when new forms open again.
+      const retryAfter = Number(res.headers.get("retry-after"));
+      expect(retryAfter).toBeGreaterThan(0);
+      expect(retryAfter).toBeLessThanOrEqual(3600);
+      expect(Math.abs(Date.now() + retryAfter * 1000 - Math.ceil(Date.now() / 3600_000) * 3600_000)).toBeLessThan(2000);
       expect(await formFor(email)).toBeUndefined();
     }
     await waitFor(async () => pausedAlerts(http).length > 0);
     await new Promise((r) => setTimeout(r, 100));
     expect(pausedAlerts(http)).toHaveLength(1);
+    // It says which hour, the cap and when new forms resume.
+    const alert = JSON.stringify(pausedAlerts(http)[0]!.body);
+    const next = new Date(Math.floor(Date.now() / 3600_000 + 1) * 3600_000).toISOString().slice(11, 16);
+    expect(alert).toContain(`${hour().replace("T", " ")}:00`);
+    expect(alert).toContain(String(limit));
+    expect(alert).toContain(`${next} UTC`);
 
     // Endpoints that exist, by address or ID, and forms in accounts carry on.
     expect((await postJson(last, { message: "again" })).status).toBe(200);
     expect((await postJson((await formFor(last))!.id, { message: "again" })).status).toBe(200);
     expect((await postJson((await createForm()).id, { message: "hi" })).status).toBe(200);
+  });
+
+  it("warns the operator once when half the hour's allowance is used, and not before", async () => {
+    const http = mockFetch();
+    const limit = getLimits(env).zeroSignupFormsPerHour;
+    const half = Math.floor(limit / 2);
+    const surgeAlerts = () => http.to("alerts.example.com").filter((r) => JSON.stringify(r.body).includes("Surge of new email endpoints"));
+    await fill(half - 2);
+
+    expect((await postJson(uniqueEmail(), { message: "hi" })).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(surgeAlerts()).toHaveLength(0);
+
+    // Several at once cross the halfway mark: exactly one of them warns.
+    const results = await Promise.all(Array.from({ length: 4 }, () => postJson(uniqueEmail(), { message: "hi" })));
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    await waitFor(async () => surgeAlerts().length > 0);
+    await postJson(uniqueEmail(), { message: "hi" });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(surgeAlerts()).toHaveLength(1);
+    const alert = JSON.stringify(surgeAlerts()[0]!.body);
+    expect(alert).toContain(`${half} new no-account forms`);
+    expect(alert).toContain(String(limit));
+    expect(alert).toContain("/app/admin");
   });
 
   it("counts by clock hour, and the daily cleanup clears old hours", async () => {

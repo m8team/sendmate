@@ -141,6 +141,28 @@ export function alertEmailSuppressed(env: AlertEnv, address: string, reason: "bo
   });
 }
 
+const utcHour = (hour: string) => `${hour.replace("T", " ")}:00 UTC`;
+const nextHour = (hour: string) => new Date(Date.parse(`${hour}:00:00Z`) + 3600_000).toISOString().slice(11, 16) + " UTC";
+
+/**
+ * Half this hour's allowance of new no-account endpoints is used. Normal traffic is a handful an hour,
+ * so this is the early sign of a flood (Dec 2026), before new endpoints pause. Sent by the one request
+ * whose count reached halfway, so once an hour; the dedupe key is a second guard.
+ */
+export function alertNewFormsSurge(env: AlertEnv, opened: number, limit: number, hour: string) {
+  notifyOpsLater(env, {
+    kind: "new_forms_surge",
+    title: "Surge of new email endpoints this hour",
+    description: `${opened} new no-account forms were opened in the hour from ${utcHour(hour)}, far more than usual. New ones pause for the rest of the hour at ${limit}. Check the newest forms for one inbox, site or pattern behind them.`,
+    fields: [
+      { name: "Opened this hour", value: String(opened) },
+      { name: "Pauses at", value: String(limit) },
+    ],
+    path: "/app/admin",
+    dedupeKey: hour,
+  });
+}
+
 /**
  * Once per hour it happens: so many new no-account endpoints opened this hour that new ones are refused
  * until the next. Normal traffic is a handful an hour, so this is almost always someone using sendm8 to
@@ -150,8 +172,12 @@ export function alertNewFormsPaused(env: AlertEnv, limit: number, hour: string) 
   notifyOpsLater(env, {
     kind: "new_forms_paused",
     title: "New email endpoints paused for the rest of the hour",
-    description: `${limit} new no-account forms were opened this hour, far more than usual. New ones are refused until the next hour; existing forms and forms in accounts are unaffected. Check the newest forms for one inbox, site or pattern behind them.`,
-    fields: [{ name: "Hour (UTC)", value: `${hour.replace("T", " ")}:00` }],
+    description: `${limit} new no-account forms were opened in the hour from ${utcHour(hour)}, the most allowed. New ones are refused until ${nextHour(hour)}; existing forms and forms in accounts are unaffected. Check the newest forms for one inbox, site or pattern behind them.`,
+    fields: [
+      { name: "Hour", value: utcHour(hour) },
+      { name: "Cap", value: String(limit) },
+      { name: "Resumes", value: nextHour(hour) },
+    ],
     path: "/app/admin",
     dedupeKey: hour,
   });

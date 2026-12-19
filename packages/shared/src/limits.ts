@@ -67,8 +67,9 @@ export const LIMITS: Limits = {
   zeroSignupFormsPerIpPerDay: 5,
   /**
    * New no-account endpoints across the whole instance per clock hour (UTC); a busy hour has about 5.
-   * Past this, new ones wait for the next hour and the operator is alerted: a flood (Dec 2026: ~940 in
-   * under an hour, from hundreds of Tor addresses) slips past every per-IP and per-address limit.
+   * The operator is warned at half of it; past it, new ones wait for the next hour and the operator is
+   * alerted again. A flood (Dec 2026: ~940 in under an hour, from hundreds of Tor addresses) slips past
+   * every per-IP and per-address limit.
    */
   zeroSignupFormsPerHour: 100,
   /**

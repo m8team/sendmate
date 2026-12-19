@@ -12,6 +12,9 @@ export class SubmitError extends Error {
   ) {
     super(message);
   }
+
+  /** Seconds the caller should wait before trying again, sent as Retry-After. */
+  retryAfter?: number;
 }
 
 /** One or more fields failed validation. The message lists them all, for pages that can't show them by field. */
