@@ -57,25 +57,6 @@ export function countryLabel(code: string | null | undefined) {
 /** The part of an address after the @. */
 export const domainOf = (email: string | null | undefined) => (email && email.includes('@') ? email.slice(email.lastIndexOf('@') + 1) : '');
 
-/**
- * The inbox an address lands in: without a +tag, and for Gmail without dots. Mirrors the Worker's
- * admin/inbox.ts, so a filter by inbox matches what the offender list grouped.
- */
-export function inboxOf(email: string) {
-  const lower = email.trim().toLowerCase();
-  const at = lower.lastIndexOf('@');
-  if (at <= 0) return lower;
-  let local = lower.slice(0, at);
-  let domain = lower.slice(at + 1);
-  const plus = local.indexOf('+');
-  if (plus > 0) local = local.slice(0, plus);
-  if (domain === 'gmail.com' || domain === 'googlemail.com') {
-    local = local.replaceAll('.', '');
-    domain = 'gmail.com';
-  }
-  return `${local}@${domain}`;
-}
-
 export type Level = 'quiet' | 'normal' | 'high' | 'spike';
 
 /**

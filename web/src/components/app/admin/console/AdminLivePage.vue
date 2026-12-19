@@ -5,7 +5,7 @@
  * and the bulk disable for a flood of unconfirmed no-account forms.
  */
 import { computed, onMounted, reactive, ref } from 'vue';
-import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminNewFormItem, type AdminOffendersDto, type AdminSubmissionItem, type OffenderGroup } from '@sendm8/shared';
+import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminNewFormItem, type AdminOffendersDto, type AdminSubmissionItem, type OffenderGroup } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
@@ -26,7 +26,6 @@ import {
   filtersToQuery,
   formLink,
   FORM_STATUS_LABELS,
-  inboxOf,
   ipShort,
   narrowed,
   SUBMISSION_STATUS_LABELS,
@@ -168,9 +167,10 @@ const statusOptions = computed(() => Object.entries(view.value === 'forms' ? FOR
  * What can be blocked from a row: its IP hash and site, and for a no-account form the whole inbox
  * (covers every +tag, and Gmail's dots), the exact address and the domain.
  */
-function targets(owner: string | null, account: boolean, meta: { ipHash: string | null; site: string | null } | null) {
-  const noAccount = Boolean(owner) && !account;
-  const inbox = noAccount ? inboxOf(owner!) : null;
+function targets(form: AdminFormRef, meta: { ipHash: string | null; site: string | null } | null) {
+  const owner = form.owner;
+  const noAccount = Boolean(owner) && !form.userId;
+  const inbox = noAccount ? form.inbox : null;
   const domain = noAccount ? domainOf(owner) : '';
   return [
     meta?.ipHash ? { type: 'ip_hash' as const, value: meta.ipHash } : null,
@@ -328,7 +328,7 @@ onMounted(() => {
             <RequestMeta :meta="s.meta" view="submissions" />
             <p v-if="s.fields.length" class="lv-fields muted">Fields: <span class="mono">{{ s.fields.join(', ') }}</span></p>
             <div class="lv-actions">
-              <BlockButton :targets="targets(s.form.owner, Boolean(s.form.userId), s.meta)" />
+              <BlockButton :targets="targets(s.form, s.meta)" />
               <a class="btn btn-ghost btn-xs" :href="formLink(s.form.id)">Open form <Icon name="external" :size="12" /></a>
             </div>
           </li>
@@ -354,7 +354,7 @@ onMounted(() => {
             <RequestMeta v-if="f.first" :meta="f.first" view="forms" />
             <p v-else class="muted lv-fields">Made in the dashboard: no request details.</p>
             <div class="lv-actions">
-              <BlockButton :targets="targets(f.form.owner, Boolean(f.form.userId), f.first)" />
+              <BlockButton :targets="targets(f.form, f.first)" />
               <a class="btn btn-ghost btn-xs" :href="formLink(f.form.id)">Open form <Icon name="external" :size="12" /></a>
             </div>
           </li>

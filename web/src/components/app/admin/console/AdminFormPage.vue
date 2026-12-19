@@ -17,7 +17,7 @@ import AdminFrame from './AdminFrame.vue';
 import BlockButton from './BlockButton.vue';
 import RequestMeta from './RequestMeta.vue';
 import { loadBlocks } from './blocks';
-import { bigProvider, domainOf, FORM_STATUS_LABELS, inboxOf, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
+import { bigProvider, domainOf, FORM_STATUS_LABELS, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
 
 const id = ref('');
 const detail = ref<AdminFormDetailDto | null>(null);
@@ -153,8 +153,8 @@ onMounted(() => {
             v-if="noAccount && form.owner"
             label="Block owner"
             :targets="[
-              { type: 'email', value: inboxOf(form.owner), label: 'Whole inbox (every +tag)' },
-              inboxOf(form.owner) !== form.owner && { type: 'email', value: form.owner, label: 'This exact address' },
+              form.inbox && { type: 'email', value: form.inbox, label: 'Whole inbox (every +tag)' },
+              form.inbox !== form.owner && { type: 'email', value: form.owner, label: 'This exact address' },
               !bigProvider(domainOf(form.owner)) && { type: 'email_domain', value: domainOf(form.owner) },
             ]"
           />

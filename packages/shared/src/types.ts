@@ -488,6 +488,11 @@ export interface AdminFormRef {
   status: FormStatus;
   /** The account's email for account forms, the endpoint address for no-account ones. */
   owner: string | null;
+  /**
+   * The inbox `owner` lands in (the Worker's `inboxKey()`: no +tag, no trailing dots, Gmail without dots).
+   * The console groups, filters and blocks by this, so the browser never works it out itself.
+   */
+  inbox: string | null;
   userId: string | null;
   flaggedReason: string | null;
   createdAt: number;

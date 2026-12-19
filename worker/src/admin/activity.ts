@@ -4,7 +4,7 @@ import { ApiError } from "../lib/api-error";
 import { FORM_ID_PATTERN, ulidFloor } from "../lib/ids";
 import { normaliseSite } from "../lib/site-block";
 import { parseHttpUrl } from "../lib/http";
-import { inboxKey, inboxKeySql } from "./inbox";
+import { inboxKey } from "../lib/email-address";
 
 /**
  * Queries behind the admin console's activity pages: the submissions feed, the new-forms feed, top
@@ -84,7 +84,8 @@ function addFilters(where: Where, f: ActivityFilters, meta: string, owner: strin
     where.add(`instr(${ref}, ?) > 0 AND (${hostSql(ref)} = ? OR ${hostSql(ref)} LIKE ?)`, f.site, f.site, `%.${f.site}`);
   }
   if (f.owner) {
-    if (f.owner.indexOf("@") > 0) where.add(`${inboxKeySql(owner)} = ?`, inboxKey(f.owner));
+    // An address means its whole inbox: the stored forms.owner_inbox key (indexed), or an account's own email.
+    if (f.owner.indexOf("@") > 0) where.add(`(f.owner_inbox = ? OR lower(u.email) IN (?, ?))`, inboxKey(f.owner), f.owner, inboxKey(f.owner));
     else where.add(`${owner} LIKE ?`, `%@${f.owner.replace(/[%_]/g, "")}`);
   }
   if (f.account === "yes") where.add(`${userId} IS NOT NULL`);
@@ -102,6 +103,7 @@ export interface FormRowRaw {
   flagged_reason: string | null;
   created_at: number;
   owner: string | null;
+  inbox: string | null;
 }
 
 export const formRef = (r: FormRowRaw): AdminFormRef => ({
@@ -109,6 +111,8 @@ export const formRef = (r: FormRowRaw): AdminFormRef => ({
   name: r.name,
   status: r.status,
   owner: r.owner,
+  // Stored for no-account forms (migration 0011); an account's email is keyed the same way here.
+  inbox: r.inbox ?? (r.owner ? inboxKey(r.owner) : null),
   userId: r.user_id,
   flaggedReason: r.flagged_reason,
   createdAt: r.created_at,
@@ -134,7 +138,7 @@ export function requestMeta(json: string | null): AdminRequestMeta | null {
 }
 
 const OWNER = "lower(coalesce(u.email, f.owner_email))";
-const FORM_COLUMNS = `f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, ${OWNER} AS owner`;
+const FORM_COLUMNS = `f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, ${OWNER} AS owner, f.owner_inbox AS inbox`;
 
 // ── Submissions ────────────────────────────────────────────────────────────
 
@@ -153,7 +157,7 @@ export function submissionsQuery(db: D1Database, f: ActivityFilters, opts: { cur
   addFilters(where, f, "s.meta", OWNER, "f.user_id", "s.form_id");
   const columns =
     opts.columns === "groups"
-      ? `s.form_id AS formId, ${OWNER} AS owner, json_extract(s.meta, '$.ipHash') AS ip, json_extract(s.meta, '$.country') AS country, json_extract(s.meta, '$.referrer') AS referrer`
+      ? `s.form_id AS formId, ${OWNER} AS owner, f.owner_inbox AS inbox, json_extract(s.meta, '$.ipHash') AS ip, json_extract(s.meta, '$.country') AS country, json_extract(s.meta, '$.referrer') AS referrer`
       : `s.id AS sid, s.created_at AS screated, s.status AS sstatus, s.spam_score AS score, s.meta AS meta,
          (SELECT group_concat(key, ',') FROM json_each(s.data)) AS fields, ${FORM_COLUMNS}`;
   return db
@@ -191,7 +195,7 @@ export function formsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: 
   addFilters(outer, { country: f.country, ip: f.ip, site: f.site }, "first", "owner", "user_id", "id");
   const columns =
     opts.columns === "groups"
-      ? "id, status, user_id, owner, json_extract(first, '$.ipHash') AS ip, json_extract(first, '$.country') AS country, json_extract(first, '$.referrer') AS referrer"
+      ? "id, status, user_id, owner, inbox, json_extract(first, '$.ipHash') AS ip, json_extract(first, '$.country') AS country, json_extract(first, '$.referrer') AS referrer"
       : "*, (SELECT count(*) FROM (SELECT 1 FROM submissions s WHERE s.form_id = c.id LIMIT 1000)) AS submissions";
   return db
     .prepare(
@@ -220,5 +224,11 @@ export function topGroups<T>(rows: T[], keyOf: (row: T) => string | null | undef
     .slice(0, opts.top ?? 8)
     .map(([key, list]) => ({ key, count: list.length, ...opts.extra?.(list) }));
 }
+
+/** The domain an address is on, as its inbox key has it: lowercased, without trailing dots. */
+export const emailDomain = (email: string) => {
+  const key = inboxKey(email);
+  return key.slice(key.lastIndexOf("@") + 1);
+};
 
 export const siteOf = (referrer: string | null) => parseHttpUrl(referrer)?.hostname.toLowerCase() ?? null;

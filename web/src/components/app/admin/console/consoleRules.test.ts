@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bigProvider, browserHint, countryLabel, filtersFromQuery, filtersToQuery, inboxOf, ipShort, level, liveLink, metricLevels, narrowed, usual } from './consoleRules';
+import { bigProvider, browserHint, countryLabel, filtersFromQuery, filtersToQuery, ipShort, level, liveLink, metricLevels, narrowed, usual } from './consoleRules';
 
 describe('filters in the URL', () => {
   it('round-trip, dropping empty and unknown values', () => {
@@ -23,12 +23,6 @@ describe('labels', () => {
     expect(countryLabel('T1')).toBe('T1 · Tor');
     expect(countryLabel('GB')).toBe('GB · United Kingdom');
     expect(countryLabel(null)).toBe('Unknown country');
-  });
-
-  it('groups addresses by inbox like the Worker does', () => {
-    expect(inboxOf('K.i.m+7@GoogleMail.com')).toBe('kim@gmail.com');
-    expect(inboxOf('kim+7@example.com')).toBe('kim@example.com');
-    expect(inboxOf('k.im@example.com')).toBe('k.im@example.com');
   });
 
   it('names the browser and scripts', () => {

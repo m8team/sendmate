@@ -14,8 +14,8 @@ import type {
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { inboxKey, inboxKeySql } from "../src/admin/inbox";
 import { hostSql } from "../src/admin/activity";
+import { inboxKey } from "../src/lib/email-address";
 import { abuseReports, emailAddresses, forms, submissions } from "../src/db/schema";
 import { newFormId, newId } from "../src/lib/ids";
 import { addChannel, api, createForm, createUser, db, DISCORD_URL, signIn } from "./helpers";
@@ -53,7 +53,7 @@ async function seed(s: Seed) {
   const id = newFormId();
   await db()
     .insert(forms)
-    .values({ id, userId: s.userId ?? null, name: `Form for ${s.owner ?? "x"}`, ownerEmail: s.userId ? null : (s.owner ?? null), status: s.status ?? "pending_confirmation", createdAt });
+    .values({ id, userId: s.userId ?? null, name: `Form for ${s.owner ?? "x"}`, ownerEmail: s.userId ? null : (s.owner ?? null), ownerInbox: s.userId || !s.owner ? null : inboxKey(s.owner), status: s.status ?? "pending_confirmation", createdAt });
   for (let i = 0; i < (s.submissions ?? 1); i++) {
     await db()
       .insert(submissions)
@@ -97,24 +97,7 @@ describe("admin console access", () => {
   });
 });
 
-describe("inbox keys", () => {
-  it("drop +tags, and Gmail's dots, the same way in TypeScript and SQL", async () => {
-    const cases = {
-      "kim@example.com": "kim@example.com",
-      "Kim+Shop@Example.com": "kim@example.com",
-      "k.i.m+1@gmail.com": "kim@gmail.com",
-      "kim.lee+x@googlemail.com": "kimlee@gmail.com",
-      "k.i.m@example.com": "k.i.m@example.com",
-      "+tag@example.com": "+tag@example.com",
-      "nonsense": "nonsense",
-    };
-    for (const [email, key] of Object.entries(cases)) {
-      expect(inboxKey(email), email).toBe(key);
-      const row = await env.DB.prepare(`SELECT ${inboxKeySql("e")} AS k FROM (SELECT lower(?1) AS e)`).bind(email).first<{ k: string }>();
-      expect(row?.k, email).toBe(key);
-    }
-  });
-
+describe("SQL helpers", () => {
   it("cuts the host out of a URL in SQL", async () => {
     const cases: [string, string | null][] = [
       ["https://shop.example.com/contact?x=1", "shop.example.com"],
@@ -179,6 +162,8 @@ describe("activity", () => {
   it("filters submissions by inbox, domain, IP hash prefix, country, site, account and status", async () => {
     const count = async (q: string) => (await get<Page<AdminSubmissionItem>>(`/admin/activity/submissions?limit=100&${q.includes("window=") ? q : `window=24h&${q}`}`)).body.data.length;
     expect(await count("owner=flood.target%2Bwhatever@googlemail.com")).toBe(7);
+    // The same inbox spelled with a trailing dot, as inboxKey() reads it.
+    expect(await count("owner=Flood.Target@gmail.com.")).toBe(7);
     expect(await count("owner=bakery.dev")).toBe(4);
     expect(await count(`ip=${T1.slice(0, 10)}`)).toBe(4);
     expect(await count("country=t1")).toBe(7);

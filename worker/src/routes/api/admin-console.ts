@@ -17,8 +17,8 @@ import type {
 import { z } from "zod";
 import { createRouter, requireAdmin } from "../../app";
 import { getLimits } from "../../config";
-import { formRef, formsQuery, isNarrowed, parseFilters, requestMeta, siteOf, submissionsQuery, topGroups, type FormRowRaw } from "../../admin/activity";
-import { emailDomain, inboxKey } from "../../admin/inbox";
+import { emailDomain, formRef, formsQuery, isNarrowed, parseFilters, requestMeta, siteOf, submissionsQuery, topGroups, type FormRowRaw } from "../../admin/activity";
+import { inboxKey, plusBase } from "../../lib/email-address";
 import { getDb } from "../../db/client";
 import { forms } from "../../db/schema";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../../files/storage";
@@ -166,7 +166,7 @@ adminConsoleRoutes.get("/activity/offenders", async (c) => {
   const filters = parseFilters(c.req.query());
   filters.window ??= "24h";
   const now = Date.now();
-  type FormGroupRow = { id: string; status: FormStatus; user_id: string | null; owner: string | null; ip: string | null; country: string | null; referrer: string | null };
+  type FormGroupRow = { id: string; status: FormStatus; user_id: string | null; owner: string | null; inbox: string | null; ip: string | null; country: string | null; referrer: string | null };
   type SubGroupRow = { formId: string; owner: string | null; ip: string | null; country: string | null; referrer: string | null };
   const [formRows, subRows] = (await c.env.DB.batch([
     formsQuery(c.env.DB, filters, { limit: GROUP_FORMS, now, columns: "groups" }),
@@ -181,7 +181,7 @@ adminConsoleRoutes.get("/activity/offenders", async (c) => {
     forms: {
       total: fr.length,
       capped: fr.length === GROUP_FORMS,
-      inbox: topGroups(fr, (r) => (r.owner ? inboxKey(r.owner) : null), { extra: unconfirmed }),
+      inbox: topGroups(fr, (r) => r.inbox ?? (r.owner ? inboxKey(r.owner) : null), { extra: unconfirmed }),
       domain: topGroups(fr, (r) => (r.owner ? emailDomain(r.owner) : null), { extra: unconfirmed }),
       ip: topGroups(fr, (r) => r.ip, { extra: unconfirmed }),
       country: topGroups(fr, (r) => r.country, { extra: unconfirmed }),
@@ -281,6 +281,11 @@ adminConsoleRoutes.get("/forms", async (c) => {
       const like = `%${likeEscape(q)}%`;
       const parts = ["lower(coalesce(u.email, f.owner_email)) LIKE ? ESCAPE '!'", "lower(f.name) LIKE ? ESCAPE '!'", "lower(f.allowed_origins) LIKE ? ESCAPE '!'"];
       params.push(like, like, like);
+      // An address also finds every other spelling of its inbox (+tags, Gmail dots).
+      if (q.indexOf("@") > 0) {
+        parts.push("f.owner_inbox = ?");
+        params.push(inboxKey(q));
+      }
       // Something that looks like a hostname also finds forms posted to from it in the last 30 days.
       if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(q)) {
         parts.push(`f.id IN (SELECT form_id FROM submissions WHERE id >= ? AND instr(lower(json_extract(meta, '$.referrer')), ?) > 0)`);
@@ -302,7 +307,7 @@ adminConsoleRoutes.get("/forms", async (c) => {
   }
   type Raw = FormRowRaw & { month: number; last: number | null };
   const { results } = await c.env.DB.prepare(
-    `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, lower(coalesce(u.email, f.owner_email)) AS owner,
+    `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, lower(coalesce(u.email, f.owner_email)) AS owner, f.owner_inbox AS inbox,
             (SELECT coalesce(sum(submissions), 0) FROM usage_daily WHERE scope = 'form' AND scope_id = f.id AND day >= ?) AS month,
             (SELECT s.created_at FROM submissions s WHERE s.form_id = f.id ORDER BY s.id DESC LIMIT 1) AS last
      FROM forms f LEFT JOIN user u ON u.id = f.user_id
@@ -335,7 +340,7 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
   const [formRows, channelRows, countRows, monthRows, reportRows] = await db.batch([
     db
       .prepare(
-        `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, f.allowed_origins, f.redirect_url, f.reviewed_at, f.owner_email,
+        `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, f.owner_inbox AS inbox, f.allowed_origins, f.redirect_url, f.reviewed_at, f.owner_email,
                 json_extract(f.settings, '$.locale') AS locale, lower(coalesce(u.email, f.owner_email)) AS owner,
                 u.id AS uid, u.email AS uemail, u.name AS uname, u.created_at AS ucreated,
                 EXISTS (SELECT 1 FROM blocklist b WHERE b.type = 'user' AND b.value = u.id) AS suspended
@@ -357,7 +362,10 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
     db
       .prepare(`SELECT email, verified_at AS confirmedAt, token_sent_at AS confirmationSentAt, reminded_at AS remindedAt FROM email_addresses WHERE user_id IS NULL AND email = ?1`)
       .bind(form.user_id ? "" : (form.owner_email ?? "")),
-    db.prepare(`SELECT type FROM blocklist WHERE (type = 'email' AND value = ?1) OR (type = 'email_domain' AND value = ?2)`).bind(owner ?? "", owner ? emailDomain(owner) : ""),
+    // The same spellings the submit check matches (routes/submit.ts): the address, its plus-base and its inbox.
+    db
+      .prepare(`SELECT type FROM blocklist WHERE (type = 'email' AND value IN (?1, ?2, ?3)) OR (type = 'email_domain' AND value = ?4)`)
+      .bind(owner ?? "", owner ? plusBase(owner) : "", owner ? inboxKey(owner) : "", owner ? emailDomain(owner) : ""),
   ]);
   const counts = Object.fromEntries((countRows!.results as { status: string; n: number }[]).map((r) => [r.status, r.n]));
   const blocked = (blockRows!.results as { type: string }[]).map((r) => r.type);
@@ -450,7 +458,7 @@ adminConsoleRoutes.get("/users/:id", async (c) => {
     db.prepare(`SELECT email, verified_at AS verifiedAt FROM email_addresses WHERE user_id = ?1 ORDER BY created_at`).bind(id),
     db
       .prepare(
-        `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, u.email AS owner,
+        `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, u.email AS owner, NULL AS inbox,
                 (SELECT coalesce(sum(submissions), 0) FROM usage_daily WHERE scope = 'form' AND scope_id = f.id AND day >= ?2) AS month,
                 (SELECT coalesce(sum(submissions), 0) FROM usage_daily WHERE scope = 'form' AND scope_id = f.id AND day >= ?3) AS last30,
                 (SELECT s.created_at FROM submissions s WHERE s.form_id = f.id ORDER BY s.id DESC LIMIT 1) AS last,
