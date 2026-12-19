@@ -193,6 +193,7 @@ export const es: Messages = {
     too_many_new_forms: "Hay demasiados formularios nuevos ahora mismo. Inténtalo de nuevo mañana.",
     tor_not_allowed: "Este formulario no acepta envíos hechos a través de Tor. Vuelve a enviarlo sin Tor.",
     unconfirmed_forms_waiting: "Esta dirección de correo ya tiene formularios nuevos pendientes de confirmar. Confírmalos con los enlaces de los correos que le enviamos (revisa el spam) o inicia sesión en sendm8 con esta dirección, y vuelve a intentarlo.",
+    new_forms_paused: "En la última hora se crearon demasiados formularios nuevos en sendm8, así que la creación está en pausa. Vuelve a intentarlo dentro de una hora o inicia sesión en sendm8 para crear un formulario ahora.",
     internal_error: "Algo ha fallado por nuestra parte. Inténtalo de nuevo.",
     invalid_email: "Introduce una dirección de correo válida.",
     payload_too_large: (v: { size: string }) => `Los envíos no pueden superar ${v.size}.`,

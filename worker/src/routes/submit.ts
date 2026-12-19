@@ -13,10 +13,10 @@ import { ownDomain, undeliverableDomain } from "../lib/email-address";
 import { clientIp, escapeHtml, hostAllowed, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
-import { dayKey, monthStartKey } from "../lib/time";
+import { dayKey, hourKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
 import { captureError } from "../ops/errors";
-import { alertFormCreated, alertSubmissionHeld } from "../ops/events";
+import { alertFormCreated, alertNewFormsPaused, alertSubmissionHeld } from "../ops/events";
 import { pageLink, renderPage, stamp } from "../pages/layout";
 import { requestLocale, visitorMessage } from "../lib/i18n";
 import { isEmail } from "../pipeline/deliver";
@@ -24,7 +24,7 @@ import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
-import { claimZeroSignupSlot, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, zeroSignupInserts } from "../pipeline/zero-signup";
+import { claimZeroSignupHour, claimZeroSignupSlot, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, zeroSignupInserts } from "../pipeline/zero-signup";
 
 export const submitRoutes = createRouter();
 
@@ -277,6 +277,15 @@ submitRoutes.post("/:formId", async (c) => {
     if (store) {
       if (newZeroSignup && (shedding || !(await claimZeroSignupSlot(env, ipHash, now)))) {
         throw new SubmitError(429, "too_many_new_forms", "Too many new form endpoints right now. Try again tomorrow.");
+      }
+      // After the per-IP limit, so one IP that's already refused can't use up the whole instance's hour.
+      if (newZeroSignup && !(await claimZeroSignupHour(env, now))) {
+        alertNewFormsPaused(env, limits.zeroSignupFormsPerHour, hourKey(now));
+        throw new SubmitError(
+          429,
+          "new_forms_paused",
+          "Too many new form endpoints were opened on sendm8 in the last hour, so new ones are paused. Try again in an hour, or sign in to sendm8 to create a form now.",
+        );
       }
 
       // Files are only kept for submissions that might be delivered; spam and held ones don't get storage.

@@ -216,6 +216,7 @@ export const it: Messages = {
     too_many_new_forms: "Troppi nuovi moduli creati in questo momento. Riprova domani.",
     tor_not_allowed: "Questo modulo non accetta invii fatti tramite Tor. Invialo di nuovo senza Tor.",
     unconfirmed_forms_waiting: "Questo indirizzo email ha già nuovi moduli in attesa di conferma. Confermali con i link nelle email che gli abbiamo inviato (controlla lo spam) oppure accedi a sendm8 con questo indirizzo, poi riprova.",
+    new_forms_paused: "Nell’ultima ora sono stati creati troppi nuovi moduli su sendm8, quindi la creazione è in pausa. Riprova tra un’ora oppure accedi a sendm8 per creare subito un modulo.",
     internal_error: "Qualcosa è andato storto da parte nostra. Riprova.",
     invalid_email: "Inserisci un indirizzo email valido.",
     payload_too_large: (v: { size: string }) => `Gli invii non possono superare ${v.size}.`,

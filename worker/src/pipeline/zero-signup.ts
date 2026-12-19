@@ -16,7 +16,7 @@ import { inboxKey, ownDomain, plusVariantsPattern, reachesInboxOf, undeliverable
 import { isLocalHost, parseHttpUrl } from "../lib/http";
 import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
-import { dayKey } from "../lib/time";
+import { dayKey, hourKey } from "../lib/time";
 import { urls } from "../lib/urls";
 import { withQueryBudget } from "../lib/query-budget";
 import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
@@ -76,6 +76,11 @@ export async function inboxStanding(env: Env, inbox: string): Promise<{ waiting:
 
 /** The inbox a no-account form's owner address lands in. */
 export const formInbox = (form: Pick<FormRow, "ownerEmail" | "ownerInbox">): string | null => form.ownerInbox ?? (form.ownerEmail ? inboxKey(form.ownerEmail) : null);
+
+/** Counts a new email endpoint against the instance's hourly allowance. False once this hour's is used up. */
+export function claimZeroSignupHour(env: Env, now: number) {
+  return claimCounter(env.DB, "zero_signup_hour", "all", hourKey(now), getLimits(env).zeroSignupFormsPerHour);
+}
 
 const unclaimedAddress = (db: Db, email: string) =>
   db

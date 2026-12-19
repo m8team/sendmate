@@ -6,7 +6,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLimits } from "../src/config";
 import { channels, emailAddresses, forms, submissions, usageDaily } from "../src/db/schema";
-import { dayKey } from "../src/lib/time";
+import { dayKey, hourKey } from "../src/lib/time";
+import { cleanup } from "../src/cron";
 import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation } from "../src/pipeline/zero-signup";
 import { addAddress, api, createForm, createUser, db, getSubmission, listSubmissions, mockFetch, postForm, postJson, signIn, waitFor } from "./helpers";
 
@@ -773,5 +774,54 @@ describe("confirmation emails per inbox", () => {
     const before = http.emails().length;
     await sendConfirmationReminders(env);
     expect(http.emails().slice(before).filter((e) => e.to[0]!.startsWith(name))).toHaveLength(0);
+  });
+});
+
+describe("the site-wide limit on new endpoints per hour", () => {
+  const hour = () => hourKey(Date.now());
+  const fill = (used: number) => db().insert(usageDaily).values({ scope: "zero_signup_hour", scopeId: "all", day: hour(), emails: used });
+  const pausedAlerts = (http: ReturnType<typeof mockFetch>) => http.to("alerts.example.com").filter((r) => JSON.stringify(r.body).includes("New email endpoints paused"));
+
+  it("stops opening new endpoints for the rest of the hour, tells the operator once, and leaves other forms alone", async () => {
+    const http = mockFetch();
+    const limit = getLimits(env).zeroSignupFormsPerHour;
+    await fill(limit - 1);
+    const last = uniqueEmail();
+    expect((await postJson(last, { message: "hi" })).status).toBe(200);
+
+    for (const email of [uniqueEmail(), uniqueEmail()]) {
+      const res = await postJson(email, { message: "hi" });
+      expect(res.status).toBe(429);
+      const body = await res.json<{ ok: false; error: { code: string; message: string } }>();
+      expect(body.error.code).toBe("new_forms_paused");
+      expect(body.error.message).toContain("sign in");
+      expect(await formFor(email)).toBeUndefined();
+    }
+    await waitFor(async () => pausedAlerts(http).length > 0);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(pausedAlerts(http)).toHaveLength(1);
+
+    // Endpoints that exist, by address or ID, and forms in accounts carry on.
+    expect((await postJson(last, { message: "again" })).status).toBe(200);
+    expect((await postJson((await formFor(last))!.id, { message: "again" })).status).toBe(200);
+    expect((await postJson((await createForm()).id, { message: "hi" })).status).toBe(200);
+  });
+
+  it("counts by clock hour, and the daily cleanup clears old hours", async () => {
+    mockFetch();
+    const now = Date.now();
+    expect(hourKey(Date.UTC(2026, 11, 18, 9, 59))).toBe("2026-12-18T09");
+    await db()
+      .insert(usageDaily)
+      .values([
+        { scope: "zero_signup_hour", scopeId: "all", day: hourKey(now - 2 * 3600_000), emails: getLimits(env).zeroSignupFormsPerHour },
+        { scope: "zero_signup_hour", scopeId: "all", day: hourKey(now - 200 * 86_400_000), emails: 5 },
+      ]);
+    // An earlier hour's count doesn't stop this hour.
+    expect((await postJson(uniqueEmail(), { message: "hi" })).status).toBe(200);
+
+    await cleanup(env, now);
+    const left = await db().select({ day: usageDaily.day }).from(usageDaily).where(eq(usageDaily.scope, "zero_signup_hour")).all();
+    expect(left.map((r) => r.day).sort()).toEqual([hourKey(now - 2 * 3600_000), hourKey(now)].sort());
   });
 });

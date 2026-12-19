@@ -140,3 +140,19 @@ export function alertEmailSuppressed(env: AlertEnv, address: string, reason: "bo
     dedupeWindow: "day",
   });
 }
+
+/**
+ * Once per hour it happens: so many new no-account endpoints opened this hour that new ones are refused
+ * until the next. Normal traffic is a handful an hour, so this is almost always someone using sendm8 to
+ * send confirmation emails to people who didn't ask for them (as in Dec 2026).
+ */
+export function alertNewFormsPaused(env: AlertEnv, limit: number, hour: string) {
+  notifyOpsLater(env, {
+    kind: "new_forms_paused",
+    title: "New email endpoints paused for the rest of the hour",
+    description: `${limit} new no-account forms were opened this hour, far more than usual. New ones are refused until the next hour; existing forms and forms in accounts are unaffected. Check the newest forms for one inbox, site or pattern behind them.`,
+    fields: [{ name: "Hour (UTC)", value: `${hour.replace("T", " ")}:00` }],
+    path: "/app/admin",
+    dedupeKey: hour,
+  });
+}

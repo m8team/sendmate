@@ -208,6 +208,7 @@ export const de: Messages = {
     too_many_new_forms: "Gerade werden zu viele neue Formulare angelegt. Versuchen Sie es morgen erneut.",
     tor_not_allowed: "Dieses Formular nimmt keine Einsendungen über Tor an. Bitte senden Sie es ohne Tor erneut.",
     unconfirmed_forms_waiting: "Für diese E-Mail-Adresse warten bereits neue Formulare auf Bestätigung. Bestätigen Sie sie über die Links in den E-Mails, die wir an diese Adresse geschickt haben (auch im Spam nachsehen), oder melden Sie sich mit dieser Adresse bei sendm8 an. Versuchen Sie es dann erneut.",
+    new_forms_paused: "In der letzten Stunde wurden auf sendm8 zu viele neue Formulare angelegt, daher ist das Anlegen neuer Formulare pausiert. Versuchen Sie es in einer Stunde erneut oder melden Sie sich bei sendm8 an, um jetzt ein Formular zu erstellen.",
     internal_error: "Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.",
     invalid_email: "Geben Sie eine gültige E-Mail-Adresse ein.",
     payload_too_large: (v: { size: string }) => `Einsendungen dürfen höchstens ${v.size} groß sein.`,

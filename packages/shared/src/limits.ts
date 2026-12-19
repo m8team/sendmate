@@ -11,6 +11,7 @@ export type Limits = {
   submissionsPerFormPerMonth: number;
   submissionsPerUnclaimedFormPerMonth: number;
   zeroSignupFormsPerIpPerDay: number;
+  zeroSignupFormsPerHour: number;
   unconfirmedFormsPerInbox: number;
   confirmationEmailsPerInboxPerDay: number;
   instantEmailsPerUserPerDay: number;
@@ -64,6 +65,12 @@ export const LIMITS: Limits = {
   submissionsPerUnclaimedFormPerMonth: 100,
   /** New `/f/you@example.com` endpoints a single IP can create per day. */
   zeroSignupFormsPerIpPerDay: 5,
+  /**
+   * New no-account endpoints across the whole instance per clock hour (UTC); a busy hour has about 5.
+   * Past this, new ones wait for the next hour and the operator is alerted: a flood (Dec 2026: ~940 in
+   * under an hour, from hundreds of Tor addresses) slips past every per-IP and per-address limit.
+   */
+  zeroSignupFormsPerHour: 60,
   /**
    * No-account forms one inbox can have waiting for confirmation, counting every alias of it (+tags, and
    * dots in Gmail). Past this, no new endpoint opens for that inbox until one is confirmed or the owner
