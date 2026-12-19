@@ -50,6 +50,12 @@ describe("inboxKey", () => {
     expect(inboxKey("victimname@gmail.co")).toBe("victimname@gmail.co");
   });
 
+  it("ignores trailing dots on the domain, which mail servers ignore too", () => {
+    expect(inboxKey("victim@gmail.com.")).toBe("victim@gmail.com");
+    expect(inboxKey("v.ictim+x@googlemail.com..")).toBe("victim@gmail.com");
+    expect(inboxKey("kim+a@example.org...")).toBe("kim@example.org");
+  });
+
   it("leaves odd addresses as they are, lowercased", () => {
     expect(inboxKey(" +tag@Example.org ")).toBe("+tag@example.org");
     expect(inboxKey("no-at-sign")).toBe("no-at-sign");
@@ -60,6 +66,7 @@ describe("reserved domains", () => {
   it("spots addresses that can never receive mail", () => {
     expect(undeliverableDomain("alex@example.com")).toBe("example.com");
     expect(undeliverableDomain("a@Mail.Example.ORG.")).toBe("example.org");
+    expect(undeliverableDomain("a@example.com..")).toBe("example.com");
     expect(undeliverableDomain("a@site.test")).toBe(".test");
     expect(undeliverableDomain("a@nas.home.arpa")).toBe(".home.arpa");
     expect(undeliverableDomain("a@localhost")).toBe(".localhost");
@@ -75,6 +82,7 @@ describe("ownDomain", () => {
     const app = "https://sendm8.com";
     expect(ownDomain("test@sendm8.com", app)).toBe(true);
     expect(ownDomain("HELLO@Mail.Sendm8.com.", app)).toBe(true);
+    expect(ownDomain("test@sendm8.com..", app)).toBe(true);
     expect(ownDomain("a@www.sendm8.com", "https://www.sendm8.com")).toBe(true);
     expect(ownDomain("a@sendm8.com", "https://app.sendm8.com")).toBe(true);
     expect(ownDomain("a@notsendm8.com", app)).toBe(false);
@@ -96,6 +104,8 @@ describe("owner_inbox backfill", () => {
       `plain${stamp}@example.org`,
       `+tag${stamp}@example.org`,
       `.+x${stamp}@gmail.com`,
+      `v.ictim${stamp}@gmail.com..`,
+      `kim+a${stamp}@example.org.`,
     ];
     const ids = owners.map(() => newFormId());
     for (const [i, ownerEmail] of owners.entries()) {

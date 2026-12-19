@@ -17,8 +17,9 @@ export function plusBase(email: string): string {
 const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
 
 /**
- * The inbox an address lands in, for counting and limiting only: lowercased, without a `+tag`, and for
- * Gmail without dots and on gmail.com. Mail is still sent to the address exactly as it was typed.
+ * The inbox an address lands in, for counting and limiting only: lowercased, without a `+tag` or trailing
+ * dots on the domain (`gmail.com.` is gmail.com), and for Gmail without dots and on gmail.com. Mail is
+ * still sent to the address exactly as it was typed.
  * In Dec 2026 one attacker sent ~940 confirmation emails to three Gmail inboxes, each through ~310
  * `+tag` spellings, so limits keyed on the exact address never fired.
  * The migration that backfills `forms.owner_inbox` does the same in SQL: keep the two in step.
@@ -27,10 +28,11 @@ export function inboxKey(email: string): string {
   const base = plusBase(email);
   const at = base.lastIndexOf("@");
   if (at <= 0) return base;
-  const domain = base.slice(at + 1);
-  if (!GMAIL_DOMAINS.has(domain)) return base;
-  const name = base.slice(0, at).replaceAll(".", "");
-  return name ? `${name}@gmail.com` : base;
+  const local = base.slice(0, at);
+  const domain = base.slice(at + 1).replace(/\.+$/, "");
+  if (!GMAIL_DOMAINS.has(domain)) return `${local}@${domain}`;
+  const name = local.replaceAll(".", "");
+  return name ? `${name}@gmail.com` : `${local}@${domain}`;
 }
 
 /** True when mail to `address` reaches the owner of `owner`: the same address, or a `+tag` of it. */
@@ -57,7 +59,7 @@ const RESERVED_TLDS = ["example", "invalid", "localhost", "test", "local", "inte
 
 /** The reserved domain an address is under, or null when mail to it could be delivered. */
 export function undeliverableDomain(email: string): string | null {
-  const domain = email.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
+  const domain = email.split("@")[1]?.trim().toLowerCase().replace(/\.+$/, "");
   if (!domain) return null;
   const reserved = RESERVED_DOMAINS.find((d) => domain === d || domain.endsWith(`.${d}`));
   if (reserved) return reserved;
@@ -71,7 +73,7 @@ export function undeliverableDomain(email: string): string | null {
  * email its own domain on a stranger's say-so.
  */
 export function ownDomain(email: string | null | undefined, appUrl: string): boolean {
-  const domain = email?.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
+  const domain = email?.split("@")[1]?.trim().toLowerCase().replace(/\.+$/, "");
   if (!domain) return false;
   const host = new URL(appUrl).hostname.toLowerCase();
   const apex = host.replace(/^(www|app)\./, "");

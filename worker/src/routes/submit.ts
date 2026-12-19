@@ -104,7 +104,12 @@ submitRoutes.post("/:formId", async (c) => {
     const env = c.env;
     const limits = getLimits(env);
     const now = Date.now();
-    const endpoint = safeDecode(c.req.param("formId")).trim().toLowerCase();
+    // A trailing dot on an email endpoint's domain (you@gmail.com.) reaches the same inbox, so it's the same
+    // endpoint, not a second one with its own confirmation email.
+    const endpoint = safeDecode(c.req.param("formId"))
+      .trim()
+      .toLowerCase()
+      .replace(/^([^@]*@.*?)\.+$/, "$1");
     const zeroSignupEmail = endpoint.includes("@") ? endpoint : null;
     if (zeroSignupEmail && !isEmail(zeroSignupEmail)) {
       throw new SubmitError(404, "form_not_found", "That isn't a valid email endpoint. Use /f/you@example.com or a form ID.");

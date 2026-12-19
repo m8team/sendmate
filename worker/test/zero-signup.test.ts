@@ -672,6 +672,27 @@ describe("one inbox, however it's spelled", () => {
     expect(http.emails().filter((e) => e.to[0]!.startsWith(name))).toHaveLength(limit);
   });
 
+  it("treats a trailing dot on the domain as the same address, so it can't open a second endpoint", async () => {
+    // A reviewer reproduced it: after three victim+i@gmail.com forms, victim@gmail.com. and friends each
+    // opened a new endpoint with its own confirmation email.
+    const http = mockFetch();
+    const name = gmailInbox();
+    const limit = getLimits(env).unconfirmedFormsPerInbox;
+    for (let i = 0; i < limit; i++) expect((await postJson(`${name}+${i}@gmail.com`, { message: "hi" })).status).toBe(200);
+    for (const alias of [`${name}@gmail.com.`, `${name.slice(0, 2)}.${name.slice(2)}@gmail.com.`, `${name}@googlemail.com.`, `${name}@gmail.com..`]) {
+      expect((await postJson(alias, { message: "hi" })).status, alias).toBe(429);
+    }
+    // And with no other forms, the dotted spelling is the plain address's own endpoint.
+    const plain = `${gmailInbox()}@gmail.com`;
+    expect((await postJson(`${plain}.`, { message: "one" })).status).toBe(200);
+    expect((await postJson(`${plain}..`, { message: "two" })).status).toBe(200);
+    const forms_ = await db().select().from(forms).where(eq(forms.ownerInbox, plain)).all();
+    expect(forms_.map((f) => f.ownerEmail)).toEqual([plain]);
+    expect(await listSubmissions(forms_[0]!.id)).toHaveLength(2);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(http.emails().filter((e) => e.to[0]!.startsWith(name))).toHaveLength(limit);
+  });
+
   it("explains it to visitors in their language", async () => {
     mockFetch();
     const name = gmailInbox();

@@ -165,7 +165,7 @@ let maintained: Set<string> | undefined;
 
 /** The throwaway provider behind an address, or null. Subdomains count (inbox.mailinator.com). */
 export function disposableDomain(email: string | null | undefined): string | null {
-  const domain = email?.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
+  const domain = email?.split("@")[1]?.trim().toLowerCase().replace(/\.+$/, "");
   if (!domain) return null;
   maintained ??= new Set(DISPOSABLE_LIST.split("\n"));
   // The domain itself, then each parent: inbox.mailinator.com → mailinator.com. Never the bare TLD.
