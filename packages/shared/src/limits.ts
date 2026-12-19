@@ -118,8 +118,11 @@ export const LIMITS: Limits = {
   /** How long file links in notifications and webhooks stay valid. */
   fileLinkTtlDays: 7,
 
-  /** Platform-wide AI spam checks per day, well inside Workers AI's free daily allowance. */
-  aiSpamChecksPerDay: 1_000,
+  /**
+   * Platform-wide AI spam checks per day. A check costs about 12 neurons, so a full day uses about 7,000 of
+   * Workers AI's 10,000 free ones. The busiest day so far ran 298 checks (Dec 2026).
+   */
+  aiSpamChecksPerDay: 600,
 
   // ── Platform ceilings (Cloudflare free plan; raise with LIMITS_JSON on Workers Paid) ──
   /** Largest D1 database: 500 MB free, 10 GB paid. Usage alerts and load shedding measure against this. */
