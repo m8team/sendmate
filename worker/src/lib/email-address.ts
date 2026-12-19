@@ -23,6 +23,10 @@ const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
  * In Dec 2026 one attacker sent ~940 confirmation emails to three Gmail inboxes, each through ~310
  * `+tag` spellings, so limits keyed on the exact address never fired.
  * The migration that backfills `forms.owner_inbox` does the same in SQL: keep the two in step.
+ *
+ * What it can't see: catch-all domains (anything@yourname.dev), and providers whose subaddresses look
+ * different (anything@user.fastmail.com, kim-tag@ on some hosts) all count as separate inboxes. The
+ * hourly limit on new endpoints across the instance is what bounds those.
  */
 export function inboxKey(email: string): string {
   const base = plusBase(email);
