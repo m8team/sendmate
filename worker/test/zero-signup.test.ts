@@ -693,6 +693,21 @@ describe("one inbox, however it's spelled", () => {
     expect(http.emails().filter((e) => e.to[0]!.startsWith(name))).toHaveLength(limit);
   });
 
+  it("still gives honeypot hits their silent fake success on a capped or declined inbox", async () => {
+    const http = mockFetch();
+    const capped = gmailInbox();
+    for (let i = 0; i < getLimits(env).unconfirmedFormsPerInbox; i++) await postJson(`${capped}+${i}@gmail.com`, { message: "hi" });
+    const declined = gmailInbox();
+    await postJson(`${declined}+a@gmail.com`, { message: "hi" });
+    await postConfirm((await confirmationToken(http, `${declined}+a@gmail.com`)).token, "decline");
+    for (const alias of [`${capped}+bot@gmail.com`, `${declined}+bot@gmail.com`]) {
+      const res = await postJson(alias, { _gotcha: "bot", message: "hi" });
+      expect(res.status, alias).toBe(200);
+      expect((await res.json<{ ok: boolean }>()).ok).toBe(true);
+      expect(await formFor(alias)).toBeUndefined();
+    }
+  });
+
   it("explains it to visitors in their language", async () => {
     mockFetch();
     const name = gmailInbox();
@@ -837,6 +852,27 @@ describe("the site-wide limit on new endpoints per hour", () => {
     expect((await postJson(last, { message: "again" })).status).toBe(200);
     expect((await postJson((await formFor(last))!.id, { message: "again" })).status).toBe(200);
     expect((await postJson((await createForm()).id, { message: "hi" })).status).toBe(200);
+  });
+
+  it("gives back the caller's per-IP slot when the hour is paused, so retries don't cost them tomorrow", async () => {
+    mockFetch();
+    const ip = "198.51.100.140";
+    await fill(getLimits(env).zeroSignupFormsPerHour);
+    for (let i = 0; i < 3; i++) expect((await postJson(uniqueEmail(), { message: "hi" }, { "cf-connecting-ip": ip })).status).toBe(429);
+    // The next hour: the whole day's allowance is still there.
+    await db().delete(usageDaily).where(eq(usageDaily.scope, "zero_signup_hour"));
+    for (let i = 0; i < getLimits(env).zeroSignupFormsPerIpPerDay; i++) {
+      expect((await postJson(uniqueEmail(), { message: "hi" }, { "cf-connecting-ip": ip })).status).toBe(200);
+    }
+  });
+
+  it("counts a raced first submission once, since only one form was made", async () => {
+    mockFetch();
+    const address = `race${counter++}@moreno.dev`;
+    const results = await Promise.all(Array.from({ length: 4 }, () => postJson(address, { message: "a real question" })));
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    const row = await db().select().from(usageDaily).where(and(eq(usageDaily.scope, "zero_signup_hour"), eq(usageDaily.day, hour()))).get();
+    expect(row?.emails).toBe(1);
   });
 
   it("warns the operator once when half the hour's allowance is used, and not before", async () => {

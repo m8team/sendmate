@@ -5,7 +5,7 @@ import type { SessionUser } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type Db, type FormRow } from "../db/client";
 import { channels, emailAddresses, forms, submissions } from "../db/schema";
-import { claimConfirmationEmail, claimCount, claimCounter } from "../email/budget";
+import { claimConfirmationEmail, claimCount, claimCounter, release } from "../email/budget";
 import { isSuppressed } from "../email/suppression";
 import { sendSystemEmail } from "../email/sender";
 import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templates";
@@ -58,6 +58,11 @@ export function claimZeroSignupSlot(env: Env, ipHash: string | null, now: number
   return claimCounter(env.DB, "zero_signup_ip", ipHash ?? "unknown", dayKey(now), getLimits(env).zeroSignupFormsPerIpPerDay);
 }
 
+/** Gives back a slot claimed with claimZeroSignupSlot when no new endpoint came of it. */
+export function releaseZeroSignupSlot(env: Env, ipHash: string | null, now: number) {
+  return release(env.DB, "zero_signup_ip", ipHash ?? "unknown", dayKey(now));
+}
+
 /**
  * Where an inbox stands, across every alias of it (`inboxKey()`): how many of its forms wait for
  * confirmation, and whether its owner has said "Not me" to any of them. "Not me" on one alias counts
@@ -83,6 +88,11 @@ export const formInbox = (form: Pick<FormRow, "ownerEmail" | "ownerInbox">): str
  */
 export function claimZeroSignupHour(env: Env, now: number) {
   return claimCount(env.DB, "zero_signup_hour", "all", hourKey(now), getLimits(env).zeroSignupFormsPerHour);
+}
+
+/** Gives back a count claimed with claimZeroSignupHour when no new endpoint came of it. */
+export function releaseZeroSignupHour(env: Env, now: number) {
+  return release(env.DB, "zero_signup_hour", "all", hourKey(now));
 }
 
 const unclaimedAddress = (db: Db, email: string) =>
