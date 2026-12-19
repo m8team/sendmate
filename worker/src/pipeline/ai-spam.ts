@@ -22,10 +22,18 @@ export const AI_SPAM_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
  * so the line sits at 90. Scores below it are still recorded, and show in the inbox as suspicious.
  */
 export const AI_SPAM_THRESHOLD = 90;
+/**
+ * A sender already in this form's spam folder is binned again at a much lower score: enough that the
+ * model has doubts, which it never had about a genuine message (those score 0-10). "RobertLiark" asks
+ * for the price in a new language each time; the model scored half of those 40, so they reached the
+ * owner every other day while five earlier copies sat in spam (Dec 2026). On the history, this caught
+ * those four and nothing else.
+ */
+export const REPEAT_SENDER_THRESHOLD = 35;
 const MAX_INPUT_CHARS = 2_000;
 /**
  * D1 queries one check costs at most: claiming the daily counter, looking up the sender's earlier spam
- * (only when a structured sign-up would be spared), then recording the score.
+ * (only when the model has doubts and the answer could change the verdict), then recording the score.
  */
 export const AI_CHECK_QUERIES = 3;
 
@@ -168,7 +176,8 @@ export function ownerIsTesting(submission: Pick<SubmissionRow, "data" | "meta">,
 
 /**
  * Runs the AI check and records what the model thought, so the inbox can show "a bit suspicious"
- * instead of a bare zero. Only a confident score moves the submission to spam.
+ * instead of a bare zero. Only a confident score moves the submission to spam, or a doubtful one
+ * from a sender already in this form's spam folder.
  * Returns true when it did, which stops delivery.
  */
 export async function applyAiSpamCheck(
@@ -179,10 +188,11 @@ export async function applyAiSpamCheck(
   if (ownerIsTesting(submission, ownerEmail)) return false;
   const score = await aiSpamScore(env, submission);
   if (score === null) return false;
-  const spam =
-    score >= AI_SPAM_THRESHOLD &&
-    !aiMayNotBinAlone(submission.data) &&
-    (!looksStructured(submission) || (await senderSpammedBefore(env, submission)));
+  // Asked at most once, and only when the answer can change the verdict.
+  let spammedBefore: Promise<boolean> | undefined;
+  const repeatSender = () => (spammedBefore ??= senderSpammedBefore(env, submission));
+  const confident = score >= AI_SPAM_THRESHOLD && !aiMayNotBinAlone(submission.data) && (!looksStructured(submission) || (await repeatSender()));
+  const spam = confident || (score >= REPEAT_SENDER_THRESHOLD && (await repeatSender()));
   await getDb(env)
     .update(submissions)
     .set({
