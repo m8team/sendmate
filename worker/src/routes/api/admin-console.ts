@@ -261,11 +261,17 @@ adminConsoleRoutes.get("/bulk/preview", async (c) => {
     formsQuery(c.env.DB, { ...filters, account: undefined }, { limit: BULK_PREVIEW_CAP, now, columns: "groups" }),
     formsQuery(c.env.DB, filters, { limit: 20, now, guard: true }),
   ])) as [D1Result<{ status: FormStatus; user_id: string | null }>, D1Result<Raw>];
-  const matching = all.results.filter((r) => !r.user_id && r.status === "pending_confirmation").length;
+  const rows = all.results;
+  const matching = rows.filter((r) => !r.user_id && r.status === "pending_confirmation").length;
+  const inAccount = rows.filter((r) => r.user_id).length;
+  const disabled = rows.filter((r) => !r.user_id && r.status === "disabled").length;
   const data: BulkDisablePreviewDto = {
     matching,
-    capped: all.results.length === BULK_PREVIEW_CAP,
-    skipped: all.results.length - matching,
+    capped: rows.length === BULK_PREVIEW_CAP,
+    skipped: rows.length - matching,
+    inAccount,
+    disabled,
+    confirmed: rows.length - matching - inAccount - disabled,
     sample: sample.results.map(formRef),
     perRequest: BULK_PER_REQUEST,
   };

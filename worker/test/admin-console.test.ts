@@ -239,7 +239,7 @@ describe("bulk disable", () => {
     const claimed = await seed({ userId: user.id, status: "pending_confirmation", country: "T1", ipHash: ip(50) });
 
     const preview = await get<Data<BulkDisablePreviewDto>>("/admin/bulk/preview?window=1h&owner=bulk@victim-inbox.dev");
-    expect(preview.body.data).toMatchObject({ matching: 3, skipped: 2, capped: false });
+    expect(preview.body.data).toMatchObject({ matching: 3, skipped: 2, inAccount: 1, confirmed: 1, disabled: 0, capped: false });
     expect(preview.body.data.sample.map((f) => f.id).sort()).toEqual([...pending].sort());
 
     const res = await api<Data<BulkDisableResultDto>>("/admin/bulk/disable", { method: "POST", body: { filters: { window: "1h", owner: "bulk@victim-inbox.dev" }, reason: "plus-alias flood" }, headers });

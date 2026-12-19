@@ -279,8 +279,8 @@ onMounted(() => {
         <summary class="office-title">
           Top in the last {{ WINDOW_LABELS[windowValue] }}
           <span v-if="offenders" class="muted lv-total">
-            {{ offenders.forms.total.toLocaleString('en-GB') }}{{ offenders.forms.capped ? '+' : '' }} new forms ·
-            {{ offenders.submissions.total.toLocaleString('en-GB') }}{{ offenders.submissions.capped ? '+' : '' }} submissions
+            {{ offenders.forms.total.toLocaleString('en-GB') }}{{ offenders.forms.capped ? '+' : '' }} new form{{ offenders.forms.total === 1 ? '' : 's' }} ·
+            {{ offenders.submissions.total.toLocaleString('en-GB') }}{{ offenders.submissions.capped ? '+' : '' }} submission{{ offenders.submissions.total === 1 ? '' : 's' }}
           </span>
         </summary>
         <p v-if="offendersError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ offendersError }}</p>

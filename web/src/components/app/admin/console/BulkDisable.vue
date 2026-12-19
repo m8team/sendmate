@@ -4,7 +4,7 @@
  * the live page's filters. It previews first (how many, and how many it leaves alone because they're
  * confirmed or in an account), asks for a reason, then disables 500 per request until none are left.
  */
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { ActivityFilters, BulkDisablePreviewDto } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
@@ -12,6 +12,13 @@ import { friendlyError } from '../../../../lib/api/errors';
 import { toast } from '../../../../lib/toast';
 
 const props = defineProps<{ filters: ActivityFilters }>();
+/** "2 confirmed, 1 in an account, 111 already disabled": the matches the action won't touch, and why. */
+const leftAlone = computed(() => {
+  const p = preview.value;
+  if (!p) return '';
+  const n = (v: number) => v.toLocaleString('en-GB');
+  return [p.confirmed && `${n(p.confirmed)} confirmed`, p.inAccount && `${n(p.inAccount)} in an account`, p.disabled && `${n(p.disabled)} already disabled`].filter(Boolean).join(', ');
+});
 const emit = defineEmits<{ done: [] }>();
 const preview = ref<BulkDisablePreviewDto | null>(null);
 const error = ref('');
@@ -62,7 +69,7 @@ watch(() => JSON.stringify(props.filters), load, { immediate: true });
 </script>
 
 <template>
-  <section class="bk" aria-labelledby="bk-title">
+  <section class="bk" :class="{ 'is-empty': preview && !preview.matching }" aria-labelledby="bk-title">
     <div class="bk-main">
       <h2 id="bk-title" class="bk-title"><Icon name="zap" :size="16" /> Disable matching unconfirmed forms</h2>
       <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
@@ -70,7 +77,7 @@ watch(() => JSON.stringify(props.filters), load, { immediate: true });
       <p v-else class="bk-text">
         <b class="tabular">{{ preview.matching.toLocaleString('en-GB') }}{{ preview.capped ? '+' : '' }}</b>
         no-account form{{ preview.matching === 1 ? '' : 's' }} still waiting for confirmation match these filters.
-        <template v-if="preview.skipped">{{ preview.skipped.toLocaleString('en-GB') }} other match{{ preview.skipped === 1 ? 'es' : '' }} (confirmed, or in an account) won’t be touched.</template>
+        <template v-if="leftAlone">Left alone: {{ leftAlone }}.</template>
       </p>
       <p v-if="preview?.sample.length" class="bk-sample mono">
         {{ preview.sample.slice(0, 5).map((f) => f.owner).join(', ') }}<template v-if="preview.matching > 5">, …</template>
@@ -100,6 +107,11 @@ watch(() => JSON.stringify(props.filters), load, { immediate: true });
   border: 1px solid var(--signal);
   border-radius: var(--r-3);
   background: var(--signal-wash);
+}
+/* Nothing left to disable: no longer a call to action. */
+.bk.is-empty {
+  border-color: var(--line);
+  background: none;
 }
 .bk-main {
   display: grid;

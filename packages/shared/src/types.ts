@@ -646,8 +646,11 @@ export interface BulkDisablePreviewDto {
   /** No-account, unconfirmed forms that match: what the action would disable (counted up to the cap). */
   matching: number;
   capped: boolean;
-  /** Matches the action leaves alone because they're claimed into an account or confirmed. */
+  /** Matches the action leaves alone: in an account, confirmed (live or paused), or already disabled. */
   skipped: number;
+  inAccount: number;
+  confirmed: number;
+  disabled: number;
   sample: AdminFormRef[];
   /** Most forms one request disables; repeat it for more. */
   perRequest: number;
