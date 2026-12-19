@@ -74,6 +74,21 @@ export async function claimConfirmationEmail(db: D1Database, limits: Limits, inb
   return true;
 }
 
+/**
+ * Whether claimConfirmationEmail would succeed now, without claiming anything: "inbox" when the inbox has
+ * had today's confirmation emails, "system" when the system budget is spent, or null when there's room.
+ */
+export async function confirmationEmailBlocked(db: D1Database, limits: Limits, inbox: string, now: number): Promise<"inbox" | "system" | null> {
+  const { results } = await db
+    .prepare("SELECT scope, emails FROM usage_daily WHERE day = ?1 AND ((scope = ?2 AND scope_id = ?3) OR (scope = ?4 AND scope_id = 'all'))")
+    .bind(dayKey(now), CONFIRM_INBOX_SCOPE, inbox, SYSTEM_SCOPE)
+    .all<{ scope: string; emails: number }>();
+  const used = (scope: string) => results.find((r) => r.scope === scope)?.emails ?? 0;
+  if (used(CONFIRM_INBOX_SCOPE) >= limits.confirmationEmailsPerInboxPerDay) return "inbox";
+  if (used(SYSTEM_SCOPE) >= limits.systemEmailsPerDay) return "system";
+  return null;
+}
+
 export async function instantEmailsUsedToday(db: D1Database, userId: string, now: number): Promise<number> {
   const row = await db
     .prepare("SELECT emails FROM usage_daily WHERE scope = ?1 AND scope_id = ?2 AND day = ?3")

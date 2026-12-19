@@ -5,7 +5,7 @@ import type { SessionUser } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type Db, type FormRow } from "../db/client";
 import { channels, emailAddresses, forms, submissions } from "../db/schema";
-import { claimConfirmationEmail, claimCount, claimCounter, release } from "../email/budget";
+import { claimConfirmationEmail, claimCount, claimCounter, confirmationEmailBlocked, release } from "../email/budget";
 import { isSuppressed } from "../email/suppression";
 import { sendSystemEmail } from "../email/sender";
 import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templates";
@@ -130,6 +130,17 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
   const to = maskEmail(form.ownerEmail);
   const sentAt = address?.tokenSentAt ?? null;
   if (sentAt === null || sentAt < now - CONFIRM_COOLDOWN_MS) {
+    // Due another link, unless today's confirmation emails are used up: then say none went.
+    const blocked = await confirmationEmailBlocked(env.DB, getLimits(env), formInbox(form)!, now);
+    if (blocked === "inbox") {
+      return (
+        `Stored. Delivery starts once the owner confirms, but ${to} has already had today's confirmation emails, so no new link was sent. ` +
+        `Ask the owner to use a link we sent earlier (check spam), or post again after 00:00 UTC to send a new one.`
+      );
+    }
+    if (blocked === "system") {
+      return `Stored. Delivery starts once the owner confirms, but we can't send confirmation emails right now, so no link went to ${to}. Post again after 00:00 UTC to send one.`;
+    }
     return `Stored. Delivery starts once the owner confirms: we're emailing a confirmation link to ${to} now. If it doesn't arrive, check spam.`;
   }
   return (
@@ -156,8 +167,8 @@ const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 /** Older than this and the owner has clearly moved on; a reminder would just be noise. */
 const REMIND_WITHIN_MS = 30 * 24 * 60 * 60 * 1000;
 const REMINDERS_PER_RUN = 5;
-/** Queries one reminder can spend: reserve, email budget (2 claims, and a release if the second fails), and the send's own bookkeeping. */
-const QUERIES_PER_REMINDER = 6;
+/** Queries one reminder can spend: reserve, email budget (2 claims, and a release if the second fails), putting the reservation back, and the send's own bookkeeping. */
+const QUERIES_PER_REMINDER = 7;
 
 /**
  * Once, and only once, nudges an email endpoint's owner whose confirmation went unanswered for three
@@ -170,7 +181,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
   if (!budget.has(1 + QUERIES_PER_REMINDER)) return 0;
   const env = budget.env;
   const { results } = await env.DB.prepare(
-    `SELECT a.id, a.email, a.token_sent_at AS sentAt,
+    `SELECT a.id, a.email, a.token_hash AS tokenHash, a.token_sent_at AS sentAt,
             count(s.id) AS waiting,
             max(json_extract(f.settings, '$.locale')) AS locale, max(f.owner_inbox) AS inbox,
             (SELECT group_concat(DISTINCT json_extract(x.meta, '$.referrer')) FROM submissions x JOIN forms g ON g.id = x.form_id
@@ -200,7 +211,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
   )
     // The SQL only prefilters; realWebsite() below decides, so a reserved domain can't pass as a site.
     .bind(now - REMIND_WITHIN_MS, now - REMIND_AFTER_MS, 25, `%://${new URL(env.APP_URL).hostname}%`)
-    .all<{ id: string; email: string; inbox: string | null; sentAt: number; waiting: number; referrers: string | null; locale: string | null }>();
+    .all<{ id: string; email: string; tokenHash: string | null; inbox: string | null; sentAt: number; waiting: number; referrers: string | null; locale: string | null }>();
 
   const db = getDb(env);
   let sent = 0;
@@ -211,11 +222,10 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
     const site = realWebsite(row.referrers, new URL(env.APP_URL).hostname);
     if (!site) continue;
     if (!budget.has(QUERIES_PER_REMINDER)) break;
-    // Today's confirmations for this inbox may be used up while the system budget isn't: try the next.
-    if (!(await claimConfirmationEmail(env.DB, getLimits(env), row.inbox ?? inboxKey(row.email), now))) continue;
     const token = randomToken();
     const tokenHash = await sha256Hex(token);
-    // Conditional, so two overlapping runs can't both send it.
+    // Reserved first and conditionally, so two overlapping runs can't both send it, and nothing is
+    // claimed from the email budget for a reminder another run is already sending.
     const reserved = await db
       .update(emailAddresses)
       .set({ tokenHash, tokenSentAt: now, remindedAt: now })
@@ -223,6 +233,15 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
       .returning({ id: emailAddresses.id })
       .get();
     if (!reserved) continue;
+    // Today's confirmations for this inbox may be used up while the system budget isn't: put the
+    // reservation back, so the reminder is still due another day, and try the next.
+    if (!(await claimConfirmationEmail(env.DB, getLimits(env), row.inbox ?? inboxKey(row.email), now))) {
+      await db
+        .update(emailAddresses)
+        .set({ tokenHash: row.tokenHash, tokenSentAt: row.sentAt, remindedAt: null })
+        .where(and(eq(emailAddresses.id, row.id), eq(emailAddresses.tokenHash, tokenHash)));
+      continue;
+    }
     const result = await sendSystemEmail(env, {
       to: [row.email],
       ...zeroSignupReminderEmail({
@@ -291,7 +310,11 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
   if (!reserved) return false;
 
   if (!(await claimConfirmationEmail(env.DB, getLimits(env), inbox ?? inboxKey(address.email), now))) {
-    await db.update(emailAddresses).set({ tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id));
+    // Put back what was there, not NULL: the last real send time is what the cooldown and the reminder go by.
+    await db
+      .update(emailAddresses)
+      .set({ tokenHash: address.tokenHash, tokenSentAt: address.tokenSentAt })
+      .where(and(eq(emailAddresses.id, address.id), eq(emailAddresses.tokenHash, tokenHash)));
     return false;
   }
 

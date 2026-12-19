@@ -810,6 +810,41 @@ describe("confirmation emails per inbox", () => {
     expect(sentTo(http, name).at(-1)).toMatchObject({ to: [aliases[2]], subject: "Still waiting: 1 message on bakery-orders.dev" });
   }, 30_000);
 
+  it("when the inbox's cap holds an email back, keeps the address's last send time and says so to whoever posted", async () => {
+    type Pending = { ok: true; pending?: string; message?: string };
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const full = () => db().insert(usageDaily).values({ scope: "confirm_inbox", scopeId: email, day: dayKey(Date.now()), emails: getLimits(env).confirmationEmailsPerInboxPerDay });
+
+    // A brand-new endpoint whose inbox has had today's emails: nothing is sent, and the note says so.
+    await full();
+    const first = await (await postJson(email, { message: "first" })).json<Pending>();
+    expect(first.pending).toBe("confirmation");
+    expect(first.message).not.toContain("now");
+    expect(first.message).toContain("already had today's confirmation emails");
+    await new Promise((r) => setTimeout(r, 100));
+    expect(http.emails().filter((e) => e.to[0] === email)).toHaveLength(0);
+
+    // An address last emailed 4 days ago keeps that time, so its reminder still comes when there's room.
+    const sentAt = Date.now() - 4 * day;
+    await db().update(emailAddresses).set({ tokenSentAt: sentAt, tokenHash: "earlier-link" }).where(eq(emailAddresses.email, email));
+    await postForm(email, { message: "a real enquiry" }, { referer: "https://bakery-orders.dev/" });
+    await new Promise((r) => setTimeout(r, 100));
+    const address = await db().select().from(emailAddresses).where(eq(emailAddresses.email, email)).get();
+    expect(address).toMatchObject({ tokenSentAt: sentAt, tokenHash: "earlier-link", remindedAt: null });
+
+    // The reminder is held back too, without spending anything or marking it sent.
+    await sendConfirmationReminders(env);
+    expect(await db().select().from(emailAddresses).where(eq(emailAddresses.email, email)).get()).toMatchObject({ tokenSentAt: sentAt, remindedAt: null });
+    const counted = await db().select().from(usageDaily).where(and(eq(usageDaily.scope, "confirm_inbox"), eq(usageDaily.scopeId, email))).get();
+    expect(counted?.emails).toBe(getLimits(env).confirmationEmailsPerInboxPerDay);
+
+    // Tomorrow it goes.
+    await db().delete(usageDaily).where(and(eq(usageDaily.scope, "confirm_inbox"), eq(usageDaily.scopeId, email)));
+    await sendConfirmationReminders(env);
+    expect(sentTo(http, email)).toHaveLength(1);
+  });
+
   it("never reminds an alias of an inbox whose owner said 'Not me' to another", async () => {
     const http = mockFetch();
     const name = `remind${Date.now()}${counter++}`;
