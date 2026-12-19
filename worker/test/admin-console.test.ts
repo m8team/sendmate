@@ -362,6 +362,9 @@ describe("users", () => {
     const formId = await seed({ userId: user.id, status: "active" });
     const list = await get<Page<AdminUserListItem>>("/admin/users?q=users-page");
     expect(list.body.data).toEqual([expect.objectContaining({ id: user.id, forms: 1, suspended: false })]);
+    // Account ids are mixed case, so an id search is compared as typed.
+    const mixed = await createUser({ id: "Xy7QpLmN0aBcDeFgHiJkLmNo", email: "mixed@users-page.dev" });
+    expect((await get<Page<AdminUserListItem>>(`/admin/users?q=${encodeURIComponent(` ${mixed.id} `)}`)).body.data.map((u) => u.id)).toEqual([mixed.id]);
     expect(list.body.data[0]!.lastSeenAt).toBeTruthy();
 
     await api(`/admin/users/${user.id}/suspend`, { method: "POST", body: { reason: "testing" }, headers });

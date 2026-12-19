@@ -323,7 +323,9 @@ const SITE_SEARCH_ROWS = 20_000;
 const likeEscape = (v: string) => v.replace(/[!%_]/g, (ch) => `!${ch}`);
 
 adminConsoleRoutes.get("/forms", async (c) => {
-  const q = (c.req.query("q") ?? "").trim().toLowerCase().slice(0, 200);
+  // The id as typed (ids are mixed case); emails and names are matched lowercased.
+  const raw = (c.req.query("q") ?? "").trim().slice(0, 200);
+  const q = raw.toLowerCase();
   const status = c.req.query("status");
   const account = c.req.query("account");
   const cursor = c.req.query("cursor");
@@ -484,7 +486,9 @@ export async function deleteUnclaimedForm(env: Env, id: string): Promise<boolean
 // ── Users ──────────────────────────────────────────────────────────────────
 
 adminConsoleRoutes.get("/users", async (c) => {
-  const q = (c.req.query("q") ?? "").trim().toLowerCase().slice(0, 200);
+  // The id as typed (ids are mixed case); emails and names are matched lowercased.
+  const raw = (c.req.query("q") ?? "").trim().slice(0, 200);
+  const q = raw.toLowerCase();
   const cursor = c.req.query("cursor");
   const limit = pageSize(c.req.query("limit"));
   const where: string[] = [];
@@ -492,7 +496,7 @@ adminConsoleRoutes.get("/users", async (c) => {
   if (q) {
     const like = `%${likeEscape(q)}%`;
     where.push("(u.id = ? OR lower(u.email) LIKE ? ESCAPE '!' OR lower(u.name) LIKE ? ESCAPE '!')");
-    params.push(q, like, like);
+    params.push(raw, like, like);
   }
   if (cursor) {
     const [at, id] = cursor.split(".");
