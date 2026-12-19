@@ -1,5 +1,5 @@
 /** Pure rules for the admin console pages: filters in the URL, spike detection, labels. */
-import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminNowDto, type NowMetric } from '@sendm8/shared';
+import { ACTIVITY_WINDOWS, bigMailProvider, type ActivityFilters, type ActivityWindow, type AdminNowDto, type NowMetric } from '@sendm8/shared';
 import { ago, countryName } from '../pulse';
 
 export const FILTER_KEYS = ['window', 'status', 'country', 'ip', 'site', 'owner', 'account', 'form'] as const;
@@ -137,12 +137,8 @@ export function browserHint(ua: string | null | undefined) {
   return os ? `${app} · ${os}` : app;
 }
 
-/**
- * Big mail providers. Blocking one of these domains would shut out a large share of honest users,
- * so the console never offers it as a one-tap block (the Blocks page still allows it, typed out).
- */
-const BIG_PROVIDERS = new Set(['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'yahoo.com', 'icloud.com', 'me.com', 'proton.me', 'protonmail.com', 'aol.com', 'gmx.com', 'gmx.de', 'web.de', 'mail.ru', 'yandex.ru', 'qq.com', '163.com']);
-export const bigProvider = (domain: string) => BIG_PROVIDERS.has(domain.toLowerCase());
+/** Big mail providers (the list is shared with the Worker, which refuses them as one-tap domain blocks). */
+export const bigProvider = bigMailProvider;
 
 /** "just now" under a minute, otherwise "4m ago", "3h ago". */
 export const since = (at: number, now = Date.now()) => (now - at < 60_000 ? 'just now' : ago(at, now));

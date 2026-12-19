@@ -1,4 +1,4 @@
-import { HOST_GROUPS, PULSE_RANGES, type AdminGrowthDto, type AdminPulseDto, type PulseRange, type PulseTotals, type AdminHostsDto, type AdminReportDto, type AdminUsageDto, type BlocklistEntryDto, type ErrorGroupDto } from "@sendm8/shared";
+import { bigMailProvider, HOST_GROUPS, PULSE_RANGES, type AdminGrowthDto, type AdminPulseDto, type PulseRange, type PulseTotals, type AdminHostsDto, type AdminReportDto, type AdminUsageDto, type BlocklistEntryDto, type ErrorGroupDto } from "@sendm8/shared";
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter, requireAdmin } from "../../app";
@@ -501,6 +501,23 @@ const entrySchema = z.object({
   type: z.enum(["ip", "ip_hash", "email", "email_domain", "site"]),
   value: z.string().trim().toLowerCase().min(1).max(254),
   reason: z.string().trim().max(200).optional(),
+  /** For a big mail provider's domain: the domain typed out again, to show the admin meant it. */
+  confirm: z.string().trim().toLowerCase().max(254).optional(),
+});
+
+/** No-account forms on a domain: those a domain block would cut off. A scan of forms, which is small. */
+async function formsOnDomain(env: Env, domain: string) {
+  const row = await env.DB.prepare(`SELECT count(*) AS n FROM forms WHERE user_id IS NULL AND owner_inbox LIKE ?1 ESCAPE '!'`)
+    .bind(`%@${domain.replace(/[!%_]/g, (ch) => `!${ch}`)}`)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+/** What blocking a domain would cut off, for the Blocks page to show before it asks for confirmation. */
+adminRoutes.get("/blocklist/impact", async (c) => {
+  const domain = (c.req.query("domain") ?? "").trim().toLowerCase().replace(/^@/, "").replace(/\.+$/, "");
+  if (!domain) throw new ApiError(422, "validation_failed", "domain: required");
+  return c.json({ data: { domain, bigProvider: bigMailProvider(domain), forms: await formsOnDomain(c.env, domain) } });
 });
 
 /** The value as it's stored: an IP becomes its hash, a domain loses its "@", a site becomes a bare hostname. */
@@ -517,6 +534,15 @@ adminRoutes.post("/blocklist", async (c) => {
   const input = await readJson(c.req.raw, entrySchema);
   const type = input.type === "ip" ? "ip_hash" : input.type;
   const value = await blockValue(c.env, input.type, input.value);
+  // A big provider's domain would refuse a large share of honest traffic, so it has to be typed out twice.
+  if (type === "email_domain" && bigMailProvider(value) && input.confirm?.replace(/^@/, "") !== value) {
+    const n = await formsOnDomain(c.env, value);
+    throw new ApiError(
+      422,
+      "confirm_required",
+      `${value} is a big mail provider. Blocking it cuts off ${n} no-account ${n === 1 ? "form" : "forms"} on it and refuses every visitor who gives a ${value} address. Send the domain again as "confirm" to block it anyway.`,
+    );
+  }
   await getDb(c.env)
     .insert(blocklist)
     .values({ type, value, reason: input.reason ?? null, createdAt: Date.now() })

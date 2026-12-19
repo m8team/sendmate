@@ -88,6 +88,7 @@ describe("admin console access", () => {
       ["GET", "/admin/users"],
       ["GET", "/admin/users/someone"],
       ["GET", "/admin/blocklist"],
+      ["GET", "/admin/blocklist/impact?domain=gmail.com"],
       ["POST", "/admin/blocklist", { type: "site", value: "example.com" }],
       ["DELETE", "/admin/blocklist", { type: "site", value: "example.com" }],
     ];
@@ -304,6 +305,29 @@ describe("users", () => {
     expect(detail.body.data.suspension).toMatchObject({ reason: "testing" });
     expect(detail.body.data.forms.map((f) => f.id)).toEqual([formId]);
     expect((await get(`/admin/users/nobody-here`)).status).toBe(404);
+  });
+});
+
+describe("domain blocks on big mail providers", () => {
+  it("are refused unless the domain is typed out again, with what it would cut off", async () => {
+    await seed({ owner: "someone+1@outlook.com" });
+    await seed({ owner: "someone.else@outlook.com" });
+    const impact = await get<Data<{ domain: string; bigProvider: boolean; forms: number }>>("/admin/blocklist/impact?domain=@Outlook.com.");
+    expect(impact.body.data).toEqual({ domain: "outlook.com", bigProvider: true, forms: 2 });
+
+    const refused = await api<Err>("/admin/blocklist", { method: "POST", body: { type: "email_domain", value: "outlook.com" }, headers });
+    expect(refused.status).toBe(422);
+    expect(refused.body.error.code).toBe("confirm_required");
+    expect(refused.body.error.message).toContain("cuts off 2 no-account forms");
+    const wrong = await api<Err>("/admin/blocklist", { method: "POST", body: { type: "email_domain", value: "outlook.com", confirm: "hotmail.com" }, headers });
+    expect(wrong.status).toBe(422);
+
+    const ok = await api("/admin/blocklist", { method: "POST", body: { type: "email_domain", value: "outlook.com", confirm: "Outlook.com" }, headers });
+    expect(ok.status).toBe(201);
+    await api("/admin/blocklist", { method: "DELETE", body: { type: "email_domain", value: "outlook.com" }, headers });
+    // Other domains need no confirmation.
+    expect((await api("/admin/blocklist", { method: "POST", body: { type: "email_domain", value: "tiny-host.dev" }, headers })).status).toBe(201);
+    await api("/admin/blocklist", { method: "DELETE", body: { type: "email_domain", value: "tiny-host.dev" }, headers });
   });
 });
 

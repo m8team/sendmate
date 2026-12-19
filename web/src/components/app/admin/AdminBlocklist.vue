@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
-import type { BlocklistEntryDto } from '@sendm8/shared';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { bigMailProvider, type BlocklistEntryDto } from '@sendm8/shared';
 import Icon from '../../ui/Icon.vue';
 import { api } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
@@ -12,7 +12,28 @@ import { useAdminAction } from './useAdminAction';
 const blocklist = ref<BlocklistEntryDto[]>([]);
 const blocklistLoading = ref(true);
 const blocklistError = ref('');
-const block = reactive({ type: 'email' as BlockType, value: '', reason: '' });
+const block = reactive({ type: 'email' as BlockType, value: '', reason: '', confirm: '' });
+
+/**
+ * A big mail provider's domain (gmail.com…) would refuse most honest traffic, so the Worker only takes it
+ * with the domain typed out again. This shows how many forms it would cut off while that's being done.
+ */
+const bigDomain = computed(() => {
+  const domain = block.value.trim().toLowerCase().replace(/^@/, '').replace(/\.+$/, '');
+  return block.type === 'email_domain' && bigMailProvider(domain) ? domain : '';
+});
+const impact = ref<{ domain: string; forms: number } | null>(null);
+watch(bigDomain, async (domain) => {
+  block.confirm = '';
+  impact.value = null;
+  if (!domain) return;
+  try {
+    const result = await api.blockImpact(domain);
+    if (bigDomain.value === domain) impact.value = result;
+  } catch {
+    // The count is a courtesy; the confirmation still works without it.
+  }
+});
 const blockError = ref('');
 const { busy, run } = useAdminAction();
 
@@ -31,10 +52,15 @@ async function load() {
 async function addBlock() {
   blockError.value = validateBlock(block.type, block.value);
   if (blockError.value) return document.getElementById('office-block-value')?.focus();
+  if (bigDomain.value && block.confirm.trim().toLowerCase().replace(/^@/, '') !== bigDomain.value) {
+    blockError.value = `Type ${bigDomain.value} in the confirmation box to block it.`;
+    return document.getElementById('office-block-confirm')?.focus();
+  }
   const label = block.type === 'ip' ? 'that IP' : block.value.trim();
-  if (await run('block:add', () => api.addBlock({ ...block }), `Blocked ${label}.`)) {
+  if (await run('block:add', () => api.addBlock({ ...block, confirm: bigDomain.value ? block.confirm : undefined }), `Blocked ${label}.`)) {
     block.value = '';
     block.reason = '';
+    block.confirm = '';
     load();
   }
 }
@@ -83,7 +109,18 @@ defineExpose({ load });
         </p>
         <p v-else-if="block.type === 'email'" id="office-block-hint" class="field-hint">Also covers its +tags, and for Gmail its dotted spellings.</p>
       </div>
-      <div class="field">
+      <div v-if="bigDomain" class="field office-big" role="group" aria-labelledby="office-big-title">
+        <p id="office-big-title" class="office-big-title"><Icon name="alert" :size="16" /> {{ bigDomain }} is a big mail provider</p>
+        <p class="field-hint">
+          Blocking it cuts off
+          <template v-if="impact">{{ impact.forms.toLocaleString('en-GB') }} no-account {{ impact.forms === 1 ? 'form' : 'forms' }} on it</template>
+          <template v-else>every no-account form on it</template>, and refuses every visitor who gives a {{ bigDomain }} address on any form. Block one
+          inbox, IP hash or site instead if you can.
+        </p>
+        <label class="field-label" for="office-block-confirm">Type {{ bigDomain }} to confirm</label>
+        <input id="office-block-confirm" v-model="block.confirm" class="input mono" autocomplete="off" spellcheck="false" autocapitalize="off" />
+      </div>
+      <div class="field office-reason">
         <label class="field-label" for="office-block-reason">Reason <span class="muted">(optional)</span></label>
         <input id="office-block-reason" v-model="block.reason" class="input" maxlength="200" autocomplete="off" />
       </div>
@@ -132,8 +169,21 @@ defineExpose({ load });
   grid-template-columns: 11rem minmax(0, 1fr);
   align-items: start;
 }
-.office-blockform > .field:nth-child(3) {
+.office-blockform > .office-reason {
   grid-column: 1 / -1;
+}
+.office-big {
+  grid-column: 1 / -1;
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--warn-wash);
+}
+.office-big-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
 }
 .office-blockform > .btn {
   justify-self: start;

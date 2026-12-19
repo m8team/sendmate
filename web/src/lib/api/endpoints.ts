@@ -186,11 +186,17 @@ export const api = {
   suspendUser: (id: string, reason: string) => request<{ ok: true }>(`/api/admin/users/${enc(id.trim())}/suspend`, { method: 'POST', body: { reason: reason.trim() } }),
   unsuspendUser: (id: string) => request<{ ok: true }>(`/api/admin/users/${enc(id.trim())}/unsuspend`, { method: 'POST' }),
   blocklist: () => request<BlocklistEntryDto[]>('/api/admin/blocklist'),
-  addBlock: (entry: { type: 'ip' | 'ip_hash' | 'email' | 'email_domain' | 'site'; value: string; reason?: string }) =>
+  addBlock: (entry: { type: 'ip' | 'ip_hash' | 'email' | 'email_domain' | 'site'; value: string; reason?: string; confirm?: string }) =>
     request<{ type: BlocklistType; value: string }>('/api/admin/blocklist', {
       method: 'POST',
-      body: { type: entry.type, value: entry.value.trim(), ...(entry.reason?.trim() && { reason: entry.reason.trim() }) },
+      body: {
+        type: entry.type,
+        value: entry.value.trim(),
+        ...(entry.reason?.trim() && { reason: entry.reason.trim() }),
+        ...(entry.confirm?.trim() && { confirm: entry.confirm.trim() }),
+      },
     }),
+  blockImpact: (domain: string) => request<{ domain: string; bigProvider: boolean; forms: number }>('/api/admin/blocklist/impact', { query: { domain } }),
   removeBlock: (entry: { type: BlocklistType; value: string }) => request<void>('/api/admin/blocklist', { method: 'DELETE', body: { type: entry.type, value: entry.value } }),
   // The console (pages under /app/admin/…)
   adminNow: () => request<AdminNowDto>('/api/admin/now'),
