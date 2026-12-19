@@ -17,7 +17,7 @@ export interface SpamVerdict {
  * Field names that suggest a form is harvesting credentials or card details.
  * Names are normalised (lowercase, separators removed) before matching.
  */
-const PHISHING_FIELDS = new Set([
+export const PHISHING_FIELD_NAMES = [
   "password",
   "passwd",
   "pwd",
@@ -40,7 +40,8 @@ const PHISHING_FIELDS = new Set([
   "mnemonic",
   "privatekey",
   "walletphrase",
-]);
+];
+const PHISHING_FIELDS = new Set(PHISHING_FIELD_NAMES);
 
 const SPAM_PHRASES = [
   /\bcasino\b/i,
@@ -214,6 +215,9 @@ export function submitterEmail(parsed: Pick<ParsedSubmission, "fields" | "specia
 const fromBrowser = (userAgent: string | null | undefined) => /Mozilla|AppleWebKit|Gecko|Chrome|Safari|Firefox|Edg|OPR|Opera/i.test(userAgent ?? "");
 
 const normalise = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** True for a field name that asks for a password, card number, seed phrase or the like. */
+export const sensitiveFieldName = (name: string) => PHISHING_FIELDS.has(normalise(name));
 
 /** At or above this, a submission goes to the spam folder instead of being delivered. */
 export const SPAM_SCORE = 0.8;

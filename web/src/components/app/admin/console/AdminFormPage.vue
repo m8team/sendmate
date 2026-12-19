@@ -16,6 +16,7 @@ import { useAdminAction } from '../useAdminAction';
 import AdminFrame from './AdminFrame.vue';
 import BlockButton from './BlockButton.vue';
 import RequestMeta from './RequestMeta.vue';
+import SubmissionContents from './SubmissionContents.vue';
 import { loadBlocks } from './blocks';
 import { bigProvider, domainOf, FORM_STATUS_LABELS, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
 
@@ -191,8 +192,8 @@ onMounted(() => {
             <p class="fd-sub-top">
               <span class="tag" :class="submissionStatusTag[s.status]">{{ SUBMISSION_STATUS_LABELS[s.status] ?? s.status }}</span>
               <time class="mono muted" :title="new Date(s.createdAt).toISOString()">{{ ago(s.createdAt, clock) }}</time>
-              <span class="muted">fields: <span class="mono">{{ s.fields.join(', ') || '—' }}</span></span>
             </p>
+            <SubmissionContents :id="s.id" :contents="s.contents" />
             <RequestMeta :meta="s.meta" />
             <div>
               <BlockButton :targets="[s.meta.ipHash && { type: 'ip_hash', value: s.meta.ipHash }, s.meta.site && { type: 'site', value: s.meta.site }]" />

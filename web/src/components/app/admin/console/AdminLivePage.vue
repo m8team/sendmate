@@ -16,6 +16,7 @@ import BlockButton from './BlockButton.vue';
 import BulkDisable from './BulkDisable.vue';
 import OffenderList from './OffenderList.vue';
 import RequestMeta from './RequestMeta.vue';
+import SubmissionContents from './SubmissionContents.vue';
 import { loadBlocks } from './blocks';
 import {
   bigProvider,
@@ -145,7 +146,7 @@ function clearAll() {
   void load();
 }
 
-type Dim = 'inbox' | 'domain' | 'ip' | 'country' | 'site' | 'form';
+type Dim = 'inbox' | 'domain' | 'ip' | 'country' | 'site' | 'form' | 'message';
 const DIMS: { key: Dim; label: string }[] = [
   { key: 'inbox', label: 'Inbox' },
   { key: 'domain', label: 'Domain' },
@@ -153,9 +154,10 @@ const DIMS: { key: Dim; label: string }[] = [
   { key: 'country', label: 'Country' },
   { key: 'site', label: 'Site' },
   { key: 'form', label: 'Form' },
+  { key: 'message', label: 'Message' },
 ];
 const dim = ref<Dim>('inbox');
-const FILTER_FOR: Record<Exclude<Dim, 'form'>, FilterKey> = { inbox: 'owner', domain: 'owner', ip: 'ip', country: 'country', site: 'site' };
+const FILTER_FOR: Record<Exclude<Dim, 'form' | 'message'>, FilterKey> = { inbox: 'owner', domain: 'owner', ip: 'ip', country: 'country', site: 'site' };
 const labelFor = (d: Dim) => (g: OffenderGroup) => (d === 'ip' ? ipShort(g.key) : d === 'country' ? countryLabel(g.key) : d === 'form' ? (g.label ?? g.key) : g.key);
 const blockFor = (d: Dim) => (g: OffenderGroup) =>
   d === 'inbox' ? { type: 'email' as const, value: g.key } : d === 'ip' ? { type: 'ip_hash' as const, value: g.key } : d === 'site' ? { type: 'site' as const, value: g.key } : null;
@@ -292,7 +294,7 @@ onMounted(() => {
           </div>
           <div class="lv-groups">
             <OffenderList
-              v-if="dim !== 'form'"
+              v-if="dim !== 'form' && dim !== 'message'"
               :title="`New forms by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()}`"
               :groups="offenders.forms[dim]"
               show-unconfirmed
@@ -301,7 +303,13 @@ onMounted(() => {
               :block-as="blockFor(dim)"
             />
             <OffenderList
-              v-if="dim !== 'inbox' && dim !== 'domain'"
+              v-if="dim === 'message'"
+              title="Identical messages (addresses left out; held ones not counted)"
+              :groups="offenders.submissions.message"
+              user-text
+            />
+            <OffenderList
+              v-else-if="dim !== 'inbox' && dim !== 'domain'"
               :title="`Submissions by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()}`"
               :groups="offenders.submissions[dim]"
               :label="labelFor(dim)"
@@ -331,7 +339,7 @@ onMounted(() => {
               <span class="tag tag-plain">{{ s.form.userId ? 'Account' : 'No account' }}</span>
             </p>
             <RequestMeta :meta="s.meta" view="submissions" />
-            <p v-if="s.fields.length" class="lv-fields muted">Fields: <span class="mono">{{ s.fields.join(', ') }}</span></p>
+            <SubmissionContents :id="s.id" :contents="s.contents" />
             <div class="lv-actions">
               <BlockButton :targets="targets(s.form, s.meta)" />
               <a class="btn btn-ghost btn-xs" :href="formLink(s.form.id)">Open form <Icon name="external" :size="12" /></a>

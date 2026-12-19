@@ -5,6 +5,7 @@ import type {
   AdminNowDto,
   AdminOffendersDto,
   AdminReportDto,
+  AdminSubmissionContents,
   AdminSubmissionItem,
   AdminUserDetailDto,
   AdminUserListItem,
@@ -12,6 +13,7 @@ import type {
   BulkDisableResultDto,
   FormStatus,
   NowMetric,
+  SubmissionMeta,
   SubmissionStatus,
 } from "@sendm8/shared";
 import { z } from "zod";
@@ -19,6 +21,7 @@ import { createRouter, requireAdmin } from "../../app";
 import { getLimits } from "../../config";
 import { emailDomain, formRef, formsQuery, isNarrowed, parseFilters, requestMeta, siteOf, submissionsQuery, topGroups, type FormRowRaw } from "../../admin/activity";
 import { inboxKey, plusBase } from "../../lib/email-address";
+import { submissionContents } from "../../admin/contents";
 import { getDb } from "../../db/client";
 import { forms } from "../../db/schema";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../../files/storage";
@@ -140,7 +143,15 @@ adminConsoleRoutes.put("/switches/new-endpoints", async (c) => {
 
 // ── Activity ───────────────────────────────────────────────────────────────
 
-type SubmissionRowRaw = FormRowRaw & { sid: string; screated: number; sstatus: SubmissionStatus; score: number; meta: string; fields: string | null };
+type SubmissionRowRaw = FormRowRaw & { sid: string; screated: number; sstatus: SubmissionStatus; score: number; meta: string; data: string };
+
+const parseMeta = (json: string | null): Partial<SubmissionMeta> | null => {
+  try {
+    return json ? (JSON.parse(json) as Partial<SubmissionMeta>) : null;
+  } catch {
+    return null;
+  }
+};
 
 adminConsoleRoutes.get("/activity/submissions", async (c) => {
   const filters = parseFilters(c.req.query());
@@ -153,7 +164,7 @@ adminConsoleRoutes.get("/activity/submissions", async (c) => {
     createdAt: r.screated,
     status: r.sstatus,
     spamScore: r.score,
-    fields: r.fields ? r.fields.split(",") : [],
+    contents: submissionContents(r.data, parseMeta(r.meta)),
     meta: requestMeta(r.meta)!,
     form: formRef(r),
   }));
@@ -182,7 +193,7 @@ adminConsoleRoutes.get("/activity/offenders", async (c) => {
   filters.window ??= "24h";
   const now = Date.now();
   type FormGroupRow = { id: string; status: FormStatus; user_id: string | null; owner: string | null; inbox: string | null; ip: string | null; country: string | null; referrer: string | null };
-  type SubGroupRow = { formId: string; owner: string | null; ip: string | null; country: string | null; referrer: string | null };
+  type SubGroupRow = { formId: string; owner: string | null; ip: string | null; country: string | null; referrer: string | null; message: string | null };
   const [formRows, subRows] = (await c.env.DB.batch([
     formsQuery(c.env.DB, filters, { limit: GROUP_FORMS, now, columns: "groups" }),
     submissionsQuery(c.env.DB, { ...filters, status: filters.status && ["ok", "spam", "held", "pending_challenge"].includes(filters.status) ? filters.status : undefined }, { limit: GROUP_SUBMISSIONS, now, columns: "groups" }),
@@ -209,8 +220,20 @@ adminConsoleRoutes.get("/activity/offenders", async (c) => {
       country: topGroups(sr, (r) => r.country),
       site: topGroups(sr, (r) => siteOf(r.referrer)),
       form: topGroups(sr, (r) => r.formId).map((g) => ({ ...g, label: owners.get(g.key) ?? undefined })),
+      message: topGroups(sr, (r) => r.message),
     },
   };
+  return c.json({ data });
+});
+
+/**
+ * One submission in full: every value uncut. Sensitive values (passwords, card numbers…) stay withheld
+ * unless `reveal=1`, which the console sends only when the admin taps "Show" on one.
+ */
+adminConsoleRoutes.get("/submissions/:id/contents", async (c) => {
+  const row = await c.env.DB.prepare(`SELECT data, meta FROM submissions WHERE id = ?1`).bind(c.req.param("id").slice(0, 40)).first<{ data: string; meta: string }>();
+  if (!row) throw notFound("Submission");
+  const data: AdminSubmissionContents = submissionContents(row.data, parseMeta(row.meta), { full: true, reveal: c.req.query("reveal") === "1" });
   return c.json({ data });
 });
 

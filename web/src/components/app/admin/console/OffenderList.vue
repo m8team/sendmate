@@ -13,8 +13,10 @@ const props = defineProps<{
   groups: OffenderGroup[];
   /** Turns a group key into its row label. */
   label?: (g: OffenderGroup) => string;
-  /** What tapping the row filters by. */
-  filter: (g: OffenderGroup) => void;
+  /** What tapping the row filters by. Without it the rows aren't buttons. */
+  filter?: (g: OffenderGroup) => void;
+  /** Keys are text people wrote (message groups): shown as plain text in their own direction. */
+  userText?: boolean;
   blockAs?: (g: OffenderGroup) => BlockTarget | null;
   showUnconfirmed?: boolean;
 }>();
@@ -27,15 +29,21 @@ const max = () => Math.max(1, ...props.groups.map((g) => g.count));
     <p v-if="!groups.length" class="ol-empty">None in this window.</p>
     <ul v-else role="list" class="ol-rows">
       <li v-for="g in groups" :key="g.key" class="ol-row">
-        <button type="button" class="ol-pick" :title="`Show only ${g.key}`" @click="filter(g)">
-          <span class="ol-label mono">{{ label ? label(g) : g.key }}</span>
+        <component
+          :is="filter ? 'button' : 'div'"
+          :type="filter ? 'button' : undefined"
+          class="ol-pick"
+          :title="filter ? `Show only ${g.key}` : undefined"
+          @click="filter?.(g)"
+        >
+          <span class="ol-label" :class="{ mono: !userText }" :data-user-text="userText ? '' : undefined">{{ label ? label(g) : g.key }}</span>
           <span class="ol-track" aria-hidden="true"><span class="ol-bar" :style="{ width: `${Math.max((g.count / max()) * 100, 2)}%` }"></span></span>
           <span class="ol-value tabular">
             {{ g.count.toLocaleString('en-GB') }}<span v-if="showUnconfirmed && g.unconfirmed" class="ol-note">
               · {{ g.unconfirmed === g.count ? 'all' : g.unconfirmed.toLocaleString('en-GB') }} unconfirmed</span
             >
           </span>
-        </button>
+        </component>
         <span v-if="blockAs && blockAs(g) && isBlocked(blockAs(g)!.type, blockAs(g)!.value)" class="tag tag-signal ol-blocked">Blocked</span>
         <BlockButton v-else-if="blockAs && blockAs(g)" :targets="[blockAs(g)]" label="" />
       </li>

@@ -498,20 +498,45 @@ export interface AdminFormRef {
   createdAt: number;
 }
 
+/** One field of a submission as the admin console shows it: always plain text, never HTML. */
+export interface AdminFieldValue {
+  name: string;
+  /** The value, arrays joined with ", ". Null while it's withheld because the field is sensitive. */
+  value: string | null;
+  /** True when `value` was cut short to keep a list page small. */
+  truncated: boolean;
+  /** The field asks for a password, card number, seed phrase or the like: shown only on request. */
+  sensitive: boolean;
+  /** Characters in the whole value. */
+  length: number;
+}
+
+export interface AdminSubmissionContents {
+  fields: AdminFieldValue[];
+  /** Special fields kept in meta.special: _subject, _replyto and the like. */
+  special: AdminFieldValue[];
+  /** Uploaded files: name and size only, never a link. */
+  files: { field: string; name: string; size: number }[];
+  /** The start of the values, one line, sensitive ones left out. */
+  preview: string;
+  /** Fields past the list's limit, not listed. */
+  omittedFields: number;
+}
+
 export interface AdminSubmissionItem {
   id: string;
   createdAt: number;
   status: SubmissionStatus;
   spamScore: number;
-  /** Field names only: an admin investigating abuse sees the shape of a message, not what visitors wrote. */
-  fields: string[];
+  /** What the visitor wrote, cut to a budget per value and per row (the full text comes one at a time). */
+  contents: AdminSubmissionContents;
   meta: AdminRequestMeta;
   form: AdminFormRef;
 }
 
 export interface AdminNewFormItem {
   form: AdminFormRef;
-  /** Stored submissions, counted up to 1,000. */
+  /** Stored submissions, counted up to 100. */
   submissions: number;
   /** The request that created a no-account form (its first submission); null for forms made in the dashboard. */
   first: AdminRequestMeta | null;
@@ -530,7 +555,8 @@ export interface OffenderGroup {
 export interface AdminOffendersDto {
   window: ActivityWindow;
   forms: { total: number; capped: boolean; inbox: OffenderGroup[]; domain: OffenderGroup[]; ip: OffenderGroup[]; country: OffenderGroup[]; site: OffenderGroup[] };
-  submissions: { total: number; capped: boolean; ip: OffenderGroup[]; country: OffenderGroup[]; site: OffenderGroup[]; form: OffenderGroup[] };
+  /** `message`: identical text (values other than email addresses and sensitive fields; held ones left out). */
+  submissions: { total: number; capped: boolean; ip: OffenderGroup[]; country: OffenderGroup[]; site: OffenderGroup[]; form: OffenderGroup[]; message: OffenderGroup[] };
 }
 
 /** One "is something wrong right now?" figure: the last hour and day against their usual level. */

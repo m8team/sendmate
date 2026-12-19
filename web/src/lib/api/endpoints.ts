@@ -8,6 +8,7 @@ import type {
   AdminNewFormItem,
   AdminNowDto,
   AdminOffendersDto,
+  AdminSubmissionContents,
   AdminSubmissionItem,
   AdminUserDetailDto,
   AdminUserListItem,
@@ -200,6 +201,8 @@ export const api = {
   removeBlock: (entry: { type: BlocklistType; value: string }) => request<void>('/api/admin/blocklist', { method: 'DELETE', body: { type: entry.type, value: entry.value } }),
   // The console (pages under /app/admin/…)
   adminNow: () => request<AdminNowDto>('/api/admin/now'),
+  adminSubmissionContents: (id: string, reveal = false) =>
+    request<AdminSubmissionContents>(`/api/admin/submissions/${enc(id)}/contents`, { query: reveal ? { reveal: 1 } : {} }),
   pauseNewEndpoints: (on: boolean, reason?: string) =>
     request<NewEndpointsPause | null>('/api/admin/switches/new-endpoints', { method: 'PUT', body: { on, ...(reason?.trim() && { reason: reason.trim() }) } }),
   activitySubmissions: (filters: ActivityFilters, cursor?: string | null) =>

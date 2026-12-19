@@ -4,12 +4,14 @@ import type {
   AdminNewFormItem,
   AdminNowDto,
   AdminOffendersDto,
+  AdminSubmissionContents,
   AdminSubmissionItem,
   AdminUserDetailDto,
   AdminUserListItem,
   BulkDisablePreviewDto,
   BulkDisableResultDto,
   NewEndpointsPause,
+  SubmissionMeta,
 } from "@sendm8/shared";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
@@ -47,6 +49,8 @@ interface Seed {
   referrer?: string | null;
   subStatus?: "ok" | "spam" | "held";
   submissions?: number;
+  data?: Record<string, string | string[]>;
+  meta?: Partial<SubmissionMeta>;
 }
 
 /** A form with its first submissions, as if made `ago` ms ago, with the request details given. */
@@ -62,8 +66,16 @@ async function seed(s: Seed) {
       .values({
         id: ulid(createdAt + i).toLowerCase(),
         formId: id,
-        data: { email: "visitor@example.org", message: "hi" },
-        meta: { ipHash: s.ipHash ?? null, country: s.country ?? null, userAgent: "Mozilla/5.0 Test", referrer: s.referrer ?? null, special: {}, spamReasons: s.subStatus === "spam" ? ["link_heavy"] : [] },
+        data: s.data ?? { email: "visitor@example.org", message: "hi" },
+        meta: {
+          ipHash: s.ipHash ?? null,
+          country: s.country ?? null,
+          userAgent: "Mozilla/5.0 Test",
+          referrer: s.referrer ?? null,
+          special: {},
+          spamReasons: s.subStatus === "spam" ? ["link_heavy"] : [],
+          ...s.meta,
+        },
         status: s.subStatus ?? "ok",
         createdAt: createdAt + i,
       });
@@ -87,6 +99,7 @@ describe("admin console access", () => {
       ["DELETE", "/admin/forms/abcdefghjk"],
       ["GET", "/admin/users"],
       ["GET", "/admin/users/someone"],
+      ["GET", "/admin/submissions/01jabcdefghjkmnpqrstvwxyz0/contents?reveal=1"],
       ["GET", "/admin/blocklist"],
       ["GET", "/admin/blocklist/impact?domain=gmail.com"],
       ["POST", "/admin/blocklist", { type: "site", value: "example.com" }],
@@ -156,8 +169,11 @@ describe("activity", () => {
     const item = first.body.data[0]!;
     expect(item.form.owner).toContain("@");
     expect(item.meta.userAgent).toBe("Mozilla/5.0 Test");
-    expect(item.fields).toEqual(["email", "message"]);
-    expect(JSON.stringify(item)).not.toContain("visitor@example.org");
+    expect(item.contents.fields.map((f) => [f.name, f.value])).toEqual([
+      ["email", "visitor@example.org"],
+      ["message", "hi"],
+    ]);
+    expect(item.contents.preview).toBe("visitor@example.org · hi");
 
     const next = await get<Page<AdminSubmissionItem>>(`/admin/activity/submissions?window=1h&limit=4&cursor=${first.body.nextCursor}`);
     expect(next.body.data[0]!.id < ids[3]!).toBe(true);
@@ -309,6 +325,62 @@ describe("users", () => {
     expect(detail.body.data.suspension).toMatchObject({ reason: "testing" });
     expect(detail.body.data.forms.map((f) => f.id)).toEqual([formId]);
     expect((await get(`/admin/users/nobody-here`)).status).toBe(404);
+  });
+});
+
+describe("message contents", () => {
+  let formId: string;
+  beforeAll(async () => {
+    // Flood-shaped: the same text from many addresses, plus a phishing form's held submission.
+    formId = await seed({ owner: "contents@inbox.dev", ago: 2 * MIN, country: "NL", data: { email: "a1@x.dev", message: "Test SM8" }, submissions: 3 });
+    await seed({
+      owner: "phish@inbox.dev",
+      ago: 3 * MIN,
+      subStatus: "held",
+      data: { email: "victim@x.dev", Password: "hunter2", "card number": "4111 1111 1111 1111", note: "<img src=x onerror=alert(1)>", tags: ["a", "b"], long: "z".repeat(5000) },
+      meta: { spamReasons: ["sensitive_field:Password"], special: { _subject: "Your account", _replyto: "victim@x.dev" }, files: [{ id: "f1", field: "id", name: "passport.jpg", size: 2048, type: "image/jpeg", key: "k" }] },
+    });
+  });
+  const find = async (owner: string) =>
+    (await get<Page<AdminSubmissionItem>>(`/admin/activity/submissions?window=1h&limit=100&owner=${encodeURIComponent(owner)}`)).body.data;
+
+  it("returns what visitors wrote to an admin, as text, cut to a budget, with sensitive values withheld", async () => {
+    const [held] = await find("phish@inbox.dev");
+    const c = held!.contents;
+    const by = Object.fromEntries(c.fields.map((f) => [f.name, f]));
+    expect(by.Password).toMatchObject({ value: null, sensitive: true, length: 7 });
+    expect(by["card number"]).toMatchObject({ value: null, sensitive: true });
+    expect(by.note!.value).toBe("<img src=x onerror=alert(1)>");
+    expect(by.tags!.value).toBe("a, b");
+    expect(by.long).toMatchObject({ truncated: true, length: 5000 });
+    expect(by.long!.value!.length).toBeLessThanOrEqual(400);
+    expect(c.special).toEqual([
+      expect.objectContaining({ name: "_subject", value: "Your account" }),
+      expect.objectContaining({ name: "_replyto", value: "victim@x.dev" }),
+    ]);
+    expect(c.files).toEqual([{ field: "id", name: "passport.jpg", size: 2048 }]);
+    expect(c.preview).not.toMatch(/hunter2|4111/);
+    expect(c.preview.length).toBeLessThanOrEqual(160);
+    expect(JSON.stringify(held)).not.toMatch(/hunter2|4111|"key"/);
+  });
+
+  it("gives one submission in full, and a sensitive value only when asked", async () => {
+    const [held] = await find("phish@inbox.dev");
+    const full = await get<Data<AdminSubmissionContents>>(`/admin/submissions/${held!.id}/contents`);
+    const value = (name: string, c: AdminSubmissionContents) => c.fields.find((f) => f.name === name)?.value;
+    expect(value("long", full.body.data)).toHaveLength(5000);
+    expect(value("Password", full.body.data)).toBeNull();
+    const revealed = await get<Data<AdminSubmissionContents>>(`/admin/submissions/${held!.id}/contents?reveal=1`);
+    expect(value("Password", revealed.body.data)).toBe("hunter2");
+    expect(revealed.body.data.preview).not.toContain("hunter2");
+    expect((await get(`/admin/submissions/nope/contents`)).status).toBe(404);
+  });
+
+  it("groups identical messages, leaving out addresses and held submissions", async () => {
+    const offenders = await get<Data<AdminOffendersDto>>(`/admin/activity/offenders?window=1h&form=${formId}`);
+    expect(offenders.body.data.submissions.message[0]).toEqual({ key: "Test SM8", count: 3 });
+    const all = await get<Data<AdminOffendersDto>>("/admin/activity/offenders?window=1h");
+    expect(JSON.stringify(all.body.data.submissions.message)).not.toMatch(/hunter2|onerror/);
   });
 });
 
