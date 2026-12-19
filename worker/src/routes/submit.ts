@@ -14,6 +14,7 @@ import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
 import { siteBlockKeys } from "../lib/site-block";
+import { inboxKey } from "../admin/inbox";
 import { newEndpointsPause } from "../lib/switches";
 import { dayKey, hourKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
@@ -190,8 +191,8 @@ submitRoutes.post("/:formId", async (c) => {
             // The endpoint's own address too, so a blocked domain can't open a new /f/ endpoint under any
             // other address or +tag (a phishing kit tried four on one domain in three minutes, Nov 2026).
             and(eq(blocklist.type, "email"), eq(blocklist.value, zeroSignupEmail ?? "")),
-            // A blocked address covers its +tags too: kim+1@, kim+2@… all reach kim@'s inbox.
-            and(eq(blocklist.type, "email"), eq(blocklist.value, zeroSignupEmail ? plusBase(zeroSignupEmail) : "")),
+            // A blocked address covers its +tags too (kim+1@, kim+2@… all reach kim@), and for Gmail its dotted spellings.
+            and(eq(blocklist.type, "email"), inArray(blocklist.value, zeroSignupEmail ? [plusBase(zeroSignupEmail), inboxKey(zeroSignupEmail)] : [""])),
             and(eq(blocklist.type, "email_domain"), eq(blocklist.value, zeroSignupEmail?.split("@")[1] ?? "")),
             // The site it says it was sent from, or any parent domain of it (lib/site-block.ts).
             sites.length ? and(eq(blocklist.type, "site"), inArray(blocklist.value, sites)) : undefined,

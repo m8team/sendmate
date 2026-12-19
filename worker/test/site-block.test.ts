@@ -100,6 +100,9 @@ describe("blocking an email address", () => {
     }
     // A different inbox on the same domain is fine; a tagged block doesn't cover the base address.
     expect((await postJson("other@flooded-inbox.dev", { message: "hello" })).status).toBe(200);
+    // A Gmail inbox, as the console groups it, covers dotted and tagged spellings of it.
+    await block("email", "floodtarget@gmail.com");
+    for (const owner of ["flood.target+7@gmail.com", "f.l.o.o.d.target@googlemail.com"]) expect((await postJson(owner, { message: "probe" })).status, owner).toBe(403);
     await block("email", "kim+shop@flooded-inbox.dev");
     expect((await postJson("kim@flooded-inbox.dev", { message: "hello" })).status).toBe(200);
   });
