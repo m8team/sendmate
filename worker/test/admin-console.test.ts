@@ -16,7 +16,7 @@ import type {
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { hostSql, siteOf } from "../src/admin/activity";
+import { formsQuery, hostSql, parseFilters, siteOf, submissionsQuery } from "../src/admin/activity";
 import { deleteUnclaimedForm } from "../src/routes/api/admin-console";
 import { inboxKey } from "../src/lib/email-address";
 import { abuseReports, emailAddresses, forms, submissions } from "../src/db/schema";
@@ -138,6 +138,25 @@ describe("SQL helpers", () => {
       expect(row?.h, url).toBe(host);
       expect(siteOf(url), url).toBe(host);
     }
+  });
+});
+
+describe("query plans", () => {
+  // D1's prepared statement keeps its SQL and values; EXPLAIN QUERY PLAN shows which indexes it would use.
+  const plan = async (stmt: D1PreparedStatement) => {
+    const { statement, params } = stmt as unknown as { statement: string; params: unknown[] };
+    const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${statement}`).bind(...params).all<{ detail: string }>();
+    return results.map((r) => r.detail).join("\n");
+  };
+
+  it("serves an owner-address filter from the owner_inbox index, not a scan of the window", async () => {
+    const subs = await plan(submissionsQuery(env.DB, parseFilters({ owner: "kim@example.com", window: "30d" }), { limit: 50, now: Date.now() }));
+    expect(subs).toContain("forms_owner_inbox_idx");
+    expect(subs).toContain("submissions_form_idx");
+    expect(subs).toContain("forms_user_idx");
+    expect(subs).not.toMatch(/SCAN (s|submissions|fu|forms)\b/);
+    const newForms = await plan(formsQuery(env.DB, parseFilters({ owner: "kim@example.com", window: "30d" }), { limit: 50, now: Date.now() }));
+    expect(newForms).toContain("forms_owner_inbox_idx");
   });
 });
 

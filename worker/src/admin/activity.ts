@@ -100,9 +100,17 @@ function addFilters(where: Where, f: ActivityFilters, meta: string, owner: strin
     where.add(`instr(${ref}, ?) > 0 AND '.' || ${hostSql(ref)} LIKE ?`, f.site, `%.${f.site}`);
   }
   if (f.owner) {
-    // An address means its whole inbox: the stored forms.owner_inbox key (indexed), or an account's own email.
-    if (f.owner.indexOf("@") > 0) where.add(`(f.owner_inbox = ? OR lower(u.email) IN (?, ?))`, inboxKey(f.owner), f.owner, inboxKey(f.owner));
-    else where.add(`${owner} LIKE ?`, `%@${f.owner.replace(/[%_]/g, "")}`);
+    // An address means its whole inbox: the stored forms.owner_inbox key, or an account's own email. As a
+    // list of form ids, so the owner_inbox and form indexes serve it rather than a scan of the window.
+    // CROSS JOIN keeps SQLite's order: the (few) users first, then their forms by forms_user_idx.
+    if (f.owner.indexOf("@") > 0) {
+      where.add(
+        `${formId} IN (SELECT id FROM forms WHERE owner_inbox = ? UNION SELECT fu.id FROM user uu CROSS JOIN forms fu ON fu.user_id = uu.id WHERE lower(uu.email) IN (?, ?))`,
+        inboxKey(f.owner),
+        f.owner,
+        inboxKey(f.owner),
+      );
+    } else where.add(`${owner} LIKE ?`, `%@${f.owner.replace(/[%_]/g, "")}`);
   }
   if (f.account === "yes") where.add(`${userId} IS NOT NULL`);
   if (f.account === "no") where.add(`${userId} IS NULL`);
