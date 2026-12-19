@@ -13,6 +13,26 @@ export function plusBase(email: string): string {
   return plus > 0 && plus < at ? lower.slice(0, plus) + lower.slice(at) : lower;
 }
 
+/** Gmail ignores dots in the name part, and googlemail.com is the same service. */
+const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
+
+/**
+ * The inbox an address lands in, for counting and limiting only: lowercased, without a `+tag`, and for
+ * Gmail without dots and on gmail.com. Mail is still sent to the address exactly as it was typed.
+ * In Dec 2026 one attacker sent ~940 confirmation emails to three Gmail inboxes, each through ~310
+ * `+tag` spellings, so limits keyed on the exact address never fired.
+ * The migration that backfills `forms.owner_inbox` does the same in SQL: keep the two in step.
+ */
+export function inboxKey(email: string): string {
+  const base = plusBase(email);
+  const at = base.lastIndexOf("@");
+  if (at <= 0) return base;
+  const domain = base.slice(at + 1);
+  if (!GMAIL_DOMAINS.has(domain)) return base;
+  const name = base.slice(0, at).replaceAll(".", "");
+  return name ? `${name}@gmail.com` : base;
+}
+
 /** True when mail to `address` reaches the owner of `owner`: the same address, or a `+tag` of it. */
 export function reachesInboxOf(address: string, owner: string): boolean {
   const o = owner.trim().toLowerCase();

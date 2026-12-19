@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ownDomain, plusBase, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
+import { inboxKey, ownDomain, plusBase, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
 
 describe("plus addressing", () => {
   it("strips the tag and lowercases", () => {
@@ -23,6 +23,31 @@ describe("plus addressing", () => {
     expect(plusVariantsPattern("k_m%!@x.com")).toBe("k!_m!%!!+%@x.com");
     expect(plusVariantsPattern("kim+a@gmail.com")).toBeNull();
     expect(plusVariantsPattern("nope")).toBeNull();
+  });
+});
+
+describe("inboxKey", () => {
+  it("gives every +tag of an address the same inbox, on any domain", () => {
+    expect(inboxKey("Kim+Folio@Example.org")).toBe("kim@example.org");
+    expect(inboxKey("kim+a+b@example.org")).toBe("kim@example.org");
+    expect(inboxKey("kbxfyva9+stats@mail.grokbot.com")).toBe(inboxKey("kbxfyva9+raingo@mail.grokbot.com"));
+    // Dots matter outside Gmail: these are two different people.
+    expect(inboxKey("jo.smith@example.org")).toBe("jo.smith@example.org");
+    expect(inboxKey("jo.smith@example.org")).not.toBe(inboxKey("josmith@example.org"));
+  });
+
+  it("ignores dots in Gmail addresses and treats googlemail.com as gmail.com", () => {
+    // The Dec 2026 subscription bombing used ~310 aliases like this for each of three Gmail inboxes.
+    const inbox = "victimname@gmail.com";
+    for (const alias of ["victimname+sm8vgv0h@gmail.com", "Victim.Name@gmail.com", "v.i.c.t.i.m.n.a.m.e+x@GMAIL.com", "victim.name+q1@googlemail.com", "victimname@googlemail.com"]) {
+      expect(inboxKey(alias), alias).toBe(inbox);
+    }
+    expect(inboxKey("victimname@gmail.co")).toBe("victimname@gmail.co");
+  });
+
+  it("leaves odd addresses as they are, lowercased", () => {
+    expect(inboxKey(" +tag@Example.org ")).toBe("+tag@example.org");
+    expect(inboxKey("no-at-sign")).toBe("no-at-sign");
   });
 });
 
