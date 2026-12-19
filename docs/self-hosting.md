@@ -165,9 +165,9 @@ Admins (`ADMIN_EMAILS`, signed in with a verified email) get the admin console a
 | **Live** (`/app/admin/live`) | Newest submissions or new forms with every request detail: owner address, country, IP hash, site, user agent, spam reasons, and what the visitor wrote. Filter by any of them, see the biggest groups in the window (identical messages included), and disable matching unconfirmed forms in bulk. Live shows only what was stored: a refused request, such as one through Tor or from a blocked IP, never appears. Country, IP hash, site and domain filters look back 7 days at most. |
 | **Forms**, **Users** | Search, then open a form or an account to disable, restore, block, suspend or (for a form without an account) delete. |
 | **Blocks** | Everything blocked, and suspending a user by id. |
-
-Submission contents show as plain text. Uploaded files show by name and size only, with no download link. A field that asks for a password, card number or seed phrase (the names in `PHISHING_FIELD_NAMES`, `worker/src/pipeline/spam.ts`) stays hidden until you select **Show**, and never appears in a row's one-line preview.
 | **Reports**, **Errors** | Abuse reports and grouped errors. |
+
+Submission contents show as plain text. Uploaded files show by name and size only, with no download link. A field that asks for a password, card number or seed phrase (the names in `PHISHING_FIELDS`, `worker/src/pipeline/spam.ts`) stays hidden until you select **Show**, and never appears in a row's one-line preview or in the message groups.
 
 ### Block a website
 
