@@ -23,11 +23,11 @@ export const AI_SPAM_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
  */
 export const AI_SPAM_THRESHOLD = 90;
 /**
- * A sender already in this form's spam folder is binned again at a much lower score: enough that the
- * model has doubts, which it never had about a genuine message (those score 0-10). "RobertLiark" asks
- * for the price in a new language each time; the model scored half of those 40, so they reached the
- * owner every other day while five earlier copies sat in spam (Dec 2026). On the history, this caught
- * those four and nothing else.
+ * The much lower score at which a sender with a record on this form is binned again: enough that the
+ * model has doubts, which it never had about a genuine message (those score 0-10). "RobertLiark" sent the
+ * same short lead asking for the price in a new language each time; the model scored half of those 40, so
+ * they reached the owner every other day while five earlier copies sat in spam (Dec 2026).
+ * What counts as a record is in applyAiSpamCheck: not the model's own earlier verdict on a written message.
  */
 export const REPEAT_SENDER_THRESHOLD = 35;
 const MAX_INPUT_CHARS = 2_000;
@@ -140,27 +140,31 @@ export function looksStructured(submission: Pick<SubmissionRow, "data" | "meta">
 }
 
 /**
- * Whether this sender already has a submission in this form's spam folder. A bot that fills a lead
- * form with short answers keeps coming back from the same address ("RobertLiark", Nov 2026), and an
+ * What this form already knows about a sender: whether an earlier submission of theirs is in its spam
+ * folder, and whether the owner ever moved one of theirs into spam or back out themselves. A bot that fills
+ * a lead form with short answers keeps coming back from the same address ("RobertLiark", Nov 2026), and an
  * earlier one being binned is better evidence than the shape of the form.
  */
-async function senderSpammedBefore(env: Env, submission: Pick<SubmissionRow, "id" | "formId" | "data" | "meta">): Promise<boolean> {
+async function senderHistory(env: Env, submission: Pick<SubmissionRow, "id" | "formId" | "data" | "meta">): Promise<{ inSpam: boolean; ownerSaysSpam: boolean; ownerSaysFine: boolean }> {
+  const none = { inSpam: false, ownerSaysSpam: false, ownerSaysFine: false };
   const from = submitterEmail({ fields: submission.data, special: submission.meta.special });
-  if (!from) return false;
-  const earlier = await getDb(env)
-    .select({ id: submissions.id })
+  if (!from) return none;
+  const row = await getDb(env)
+    .select({
+      inSpam: sql<number>`coalesce(max(${submissions.status} = 'spam'), 0)`,
+      ownerSaysSpam: sql<number>`coalesce(max(json_extract(${submissions.meta}, '$.ownerVerdict') = 'spam'), 0)`,
+      ownerSaysFine: sql<number>`coalesce(max(json_extract(${submissions.meta}, '$.ownerVerdict') = 'not_spam'), 0)`,
+    })
     .from(submissions)
     .where(
       and(
         eq(submissions.formId, submission.formId),
-        eq(submissions.status, "spam"),
         ne(submissions.id, submission.id),
         sql`exists (select 1 from json_each(${submissions.data}) where lower(trim(json_each.value)) = ${from})`,
       ),
     )
-    .limit(1)
     .get();
-  return Boolean(earlier);
+  return row ? { inSpam: Boolean(row.inSpam), ownerSaysSpam: Boolean(row.ownerSaysSpam), ownerSaysFine: Boolean(row.ownerSaysFine) } : none;
 }
 
 /**
@@ -176,9 +180,17 @@ export function ownerIsTesting(submission: Pick<SubmissionRow, "data" | "meta">,
 
 /**
  * Runs the AI check and records what the model thought, so the inbox can show "a bit suspicious"
- * instead of a bare zero. Only a confident score moves the submission to spam, or a doubtful one
- * from a sender already in this form's spam folder.
- * Returns true when it did, which stops delivery.
+ * instead of a bare zero. Only a confident score moves the submission to spam, or a doubtful one from
+ * a sender with a record on this form.
+ *
+ * A record is one of two things. The owner moved a message of theirs to spam: their word, whatever the
+ * message looks like. Or the submission is a structured sign-up (no free text, so the score is close to
+ * noise) and an earlier one from the same sender is in spam. It is NOT the model having binned the sender's
+ * written messages before: that only repeats its own mistake. A couple's film-list app had five genuine
+ * notifications binned at 90-100, and "already in spam" then binned the next at 80 (Dec 2026).
+ * And once the owner has taken a sender's message out of spam, the model doesn't bin that sender here again.
+ *
+ * Returns true when the submission was moved to spam, which stops delivery.
  */
 export async function applyAiSpamCheck(
   env: Env,
@@ -188,11 +200,15 @@ export async function applyAiSpamCheck(
   if (ownerIsTesting(submission, ownerEmail)) return false;
   const score = await aiSpamScore(env, submission);
   if (score === null) return false;
-  // Asked at most once, and only when the answer can change the verdict.
-  let spammedBefore: Promise<boolean> | undefined;
-  const repeatSender = () => (spammedBefore ??= senderSpammedBefore(env, submission));
-  const confident = score >= AI_SPAM_THRESHOLD && !aiMayNotBinAlone(submission.data) && (!looksStructured(submission) || (await repeatSender()));
-  const spam = confident || (score >= REPEAT_SENDER_THRESHOLD && (await repeatSender()));
+  const structured = looksStructured(submission);
+  // One lookup, and only when the model has doubts: below that nothing is binned whatever the history.
+  const history = score >= REPEAT_SENDER_THRESHOLD ? await senderHistory(env, submission) : null;
+  const ownerSaysSpam = history?.ownerSaysSpam ?? false;
+  // If the owner has gone both ways about a sender, spam wins: it's the stronger statement of the two.
+  const ownerSaysFine = Boolean(history?.ownerSaysFine) && !ownerSaysSpam;
+  const record = ownerSaysSpam || (structured && Boolean(history?.inSpam));
+  const confident = score >= AI_SPAM_THRESHOLD && !aiMayNotBinAlone(submission.data) && (!structured || record);
+  const spam = !ownerSaysFine && (confident || (score >= REPEAT_SENDER_THRESHOLD && record));
   await getDb(env)
     .update(submissions)
     .set({

@@ -226,18 +226,19 @@ describe("AI spam scoring", () => {
     expect(await getSubmission(elsewhere)).toMatchObject({ status: "ok" });
   });
 
-  it("bins a doubtful message from a sender already in this form's spam folder", async () => {
+  it("bins a doubtful structured sign-up from a sender already in this form's spam folder", async () => {
     mockFetch();
     const form = await createForm({ settings: { notifyMode: "off" } });
     const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] };
-    // The bot that reached a no-account form every other day: the price question in a new language each time.
-    const ask = (email: string, message: string) => ({ name: "RobertLiark", email, message });
+    // The bot that reached a no-account form every other day: the same short lead, the price question in a
+    // new language each time. With no free text to judge, the model's score swung between 40 and 90.
+    const lead = (email: string, interest: string) => ({ name: "RobertLiark", email, phone: "89123456789", company: "Home", interest });
     const [binned, doubtful, calm, stranger] = [newId(), newId(), newId(), newId()];
     await db().insert(submissions).values([
-      { id: binned, formId: form.id, data: ask("aveyekoha655@gmail.com", "Kaixo, zure prezioa jakin nahi nuen."), meta, status: "spam", createdAt: Date.now() },
-      { id: doubtful, formId: form.id, data: ask("aveyekoha655@gmail.com", "Hola, volia saber el seu preu."), meta, status: "ok", createdAt: Date.now() },
-      { id: calm, formId: form.id, data: ask("aveyekoha655@gmail.com", "Hi, could you send me your price list for audits?"), meta, status: "ok", createdAt: Date.now() },
-      { id: stranger, formId: form.id, data: ask("someone.new@example.org", "Hola, volia saber el seu preu."), meta, status: "ok", createdAt: Date.now() },
+      { id: binned, formId: form.id, data: lead("aveyekoha655@gmail.com", "Zure prezioa jakin nahi nuen"), meta: { ...meta, spamReasons: ["ai:90"] }, status: "spam", createdAt: Date.now() },
+      { id: doubtful, formId: form.id, data: lead("aveyekoha655@gmail.com", "Volia saber el seu preu"), meta, status: "ok", createdAt: Date.now() },
+      { id: calm, formId: form.id, data: lead("aveyekoha655@gmail.com", "Audit price list"), meta, status: "ok", createdAt: Date.now() },
+      { id: stranger, formId: form.id, data: lead("someone.new@example.org", "Volia saber el seu preu"), meta, status: "ok", createdAt: Date.now() },
     ]);
     const settings = { aiSpamScoring: true, notifyMode: "off" as const };
 
@@ -249,6 +250,45 @@ describe("AI spam scoring", () => {
     expect(await getSubmission(doubtful)).toMatchObject({ status: "spam", spamScore: 0.4 });
     expect(await getSubmission(stranger)).toMatchObject({ status: "ok", spamScore: 0.4 });
     expect(await getSubmission(calm)).toMatchObject({ status: "ok" });
+  });
+
+  it("delivers a doubtful written message when only the model ever put its sender in spam", async () => {
+    mockFetch();
+    const form = await createForm({ settings: { notifyMode: "off" } });
+    const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] };
+    // A couple's film-list app that emails one of them when the other adds a film. The model binned five of
+    // these at 90-100, then the "already in spam" rule binned one it scored 80: its own mistakes, repeated.
+    const added = (film: string) => ({ message: `Dudu ortak listenize yeni bir film ekledi:\n\n🎬 ${film}\n\nListeyi aç: https://film-takip.example.org`, email: "dudu@example.org" });
+    const [binned, next] = [newId(), newId()];
+    await db().insert(submissions).values([
+      { id: binned, formId: form.id, data: added("Hitman"), meta: { ...meta, spamReasons: ["ai:100"] }, status: "spam", createdAt: Date.now() },
+      { id: next, formId: form.id, data: added("Başlangıç"), meta, status: "ok", createdAt: Date.now() },
+    ]);
+
+    await dispatchStored(withAi({ response: "80" }).env, { ...form, status: "active", settings: { aiSpamScoring: true, notifyMode: "off" } }, next, null);
+    expect(await getSubmission(next)).toMatchObject({ status: "ok", spamScore: 0.8 });
+  });
+
+  it("goes by the owner's own verdict on a sender, whichever way it went", async () => {
+    mockFetch();
+    const form = await createForm({ settings: { notifyMode: "off" } });
+    const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] };
+    const note = (email: string, message: string) => ({ email, message });
+    const [movedToSpam, doubtful, rescued, alarming] = [newId(), newId(), newId(), newId()];
+    await db().insert(submissions).values([
+      // The owner moved this one to spam: a written message from the same sender now needs only a doubt.
+      { id: movedToSpam, formId: form.id, data: note("pest@example.org", "Cheap backlinks for your site, reply today"), meta: { ...meta, ownerVerdict: "spam" as const }, status: "spam", createdAt: Date.now() },
+      { id: doubtful, formId: form.id, data: note("pest@example.org", "Following up on my offer from last week, did you see it?"), meta, status: "ok", createdAt: Date.now() },
+      // The owner took this one out of spam: the model doesn't get to bin that sender here again.
+      { id: rescued, formId: form.id, data: note("dudu@example.org", "Dudu added a film to your list: https://film-takip.example.org"), meta: { ...meta, ownerVerdict: "not_spam" as const }, status: "ok", createdAt: Date.now() },
+      { id: alarming, formId: form.id, data: note("dudu@example.org", "Dudu added a series to your list: https://film-takip.example.org"), meta, status: "ok", createdAt: Date.now() },
+    ]);
+    const settings = { aiSpamScoring: true, notifyMode: "off" as const };
+
+    await dispatchStored(withAi({ response: "40" }).env, { ...form, status: "active", settings }, doubtful, null);
+    await dispatchStored(withAi({ response: "100" }).env, { ...form, status: "active", settings }, alarming, null);
+    expect(await getSubmission(doubtful)).toMatchObject({ status: "spam", spamScore: 0.4 });
+    expect(await getSubmission(alarming)).toMatchObject({ status: "ok", spamScore: 1 });
   });
 
   it("recognises a structured sign-up, and nothing that has free text, links or earlier red flags", () => {
