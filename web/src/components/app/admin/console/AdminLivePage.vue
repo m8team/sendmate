@@ -192,6 +192,11 @@ onMounted(() => {
 
 <template>
   <AdminFrame page="live" title="Live activity" sub="Newest first, with everything each request told us. Tap a value to filter by it.">
+    <p class="lv-intro">
+      Only what was stored: submissions kept (including spam and held ones) and forms created. A request that was refused, such as one through
+      Tor, from a blocked IP, inbox or site, over a limit or while new forms were paused, stores nothing, so it never appears here; nor does
+      honeypot spam, or spam while load shedding is on. Country, IP hash, site and domain filters look back 7 days at most.
+    </p>
     <div class="lv">
       <div class="lv-controls">
         <div class="pv-range" role="radiogroup" aria-label="What to show">
@@ -342,7 +347,7 @@ onMounted(() => {
             <p class="lv-top">
               <span class="tag" :class="formStatusTag[f.form.status]">{{ FORM_STATUS_LABELS[f.form.status] }}</span>
               <time class="mono muted" :datetime="new Date(f.form.createdAt).toISOString()" :title="new Date(f.form.createdAt).toISOString()">{{ ago(f.form.createdAt, clock) }}</time>
-              <span class="muted tabular">{{ f.submissions >= 1000 ? '1,000+' : f.submissions }} submission{{ f.submissions === 1 ? '' : 's' }}</span>
+              <span class="muted tabular">{{ f.submissions >= 100 ? '100+' : f.submissions }} submission{{ f.submissions === 1 ? '' : 's' }}</span>
             </p>
             <p class="lv-owner">
               <a v-if="f.form.owner && !f.form.userId" href="#" class="mono" @click.prevent="setFilter('owner', f.form.owner!)">{{ f.form.owner }}</a>
@@ -371,6 +376,12 @@ onMounted(() => {
 <style scoped src="../admin-section.css"></style>
 <style scoped src="./console.css"></style>
 <style scoped>
+.lv-intro {
+  max-width: 70ch;
+  margin-bottom: var(--s-4);
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+}
 .lv {
   display: grid;
   gap: var(--s-4);

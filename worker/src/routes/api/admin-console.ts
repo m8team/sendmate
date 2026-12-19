@@ -277,6 +277,9 @@ adminConsoleRoutes.post("/bulk/disable", async (c) => {
 
 // ── Forms ──────────────────────────────────────────────────────────────────
 
+/** How many recent submissions a forms search by site looks through. */
+const SITE_SEARCH_ROWS = 20_000;
+
 const likeEscape = (v: string) => v.replace(/[!%_]/g, (ch) => `!${ch}`);
 
 adminConsoleRoutes.get("/forms", async (c) => {
@@ -301,9 +304,12 @@ adminConsoleRoutes.get("/forms", async (c) => {
         parts.push("f.owner_inbox = ?");
         params.push(inboxKey(q));
       }
-      // Something that looks like a hostname also finds forms posted to from it in the last 30 days.
+      // Something that looks like a hostname also finds forms posted to from it: among the newest
+      // SITE_SEARCH_ROWS submissions of the last 30 days, so the scan has a ceiling.
       if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(q)) {
-        parts.push(`f.id IN (SELECT form_id FROM submissions WHERE id >= ? AND instr(lower(json_extract(meta, '$.referrer')), ?) > 0)`);
+        parts.push(
+          `f.id IN (SELECT form_id FROM (SELECT form_id, meta FROM submissions WHERE id >= ? ORDER BY id DESC LIMIT ${SITE_SEARCH_ROWS}) WHERE instr(lower(json_extract(meta, '$.referrer')), ?) > 0)`,
+        );
         params.push(ulidFloor(now - 30 * DAY), q);
       }
       where.push(`(${parts.join(" OR ")})`);

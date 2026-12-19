@@ -49,7 +49,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <AdminFrame page="forms" title="Forms" sub="Search by owner email, form id, name or site.">
+  <AdminFrame page="forms" title="Forms" sub="Search by owner email, form id, name or site. A site matches forms it posted to among the newest 20,000 submissions of the last 30 days.">
     <form class="fs-search" role="search" @submit.prevent="load()">
       <label class="sr-only" for="fs-q">Search forms</label>
       <input id="fs-q" v-model="q" type="search" class="input" placeholder="name@gmail.com, abcd123456, shop.example.com" autocomplete="off" spellcheck="false" />

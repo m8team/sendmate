@@ -50,6 +50,13 @@ export function parseFilters(query: Record<string, string>): ActivityFilters {
   return result.data as ActivityFilters;
 }
 
+/**
+ * Filters read from each submission's stored meta JSON (or the owner's domain), which no index covers, so
+ * they scan the whole window. Over 30 days that could be every row stored, so they reach back 7 days at most.
+ */
+export const scanFilter = (f: ActivityFilters) => Boolean(f.country || f.ip || f.site || (f.owner && f.owner.indexOf("@") <= 0));
+export const MAX_SCAN_WINDOW: ActivityWindow = "7d";
+
 /** True when a filter narrows the set beyond the time window and status. */
 export const isNarrowed = (f: ActivityFilters) => Boolean(f.owner || f.ip || f.country || f.site || f.form);
 
@@ -148,6 +155,9 @@ const FORM_COLUMNS = `f.id, f.name, f.status, f.user_id, f.flagged_reason, f.cre
  */
 export function submissionsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: string; limit: number; now: number; columns?: "feed" | "groups" }) {
   const where = new Where();
+  if (!f.form && f.window === "30d" && scanFilter(f)) {
+    throw new ApiError(422, "window_too_wide", "Country, IP hash, site and domain filters look back 7 days at most. Pick 7d or less, or filter by an inbox or form.");
+  }
   if (!f.form || f.window) where.add("s.id >= ?", ulidFloor(opts.now - WINDOW_MS[f.window ?? "24h"]));
   if (opts.cursor) where.add("s.id < ?", opts.cursor);
   if (f.status) {
@@ -170,6 +180,9 @@ export function submissionsQuery(db: D1Database, f: ActivityFilters, opts: { cur
 }
 
 // ── Forms ──────────────────────────────────────────────────────────────────
+
+/** Each new-forms row counts its submissions up to this, shown as "100+": a flood form's count past that changes nothing. */
+export const FORM_COUNT_CAP = 100;
 
 /**
  * Forms created in the window, newest first, each with the request that created it (its first
@@ -196,7 +209,7 @@ export function formsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: 
   const columns =
     opts.columns === "groups"
       ? "id, status, user_id, owner, inbox, json_extract(first, '$.ipHash') AS ip, json_extract(first, '$.country') AS country, json_extract(first, '$.referrer') AS referrer"
-      : "*, (SELECT count(*) FROM (SELECT 1 FROM submissions s WHERE s.form_id = c.id LIMIT 1000)) AS submissions";
+      : `*, (SELECT count(*) FROM (SELECT 1 FROM submissions s WHERE s.form_id = c.id LIMIT ${FORM_COUNT_CAP})) AS submissions`;
   return db
     .prepare(
       `WITH c AS MATERIALIZED (

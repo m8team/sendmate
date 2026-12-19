@@ -169,6 +169,10 @@ describe("activity", () => {
     // The same inbox spelled with a trailing dot, as inboxKey() reads it.
     expect(await count("owner=Flood.Target@gmail.com.")).toBe(7);
     expect(await count("owner=bakery.dev")).toBe(4);
+    // Filters no index covers reach back 7 days at most; an inbox or form filter can go further.
+    const wide = await get<Err>("/admin/activity/submissions?window=30d&country=T1");
+    expect([wide.status, wide.body.error.code]).toEqual([422, "window_too_wide"]);
+    expect((await get<Page<AdminSubmissionItem>>("/admin/activity/submissions?window=30d&owner=floodtarget@gmail.com")).status).toBe(200);
     expect(await count(`ip=${T1.slice(0, 10)}`)).toBe(4);
     expect(await count("country=t1")).toBe(7);
     expect(await count("site=bakery.dev")).toBe(3);
