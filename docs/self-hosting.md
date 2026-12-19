@@ -175,7 +175,7 @@ A website block refuses submissions whose `Origin` or `Referer` header names tha
 
 Browsers send these headers truthfully, but a script can fake them or leave them out. A website block stops a form embedded on that site, not someone posting directly.
 
-An email block also covers the address's `+tags`, and for Gmail its dotted spellings: blocking `kimlee@gmail.com` stops `kim.lee+1@gmail.com` too.
+An email block also covers the address's `+tags`. An untagged Gmail or Googlemail address is stored as its inbox, so it covers every dotted spelling too: blocking `kim.lee@gmail.com` stores `kimlee@gmail.com`, which stops `k.imlee+1@gmail.com`.
 
 A domain block on a big mail provider, such as `gmail.com` or `outlook.com`, refuses every endpoint on it and every visitor who gives an address there. To block one, type the domain again in the confirmation box on the **Blocks** page. The box says how many no-account forms it would cut off. Through the API, send the domain again as `confirm`; without it the request fails with 422 `confirm_required`.
 

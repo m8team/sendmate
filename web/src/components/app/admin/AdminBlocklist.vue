@@ -56,8 +56,9 @@ async function addBlock() {
     blockError.value = `Type ${bigDomain.value} in the confirmation box to block it.`;
     return document.getElementById('office-block-confirm')?.focus();
   }
-  const label = block.type === 'ip' ? 'that IP' : block.value.trim();
-  if (await run('block:add', () => api.addBlock({ ...block, confirm: bigDomain.value ? block.confirm : undefined }), `Blocked ${label}.`)) {
+  // Say what was stored: a dotted Gmail address is stored as its inbox, a site as its bare hostname.
+  const done = (stored: { value: string }) => (block.type === 'ip' ? 'Blocked that IP.' : `Blocked ${stored.value}.`);
+  if (await run('block:add', () => api.addBlock({ ...block, confirm: bigDomain.value ? block.confirm : undefined }), done)) {
     block.value = '';
     block.reason = '';
     block.confirm = '';
@@ -107,7 +108,9 @@ defineExpose({ load });
           Refuses submissions whose Origin or Referer is this host or a subdomain of it. Browsers send those honestly; scripts can fake or
           omit them, so this stops a form embedded on that site, not a determined attacker.
         </p>
-        <p v-else-if="block.type === 'email'" id="office-block-hint" class="field-hint">Also covers its +tags, and for Gmail its dotted spellings.</p>
+        <p v-else-if="block.type === 'email'" id="office-block-hint" class="field-hint">
+          Also covers its +tags. A Gmail address is stored as its inbox (kim.lee@gmail.com as kimlee@gmail.com), so it covers every dotted spelling too.
+        </p>
       </div>
       <div v-if="bigDomain" class="field office-big" role="group" aria-labelledby="office-big-title">
         <p id="office-big-title" class="office-big-title"><Icon name="alert" :size="16" /> {{ bigDomain }} is a big mail provider</p>

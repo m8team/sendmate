@@ -9,6 +9,7 @@ import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { hashIp } from "../../lib/crypto";
 import { isLocalHost, parseHttpUrl } from "../../lib/http";
 import { ulidFloor } from "../../lib/ids";
+import { inboxKey, plusBase } from "../../lib/email-address";
 import { normaliseSite } from "../../lib/site-block";
 import { dayKey } from "../../lib/time";
 import { computeUsage } from "../../lib/usage";
@@ -520,9 +521,14 @@ adminRoutes.get("/blocklist/impact", async (c) => {
   return c.json({ data: { domain, bigProvider: bigMailProvider(domain), forms: await formsOnDomain(c.env, domain) } });
 });
 
-/** The value as it's stored: an IP becomes its hash, a domain loses its "@", a site becomes a bare hostname. */
+/**
+ * The value as it's stored: an IP becomes its hash, a domain loses its "@", a site becomes a bare hostname,
+ * and an untagged Gmail address becomes its inbox (`kim.lee@googlemail.com` → `kimlee@gmail.com`), which
+ * submit checks every spelling against. A tagged address is kept as typed: it blocks only itself.
+ */
 async function blockValue(env: Env, type: z.infer<typeof entrySchema>["type"], raw: string): Promise<string> {
   if (type === "ip") return (await hashIp(env.IP_HASH_SECRET, raw))!;
+  if (type === "email" && plusBase(raw) === raw && inboxKey(raw).endsWith("@gmail.com")) return inboxKey(raw);
   if (type !== "site") return raw.replace(/^@/, "");
   const site = normaliseSite(raw);
   if (!site) throw new ApiError(422, "invalid_site", "Give a website hostname, like example.com or shop.example.com.");

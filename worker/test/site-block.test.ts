@@ -110,6 +110,10 @@ describe("blocking an email address", () => {
     // A Gmail inbox, as the console groups it, covers dotted and tagged spellings of it.
     await block("email", "floodtarget@gmail.com");
     for (const owner of ["flood.target+7@gmail.com", "f.l.o.o.d.target@googlemail.com"]) expect((await postJson(owner, { message: "probe" })).status, owner).toBe(403);
+    // Typed with its dots, a Gmail address is stored as its inbox, so every spelling is blocked.
+    const dotted = await block("email", "Kim.Lee@googlemail.com");
+    expect(dotted.body.data).toEqual({ type: "email", value: "kimlee@gmail.com" });
+    for (const owner of ["kim.lee@gmail.com", "kimlee@gmail.com", "k.imlee+x@gmail.com"]) expect((await postJson(owner, { message: "probe" })).status, owner).toBe(403);
     await block("email", "kim+shop@flooded-inbox.dev");
     expect((await postJson("kim@flooded-inbox.dev", { message: "hello" })).status).toBe(200);
   });

@@ -55,6 +55,13 @@ export function countryLabel(code: string | null | undefined) {
 }
 
 /** The part of an address after the @. */
+/**
+ * True when blocking `owner` exactly is a different block from blocking its whole `inbox`. Not when they're
+ * equal, and not for an untagged Gmail spelling, which the API stores as its inbox anyway.
+ */
+export const exactAddressBlockable = (owner: string | null | undefined, inbox: string | null | undefined): owner is string =>
+  Boolean(owner) && owner !== inbox && (owner!.includes('+') || !/@(gmail|googlemail)\.com\.?$/i.test(owner!));
+
 export const domainOf = (email: string | null | undefined) => (email && email.includes('@') ? email.slice(email.lastIndexOf('@') + 1) : '');
 
 export type Level = 'quiet' | 'normal' | 'high' | 'spike';

@@ -9,12 +9,13 @@ import { toast } from '../../../lib/toast';
 export function useAdminAction() {
   const busy = reactive<Record<string, boolean>>({});
 
-  async function run(key: string, work: () => Promise<unknown>, done: string) {
+  /** `done` is the toast on success; a function gets what `work` returned, to say what was stored. */
+  async function run<T>(key: string, work: () => Promise<T>, done: string | ((result: T) => string)) {
     if (busy[key]) return false;
     busy[key] = true;
     try {
-      await work();
-      toast(done);
+      const result = await work();
+      toast(typeof done === 'function' ? done(result) : done);
       return true;
     } catch (err) {
       toast(friendlyError(err));

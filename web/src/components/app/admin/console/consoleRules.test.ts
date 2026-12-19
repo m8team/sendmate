@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bigProvider, browserHint, capLevel, countryLabel, filtersFromQuery, filtersToQuery, ipShort, level, liveLink, metricLevels, narrowed, usual, utcClock } from './consoleRules';
+import { bigProvider, browserHint, capLevel, countryLabel, exactAddressBlockable, filtersFromQuery, filtersToQuery, ipShort, level, liveLink, metricLevels, narrowed, usual, utcClock } from './consoleRules';
 
 describe('filters in the URL', () => {
   it('round-trip, dropping empty and unknown values', () => {
@@ -70,5 +70,16 @@ describe('one-tap domain blocks', () => {
   it('are never offered for the big mail providers', () => {
     expect(bigProvider('Gmail.com')).toBe(true);
     expect(bigProvider('bakery-lane.co.uk')).toBe(false);
+  });
+});
+
+describe('exactAddressBlockable', () => {
+  it('offers the exact address only when blocking it differs from blocking the inbox', () => {
+    expect(exactAddressBlockable('kim+shop@example.com', 'kim@example.com')).toBe(true);
+    expect(exactAddressBlockable('kim.lee+x@gmail.com', 'kimlee@gmail.com')).toBe(true);
+    expect(exactAddressBlockable('kim.lee@gmail.com', 'kimlee@gmail.com')).toBe(false);
+    expect(exactAddressBlockable('Kim.Lee@googlemail.com', 'kimlee@gmail.com')).toBe(false);
+    expect(exactAddressBlockable('kim@example.com', 'kim@example.com')).toBe(false);
+    expect(exactAddressBlockable(null, null)).toBe(false);
   });
 });

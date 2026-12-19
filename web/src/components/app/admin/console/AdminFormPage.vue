@@ -18,7 +18,7 @@ import BlockButton from './BlockButton.vue';
 import RequestMeta from './RequestMeta.vue';
 import SubmissionContents from './SubmissionContents.vue';
 import { loadBlocks } from './blocks';
-import { bigProvider, domainOf, FORM_STATUS_LABELS, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
+import { bigProvider, domainOf, exactAddressBlockable, FORM_STATUS_LABELS, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
 
 const id = ref('');
 const detail = ref<AdminFormDetailDto | null>(null);
@@ -155,7 +155,7 @@ onMounted(() => {
             label="Block owner"
             :targets="[
               form.inbox && { type: 'email', value: form.inbox, label: 'Whole inbox (every +tag)' },
-              form.inbox !== form.owner && { type: 'email', value: form.owner, label: 'This exact address' },
+              exactAddressBlockable(form.owner, form.inbox) && { type: 'email', value: form.owner, label: 'This exact address' },
               !bigProvider(domainOf(form.owner)) && { type: 'email_domain', value: domainOf(form.owner) },
             ]"
           />

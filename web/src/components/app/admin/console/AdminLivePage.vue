@@ -22,6 +22,7 @@ import {
   bigProvider,
   countryLabel,
   domainOf,
+  exactAddressBlockable,
   FILTER_LABELS,
   filtersFromQuery,
   filtersToQuery,
@@ -177,7 +178,7 @@ function targets(form: AdminFormRef, meta: { ipHash: string | null; site: string
   return [
     meta?.ipHash ? { type: 'ip_hash' as const, value: meta.ipHash } : null,
     inbox ? { type: 'email' as const, value: inbox, label: 'Whole inbox (every +tag)' } : null,
-    noAccount && inbox !== owner ? { type: 'email' as const, value: owner!, label: 'This exact address' } : null,
+    noAccount && exactAddressBlockable(owner, inbox) ? { type: 'email' as const, value: owner, label: 'This exact address' } : null,
     domain && !bigProvider(domain) ? { type: 'email_domain' as const, value: domain } : null,
     meta?.site ? { type: 'site' as const, value: meta.site } : null,
   ];
