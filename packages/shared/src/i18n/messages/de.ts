@@ -211,6 +211,7 @@ export const de: Messages = {
     form_paused: "Dieses Formular nimmt gerade keine Einsendungen an.",
     origin_not_allowed: "Dieses Formular nimmt keine Einsendungen von dieser Website an.",
     blocked: "Diese Einsendung wurde blockiert.",
+    site_blocked: "Einsendungen von dieser Website wurden blockiert.",
     quota_exceeded: "Dieses Formular hat sein monatliches Limit an Einsendungen erreicht.",
     captcha_unavailable: "Das Captcha konnte gerade nicht geprüft werden. Bitte versuchen Sie es erneut.",
     captcha_failed: "Bitte lösen Sie das Captcha und versuchen Sie es erneut.",

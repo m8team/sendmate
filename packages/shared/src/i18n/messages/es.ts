@@ -196,6 +196,7 @@ export const es: Messages = {
     form_paused: "Este formulario no acepta mensajes en este momento.",
     origin_not_allowed: "Este formulario no acepta envíos desde este sitio web.",
     blocked: "Este envío se ha bloqueado.",
+    site_blocked: "Se han bloqueado los envíos desde este sitio web.",
     quota_exceeded: "Este formulario ha llegado a su límite mensual de envíos.",
     captcha_unavailable: "No hemos podido comprobar el captcha ahora mismo. Inténtalo de nuevo.",
     captcha_failed: "Completa el captcha e inténtalo de nuevo.",

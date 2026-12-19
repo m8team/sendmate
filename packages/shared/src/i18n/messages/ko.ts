@@ -180,6 +180,7 @@ export const ko: Messages = {
     form_paused: "이 폼은 지금 제출을 받지 않고 있어요.",
     origin_not_allowed: "이 폼은 이 웹사이트에서 보낸 제출을 받지 않아요.",
     blocked: "이 제출은 차단됐어요.",
+    site_blocked: "이 웹사이트에서의 제출이 차단되었습니다.",
     quota_exceeded: "이 폼은 월 제출 한도에 도달했어요.",
     captcha_unavailable: "지금은 캡차를 확인할 수 없었어요. 다시 시도해 주세요.",
     captcha_failed: "캡차를 완료한 후 다시 시도해 주세요.",

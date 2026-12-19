@@ -196,6 +196,7 @@ export const pt: Messages = {
     form_paused: "Este formulário não está aceitando envios no momento.",
     origin_not_allowed: "Este formulário não aceita envios deste site.",
     blocked: "Este envio foi bloqueado.",
+    site_blocked: "Os envios a partir deste site foram bloqueados.",
     quota_exceeded: "Este formulário atingiu o limite mensal de envios.",
     captcha_unavailable: "Não conseguimos verificar o captcha agora. Tente de novo.",
     captcha_failed: "Complete o captcha e tente de novo.",

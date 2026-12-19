@@ -178,6 +178,7 @@ export const ja: Messages = {
     form_paused: "このフォームは現在、送信を受け付けていません。",
     origin_not_allowed: "このフォームは、このウェブサイトからの送信を受け付けていません。",
     blocked: "この送信はブロックされました。",
+    site_blocked: "このウェブサイトからの送信はブロックされています。",
     quota_exceeded: "このフォームは今月の送信上限に達しました。",
     captcha_unavailable: "現在、CAPTCHAを確認できませんでした。もう一度お試しください。",
     captcha_failed: "CAPTCHAを完了してから、もう一度お試しください。",

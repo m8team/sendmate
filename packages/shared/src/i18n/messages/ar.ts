@@ -246,6 +246,7 @@ export const ar: Messages = {
     form_paused: "لا يستقبل هذا النموذج رسائل حاليًا.",
     origin_not_allowed: "لا يقبل هذا النموذج رسائل من هذا الموقع.",
     blocked: "تم حظر هذه الرسالة.",
+    site_blocked: "تم حظر الرسائل المرسلة من هذا الموقع.",
     quota_exceeded: "بلغ هذا النموذج حدّه الشهري من الرسائل.",
     captcha_unavailable: "تعذّر إجراء اختبار CAPTCHA الآن. يُرجى المحاولة مرة أخرى.",
     captcha_failed: "يُرجى إكمال اختبار CAPTCHA ثم المحاولة مرة أخرى.",

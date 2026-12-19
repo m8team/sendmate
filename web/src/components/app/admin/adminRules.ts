@@ -80,15 +80,16 @@ export const formStatusTag: Record<string, string> = { active: 'tag-ok', paused:
 /** The reason box starts with the report's reason, unless it's just "other". */
 export const disableReasonFor = (r: Pick<AdminReportDto, 'reason'>) => (r.reason === 'other' ? '' : r.reason);
 
-export type BlockType = 'ip' | 'email' | 'email_domain';
+export type BlockType = 'ip' | 'email' | 'email_domain' | 'site';
 
 export const blockTypes: { value: BlockType; label: string; placeholder: string }[] = [
   { value: 'email', label: 'Email address', placeholder: 'spammer@example.com' },
   { value: 'email_domain', label: 'Email domain', placeholder: 'example.com' },
   { value: 'ip', label: 'IP address', placeholder: '203.0.113.7' },
+  { value: 'site', label: 'Website', placeholder: 'shop.example.com' },
 ];
 
-export const blockTypeLabel: Record<BlocklistEntryDto['type'], string> = { ip_hash: 'IP (hashed)', email: 'Email', email_domain: 'Domain', user: 'User' };
+export const blockTypeLabel: Record<BlocklistEntryDto['type'], string> = { ip_hash: 'IP (hashed)', email: 'Email', email_domain: 'Domain', user: 'User', site: 'Website' };
 
 /** Why a blocklist entry can't be added, or '' if it looks fine. */
 export function validateBlock(type: BlockType, value: string) {
@@ -97,6 +98,7 @@ export function validateBlock(type: BlockType, value: string) {
   if (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'That doesn’t look like an email address.';
   if (type === 'email_domain' && !/^@?([a-z0-9-]+\.)+[a-z]{2,}$/i.test(v)) return 'Just the domain, like example.com.';
   if (type === 'ip' && !/^[0-9a-f:.]{3,45}$/i.test(v)) return 'That doesn’t look like an IP address.';
+  if (type === 'site' && !/^([a-z]+:\/\/)?(\*\.)?([a-z0-9-]+\.)+[a-z0-9-]{2,}(:\d+)?(\/.*)?$/i.test(v)) return 'A website hostname, like example.com.';
   return '';
 }
 

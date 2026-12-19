@@ -279,7 +279,11 @@ export interface WebhookPayload {
 
 export type AbuseReason = "phishing" | "spam" | "malware" | "impersonation" | "other";
 
-export type BlocklistType = "ip_hash" | "email" | "email_domain" | "user";
+/**
+ * `site` refuses submissions whose Origin or Referer host is the blocked hostname or a subdomain of it
+ * (worker/src/lib/site-block.ts). Those headers can be forged or left out, so it only stops honest browsers.
+ */
+export type BlocklistType = "ip_hash" | "email" | "email_domain" | "user" | "site";
 
 export interface AdminReportDto {
   id: string;

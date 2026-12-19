@@ -177,6 +177,7 @@ export const zhHans: Messages = {
     form_paused: "此表单暂不接受提交。",
     origin_not_allowed: "此表单不接受来自这个网站的提交。",
     blocked: "此次提交已被拦截。",
+    site_blocked: "来自此网站的提交已被拦截。",
     quota_exceeded: "此表单已达到本月提交上限。",
     captcha_unavailable: "暂时无法校验验证码，请重试。",
     captcha_failed: "请完成验证码后重试。",

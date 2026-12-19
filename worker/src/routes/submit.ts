@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import { and, eq, gte, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
 import type { SubmissionMeta, SubmissionStatus, SubmitFailure, SubmitSuccess } from "@sendm8/shared";
 import { DEFAULT_LOCALE, detectLocale, messagesFor } from "@sendm8/shared/i18n";
 import { createRouter, type AppEnv } from "../app";
@@ -9,10 +9,11 @@ import { blocklist, forms, submissions, usageDaily } from "../db/schema";
 import { deleteSubmissionFiles, storeUploads, type StoreResult } from "../files/storage";
 import { LOAD_SHED_SCOPE } from "../lib/usage";
 import { hashIp } from "../lib/crypto";
-import { ownDomain, undeliverableDomain } from "../lib/email-address";
+import { ownDomain, plusBase, undeliverableDomain } from "../lib/email-address";
 import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
+import { siteBlockKeys } from "../lib/site-block";
 import { dayKey, hourKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
 import { captureError } from "../ops/errors";
@@ -168,6 +169,7 @@ submitRoutes.post("/:formId", async (c) => {
       newZeroSignup = existing ? undefined : newZeroSignupForm(zeroSignupEmail, now);
       formId = existing?.id ?? newZeroSignup!.id;
     }
+    const sites = siteBlockKeys(c.req.raw);
 
     // One round trip: the form, this month's usage, any blocklist hit for this IP or email, and load shedding.
     const [formRows, usageRows, blockedRows, shedRows] = await db.batch([
@@ -187,7 +189,11 @@ submitRoutes.post("/:formId", async (c) => {
             // The endpoint's own address too, so a blocked domain can't open a new /f/ endpoint under any
             // other address or +tag (a phishing kit tried four on one domain in three minutes, Nov 2026).
             and(eq(blocklist.type, "email"), eq(blocklist.value, zeroSignupEmail ?? "")),
+            // A blocked address covers its +tags too: kim+1@, kim+2@… all reach kim@'s inbox.
+            and(eq(blocklist.type, "email"), eq(blocklist.value, zeroSignupEmail ? plusBase(zeroSignupEmail) : "")),
             and(eq(blocklist.type, "email_domain"), eq(blocklist.value, zeroSignupEmail?.split("@")[1] ?? "")),
+            // The site it says it was sent from, or any parent domain of it (lib/site-block.ts).
+            sites.length ? and(eq(blocklist.type, "site"), inArray(blocklist.value, sites)) : undefined,
           ),
         )
         .limit(1),
@@ -225,6 +231,7 @@ submitRoutes.post("/:formId", async (c) => {
       if (!allowed) throw new SubmitError(403, "origin_not_allowed", "This form doesn't accept submissions from this website.");
     }
 
+    if (blockedRows.some((row) => row.type === "site")) throw new SubmitError(403, "site_blocked", "Submissions from this website have been blocked.");
     if (blockedRows.length > 0) throw new SubmitError(403, "blocked", "This submission has been blocked.");
 
     const monthlyLimit = form.userId ? limits.submissionsPerFormPerMonth : limits.submissionsPerUnclaimedFormPerMonth;

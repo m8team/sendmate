@@ -219,6 +219,7 @@ export const fr: Messages = {
     form_paused: "Ce formulaire n’accepte pas de messages pour le moment.",
     origin_not_allowed: "Ce formulaire n’accepte pas les messages provenant de ce site.",
     blocked: "Cet envoi a été bloqué.",
+    site_blocked: "Les envois depuis ce site ont été bloqués.",
     quota_exceeded: "Ce formulaire a atteint sa limite mensuelle de messages.",
     captcha_unavailable: "Impossible de vérifier le captcha pour le moment. Veuillez réessayer.",
     captcha_failed: "Veuillez compléter le captcha et réessayer.",

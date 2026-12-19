@@ -98,8 +98,15 @@ describe('validateBlock', () => {
     expect(validateBlock('ip', 'not-an-ip')).toMatch(/IP address/);
   });
 
+  it('checks websites, taking a pasted URL', () => {
+    expect(validateBlock('site', 'shop.example.com')).toBe('');
+    expect(validateBlock('site', 'https://www.example.com/contact?x=1')).toBe('');
+    expect(validateBlock('site', '*.example.com')).toBe('');
+    expect(validateBlock('site', 'localhost')).toMatch(/hostname/);
+  });
+
   it('has a placeholder for every block type', () => {
-    expect(blockTypes.map((t) => t.value)).toEqual(['email', 'email_domain', 'ip']);
+    expect(blockTypes.map((t) => t.value)).toEqual(['email', 'email_domain', 'ip', 'site']);
     expect(blockTypes.every((t) => t.placeholder)).toBe(true);
   });
 });

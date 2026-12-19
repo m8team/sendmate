@@ -8,6 +8,7 @@ import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { hashIp } from "../../lib/crypto";
 import { isLocalHost, parseHttpUrl } from "../../lib/http";
 import { ulidFloor } from "../../lib/ids";
+import { normaliseSite } from "../../lib/site-block";
 import { dayKey } from "../../lib/time";
 import { computeUsage } from "../../lib/usage";
 import { MCP_BOT_SCOPE, MCP_SCOPE } from "../../mcp/usage";
@@ -494,15 +495,25 @@ adminRoutes.get("/blocklist", async (c) => {
 
 const entrySchema = z.object({
   // "ip" takes a raw address and stores only its hash.
-  type: z.enum(["ip", "ip_hash", "email", "email_domain"]),
+  type: z.enum(["ip", "ip_hash", "email", "email_domain", "site"]),
   value: z.string().trim().toLowerCase().min(1).max(254),
   reason: z.string().trim().max(200).optional(),
 });
 
+/** The value as it's stored: an IP becomes its hash, a domain loses its "@", a site becomes a bare hostname. */
+async function blockValue(env: Env, type: z.infer<typeof entrySchema>["type"], raw: string): Promise<string> {
+  if (type === "ip") return (await hashIp(env.IP_HASH_SECRET, raw))!;
+  if (type !== "site") return raw.replace(/^@/, "");
+  const site = normaliseSite(raw);
+  if (!site) throw new ApiError(422, "invalid_site", "Give a website hostname, like example.com or shop.example.com.");
+  if (site === new URL(env.APP_URL).hostname.toLowerCase()) throw new ApiError(422, "invalid_site", "That's sendm8's own address.");
+  return site;
+}
+
 adminRoutes.post("/blocklist", async (c) => {
   const input = await readJson(c.req.raw, entrySchema);
   const type = input.type === "ip" ? "ip_hash" : input.type;
-  const value = input.type === "ip" ? (await hashIp(c.env.IP_HASH_SECRET, input.value))! : input.value.replace(/^@/, "");
+  const value = await blockValue(c.env, input.type, input.value);
   await getDb(c.env)
     .insert(blocklist)
     .values({ type, value, reason: input.reason ?? null, createdAt: Date.now() })
@@ -511,7 +522,7 @@ adminRoutes.post("/blocklist", async (c) => {
 });
 
 adminRoutes.delete("/blocklist", async (c) => {
-  const input = await readJson(c.req.raw, z.object({ type: z.enum(["ip_hash", "email", "email_domain", "user"]), value: z.string().min(1).max(254) }));
+  const input = await readJson(c.req.raw, z.object({ type: z.enum(["ip_hash", "email", "email_domain", "user", "site"]), value: z.string().min(1).max(254) }));
   await getDb(c.env)
     .delete(blocklist)
     .where(and(eq(blocklist.type, input.type), eq(blocklist.value, input.value)));
