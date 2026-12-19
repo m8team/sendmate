@@ -4,7 +4,7 @@
  * address, domain, site), each one tap away, with an optional reason. A bottom sheet on a phone,
  * a small dialog on a desktop.
  */
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 import Icon from '../../../ui/Icon.vue';
 import { block, isBlocked, TARGET_LABELS, type BlockTarget } from './blocks';
 import { ipShort } from './consoleRules';
@@ -13,6 +13,8 @@ const props = defineProps<{ targets: (BlockTarget | null | false | '' | undefine
 const dialog = ref<HTMLDialogElement | null>(null);
 const reason = ref('');
 const busy = ref('');
+/** One sheet per row, so the reason field's id is unique to it. */
+const reasonId = useId();
 const list = computed(() => props.targets.filter((t): t is BlockTarget => Boolean(t && t.value)));
 const shown = (t: BlockTarget) => (t.type === 'ip_hash' ? `${ipShort(t.value)}…` : t.value);
 
@@ -53,8 +55,8 @@ function onBackdrop(e: MouseEvent) {
         </li>
       </ul>
       <div class="field">
-        <label class="field-label" for="sheet-reason">Reason <span class="muted">(optional)</span></label>
-        <input id="sheet-reason" v-model="reason" class="input" maxlength="200" autocomplete="off" placeholder="plus-alias flood, 19 Dec" />
+        <label class="field-label" :for="reasonId">Reason <span class="muted">(optional)</span></label>
+        <input :id="reasonId" v-model="reason" class="input" maxlength="200" autocomplete="off" placeholder="plus-alias flood, 19 Dec" />
       </div>
       <p class="sheet-note">
         Blocks refuse new submissions; they don’t touch what’s stored. An email block covers its +tags. A website block matches the
