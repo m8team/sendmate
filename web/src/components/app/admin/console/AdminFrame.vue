@@ -4,7 +4,7 @@
  * title, the console's own navigation, and a banner while new no-account forms are switched off, paused
  * by the hourly cap, or load shedding is on, so nobody forgets any of them is running. Every API call behind it 404s for non-admins.
  */
-import { nextTick, onMounted, ref } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import { ADMIN_NEW_FORMS_LAST_HOUR, type MeDto } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { friendlyError } from '../../../../lib/api/errors';
@@ -32,11 +32,17 @@ const NAV: { key: ConsolePage; label: string; href: string }[] = [
 ];
 const count = (key: ConsolePage) => (key === 'reports' ? now.value?.openReports : key === 'errors' ? now.value?.openErrors : 0) ?? 0;
 
-onMounted(async () => {
-  // On a phone the tabs scroll sideways; bring the current one into view.
+/** On a phone the tabs scroll sideways: bring the current one into view. */
+async function showCurrentTab() {
   await nextTick();
   const current = nav.value?.querySelector<HTMLElement>('[aria-current="page"]');
   if (nav.value && current) nav.value.scrollLeft = current.offsetLeft - (nav.value.clientWidth - current.offsetWidth) / 2;
+}
+// The report and error counts widen their tabs when they arrive, so the current tab is placed again.
+watch(() => [now.value?.openReports, now.value?.openErrors], showCurrentTab);
+
+onMounted(async () => {
+  await showCurrentTab();
   try {
     me.value = await guardSession();
     if (!me.value) return;
@@ -126,11 +132,16 @@ onMounted(async () => {
   display: flex;
   gap: 2px;
   margin: 0 calc(var(--app-gutter) * -1) var(--s-5);
-  padding: var(--s-2) var(--app-gutter);
+  padding: var(--s-2) 0 var(--s-2) var(--app-gutter);
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
+}
+/* A scrolling row drops its end padding, so a spacer keeps the last tab clear of the screen's edge. */
+.console-nav::after {
+  content: '';
+  flex: 0 0 calc(var(--app-gutter) - 2px);
 }
 .console-nav::-webkit-scrollbar {
   display: none;

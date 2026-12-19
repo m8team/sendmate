@@ -58,7 +58,7 @@
     white-space: nowrap;
   }
   .office-stack,
-  .office-stack :is(tbody, tfoot) {
+  .office-stack :is(caption, tbody, tfoot) {
     display: block;
   }
   .office-stack tr {
