@@ -70,7 +70,7 @@ export const LIMITS: Limits = {
    * Past this, new ones wait for the next hour and the operator is alerted: a flood (Dec 2026: ~940 in
    * under an hour, from hundreds of Tor addresses) slips past every per-IP and per-address limit.
    */
-  zeroSignupFormsPerHour: 60,
+  zeroSignupFormsPerHour: 100,
   /**
    * No-account forms one inbox can have waiting for confirmation, counting every alias of it (+tags, and
    * dots in Gmail). Past this, no new endpoint opens for that inbox until one is confirmed or the owner

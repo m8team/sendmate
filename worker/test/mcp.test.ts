@@ -301,7 +301,7 @@ describe("MCP: tools", () => {
     expect(text).toContain("submissions per minute per IP per form");
     expect(text).toContain("No-account forms waiting for confirmation per inbox: 3");
     expect(text).toContain("Confirmation emails per inbox per day: 3");
-    expect(text).toContain("across all of sendm8 per hour: 60");
+    expect(text).toContain("across all of sendm8 per hour: 100");
     expect(text).toContain("tor_not_allowed");
   });
 
