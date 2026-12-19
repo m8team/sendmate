@@ -1,0 +1,509 @@
+<script setup lang="ts">
+/**
+ * /app/admin/live: newest submissions or new forms, with every request detail on the row, filters that
+ * live in the URL (so a filtered view can be shared or bookmarked), the biggest groups in the window,
+ * and the bulk disable for a flood of unconfirmed no-account forms.
+ */
+import { computed, onMounted, reactive, ref } from 'vue';
+import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminNewFormItem, type AdminOffendersDto, type AdminSubmissionItem, type OffenderGroup } from '@sendm8/shared';
+import Icon from '../../../ui/Icon.vue';
+import { api } from '../../../../lib/api/endpoints';
+import { friendlyError } from '../../../../lib/api/errors';
+import { ago } from '../pulse';
+import { formStatusTag } from '../adminRules';
+import AdminFrame from './AdminFrame.vue';
+import BlockButton from './BlockButton.vue';
+import BulkDisable from './BulkDisable.vue';
+import OffenderList from './OffenderList.vue';
+import RequestMeta from './RequestMeta.vue';
+import { loadBlocks } from './blocks';
+import {
+  bigProvider,
+  countryLabel,
+  domainOf,
+  FILTER_LABELS,
+  filtersFromQuery,
+  filtersToQuery,
+  formLink,
+  FORM_STATUS_LABELS,
+  inboxOf,
+  ipShort,
+  narrowed,
+  SUBMISSION_STATUS_LABELS,
+  submissionStatusTag,
+  userLink,
+  WINDOW_LABELS,
+  type FilterKey,
+} from './consoleRules';
+
+type View = 'submissions' | 'forms';
+const view = ref<View>('submissions');
+const filters = reactive<ActivityFilters>({});
+const draft = reactive<Record<string, string>>({});
+const showFilters = ref(false);
+const subs = ref<AdminSubmissionItem[]>([]);
+const newForms = ref<AdminNewFormItem[]>([]);
+const cursor = ref<string | null>(null);
+const loading = ref(false);
+const loadingMore = ref(false);
+const error = ref('');
+const offenders = ref<AdminOffendersDto | null>(null);
+const offendersError = ref('');
+const clock = ref(Date.now());
+
+const windowValue = computed<ActivityWindow>(() => filters.window ?? '24h');
+const active = computed(() => (Object.entries(filters) as [FilterKey, string][]).filter(([k, v]) => v && k !== 'window'));
+
+function syncUrl() {
+  history.replaceState(history.state, '', `${location.pathname}${filtersToQuery(filters, { view: view.value === 'forms' ? 'forms' : undefined })}`);
+}
+
+async function load() {
+  loading.value = true;
+  error.value = '';
+  cursor.value = null;
+  clock.value = Date.now();
+  const query = { ...filters };
+  try {
+    if (view.value === 'forms') {
+      const page = await api.activityForms(query);
+      newForms.value = page.data;
+      cursor.value = page.nextCursor;
+    } else {
+      const page = await api.activitySubmissions(query);
+      subs.value = page.data;
+      cursor.value = page.nextCursor;
+    }
+  } catch (err) {
+    error.value = friendlyError(err);
+  } finally {
+    loading.value = false;
+  }
+  void loadOffenders();
+}
+
+async function loadOffenders() {
+  offendersError.value = '';
+  try {
+    // Status means different things for forms and submissions, so the groups ignore it.
+    offenders.value = await api.offenders({ ...filters, status: undefined });
+  } catch (err) {
+    offendersError.value = friendlyError(err);
+  }
+}
+
+async function more() {
+  if (!cursor.value || loadingMore.value) return;
+  loadingMore.value = true;
+  try {
+    if (view.value === 'forms') {
+      const page = await api.activityForms({ ...filters }, cursor.value);
+      newForms.value.push(...page.data);
+      cursor.value = page.nextCursor;
+    } else {
+      const page = await api.activitySubmissions({ ...filters }, cursor.value);
+      subs.value.push(...page.data);
+      cursor.value = page.nextCursor;
+    }
+  } catch (err) {
+    error.value = friendlyError(err);
+  } finally {
+    loadingMore.value = false;
+  }
+}
+
+function setFilter(key: FilterKey, value: string | undefined) {
+  if (value) (filters as Record<string, string>)[key] = value;
+  else delete (filters as Record<string, string>)[key];
+  syncUrl();
+  void load();
+}
+function setView(next: View) {
+  if (next === view.value) return;
+  view.value = next;
+  // Status values differ between the two feeds.
+  delete filters.status;
+  syncUrl();
+  void load();
+}
+function openFilters() {
+  for (const key of ['owner', 'ip', 'country', 'site', 'status', 'account'] as const) draft[key] = filters[key] ?? '';
+  showFilters.value = !showFilters.value;
+}
+function applyDraft() {
+  for (const key of ['owner', 'ip', 'country', 'site', 'status', 'account'] as const) {
+    const value = draft[key]?.trim();
+    if (value) (filters as Record<string, string>)[key] = value;
+    else delete (filters as Record<string, string>)[key];
+  }
+  showFilters.value = false;
+  syncUrl();
+  void load();
+}
+function clearAll() {
+  for (const key of Object.keys(filters)) if (key !== 'window') delete (filters as Record<string, string>)[key];
+  syncUrl();
+  void load();
+}
+
+type Dim = 'inbox' | 'domain' | 'ip' | 'country' | 'site' | 'form';
+const DIMS: { key: Dim; label: string }[] = [
+  { key: 'inbox', label: 'Inbox' },
+  { key: 'domain', label: 'Domain' },
+  { key: 'ip', label: 'IP hash' },
+  { key: 'country', label: 'Country' },
+  { key: 'site', label: 'Site' },
+  { key: 'form', label: 'Form' },
+];
+const dim = ref<Dim>('inbox');
+const FILTER_FOR: Record<Exclude<Dim, 'form'>, FilterKey> = { inbox: 'owner', domain: 'owner', ip: 'ip', country: 'country', site: 'site' };
+const labelFor = (d: Dim) => (g: OffenderGroup) => (d === 'ip' ? ipShort(g.key) : d === 'country' ? countryLabel(g.key) : d === 'form' ? (g.label ?? g.key) : g.key);
+const blockFor = (d: Dim) => (g: OffenderGroup) =>
+  d === 'inbox' ? { type: 'email' as const, value: g.key } : d === 'ip' ? { type: 'ip_hash' as const, value: g.key } : d === 'site' ? { type: 'site' as const, value: g.key } : null;
+const pick = (key: FilterKey) => (g: OffenderGroup) => setFilter(key, g.key);
+const pickForm = (g: OffenderGroup) => setFilter('form', g.key);
+const statusOptions = computed(() => Object.entries(view.value === 'forms' ? FORM_STATUS_LABELS : SUBMISSION_STATUS_LABELS));
+
+/**
+ * What can be blocked from a row: its IP hash and site, and for a no-account form the whole inbox
+ * (covers every +tag, and Gmail's dots), the exact address and the domain.
+ */
+function targets(owner: string | null, account: boolean, meta: { ipHash: string | null; site: string | null } | null) {
+  const noAccount = Boolean(owner) && !account;
+  const inbox = noAccount ? inboxOf(owner!) : null;
+  const domain = noAccount ? domainOf(owner) : '';
+  return [
+    meta?.ipHash ? { type: 'ip_hash' as const, value: meta.ipHash } : null,
+    inbox ? { type: 'email' as const, value: inbox, label: 'Whole inbox (every +tag)' } : null,
+    noAccount && inbox !== owner ? { type: 'email' as const, value: owner!, label: 'This exact address' } : null,
+    domain && !bigProvider(domain) ? { type: 'email_domain' as const, value: domain } : null,
+    meta?.site ? { type: 'site' as const, value: meta.site } : null,
+  ];
+}
+
+onMounted(() => {
+  const params = new URLSearchParams(location.search);
+  Object.assign(filters, filtersFromQuery(location.search));
+  if (params.get('view') === 'forms') view.value = 'forms';
+  void loadBlocks();
+  void load();
+});
+</script>
+
+<template>
+  <AdminFrame page="live" title="Live activity" sub="Newest first, with everything each request told us. Tap a value to filter by it.">
+    <div class="lv">
+      <div class="lv-controls">
+        <div class="pv-range" role="radiogroup" aria-label="What to show">
+          <button type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': view === 'submissions' }" :aria-checked="view === 'submissions'" @click="setView('submissions')">Submissions</button>
+          <button type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': view === 'forms' }" :aria-checked="view === 'forms'" @click="setView('forms')">New forms</button>
+        </div>
+        <div class="pv-range lv-window" role="radiogroup" aria-label="Time window">
+          <button
+            v-for="w in ACTIVITY_WINDOWS"
+            :key="w"
+            type="button"
+            role="radio"
+            class="pv-range-btn"
+            :class="{ 'is-on': windowValue === w }"
+            :aria-checked="windowValue === w"
+            :aria-label="`Last ${WINDOW_LABELS[w]}`"
+            @click="setFilter('window', w)"
+          >
+            {{ w }}
+          </button>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" :aria-expanded="showFilters" aria-controls="lv-filters" @click="openFilters">
+          <Icon name="filter" :size="16" /> Filters<span v-if="active.length" class="tabular"> · {{ active.length }}</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" :aria-disabled="loading ? 'true' : undefined" @click="load"><Icon name="refresh" :size="16" /> <span class="lv-hide">Refresh</span></button>
+      </div>
+
+      <form v-if="showFilters" id="lv-filters" class="office-panel lv-filters" novalidate @submit.prevent="applyDraft">
+        <div class="field">
+          <label class="field-label" for="lv-owner">Owner email or domain</label>
+          <input id="lv-owner" v-model="draft.owner" class="input mono" autocomplete="off" spellcheck="false" inputmode="email" placeholder="name@gmail.com or gmail.com" />
+          <p class="field-hint">An address matches its whole inbox: every +tag, and dots for Gmail.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="lv-ip">IP hash</label>
+          <input id="lv-ip" v-model="draft.ip" class="input mono" autocomplete="off" spellcheck="false" placeholder="first 8+ characters" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="lv-country">Country</label>
+          <input id="lv-country" v-model="draft.country" class="input mono" autocomplete="off" maxlength="2" placeholder="GB, T1 (Tor)" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="lv-site">Site</label>
+          <input id="lv-site" v-model="draft.site" class="input mono" autocomplete="off" spellcheck="false" inputmode="url" placeholder="example.com" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="lv-status">Status</label>
+          <select id="lv-status" v-model="draft.status" class="select">
+            <option value="">Any</option>
+            <option v-for="[value, label] in statusOptions" :key="value" :value="value">{{ label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label" for="lv-account">Account</label>
+          <select id="lv-account" v-model="draft.account" class="select">
+            <option value="">Either</option>
+            <option value="no">No account</option>
+            <option value="yes">In an account</option>
+          </select>
+        </div>
+        <div class="cluster lv-filter-actions">
+          <button type="button" class="btn btn-ghost btn-sm" @click="showFilters = false">Cancel</button>
+          <button type="submit" class="btn btn-sm">Apply</button>
+        </div>
+      </form>
+
+      <div v-if="active.length" class="lv-chips">
+        <button v-for="[key, value] in active" :key="key" type="button" class="lv-chip" @click="setFilter(key, undefined)">
+          <span class="muted">{{ FILTER_LABELS[key] }}</span> <span class="mono">{{ key === 'ip' ? ipShort(value) : key === 'country' ? countryLabel(value) : value }}</span>
+          <Icon name="x" :size="12" /><span class="sr-only">Remove filter</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-xs" @click="clearAll">Clear all</button>
+      </div>
+
+      <BulkDisable v-if="view === 'forms' && narrowed(filters)" :filters="{ ...filters }" @done="load" />
+
+      <details class="lv-offenders" open>
+        <summary class="office-title">
+          Top in the last {{ WINDOW_LABELS[windowValue] }}
+          <span v-if="offenders" class="muted lv-total">
+            {{ offenders.forms.total.toLocaleString('en-GB') }}{{ offenders.forms.capped ? '+' : '' }} new forms ·
+            {{ offenders.submissions.total.toLocaleString('en-GB') }}{{ offenders.submissions.capped ? '+' : '' }} submissions
+          </span>
+        </summary>
+        <p v-if="offendersError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ offendersError }}</p>
+        <div v-else-if="!offenders" class="skel" style="height: 8rem" aria-hidden="true"></div>
+        <template v-else>
+          <p v-if="offenders.forms.capped || offenders.submissions.capped" class="lv-capped">Counted from the newest 5,000 forms and 10,000 submissions in the window.</p>
+          <div class="pv-range lv-dims" role="radiogroup" aria-label="Group by">
+            <button v-for="d in DIMS" :key="d.key" type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': dim === d.key }" :aria-checked="dim === d.key" @click="dim = d.key">
+              {{ d.label }}
+            </button>
+          </div>
+          <div class="lv-groups">
+            <OffenderList
+              v-if="dim !== 'form'"
+              :title="`New forms by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()}`"
+              :groups="offenders.forms[dim]"
+              show-unconfirmed
+              :label="labelFor(dim)"
+              :filter="pick(FILTER_FOR[dim])"
+              :block-as="blockFor(dim)"
+            />
+            <OffenderList
+              v-if="dim !== 'inbox' && dim !== 'domain'"
+              :title="`Submissions by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()}`"
+              :groups="offenders.submissions[dim]"
+              :label="labelFor(dim)"
+              :filter="dim === 'form' ? pickForm : pick(FILTER_FOR[dim])"
+              :block-as="blockFor(dim)"
+            />
+          </div>
+        </template>
+      </details>
+
+      <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
+      <div v-else-if="loading && !(view === 'forms' ? newForms : subs).length" class="skel" style="height: 12rem" aria-hidden="true"></div>
+
+      <template v-else-if="view === 'submissions'">
+        <p v-if="!subs.length" class="office-empty">No submissions match in the last {{ WINDOW_LABELS[windowValue] }}.</p>
+        <ul v-else role="list" class="lv-feed" :class="{ 'is-loading': loading }">
+          <li v-for="s in subs" :key="s.id" class="lv-item">
+            <p class="lv-top">
+              <span class="tag" :class="submissionStatusTag[s.status]">{{ SUBMISSION_STATUS_LABELS[s.status] ?? s.status }}</span>
+              <time class="mono muted" :datetime="new Date(s.createdAt).toISOString()" :title="new Date(s.createdAt).toISOString()">{{ ago(s.createdAt, clock) }}</time>
+              <span class="lv-score muted tabular">spam {{ s.spamScore.toFixed(2) }}</span>
+            </p>
+            <p class="lv-owner">
+              <a v-if="s.form.owner" :href="`?owner=${encodeURIComponent(s.form.owner)}&window=${windowValue}`" class="mono" @click.prevent="setFilter('owner', s.form.owner!)">{{ s.form.owner }}</a>
+              <a :href="formLink(s.form.id)" class="lv-form"><span class="mono">{{ s.form.id }}</span> {{ s.form.name }}</a>
+              <span class="tag" :class="formStatusTag[s.form.status]">{{ FORM_STATUS_LABELS[s.form.status] }}</span>
+              <span class="tag tag-plain">{{ s.form.userId ? 'Account' : 'No account' }}</span>
+            </p>
+            <RequestMeta :meta="s.meta" view="submissions" />
+            <p v-if="s.fields.length" class="lv-fields muted">Fields: <span class="mono">{{ s.fields.join(', ') }}</span></p>
+            <div class="lv-actions">
+              <BlockButton :targets="targets(s.form.owner, Boolean(s.form.userId), s.meta)" />
+              <a class="btn btn-ghost btn-xs" :href="formLink(s.form.id)">Open form <Icon name="external" :size="12" /></a>
+            </div>
+          </li>
+        </ul>
+      </template>
+
+      <template v-else>
+        <p v-if="!newForms.length" class="office-empty">No new forms match in the last {{ WINDOW_LABELS[windowValue] }}.</p>
+        <ul v-else role="list" class="lv-feed" :class="{ 'is-loading': loading }">
+          <li v-for="f in newForms" :key="f.form.id" class="lv-item">
+            <p class="lv-top">
+              <span class="tag" :class="formStatusTag[f.form.status]">{{ FORM_STATUS_LABELS[f.form.status] }}</span>
+              <time class="mono muted" :datetime="new Date(f.form.createdAt).toISOString()" :title="new Date(f.form.createdAt).toISOString()">{{ ago(f.form.createdAt, clock) }}</time>
+              <span class="muted tabular">{{ f.submissions >= 1000 ? '1,000+' : f.submissions }} submission{{ f.submissions === 1 ? '' : 's' }}</span>
+            </p>
+            <p class="lv-owner">
+              <a v-if="f.form.owner && !f.form.userId" href="#" class="mono" @click.prevent="setFilter('owner', f.form.owner!)">{{ f.form.owner }}</a>
+              <a v-else-if="f.form.userId" :href="userLink(f.form.userId)" class="mono">{{ f.form.owner }}</a>
+              <a :href="formLink(f.form.id)" class="lv-form"><span class="mono">{{ f.form.id }}</span> {{ f.form.name }}</a>
+              <span class="tag tag-plain">{{ f.form.userId ? 'Account' : 'No account' }}</span>
+            </p>
+            <p v-if="f.form.flaggedReason" class="lv-flag"><Icon name="flag" :size="14" /> {{ f.form.flaggedReason }}</p>
+            <RequestMeta v-if="f.first" :meta="f.first" view="forms" />
+            <p v-else class="muted lv-fields">Made in the dashboard: no request details.</p>
+            <div class="lv-actions">
+              <BlockButton :targets="targets(f.form.owner, Boolean(f.form.userId), f.first)" />
+              <a class="btn btn-ghost btn-xs" :href="formLink(f.form.id)">Open form <Icon name="external" :size="12" /></a>
+            </div>
+          </li>
+        </ul>
+      </template>
+
+      <button v-if="cursor" type="button" class="btn btn-outline btn-sm lv-more" :aria-disabled="loadingMore ? 'true' : undefined" @click="more">
+        {{ loadingMore ? 'Loading…' : 'Load more' }}
+      </button>
+    </div>
+  </AdminFrame>
+</template>
+
+<style scoped src="../admin-section.css"></style>
+<style scoped src="./console.css"></style>
+<style scoped>
+.lv {
+  display: grid;
+  gap: var(--s-4);
+}
+.lv-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.lv-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.lv-filters > .field:first-child {
+  grid-column: 1 / -1;
+}
+.lv-filter-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+.lv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.lv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  max-width: 100%;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-sunk);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.lv-offenders {
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+}
+.lv-offenders summary {
+  cursor: pointer;
+  min-height: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+.lv-total {
+  font-weight: 400;
+  font-size: var(--fs-xs);
+}
+.lv-capped {
+  margin-top: var(--s-2);
+  font-size: var(--fs-2xs);
+  color: var(--fg-muted);
+}
+.lv-dims {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--s-3);
+}
+.lv-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5) var(--s-6);
+  margin-top: var(--s-3);
+}
+.lv-feed {
+  display: grid;
+  border-top: 1px solid var(--line);
+  transition: opacity 0.15s;
+}
+.lv-feed.is-loading {
+  opacity: 0.55;
+}
+.lv-item {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.lv-top,
+.lv-owner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--s-2);
+  font-size: var(--fs-xs);
+}
+.lv-owner .mono {
+  overflow-wrap: anywhere;
+}
+.lv-owner > a.mono {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.lv-form {
+  color: var(--fg-muted);
+}
+.lv-fields {
+  font-size: var(--fs-2xs);
+}
+.lv-flag {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--fs-xs);
+  color: var(--signal-text);
+}
+.lv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.lv-more {
+  justify-self: center;
+}
+@media (max-width: 640px) {
+  .lv-groups,
+  .lv-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lv-hide {
+    display: none;
+  }
+}
+</style>
