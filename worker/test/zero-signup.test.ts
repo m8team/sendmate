@@ -306,6 +306,19 @@ describe("first submission to an email endpoint", () => {
     expect(statuses.at(-1)).toBe(429);
   });
 
+  it("counts a whole IPv6 /64 as one IP, since one machine usually has all of it", async () => {
+    mockFetch();
+    const limit = getLimits(env).zeroSignupFormsPerIpPerDay;
+    const statuses: number[] = [];
+    for (let i = 0; i < limit + 1; i++) {
+      statuses.push((await postJson(uniqueEmail(), { a: "b" }, { "cf-connecting-ip": `2001:db8:77:${i % 2 ? "0" : ""}1::${(i + 1).toString(16)}` })).status);
+    }
+    expect(statuses.slice(0, -1).every((s) => s === 200)).toBe(true);
+    expect(statuses.at(-1)).toBe(429);
+    // The next /64 along is someone else.
+    expect((await postJson(uniqueEmail(), { a: "b" }, { "cf-connecting-ip": "2001:db8:77:2::1" })).status).toBe(200);
+  });
+
   it("uses the tighter unclaimed monthly quota", async () => {
     mockFetch();
     const email = uniqueEmail();

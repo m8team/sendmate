@@ -3,7 +3,7 @@ import { messagesFor } from "@sendm8/shared/i18n";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { forms, usageDaily } from "../src/db/schema";
-import { escapeHtml } from "../src/lib/http";
+import { escapeHtml, ipNetwork } from "../src/lib/http";
 import { dayKey } from "../src/lib/time";
 import { createForm, db, listSubmissions, postForm, postJson } from "./helpers";
 
@@ -350,5 +350,18 @@ describe("Tor", () => {
     });
     expect(res.status).toBe(200);
     expect((await listSubmissions(form.id))[0]?.meta.country).toBe("DE");
+  });
+});
+
+describe("ipNetwork", () => {
+  it("keeps IPv4 and turns IPv6 into its /64", () => {
+    expect(ipNetwork("203.0.113.7")).toBe("203.0.113.7");
+    expect(ipNetwork("::ffff:203.0.113.7")).toBe("::ffff:203.0.113.7");
+    expect(ipNetwork("2001:DB8:0077:0001:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:77:1::/64");
+    expect(ipNetwork("2001:db8:77:1::5")).toBe("2001:db8:77:1::/64");
+    expect(ipNetwork("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(ipNetwork("::1")).toBe("0:0:0:0::/64");
+    expect(ipNetwork("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
+    expect(ipNetwork("not:an::ip::at:all")).toBe("not:an::ip::at:all");
   });
 });

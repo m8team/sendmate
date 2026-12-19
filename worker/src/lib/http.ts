@@ -12,6 +12,25 @@ export function clientIp(request: Request): string | null {
   return request.headers.get("cf-connecting-ip");
 }
 
+/**
+ * The network a client address stands for when counting per person: IPv4 as it is, IPv6 as its /64
+ * (`2001:db8:1:2::/64`). One machine or home usually gets a whole /64, so counting single IPv6 addresses
+ * would give it billions of "IPs". Anything that doesn't parse comes back unchanged.
+ */
+export function ipNetwork(ip: string): string {
+  if (!ip.includes(":") || /^::ffff:\d+\.\d+\.\d+\.\d+$/i.test(ip)) return ip;
+  const [head = "", tail, ...rest] = ip.toLowerCase().split("%")[0]!.split("::");
+  if (rest.length) return ip;
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
+  if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return ip;
+  return `${groups
+    .slice(0, 4)
+    .map((g) => parseInt(g, 16).toString(16))
+    .join(":")}::/64`;
+}
+
 export function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")

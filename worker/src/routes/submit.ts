@@ -10,7 +10,7 @@ import { deleteSubmissionFiles, storeUploads, type StoreResult } from "../files/
 import { LOAD_SHED_SCOPE } from "../lib/usage";
 import { hashIp } from "../lib/crypto";
 import { ownDomain, undeliverableDomain } from "../lib/email-address";
-import { clientIp, escapeHtml, hostAllowed, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
+import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
 import { dayKey, hourKey, monthStartKey } from "../lib/time";
@@ -146,6 +146,8 @@ submitRoutes.post("/:formId", async (c) => {
     const db = getDb(env);
     const ip = clientIp(c.req.raw);
     const ipHash = await hashIp(env.IP_HASH_SECRET, ip);
+    // New no-account endpoints are counted per network: an IPv6 /64 is one "IP" (see ipNetwork).
+    const networkHash = ip && ipNetwork(ip) !== ip ? await hashIp(env.IP_HASH_SECRET, ipNetwork(ip)) : ipHash;
 
     const [ipBurst, formBurst] = await Promise.all([
       env.RL_SUBMIT_IP?.limit({ key: `${endpoint}:${ipHash ?? "unknown"}` }),
@@ -284,7 +286,7 @@ submitRoutes.post("/:formId", async (c) => {
           );
         }
       }
-      if (newZeroSignup && (shedding || !(await claimZeroSignupSlot(env, ipHash, now)))) {
+      if (newZeroSignup && (shedding || !(await claimZeroSignupSlot(env, networkHash, now)))) {
         throw new SubmitError(429, "too_many_new_forms", "Too many new form endpoints right now. Try again tomorrow.");
       }
       // After the per-IP limit, so one IP that's already refused can't use up the whole instance's hour.
@@ -292,7 +294,7 @@ submitRoutes.post("/:formId", async (c) => {
         const opened = await claimZeroSignupHour(env, now);
         if (opened === null) {
           // No endpoint was made, so retries while paused don't use up the caller's day.
-          await releaseZeroSignupSlot(env, ipHash, now);
+          await releaseZeroSignupSlot(env, networkHash, now);
           alertNewFormsPaused(env, limits.zeroSignupFormsPerHour, hourKey(now));
           const paused = new SubmitError(
             429,
@@ -380,7 +382,7 @@ submitRoutes.post("/:formId", async (c) => {
           if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
           if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
           // The winner made the endpoint, so this request's per-IP and hourly counts go back.
-          await Promise.all([releaseZeroSignupSlot(env, ipHash, now), releaseZeroSignupHour(env, now)]);
+          await Promise.all([releaseZeroSignupSlot(env, networkHash, now), releaseZeroSignupHour(env, now)]);
           newZeroSignup = undefined;
           form = winner;
           formId = winner.id;
