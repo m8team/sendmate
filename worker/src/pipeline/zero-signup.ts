@@ -143,8 +143,8 @@ const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 /** Older than this and the owner has clearly moved on; a reminder would just be noise. */
 const REMIND_WITHIN_MS = 30 * 24 * 60 * 60 * 1000;
 const REMINDERS_PER_RUN = 5;
-/** Queries one reminder can spend: reserve, email budget (up to 3 claims and 2 releases), and the send's own bookkeeping. */
-const QUERIES_PER_REMINDER = 8;
+/** Queries one reminder can spend: reserve, email budget (2 claims, and a release if the second fails), and the send's own bookkeeping. */
+const QUERIES_PER_REMINDER = 6;
 
 /**
  * Once, and only once, nudges an email endpoint's owner whose confirmation went unanswered for three
