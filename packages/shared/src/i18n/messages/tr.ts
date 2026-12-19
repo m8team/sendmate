@@ -184,6 +184,7 @@ export const tr: Messages = {
     tor_not_allowed: "Bu form Tor üzerinden yapılan gönderimleri kabul etmiyor. Lütfen Tor olmadan tekrar gönderin.",
     unconfirmed_forms_waiting: "Bu e-posta adresinin onay bekleyen yeni formları zaten var. Gönderdiğimiz e-postalardaki bağlantılarla onları onaylayın (spam klasörüne de bakın) ya da bu adresle sendm8'e giriş yapın, sonra tekrar deneyin.",
     new_forms_paused: "Son bir saatte sendm8'de çok fazla yeni form adresi oluşturuldu, bu yüzden yenileri duraklatıldı. Bir saat sonra tekrar deneyin ya da hemen bir form oluşturmak için sendm8'e giriş yapın.",
+    inbox_declined: "Bu e-posta adresinin sahibi, form gönderimlerinin kendisine gönderilmemesini istedi. Bu sizseniz, form kurmak için bu adresle sendm8'e giriş yapın.",
     internal_error: "Bizim tarafımızda bir sorun oluştu. Lütfen tekrar deneyin.",
     invalid_email: "Geçerli bir e-posta adresi girin.",
     payload_too_large: (v: { size: string }) => `Bir gönderim en fazla ${v.size} olabilir.`,

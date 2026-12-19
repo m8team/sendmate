@@ -175,6 +175,7 @@ export const zhHant: Messages = {
     tor_not_allowed: "這個表單不接受透過 Tor 傳送的提交。請不使用 Tor 重新傳送。",
     unconfirmed_forms_waiting: "這個電子郵件地址已有等待確認的新表單。請先透過我們寄給它的郵件中的連結確認（也請查看垃圾郵件），或用這個地址登入 sendm8，然後再試一次。",
     new_forms_paused: "過去一小時內 sendm8 上新開的電子郵件端點過多，新端點已暫停建立。請一小時後再試，或登入 sendm8 立即建立表單。",
+    inbox_declined: "這個電子郵件地址的擁有者已要求我們不要寄送表單提交內容給他。如果是你本人，請用這個地址登入 sendm8 來設定表單。",
     internal_error: "我們這邊出了點問題，請再試一次。",
     invalid_email: "請輸入有效的電子郵件地址。",
     payload_too_large: (v: { size: string }) => `送出的內容不得超過 ${v.size}。`,

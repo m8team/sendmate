@@ -276,7 +276,15 @@ submitRoutes.post("/:formId", async (c) => {
       const inbox = !form.userId && form.status === "pending_confirmation" ? formInbox(form) : null;
       if (inbox) {
         const standing = await inboxStanding(env, inbox);
-        // "Not me" on one alias is "Not me" for them all, as it already was for the address itself.
+        // "Not me" on one alias is "Not me" for them all, as it already was for the address itself. A new
+        // endpoint gets its own explanation; "This form has been disabled" would puzzle someone setting one up.
+        if (standing.declined && newZeroSignup) {
+          throw new SubmitError(
+            410,
+            "inbox_declined",
+            "The owner of this email address has asked us not to send it form submissions. If that's you, sign in to sendm8 with this address to set up forms.",
+          );
+        }
         if (standing.declined) throw new SubmitError(410, "form_disabled", "This form has been disabled.");
         if (newZeroSignup && standing.waiting >= limits.unconfirmedFormsPerInbox) {
           throw new SubmitError(

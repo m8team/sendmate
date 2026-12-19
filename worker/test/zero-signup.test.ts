@@ -798,8 +798,12 @@ describe("one inbox, however it's spelled", () => {
     const third = `${name}+c@googlemail.com`;
     const refused = await postJson(third, { message: "hi" });
     expect(refused.status).toBe(410);
-    expect((await refused.json<Failure>()).error.code).toBe("form_disabled");
+    const body = await refused.json<Failure>();
+    expect(body.error.code).toBe("inbox_declined");
+    expect(body.error.message).toContain("sign in");
     expect(await formFor(third)).toBeUndefined();
+    const french = await postJson(`${name}+d@gmail.com`, { message: "salut" }, { "accept-language": "fr" });
+    expect((await french.json<Failure>()).error.message).toBe(messagesFor("fr").visitor.inbox_declined);
 
     // Its other waiting endpoints stop too, by address or by form ID, and nothing more is emailed.
     const waiting = (await formFor(second))!;

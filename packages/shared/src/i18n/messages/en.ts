@@ -183,6 +183,7 @@ export const en = {
     tor_not_allowed: "This form doesn't accept submissions sent through Tor. Please send it again without Tor.",
     unconfirmed_forms_waiting: "This email address already has new forms waiting to be confirmed. Confirm them using the links in the emails we sent to it (check spam), or sign in to sendm8 with this address, then try again.",
     new_forms_paused: "Too many new form endpoints were opened on sendm8 in the last hour, so new ones are paused. Try again in an hour, or sign in to sendm8 to create a form now.",
+    inbox_declined: "The owner of this email address has asked us not to send it form submissions. If that's you, sign in to sendm8 with this address to set up forms.",
     internal_error: "Something went wrong on our end. Please try again.",
     invalid_email: "Enter a valid email address.",
     payload_too_large: (v: { size: string }) => `Submissions are limited to ${v.size}.`,
