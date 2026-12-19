@@ -2,7 +2,7 @@
 
 # Privacy policy
 
-_Last updated: 15 September 2026_
+_Last updated: 19 December 2026_
 
 sendm8 ("we") is a free form backend operated by m8team, a small group of people based in the United Kingdom (hello@sendm8.com). m8team isn't a registered company. This policy covers two groups of people:
 
@@ -19,7 +19,7 @@ We don't sell data, show ads, or use form submissions to train AI models.
 - **Technical details:** a one-way hash of the IP address (we never store the raw IP), the country Cloudflare reports for the request, the browser's user agent, and the page the form was on (referrer).
 - **Spam signals:** a spam score and the reasons for it.
 
-Submissions belong to the form owner. We store them to deliver them and to show them in the owner's dashboard. If you submitted a form and want your data removed, contact the website owner. If you can't reach them, contact us.
+Submissions belong to the form owner. We store them to deliver them and to show them in the owner's dashboard. We may look at submissions when investigating abuse or fixing a problem with a form. If you submitted a form and want your data removed, contact the website owner. If you can't reach them, contact us.
 
 ### When you use the dashboard
 
