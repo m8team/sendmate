@@ -1,0 +1,478 @@
+import type {
+  AdminFormDetailDto,
+  AdminFormListItem,
+  AdminNewFormItem,
+  AdminNowDto,
+  AdminOffendersDto,
+  AdminReportDto,
+  AdminSubmissionItem,
+  AdminUserDetailDto,
+  AdminUserListItem,
+  BulkDisablePreviewDto,
+  BulkDisableResultDto,
+  FormStatus,
+  NowMetric,
+  SubmissionStatus,
+} from "@sendm8/shared";
+import { z } from "zod";
+import { createRouter, requireAdmin } from "../../app";
+import { getLimits } from "../../config";
+import { formRef, formsQuery, isNarrowed, parseFilters, requestMeta, siteOf, submissionsQuery, topGroups, type FormRowRaw } from "../../admin/activity";
+import { emailDomain, inboxKey } from "../../admin/inbox";
+import { getDb } from "../../db/client";
+import { forms } from "../../db/schema";
+import { deleteSubmissionFiles, submissionsWithFiles } from "../../files/storage";
+import { ApiError, notFound, readJson } from "../../lib/api-error";
+import { FORM_ID_PATTERN, ulidFloor } from "../../lib/ids";
+import { withQueryBudget } from "../../lib/query-budget";
+import { newEndpointsPause, setNewEndpointsPause } from "../../lib/switches";
+import { dayKey, monthStartKey } from "../../lib/time";
+import { LOAD_SHED_SCOPE } from "../../lib/usage";
+import { eq } from "drizzle-orm";
+
+/**
+ * The admin console's API: what's happening now, the activity feeds, forms and users to look up, the
+ * emergency switch and the bulk action. Mounted under /api/admin, behind requireAdmin (here as well as
+ * on the parent router, so it stays guarded wherever it's mounted).
+ */
+export const adminConsoleRoutes = createRouter();
+adminConsoleRoutes.use("*", requireAdmin);
+
+const HOUR = 3_600_000;
+const DAY = 86_400_000;
+const PAGE = 50;
+
+const pageSize = (value: string | undefined, max = 100) => Math.min(max, Math.max(1, Number(value) || PAGE));
+
+// ── Now ────────────────────────────────────────────────────────────────────
+
+/**
+ * "Is something wrong right now?": the last hour and the last 24 hours against the 7 days before that.
+ * System emails are only counted per UTC day, so they compare today so far with the daily average.
+ */
+adminConsoleRoutes.get("/now", async (c) => {
+  const now = Date.now();
+  const hour = now - HOUR;
+  const day = now - DAY;
+  const base = now - 8 * DAY;
+  const today = dayKey(now);
+  const db = c.env.DB;
+  type Row = Record<string, number | null>;
+  const [formsRow, subsRow, emailRows, confRow, shedRow, openRow] = (
+    await db.batch([
+      db
+        .prepare(
+          `SELECT sum(created_at >= ?1) AS h, sum(created_at >= ?2) AS d, sum(created_at < ?2) AS b,
+                  sum(created_at >= ?1 AND user_id IS NULL) AS hn, sum(created_at >= ?2 AND user_id IS NULL) AS dn, sum(created_at < ?2 AND user_id IS NULL) AS bn
+           FROM forms WHERE created_at >= ?3`,
+        )
+        .bind(hour, day, base),
+      db
+        .prepare(
+          `SELECT sum(id >= ?1) AS h, sum(id >= ?2) AS d, sum(id < ?2) AS b,
+                  sum(id >= ?1 AND status = 'spam') AS hs, sum(id >= ?2 AND status = 'spam') AS ds, sum(id < ?2 AND status = 'spam') AS bs
+           FROM submissions WHERE id >= ?3`,
+        )
+        .bind(ulidFloor(hour), ulidFloor(day), ulidFloor(base)),
+      db
+        .prepare(
+          `SELECT day, sum(emails) AS emails FROM usage_daily
+           WHERE ((scope = 'system_email' AND scope_id = 'all') OR scope = 'user_email') AND day >= ?1 GROUP BY day`,
+        )
+        .bind(dayKey(now - 7 * DAY)),
+      // Each address keeps only its latest send time, so older sends are undercounted: a floor, not a total.
+      db
+        .prepare(`SELECT sum(token_sent_at >= ?1) AS h, sum(token_sent_at >= ?2) AS d, sum(token_sent_at < ?2) AS b FROM email_addresses WHERE token_sent_at >= ?3`)
+        .bind(hour, day, base),
+      db.prepare(`SELECT emails AS level FROM usage_daily WHERE scope = ?1 AND scope_id = 'all' AND day = ?2`).bind(LOAD_SHED_SCOPE, today),
+      db.prepare(`SELECT (SELECT count(*) FROM abuse_reports WHERE resolved_at IS NULL) AS reports, (SELECT count(*) FROM error_groups WHERE resolved_at IS NULL) AS errors`),
+    ])
+  ).map((r) => r.results as Row[]) as [Row[], Row[], Row[], Row[], Row[], Row[]];
+  const n = (v: number | null | undefined) => Number(v) || 0;
+  const per = (total: number, unit: "hour" | "day") => Math.round((total / (unit === "hour" ? 7 * 24 : 7)) * 10) / 10;
+  const f = formsRow[0] ?? {};
+  const s = subsRow[0] ?? {};
+  const cf = confRow[0] ?? {};
+  const emailsToday = n(emailRows.find((r) => String(r.day) === today)?.emails);
+  const emailsBefore = emailRows.filter((r) => String(r.day) !== today).reduce((t, r) => t + n(r.emails), 0);
+
+  const metrics: NowMetric[] = [
+    { key: "forms", label: "New forms", hour: n(f.h), day: n(f.d), hourNormal: per(n(f.b), "hour"), dayNormal: per(n(f.b), "day") },
+    { key: "formsNoAccount", label: "New no-account forms", hour: n(f.hn), day: n(f.dn), hourNormal: per(n(f.bn), "hour"), dayNormal: per(n(f.bn), "day") },
+    { key: "submissions", label: "Submissions stored", hour: n(s.h), day: n(s.d), hourNormal: per(n(s.b), "hour"), dayNormal: per(n(s.b), "day") },
+    { key: "spam", label: "Spam stored", hour: n(s.hs), day: n(s.ds), hourNormal: per(n(s.bs), "hour"), dayNormal: per(n(s.bs), "day") },
+    { key: "confirmations", label: "Confirmation emails", hour: n(cf.h), day: n(cf.d), hourNormal: per(n(cf.b), "hour"), dayNormal: per(n(cf.b), "day") },
+    { key: "emails", label: "System emails", hour: null, day: emailsToday, hourNormal: null, dayNormal: per(emailsBefore, "day"), dayLabel: "today so far (UTC)" },
+  ];
+  const data: AdminNowDto = {
+    at: now,
+    metrics,
+    pause: await newEndpointsPause(c.env),
+    shedding: n(shedRow[0]?.level) > 0,
+    openReports: n(openRow[0]?.reports),
+    openErrors: n(openRow[0]?.errors),
+  };
+  return c.json({ data });
+});
+
+// ── Emergency switch ───────────────────────────────────────────────────────
+
+adminConsoleRoutes.put("/switches/new-endpoints", async (c) => {
+  const input = await readJson(c.req.raw, z.object({ on: z.boolean(), reason: z.string().trim().max(200).optional() }));
+  const data = await setNewEndpointsPause(c.env, input.on, { reason: input.reason || null, by: c.get("user").email });
+  return c.json({ data });
+});
+
+// ── Activity ───────────────────────────────────────────────────────────────
+
+type SubmissionRowRaw = FormRowRaw & { sid: string; screated: number; sstatus: SubmissionStatus; score: number; meta: string; fields: string | null };
+
+adminConsoleRoutes.get("/activity/submissions", async (c) => {
+  const filters = parseFilters(c.req.query());
+  const limit = pageSize(c.req.query("limit"));
+  const cursor = c.req.query("cursor")?.slice(0, 40) || undefined;
+  const { results } = await submissionsQuery(c.env.DB, filters, { cursor, limit: limit + 1, now: Date.now() }).all<SubmissionRowRaw>();
+  const rows = results.slice(0, limit);
+  const data: AdminSubmissionItem[] = rows.map((r) => ({
+    id: r.sid,
+    createdAt: r.screated,
+    status: r.sstatus,
+    spamScore: r.score,
+    fields: r.fields ? r.fields.split(",") : [],
+    meta: requestMeta(r.meta)!,
+    form: formRef(r),
+  }));
+  return c.json({ data, nextCursor: results.length > limit ? rows[rows.length - 1]!.sid : null });
+});
+
+type NewFormRowRaw = FormRowRaw & { first: string | null; submissions: number };
+
+adminConsoleRoutes.get("/activity/forms", async (c) => {
+  const filters = parseFilters(c.req.query());
+  const limit = pageSize(c.req.query("limit"));
+  const cursor = c.req.query("cursor")?.slice(0, 60) || undefined;
+  const { results } = await formsQuery(c.env.DB, filters, { cursor, limit: limit + 1, now: Date.now() }).all<NewFormRowRaw>();
+  const rows = results.slice(0, limit);
+  const data: AdminNewFormItem[] = rows.map((r) => ({ form: formRef(r), submissions: r.submissions, first: requestMeta(r.first) }));
+  const last = rows[rows.length - 1];
+  return c.json({ data, nextCursor: results.length > limit && last ? `${last.created_at}.${last.id}` : null });
+});
+
+/** How many rows the offender groups are worked out from. Past this the groups are of the newest rows only. */
+const GROUP_FORMS = 5000;
+const GROUP_SUBMISSIONS = 10000;
+
+adminConsoleRoutes.get("/activity/offenders", async (c) => {
+  const filters = parseFilters(c.req.query());
+  filters.window ??= "24h";
+  const now = Date.now();
+  type FormGroupRow = { id: string; status: FormStatus; user_id: string | null; owner: string | null; ip: string | null; country: string | null; referrer: string | null };
+  type SubGroupRow = { formId: string; owner: string | null; ip: string | null; country: string | null; referrer: string | null };
+  const [formRows, subRows] = (await c.env.DB.batch([
+    formsQuery(c.env.DB, filters, { limit: GROUP_FORMS, now, columns: "groups" }),
+    submissionsQuery(c.env.DB, { ...filters, status: filters.status && ["ok", "spam", "held", "pending_challenge"].includes(filters.status) ? filters.status : undefined }, { limit: GROUP_SUBMISSIONS, now, columns: "groups" }),
+  ])) as [D1Result<FormGroupRow>, D1Result<SubGroupRow>];
+  const fr = formRows.results;
+  const sr = subRows.results;
+  const unconfirmed = (list: FormGroupRow[]) => ({ unconfirmed: list.filter((r) => !r.user_id && r.status === "pending_confirmation").length });
+  const owners = new Map(sr.map((r) => [r.formId, r.owner]));
+  const data: AdminOffendersDto = {
+    window: filters.window,
+    forms: {
+      total: fr.length,
+      capped: fr.length === GROUP_FORMS,
+      inbox: topGroups(fr, (r) => (r.owner ? inboxKey(r.owner) : null), { extra: unconfirmed }),
+      domain: topGroups(fr, (r) => (r.owner ? emailDomain(r.owner) : null), { extra: unconfirmed }),
+      ip: topGroups(fr, (r) => r.ip, { extra: unconfirmed }),
+      country: topGroups(fr, (r) => r.country, { extra: unconfirmed }),
+      site: topGroups(fr, (r) => siteOf(r.referrer), { extra: unconfirmed }),
+    },
+    submissions: {
+      total: sr.length,
+      capped: sr.length === GROUP_SUBMISSIONS,
+      ip: topGroups(sr, (r) => r.ip),
+      country: topGroups(sr, (r) => r.country),
+      site: topGroups(sr, (r) => siteOf(r.referrer)),
+      form: topGroups(sr, (r) => r.formId).map((g) => ({ ...g, label: owners.get(g.key) ?? undefined })),
+    },
+  };
+  return c.json({ data });
+});
+
+// ── Bulk disable ───────────────────────────────────────────────────────────
+
+/** Most forms one request disables: a select plus updates in chunks, well inside D1's per-request query cap. */
+const BULK_PER_REQUEST = 500;
+/** Ids per UPDATE: D1 allows 100 bound parameters a statement, and the reason takes one. */
+const BULK_CHUNK = 90;
+const BULK_PREVIEW_CAP = 5000;
+
+function bulkFilters(query: Record<string, string>) {
+  const filters = parseFilters(query);
+  // The window alone would sweep up every new endpoint, honest ones included.
+  if (!isNarrowed(filters)) throw new ApiError(422, "filter_required", "Narrow it down first: an owner inbox or domain, an IP hash, a country or a site.");
+  filters.window ??= "24h";
+  return { ...filters, status: undefined, account: "no" as const };
+}
+
+adminConsoleRoutes.get("/bulk/preview", async (c) => {
+  const filters = bulkFilters(c.req.query());
+  const now = Date.now();
+  type Raw = FormRowRaw & { first: string | null };
+  const [all, sample] = (await c.env.DB.batch([
+    formsQuery(c.env.DB, { ...filters, account: undefined }, { limit: BULK_PREVIEW_CAP, now, columns: "groups" }),
+    formsQuery(c.env.DB, filters, { limit: 20, now, guard: true }),
+  ])) as [D1Result<{ status: FormStatus; user_id: string | null }>, D1Result<Raw>];
+  const matching = all.results.filter((r) => !r.user_id && r.status === "pending_confirmation").length;
+  const data: BulkDisablePreviewDto = {
+    matching,
+    capped: all.results.length === BULK_PREVIEW_CAP,
+    skipped: all.results.length - matching,
+    sample: sample.results.map(formRef),
+    perRequest: BULK_PER_REQUEST,
+  };
+  return c.json({ data });
+});
+
+adminConsoleRoutes.post("/bulk/disable", async (c) => {
+  const input = await readJson(c.req.raw, z.object({ filters: z.record(z.string(), z.string()), reason: z.string().trim().min(1).max(200) }));
+  const filters = bulkFilters(input.filters);
+  // The session check before this route has already used a few queries.
+  const budget = withQueryBudget(c.env, getLimits(c.env).queriesPerInvocation, 5);
+  const db = budget.env.DB;
+  const { results } = await formsQuery(db, filters, { limit: BULK_PER_REQUEST + 1, now: Date.now(), guard: true, columns: "groups" }).all<{ id: string }>();
+  const ids = results.slice(0, BULK_PER_REQUEST).map((r) => r.id);
+  const statements: D1PreparedStatement[] = [];
+  for (let i = 0; i < ids.length && budget.has(statements.length + 1); i += BULK_CHUNK) {
+    const chunk = ids.slice(i, i + BULK_CHUNK);
+    // The guard is repeated in the UPDATE itself, so a form claimed or confirmed since the select is left alone.
+    statements.push(
+      db
+        .prepare(
+          `UPDATE forms SET status = 'disabled', flagged_reason = ? WHERE id IN (${chunk.map(() => "?").join(", ")}) AND user_id IS NULL AND status = 'pending_confirmation'`,
+        )
+        .bind(`bulk: ${input.reason}`, ...chunk),
+    );
+  }
+  const done = statements.length ? await db.batch(statements) : [];
+  const disabled = done.reduce((total, r) => total + (r.meta.changes ?? 0), 0);
+  const data: BulkDisableResultDto = { disabled, more: results.length > BULK_PER_REQUEST || statements.length * BULK_CHUNK < ids.length };
+  return c.json({ data });
+});
+
+// ── Forms ──────────────────────────────────────────────────────────────────
+
+const likeEscape = (v: string) => v.replace(/[!%_]/g, (ch) => `!${ch}`);
+
+adminConsoleRoutes.get("/forms", async (c) => {
+  const q = (c.req.query("q") ?? "").trim().toLowerCase().slice(0, 200);
+  const status = c.req.query("status");
+  const account = c.req.query("account");
+  const cursor = c.req.query("cursor");
+  const limit = pageSize(c.req.query("limit"));
+  const now = Date.now();
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (q) {
+    if (FORM_ID_PATTERN.test(q)) {
+      where.push("f.id = ?");
+      params.push(q);
+    } else {
+      const like = `%${likeEscape(q)}%`;
+      const parts = ["lower(coalesce(u.email, f.owner_email)) LIKE ? ESCAPE '!'", "lower(f.name) LIKE ? ESCAPE '!'", "lower(f.allowed_origins) LIKE ? ESCAPE '!'"];
+      params.push(like, like, like);
+      // Something that looks like a hostname also finds forms posted to from it in the last 30 days.
+      if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(q)) {
+        parts.push(`f.id IN (SELECT form_id FROM submissions WHERE id >= ? AND instr(lower(json_extract(meta, '$.referrer')), ?) > 0)`);
+        params.push(ulidFloor(now - 30 * DAY), q);
+      }
+      where.push(`(${parts.join(" OR ")})`);
+    }
+  }
+  if (status) {
+    where.push("f.status = ?");
+    params.push(status);
+  }
+  if (account === "yes") where.push("f.user_id IS NOT NULL");
+  if (account === "no") where.push("f.user_id IS NULL");
+  if (cursor) {
+    const [at, id] = cursor.split(".");
+    where.push("(f.created_at < ? OR (f.created_at = ? AND f.id < ?))");
+    params.push(Number(at) || 0, Number(at) || 0, id ?? "");
+  }
+  type Raw = FormRowRaw & { month: number; last: number | null };
+  const { results } = await c.env.DB.prepare(
+    `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, lower(coalesce(u.email, f.owner_email)) AS owner,
+            (SELECT coalesce(sum(submissions), 0) FROM usage_daily WHERE scope = 'form' AND scope_id = f.id AND day >= ?) AS month,
+            (SELECT s.created_at FROM submissions s WHERE s.form_id = f.id ORDER BY s.id DESC LIMIT 1) AS last
+     FROM forms f LEFT JOIN user u ON u.id = f.user_id
+     WHERE ${where.length ? where.join(" AND ") : "1"} ORDER BY f.created_at DESC, f.id DESC LIMIT ?`,
+  )
+    .bind(monthStartKey(now), ...params, limit + 1)
+    .all<Raw>();
+  const rows = results.slice(0, limit);
+  const data: AdminFormListItem[] = rows.map((r) => ({ ...formRef(r), submissionsMonth: r.month, lastSubmissionAt: r.last }));
+  const last = rows[rows.length - 1];
+  return c.json({ data, nextCursor: results.length > limit && last ? `${last.created_at}.${last.id}` : null });
+});
+
+adminConsoleRoutes.get("/forms/:id", async (c) => {
+  const id = c.req.param("id");
+  const db = c.env.DB;
+  const now = Date.now();
+  type Raw = FormRowRaw & {
+    allowed_origins: string;
+    redirect_url: string | null;
+    reviewed_at: number | null;
+    locale: string | null;
+    owner_email: string | null;
+    uid: string | null;
+    uemail: string | null;
+    uname: string | null;
+    ucreated: number | null;
+    suspended: number;
+  };
+  const [formRows, channelRows, countRows, monthRows, reportRows] = await db.batch([
+    db
+      .prepare(
+        `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, f.allowed_origins, f.redirect_url, f.reviewed_at, f.owner_email,
+                json_extract(f.settings, '$.locale') AS locale, lower(coalesce(u.email, f.owner_email)) AS owner,
+                u.id AS uid, u.email AS uemail, u.name AS uname, u.created_at AS ucreated,
+                EXISTS (SELECT 1 FROM blocklist b WHERE b.type = 'user' AND b.value = u.id) AS suspended
+         FROM forms f LEFT JOIN user u ON u.id = f.user_id WHERE f.id = ?1`,
+      )
+      .bind(id),
+    db.prepare(`SELECT id, type, label, enabled, created_at AS createdAt FROM channels WHERE form_id = ?1 ORDER BY created_at`).bind(id),
+    db.prepare(`SELECT status, count(*) AS n FROM submissions WHERE form_id = ?1 GROUP BY status`).bind(id),
+    db.prepare(`SELECT coalesce(sum(submissions), 0) AS n FROM usage_daily WHERE scope = 'form' AND scope_id = ?1 AND day >= ?2`).bind(id, monthStartKey(now)),
+    db
+      .prepare(`SELECT id, reason, details, reporter_email AS reporterEmail, created_at AS createdAt, resolved_at AS resolvedAt FROM abuse_reports WHERE form_id = ?1 ORDER BY created_at DESC LIMIT 50`)
+      .bind(id),
+  ]);
+  const form = (formRows!.results as Raw[])[0];
+  if (!form) throw notFound("Form");
+
+  const owner = form.owner;
+  const [addressRows, blockRows] = await db.batch([
+    db
+      .prepare(`SELECT email, verified_at AS confirmedAt, token_sent_at AS confirmationSentAt, reminded_at AS remindedAt FROM email_addresses WHERE user_id IS NULL AND email = ?1`)
+      .bind(form.user_id ? "" : (form.owner_email ?? "")),
+    db.prepare(`SELECT type FROM blocklist WHERE (type = 'email' AND value = ?1) OR (type = 'email_domain' AND value = ?2)`).bind(owner ?? "", owner ? emailDomain(owner) : ""),
+  ]);
+  const counts = Object.fromEntries((countRows!.results as { status: string; n: number }[]).map((r) => [r.status, r.n]));
+  const blocked = (blockRows!.results as { type: string }[]).map((r) => r.type);
+  type Channel = AdminFormDetailDto["channels"][number];
+  const data: AdminFormDetailDto = {
+    form: {
+      ...formRef(form),
+      allowedOrigins: JSON.parse(form.allowed_origins || "[]") as string[],
+      redirectUrl: form.redirect_url,
+      reviewedAt: form.reviewed_at,
+      locale: form.locale,
+    },
+    user: form.uid ? { id: form.uid, email: form.uemail!, name: form.uname!, createdAt: form.ucreated!, suspended: Boolean(form.suspended) } : null,
+    address: (addressRows!.results[0] as AdminFormDetailDto["address"]) ?? null,
+    channels: (channelRows!.results as (Omit<Channel, "enabled"> & { enabled: number })[]).map((ch) => ({ ...ch, enabled: Boolean(ch.enabled) })),
+    counts: { ok: counts.ok ?? 0, spam: counts.spam ?? 0, held: counts.held ?? 0, pending_challenge: counts.pending_challenge ?? 0, month: Number((monthRows!.results[0] as { n: number }).n) },
+    reports: (reportRows!.results as Omit<AdminReportDto, "form">[]).map((r) => ({
+      ...r,
+      form: { id: form.id, name: form.name, status: form.status, flaggedReason: form.flagged_reason, ownerEmail: owner },
+    })),
+    blocked: { email: blocked.includes("email"), domain: blocked.includes("email_domain") },
+  };
+  return c.json({ data });
+});
+
+/**
+ * Deletes a no-account form the way the dashboard deletes its own (channels and submissions go with it,
+ * stored files are removed). Forms in an account are refused: suspend the account or disable the form.
+ * The endpoint address's confirmation record is kept, so its cooldown still holds if the address comes back.
+ */
+adminConsoleRoutes.delete("/forms/:id", async (c) => {
+  const db = getDb(c.env);
+  const form = await db.select().from(forms).where(eq(forms.id, c.req.param("id"))).get();
+  if (!form) throw notFound("Form");
+  if (form.userId) throw new ApiError(422, "form_claimed", "This form belongs to an account. Disable it, or suspend the account.");
+  const withFiles = await submissionsWithFiles(db, [form.id]);
+  await db.delete(forms).where(eq(forms.id, form.id));
+  await deleteSubmissionFiles(c.env, withFiles);
+  return c.body(null, 204);
+});
+
+// ── Users ──────────────────────────────────────────────────────────────────
+
+adminConsoleRoutes.get("/users", async (c) => {
+  const q = (c.req.query("q") ?? "").trim().toLowerCase().slice(0, 200);
+  const cursor = c.req.query("cursor");
+  const limit = pageSize(c.req.query("limit"));
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (q) {
+    const like = `%${likeEscape(q)}%`;
+    where.push("(u.id = ? OR lower(u.email) LIKE ? ESCAPE '!' OR lower(u.name) LIKE ? ESCAPE '!')");
+    params.push(q, like, like);
+  }
+  if (cursor) {
+    const [at, id] = cursor.split(".");
+    where.push("(u.created_at < ? OR (u.created_at = ? AND u.id < ?))");
+    params.push(Number(at) || 0, Number(at) || 0, id ?? "");
+  }
+  type Raw = Omit<AdminUserListItem, "suspended"> & { suspended: number };
+  const { results } = await c.env.DB.prepare(
+    `SELECT u.id, u.name, u.email, u.created_at AS createdAt,
+            (SELECT count(*) FROM forms f WHERE f.user_id = u.id) AS forms,
+            (SELECT max(updated_at) FROM session s WHERE s.user_id = u.id) AS lastSeenAt,
+            EXISTS (SELECT 1 FROM blocklist b WHERE b.type = 'user' AND b.value = u.id) AS suspended,
+            us.heard_from AS heardFrom
+     FROM user u LEFT JOIN user_settings us ON us.user_id = u.id
+     WHERE ${where.length ? where.join(" AND ") : "1"} ORDER BY u.created_at DESC, u.id DESC LIMIT ?`,
+  )
+    .bind(...params, limit + 1)
+    .all<Raw>();
+  const rows = results.slice(0, limit);
+  const data: AdminUserListItem[] = rows.map((r) => ({ ...r, suspended: Boolean(r.suspended) }));
+  const last = rows[rows.length - 1];
+  return c.json({ data, nextCursor: results.length > limit && last ? `${last.createdAt}.${last.id}` : null });
+});
+
+adminConsoleRoutes.get("/users/:id", async (c) => {
+  const id = c.req.param("id");
+  const db = c.env.DB;
+  const now = Date.now();
+  const [userRows, settingRows, providerRows, suspensionRows, sessionRows, addressRows, formRows] = await db.batch([
+    db.prepare(`SELECT id, name, email, email_verified AS emailVerified, created_at AS createdAt FROM user WHERE id = ?1`).bind(id),
+    db.prepare(`SELECT heard_from AS heardFrom, heard_from_detail AS heardFromDetail, locale FROM user_settings WHERE user_id = ?1`).bind(id),
+    db.prepare(`SELECT DISTINCT provider_id AS provider FROM account WHERE user_id = ?1`).bind(id),
+    db.prepare(`SELECT reason, created_at AS createdAt FROM blocklist WHERE type = 'user' AND value = ?1`).bind(id),
+    db
+      .prepare(`SELECT created_at AS createdAt, updated_at AS updatedAt, expires_at AS expiresAt, user_agent AS userAgent FROM session WHERE user_id = ?1 ORDER BY updated_at DESC LIMIT 5`)
+      .bind(id),
+    db.prepare(`SELECT email, verified_at AS verifiedAt FROM email_addresses WHERE user_id = ?1 ORDER BY created_at`).bind(id),
+    db
+      .prepare(
+        `SELECT f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, u.email AS owner,
+                (SELECT coalesce(sum(submissions), 0) FROM usage_daily WHERE scope = 'form' AND scope_id = f.id AND day >= ?2) AS month,
+                (SELECT coalesce(sum(submissions), 0) FROM usage_daily WHERE scope = 'form' AND scope_id = f.id AND day >= ?3) AS last30,
+                (SELECT s.created_at FROM submissions s WHERE s.form_id = f.id ORDER BY s.id DESC LIMIT 1) AS last,
+                (SELECT count(*) FROM channels ch WHERE ch.form_id = f.id) AS channels
+         FROM forms f JOIN user u ON u.id = f.user_id WHERE f.user_id = ?1 ORDER BY f.created_at DESC LIMIT 200`,
+      )
+      .bind(id, monthStartKey(now), dayKey(now - 30 * DAY)),
+  ]);
+  const user = (userRows!.results as (Omit<AdminUserDetailDto["user"], "emailVerified"> & { emailVerified: number })[])[0];
+  if (!user) throw notFound("User");
+  const settings = (settingRows!.results[0] ?? {}) as { heardFrom?: string; heardFromDetail?: string; locale?: string };
+  type Raw = FormRowRaw & { month: number; last30: number; last: number | null; channels: number };
+  const data: AdminUserDetailDto = {
+    user: { ...user, emailVerified: Boolean(user.emailVerified) },
+    heardFrom: settings.heardFrom ?? null,
+    heardFromDetail: settings.heardFromDetail ?? null,
+    locale: settings.locale ?? null,
+    providers: (providerRows!.results as { provider: string }[]).map((r) => r.provider),
+    suspension: (suspensionRows!.results[0] as AdminUserDetailDto["suspension"]) ?? null,
+    sessions: sessionRows!.results as AdminUserDetailDto["sessions"],
+    addresses: (addressRows!.results as AdminUserDetailDto["addresses"]) ?? [],
+    forms: (formRows!.results as Raw[]).map((r) => ({ ...formRef(r), submissionsMonth: r.month, submissions30d: r.last30, lastSubmissionAt: r.last, channels: r.channels })),
+  };
+  return c.json({ data });
+});

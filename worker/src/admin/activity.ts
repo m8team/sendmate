@@ -1,0 +1,224 @@
+import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminRequestMeta, type FormStatus, type OffenderGroup, type SubmissionMeta } from "@sendm8/shared";
+import { z } from "zod";
+import { ApiError } from "../lib/api-error";
+import { FORM_ID_PATTERN, ulidFloor } from "../lib/ids";
+import { normaliseSite } from "../lib/site-block";
+import { parseHttpUrl } from "../lib/http";
+import { inboxKey, inboxKeySql } from "./inbox";
+
+/**
+ * Queries behind the admin console's activity pages: the submissions feed, the new-forms feed, top
+ * offenders and the bulk action. Everything is bounded: submissions are read by id range (ids are ULIDs,
+ * so a time window is a primary-key range), forms by created_at (indexed in migration 0012), and every
+ * list has a LIMIT. Filters on request details (country, IP hash, site) read the stored meta JSON, so
+ * they cost a scan of the window, never of the whole table.
+ */
+
+export const WINDOW_MS: Record<ActivityWindow, number> = {
+  "1h": 3_600_000,
+  "6h": 6 * 3_600_000,
+  "24h": 86_400_000,
+  "7d": 7 * 86_400_000,
+  "30d": 30 * 86_400_000,
+};
+
+export const SUBMISSION_STATUSES = ["ok", "spam", "held", "pending_challenge"] as const;
+export const FORM_STATUSES = ["active", "paused", "pending_confirmation", "disabled"] as const;
+
+const text = (max: number) => z.string().trim().max(max).optional().transform((v) => v || undefined);
+
+/** Query-string filters, checked. Invalid values are refused rather than ignored, so a typo doesn't widen a bulk action. */
+export const filtersSchema = z.object({
+  window: z.enum(ACTIVITY_WINDOWS).optional(),
+  status: text(30),
+  country: text(2).refine((v) => !v || /^[A-Za-z0-9]{2}$/.test(v), "country: two letters, like GB or T1").transform((v) => v?.toUpperCase()),
+  ip: text(32).refine((v) => !v || /^[0-9a-f]{8,32}$/i.test(v), "ip: an IP hash, or at least its first 8 characters").transform((v) => v?.toLowerCase()),
+  site: text(300).transform((v, ctx) => {
+    if (!v) return undefined;
+    const site = normaliseSite(v);
+    if (!site) ctx.addIssue({ code: "custom", message: "site: a hostname, like example.com" });
+    return site ?? undefined;
+  }),
+  owner: text(254).transform((v) => v?.toLowerCase().replace(/^@/, "")),
+  account: z.enum(["yes", "no"]).optional(),
+  form: text(20).refine((v) => !v || FORM_ID_PATTERN.test(v), "form: a form id"),
+});
+
+export function parseFilters(query: Record<string, string>): ActivityFilters {
+  const result = filtersSchema.safeParse(query);
+  if (!result.success) throw new ApiError(422, "validation_failed", result.error.issues[0]?.message ?? "Invalid filter.");
+  return result.data as ActivityFilters;
+}
+
+/** True when a filter narrows the set beyond the time window and status. */
+export const isNarrowed = (f: ActivityFilters) => Boolean(f.owner || f.ip || f.country || f.site || f.form);
+
+/** The hostname inside a lowercased URL expression: what sits between "://" and the next "/", "?", "#" or ":". */
+export function hostSql(url: string): string {
+  const rest = `replace(replace(replace(substr(${url}, instr(${url}, '://') + 3), '?', '/'), '#', '/'), ':', '/') || '/'`;
+  return `(CASE WHEN instr(${url}, '://') > 0 THEN substr(${rest}, 1, instr(${rest}, '/') - 1) END)`;
+}
+
+class Where {
+  readonly parts: string[] = [];
+  readonly params: unknown[] = [];
+  add(sql: string, ...params: unknown[]) {
+    this.parts.push(sql);
+    this.params.push(...params);
+  }
+  toString() {
+    return this.parts.length ? this.parts.join(" AND ") : "1";
+  }
+}
+
+/** Conditions on the request details in a meta JSON column, plus the owner/account/form ones. */
+function addFilters(where: Where, f: ActivityFilters, meta: string, owner: string, userId: string, formId: string) {
+  if (f.country) where.add(`json_extract(${meta}, '$.country') = ?`, f.country);
+  if (f.ip) {
+    if (f.ip.length === 32) where.add(`json_extract(${meta}, '$.ipHash') = ?`, f.ip);
+    else where.add(`substr(json_extract(${meta}, '$.ipHash'), 1, ?) = ?`, f.ip.length, f.ip);
+  }
+  if (f.site) {
+    const ref = `lower(json_extract(${meta}, '$.referrer'))`;
+    // instr() first: a cheap test that rules out most rows before the host is cut out.
+    where.add(`instr(${ref}, ?) > 0 AND (${hostSql(ref)} = ? OR ${hostSql(ref)} LIKE ?)`, f.site, f.site, `%.${f.site}`);
+  }
+  if (f.owner) {
+    if (f.owner.indexOf("@") > 0) where.add(`${inboxKeySql(owner)} = ?`, inboxKey(f.owner));
+    else where.add(`${owner} LIKE ?`, `%@${f.owner.replace(/[%_]/g, "")}`);
+  }
+  if (f.account === "yes") where.add(`${userId} IS NOT NULL`);
+  if (f.account === "no") where.add(`${userId} IS NULL`);
+  if (f.form) where.add(`${formId} = ?`, f.form);
+}
+
+// ── Rows ───────────────────────────────────────────────────────────────────
+
+export interface FormRowRaw {
+  id: string;
+  name: string;
+  status: FormStatus;
+  user_id: string | null;
+  flagged_reason: string | null;
+  created_at: number;
+  owner: string | null;
+}
+
+export const formRef = (r: FormRowRaw): AdminFormRef => ({
+  id: r.id,
+  name: r.name,
+  status: r.status,
+  owner: r.owner,
+  userId: r.user_id,
+  flaggedReason: r.flagged_reason,
+  createdAt: r.created_at,
+});
+
+export function requestMeta(json: string | null): AdminRequestMeta | null {
+  if (!json) return null;
+  let meta: Partial<SubmissionMeta>;
+  try {
+    meta = JSON.parse(json) as Partial<SubmissionMeta>;
+  } catch {
+    return null;
+  }
+  return {
+    ipHash: meta.ipHash ?? null,
+    country: meta.country ?? null,
+    userAgent: meta.userAgent ?? null,
+    referrer: meta.referrer ?? null,
+    site: parseHttpUrl(meta.referrer)?.hostname.toLowerCase() ?? null,
+    spamReasons: meta.spamReasons ?? [],
+    via: meta.special?._via ?? null,
+  };
+}
+
+const OWNER = "lower(coalesce(u.email, f.owner_email))";
+const FORM_COLUMNS = `f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, ${OWNER} AS owner`;
+
+// ── Submissions ────────────────────────────────────────────────────────────
+
+/**
+ * Newest first, `limit` at a time; `cursor` is the last id of the previous page. Without a form filter
+ * the window always applies (default 24h); with one, the form's own index is used and the window is optional.
+ */
+export function submissionsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: string; limit: number; now: number; columns?: "feed" | "groups" }) {
+  const where = new Where();
+  if (!f.form || f.window) where.add("s.id >= ?", ulidFloor(opts.now - WINDOW_MS[f.window ?? "24h"]));
+  if (opts.cursor) where.add("s.id < ?", opts.cursor);
+  if (f.status) {
+    if (!(SUBMISSION_STATUSES as readonly string[]).includes(f.status)) throw new ApiError(422, "validation_failed", `status: one of ${SUBMISSION_STATUSES.join(", ")}`);
+    where.add("s.status = ?", f.status);
+  }
+  addFilters(where, f, "s.meta", OWNER, "f.user_id", "s.form_id");
+  const columns =
+    opts.columns === "groups"
+      ? `s.form_id AS formId, ${OWNER} AS owner, json_extract(s.meta, '$.ipHash') AS ip, json_extract(s.meta, '$.country') AS country, json_extract(s.meta, '$.referrer') AS referrer`
+      : `s.id AS sid, s.created_at AS screated, s.status AS sstatus, s.spam_score AS score, s.meta AS meta,
+         (SELECT group_concat(key, ',') FROM json_each(s.data)) AS fields, ${FORM_COLUMNS}`;
+  return db
+    .prepare(
+      `SELECT ${columns}
+       FROM submissions s JOIN forms f ON f.id = s.form_id LEFT JOIN user u ON u.id = f.user_id
+       WHERE ${where} ORDER BY s.id DESC LIMIT ?`,
+    )
+    .bind(...where.params, opts.limit);
+}
+
+// ── Forms ──────────────────────────────────────────────────────────────────
+
+/**
+ * Forms created in the window, newest first, each with the request that created it (its first
+ * submission, read through the form's index). `cursor` is `createdAt.id` of the last row.
+ * `guard` restricts to what the bulk action may touch: no-account forms still waiting for confirmation.
+ */
+export function formsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: string; limit: number; now: number; guard?: boolean; columns?: "feed" | "groups" }) {
+  const inner = new Where();
+  inner.add("f.created_at >= ?", opts.now - WINDOW_MS[f.window ?? "24h"]);
+  if (opts.cursor) {
+    const [at, id] = opts.cursor.split(".");
+    if (!at || !id || !/^\d+$/.test(at)) throw new ApiError(422, "validation_failed", "cursor: not one of ours");
+    inner.add("(f.created_at < ? OR (f.created_at = ? AND f.id < ?))", Number(at), Number(at), id);
+  }
+  if (f.status) {
+    if (!(FORM_STATUSES as readonly string[]).includes(f.status)) throw new ApiError(422, "validation_failed", `status: one of ${FORM_STATUSES.join(", ")}`);
+    inner.add("f.status = ?", f.status);
+  }
+  if (opts.guard) inner.add("f.user_id IS NULL AND f.status = 'pending_confirmation'");
+  // Owner, account and form filters don't need the first submission, so they narrow the CTE itself.
+  addFilters(inner, { owner: f.owner, account: f.account, form: f.form }, "NULL", OWNER, "f.user_id", "f.id");
+  const outer = new Where();
+  addFilters(outer, { country: f.country, ip: f.ip, site: f.site }, "first", "owner", "user_id", "id");
+  const columns =
+    opts.columns === "groups"
+      ? "id, status, user_id, owner, json_extract(first, '$.ipHash') AS ip, json_extract(first, '$.country') AS country, json_extract(first, '$.referrer') AS referrer"
+      : "*, (SELECT count(*) FROM (SELECT 1 FROM submissions s WHERE s.form_id = c.id LIMIT 1000)) AS submissions";
+  return db
+    .prepare(
+      `WITH c AS MATERIALIZED (
+         SELECT ${FORM_COLUMNS}, (SELECT s.meta FROM submissions s WHERE s.form_id = f.id ORDER BY s.id LIMIT 1) AS first
+         FROM forms f LEFT JOIN user u ON u.id = f.user_id WHERE ${inner}
+       )
+       SELECT ${columns} FROM c WHERE ${outer} ORDER BY created_at DESC, id DESC LIMIT ?`,
+    )
+    .bind(...inner.params, ...outer.params, opts.limit);
+}
+
+// ── Grouping ───────────────────────────────────────────────────────────────
+
+export function topGroups<T>(rows: T[], keyOf: (row: T) => string | null | undefined, opts: { top?: number; extra?: (rows: T[]) => Partial<OffenderGroup> } = {}): OffenderGroup[] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (!key) continue;
+    const list = groups.get(key);
+    if (list) list.push(row);
+    else groups.set(key, [row]);
+  }
+  return [...groups]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .slice(0, opts.top ?? 8)
+    .map(([key, list]) => ({ key, count: list.length, ...opts.extra?.(list) }));
+}
+
+export const siteOf = (referrer: string | null) => parseHttpUrl(referrer)?.hostname.toLowerCase() ?? null;

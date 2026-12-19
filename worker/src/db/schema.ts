@@ -96,7 +96,13 @@ export const forms = sqliteTable(
     reviewedAt: integer("reviewed_at"),
     createdAt: integer("created_at").notNull(),
   },
-  (t) => [index("forms_user_idx").on(t.userId), uniqueIndex("forms_owner_email_idx").on(t.ownerEmail), index("forms_owner_inbox_idx").on(t.ownerInbox)],
+  (t) => [
+    index("forms_user_idx").on(t.userId),
+    uniqueIndex("forms_owner_email_idx").on(t.ownerEmail),
+    index("forms_owner_inbox_idx").on(t.ownerInbox),
+    // The admin console's new-forms feed reads forms newest first by time.
+    index("forms_created_idx").on(t.createdAt),
+  ],
 );
 
 export const emailAddresses = sqliteTable(

@@ -1,0 +1,320 @@
+import type {
+  AdminFormDetailDto,
+  AdminFormListItem,
+  AdminNewFormItem,
+  AdminNowDto,
+  AdminOffendersDto,
+  AdminSubmissionItem,
+  AdminUserDetailDto,
+  AdminUserListItem,
+  BulkDisablePreviewDto,
+  BulkDisableResultDto,
+  NewEndpointsPause,
+} from "@sendm8/shared";
+import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
+import { beforeAll, describe, expect, it } from "vitest";
+import { inboxKey, inboxKeySql } from "../src/admin/inbox";
+import { hostSql } from "../src/admin/activity";
+import { abuseReports, emailAddresses, forms, submissions } from "../src/db/schema";
+import { newFormId, newId } from "../src/lib/ids";
+import { addChannel, api, createForm, createUser, db, DISCORD_URL, signIn } from "./helpers";
+import { ulid } from "ulidx";
+
+type Page<T> = { data: T[]; nextCursor: string | null };
+type Data<T> = { data: T };
+type Err = { error: { code: string; message: string } };
+
+let headers: Record<string, string>;
+beforeAll(async () => {
+  headers = (await signIn((await createUser({ email: "boss@sendm8.test" })).id)).headers;
+});
+const get = <T>(path: string) => api<T>(path, { headers });
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const ip = (n: number) => `${n.toString(16).padStart(8, "0")}${"c".repeat(24)}`;
+
+interface Seed {
+  owner?: string;
+  userId?: string | null;
+  status?: "active" | "pending_confirmation" | "disabled" | "paused";
+  ago?: number;
+  country?: string | null;
+  ipHash?: string | null;
+  referrer?: string | null;
+  subStatus?: "ok" | "spam" | "held";
+  submissions?: number;
+}
+
+/** A form with its first submissions, as if made `ago` ms ago, with the request details given. */
+async function seed(s: Seed) {
+  const createdAt = Date.now() - (s.ago ?? MIN);
+  const id = newFormId();
+  await db()
+    .insert(forms)
+    .values({ id, userId: s.userId ?? null, name: `Form for ${s.owner ?? "x"}`, ownerEmail: s.userId ? null : (s.owner ?? null), status: s.status ?? "pending_confirmation", createdAt });
+  for (let i = 0; i < (s.submissions ?? 1); i++) {
+    await db()
+      .insert(submissions)
+      .values({
+        id: ulid(createdAt + i).toLowerCase(),
+        formId: id,
+        data: { email: "visitor@example.org", message: "hi" },
+        meta: { ipHash: s.ipHash ?? null, country: s.country ?? null, userAgent: "Mozilla/5.0 Test", referrer: s.referrer ?? null, special: {}, spamReasons: s.subStatus === "spam" ? ["link_heavy"] : [] },
+        status: s.subStatus ?? "ok",
+        createdAt: createdAt + i,
+      });
+  }
+  return id;
+}
+
+describe("admin console access", () => {
+  it("refuses every route to someone who isn't an admin", async () => {
+    const regular = await signIn();
+    const routes: [string, string, unknown?][] = [
+      ["GET", "/admin/now"],
+      ["PUT", "/admin/switches/new-endpoints", { on: true }],
+      ["GET", "/admin/activity/submissions"],
+      ["GET", "/admin/activity/forms"],
+      ["GET", "/admin/activity/offenders"],
+      ["GET", "/admin/bulk/preview?country=T1"],
+      ["POST", "/admin/bulk/disable", { filters: { country: "T1" }, reason: "x" }],
+      ["GET", "/admin/forms"],
+      ["GET", "/admin/forms/abcdefghjk"],
+      ["DELETE", "/admin/forms/abcdefghjk"],
+      ["GET", "/admin/users"],
+      ["GET", "/admin/users/someone"],
+      ["GET", "/admin/blocklist"],
+      ["POST", "/admin/blocklist", { type: "site", value: "example.com" }],
+      ["DELETE", "/admin/blocklist", { type: "site", value: "example.com" }],
+    ];
+    for (const [method, path, body] of routes) {
+      const res = await api(path, { method, body, headers: regular.headers });
+      expect(res.status, `${method} ${path}`).toBe(404);
+    }
+    expect((await api<{ data: NewEndpointsPause | null }>("/admin/now", { headers })).status).toBe(200);
+  });
+});
+
+describe("inbox keys", () => {
+  it("drop +tags, and Gmail's dots, the same way in TypeScript and SQL", async () => {
+    const cases = {
+      "kim@example.com": "kim@example.com",
+      "Kim+Shop@Example.com": "kim@example.com",
+      "k.i.m+1@gmail.com": "kim@gmail.com",
+      "kim.lee+x@googlemail.com": "kimlee@gmail.com",
+      "k.i.m@example.com": "k.i.m@example.com",
+      "+tag@example.com": "+tag@example.com",
+      "nonsense": "nonsense",
+    };
+    for (const [email, key] of Object.entries(cases)) {
+      expect(inboxKey(email), email).toBe(key);
+      const row = await env.DB.prepare(`SELECT ${inboxKeySql("e")} AS k FROM (SELECT lower(?1) AS e)`).bind(email).first<{ k: string }>();
+      expect(row?.k, email).toBe(key);
+    }
+  });
+
+  it("cuts the host out of a URL in SQL", async () => {
+    const cases: [string, string | null][] = [
+      ["https://shop.example.com/contact?x=1", "shop.example.com"],
+      ["http://example.com:8080", "example.com"],
+      ["https://example.com#top", "example.com"],
+      ["not a url", null],
+    ];
+    for (const [url, host] of cases) {
+      const row = await env.DB.prepare(`SELECT ${hostSql("u")} AS h FROM (SELECT ?1 AS u)`).bind(url).first<{ h: string | null }>();
+      expect(row?.h, url).toBe(host);
+    }
+  });
+});
+
+describe("now", () => {
+  it("counts the last hour and day against the week before, and shows the switch", async () => {
+    await seed({ owner: "now-a@now.dev", ago: 10 * MIN });
+    await seed({ owner: "now-b@now.dev", ago: 3 * 86_400_000 });
+    const before = await get<Data<AdminNowDto>>("/admin/now");
+    const forms = before.body.data.metrics.find((m) => m.key === "forms")!;
+    expect(forms.hour).toBeGreaterThanOrEqual(1);
+    expect(forms.day).toBeGreaterThanOrEqual(forms.hour!);
+    expect(forms.dayNormal).toBeGreaterThan(0);
+    expect(before.body.data.pause).toBeNull();
+
+    const on = await api<Data<NewEndpointsPause>>("/admin/switches/new-endpoints", { method: "PUT", body: { on: true, reason: "flood" }, headers });
+    expect(on.body.data).toMatchObject({ reason: "flood", by: "boss@sendm8.test" });
+    expect((await get<Data<AdminNowDto>>("/admin/now")).body.data.pause).toMatchObject({ reason: "flood" });
+    await api("/admin/switches/new-endpoints", { method: "PUT", body: { on: false }, headers });
+    expect((await get<Data<AdminNowDto>>("/admin/now")).body.data.pause).toBeNull();
+  });
+});
+
+describe("activity", () => {
+  const T1 = ip(1);
+  beforeAll(async () => {
+    // An attack: plus-aliases of one Gmail inbox from Tor, plus some normal traffic.
+    for (let i = 0; i < 6; i++) await seed({ owner: `flood.target+${i}@gmail.com`, ago: (5 + i) * MIN, country: "T1", ipHash: i % 2 ? T1 : ip(100 + i), referrer: "https://attacker.example/x" });
+    await seed({ owner: "floodtarget@gmail.com", ago: 20 * MIN, country: "T1", ipHash: T1 });
+    await seed({ owner: "real@bakery.dev", ago: 30 * MIN, country: "GB", ipHash: ip(2), referrer: "https://www.bakery.dev/contact", status: "active", submissions: 3 });
+    const owner = await createUser({ email: "account@agency.dev" });
+    await seed({ userId: owner.id, ago: 40 * MIN, country: "DE", ipHash: ip(3), referrer: "https://agency.dev/", status: "active" });
+    await seed({ owner: "old@bakery.dev", ago: 3 * HOUR, country: "GB", ipHash: ip(4), subStatus: "spam" });
+  });
+
+  it("lists submissions newest first with full details, a page at a time", async () => {
+    const first = await get<Page<AdminSubmissionItem>>("/admin/activity/submissions?window=1h&limit=4");
+    expect(first.status).toBe(200);
+    expect(first.body.data).toHaveLength(4);
+    const ids = first.body.data.map((s) => s.id);
+    expect([...ids].sort().reverse()).toEqual(ids);
+    const item = first.body.data[0]!;
+    expect(item.form.owner).toContain("@");
+    expect(item.meta.userAgent).toBe("Mozilla/5.0 Test");
+    expect(item.fields).toEqual(["email", "message"]);
+    expect(JSON.stringify(item)).not.toContain("visitor@example.org");
+
+    const next = await get<Page<AdminSubmissionItem>>(`/admin/activity/submissions?window=1h&limit=4&cursor=${first.body.nextCursor}`);
+    expect(next.body.data[0]!.id < ids[3]!).toBe(true);
+  });
+
+  it("filters submissions by inbox, domain, IP hash prefix, country, site, account and status", async () => {
+    const count = async (q: string) => (await get<Page<AdminSubmissionItem>>(`/admin/activity/submissions?limit=100&${q.includes("window=") ? q : `window=24h&${q}`}`)).body.data.length;
+    expect(await count("owner=flood.target%2Bwhatever@googlemail.com")).toBe(7);
+    expect(await count("owner=bakery.dev")).toBe(4);
+    expect(await count(`ip=${T1.slice(0, 10)}`)).toBe(4);
+    expect(await count("country=t1")).toBe(7);
+    expect(await count("site=bakery.dev")).toBe(3);
+    expect(await count("site=attacker.example&country=T1")).toBe(6);
+    expect(await count("account=yes&country=DE")).toBe(1);
+    expect(await count("status=spam&owner=bakery.dev")).toBe(1);
+    expect(await count("window=1h&owner=bakery.dev")).toBe(3);
+  });
+
+  it("refuses filters it can't read, rather than ignoring them", async () => {
+    for (const q of ["country=Germany", "ip=xyz", "site=localhost", "window=2d", "status=nope"]) {
+      expect((await get<Err>(`/admin/activity/submissions?${q}`)).status, q).toBe(422);
+    }
+  });
+
+  it("lists new forms with the request that created them", async () => {
+    const page = await get<Page<AdminNewFormItem>>("/admin/activity/forms?window=1h&country=T1&limit=5");
+    expect(page.body.data).toHaveLength(5);
+    expect(page.body.data.every((f) => f.first?.country === "T1" && f.form.owner?.endsWith("@gmail.com"))).toBe(true);
+    const rest = await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=1h&country=T1&limit=5&cursor=${page.body.nextCursor}`);
+    expect(rest.body.data).toHaveLength(2);
+    expect(rest.body.nextCursor).toBeNull();
+
+    const account = await get<Page<AdminNewFormItem>>("/admin/activity/forms?window=1h&account=yes");
+    expect(account.body.data.map((f) => f.form.owner)).toContain("account@agency.dev");
+    const busy = await get<Page<AdminNewFormItem>>("/admin/activity/forms?window=1h&owner=real@bakery.dev");
+    expect(busy.body.data[0]!.submissions).toBe(3);
+  });
+
+  it("puts the biggest inbox, IP, country and site at the top of the offenders", async () => {
+    const res = await get<Data<AdminOffendersDto>>("/admin/activity/offenders?window=1h");
+    const { forms: f, submissions: s } = res.body.data;
+    expect(f.inbox[0]).toEqual({ key: "floodtarget@gmail.com", count: 7, unconfirmed: 7 });
+    expect(f.domain[0]!.key).toBe("gmail.com");
+    expect(f.country[0]).toMatchObject({ key: "T1", count: 7 });
+    expect(f.ip[0]).toMatchObject({ key: T1, count: 4 });
+    expect(f.site[0]).toMatchObject({ key: "attacker.example", count: 6 });
+    expect(s.site.map((g) => g.key)).toContain("www.bakery.dev");
+    expect(s.form.find((g) => g.count === 3)?.label).toBe("real@bakery.dev");
+  });
+});
+
+describe("bulk disable", () => {
+  it("previews and disables only unclaimed, unconfirmed forms that match", async () => {
+    const pending = await Promise.all([0, 1, 2].map((i) => seed({ owner: `bulk+${i}@victim-inbox.dev`, country: "T1", ipHash: ip(50) })));
+    const confirmed = await seed({ owner: "bulk+confirmed@victim-inbox.dev", status: "active", country: "T1", ipHash: ip(50) });
+    const user = await createUser({ email: "bulk@victim-inbox.dev" });
+    const claimed = await seed({ userId: user.id, status: "pending_confirmation", country: "T1", ipHash: ip(50) });
+
+    const preview = await get<Data<BulkDisablePreviewDto>>("/admin/bulk/preview?window=1h&owner=bulk@victim-inbox.dev");
+    expect(preview.body.data).toMatchObject({ matching: 3, skipped: 2, capped: false });
+    expect(preview.body.data.sample.map((f) => f.id).sort()).toEqual([...pending].sort());
+
+    const res = await api<Data<BulkDisableResultDto>>("/admin/bulk/disable", { method: "POST", body: { filters: { window: "1h", owner: "bulk@victim-inbox.dev" }, reason: "plus-alias flood" }, headers });
+    expect(res.body.data).toEqual({ disabled: 3, more: false });
+    const status = async (id: string) => (await db().select().from(forms).where(eq(forms.id, id)).get())!;
+    for (const id of pending) expect(await status(id)).toMatchObject({ status: "disabled", flaggedReason: "bulk: plus-alias flood" });
+    expect((await status(confirmed)).status).toBe("active");
+    expect((await status(claimed)).status).toBe("pending_confirmation");
+
+    // Running it again finds nothing left to do.
+    const again = await api<Data<BulkDisableResultDto>>("/admin/bulk/disable", { method: "POST", body: { filters: { window: "1h", owner: "bulk@victim-inbox.dev" }, reason: "x" }, headers });
+    expect(again.body.data).toEqual({ disabled: 0, more: false });
+  });
+
+  it("needs a filter beyond the time window", async () => {
+    expect((await get<Err>("/admin/bulk/preview?window=1h")).body.error.code).toBe("filter_required");
+    const res = await api<Err>("/admin/bulk/disable", { method: "POST", body: { filters: { window: "1h", status: "active" }, reason: "x" }, headers });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe("filter_required");
+  });
+});
+
+describe("forms", () => {
+  it("finds forms by owner, id, name and site", async () => {
+    const id = await seed({ owner: "lookup@findme.dev", referrer: "https://landing.findme-site.dev/" });
+    const search = async (q: string) => (await get<Page<AdminFormListItem>>(`/admin/forms?q=${encodeURIComponent(q)}`)).body.data.map((f) => f.id);
+    expect(await search("lookup@findme")).toContain(id);
+    expect(await search(id)).toEqual([id]);
+    expect(await search("Form for lookup")).toContain(id);
+    expect(await search("findme-site.dev")).toContain(id);
+    const list = await get<Page<AdminFormListItem>>("/admin/forms?limit=2&status=pending_confirmation&account=no");
+    expect(list.body.data).toHaveLength(2);
+    expect(list.body.nextCursor).toBeTruthy();
+  });
+
+  it("shows a form with its owner, channel labels, counts and reports, never channel secrets", async () => {
+    const user = await createUser({ email: "detail-owner@agency.dev" });
+    const id = await seed({ userId: user.id, status: "active", submissions: 2 });
+    await addChannel(id, "discord", { url: DISCORD_URL });
+    await db().insert(abuseReports).values({ id: newId(), formId: id, reason: "phishing", createdAt: Date.now() });
+    const res = await get<Data<AdminFormDetailDto>>(`/admin/forms/${id}`);
+    expect(res.body.data.user).toMatchObject({ id: user.id, email: "detail-owner@agency.dev", suspended: false });
+    expect(res.body.data.channels).toEqual([expect.objectContaining({ type: "discord", label: "discord", enabled: true })]);
+    expect(res.body.data.counts).toMatchObject({ ok: 2, spam: 0 });
+    expect(res.body.data.reports).toHaveLength(1);
+    expect(JSON.stringify(res.body)).not.toContain("discord.com/api/webhooks");
+    expect((await get(`/admin/forms/zzzzzzzzzz`)).status).toBe(404);
+  });
+
+  it("shows a no-account form's confirmation state", async () => {
+    const id = await seed({ owner: "pending@confirm-state.dev" });
+    await db().insert(emailAddresses).values({ id: newId(), userId: null, email: "pending@confirm-state.dev", tokenSentAt: 1234, createdAt: Date.now() });
+    const res = await get<Data<AdminFormDetailDto>>(`/admin/forms/${id}`);
+    expect(res.body.data.address).toEqual({ email: "pending@confirm-state.dev", confirmedAt: null, confirmationSentAt: 1234, remindedAt: null });
+    expect(res.body.data.user).toBeNull();
+  });
+
+  it("deletes a no-account form with its submissions, and refuses account forms", async () => {
+    const id = await seed({ owner: "delete-me@gone.dev", submissions: 2 });
+    expect((await api(`/admin/forms/${id}`, { method: "DELETE", headers })).status).toBe(204);
+    expect(await db().select().from(forms).where(eq(forms.id, id)).get()).toBeUndefined();
+    expect(await db().select().from(submissions).where(eq(submissions.formId, id)).all()).toHaveLength(0);
+
+    const accountForm = await createForm();
+    const refused = await api<Err>(`/admin/forms/${accountForm.id}`, { method: "DELETE", headers });
+    expect(refused.status).toBe(422);
+    expect(refused.body.error.code).toBe("form_claimed");
+  });
+});
+
+describe("users", () => {
+  it("finds users and shows one with their forms, sessions and suspension", async () => {
+    const user = await createUser({ email: "someone@users-page.dev", name: "Sam Someone" });
+    await signIn(user.id);
+    const formId = await seed({ userId: user.id, status: "active" });
+    const list = await get<Page<AdminUserListItem>>("/admin/users?q=users-page");
+    expect(list.body.data).toEqual([expect.objectContaining({ id: user.id, forms: 1, suspended: false })]);
+    expect(list.body.data[0]!.lastSeenAt).toBeTruthy();
+
+    await api(`/admin/users/${user.id}/suspend`, { method: "POST", body: { reason: "testing" }, headers });
+    const detail = await get<Data<AdminUserDetailDto>>(`/admin/users/${user.id}`);
+    expect(detail.body.data.user).toMatchObject({ email: "someone@users-page.dev", emailVerified: true });
+    expect(detail.body.data.suspension).toMatchObject({ reason: "testing" });
+    expect(detail.body.data.forms.map((f) => f.id)).toEqual([formId]);
+    expect((await get(`/admin/users/nobody-here`)).status).toBe(404);
+  });
+});

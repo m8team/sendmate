@@ -447,3 +447,174 @@ export interface AdminUsageDto {
   databaseBytes: number | null;
   databaseLimitBytes: number;
 }
+
+// ── Admin console ───────────────────────────────────────────────────────────
+
+/** How far back the live activity pages look. */
+export const ACTIVITY_WINDOWS = ["1h", "6h", "24h", "7d", "30d"] as const;
+export type ActivityWindow = (typeof ACTIVITY_WINDOWS)[number];
+
+/**
+ * Filters shared by the activity feeds, top offenders and the bulk action. All optional.
+ * `owner` is an email (matches that inbox: every +tag, and dots for Gmail) or a bare domain.
+ * `ip` is an IP hash or the start of one (8+ characters). `site` matches the referrer's host and its subdomains.
+ */
+export interface ActivityFilters {
+  window?: ActivityWindow;
+  status?: string;
+  country?: string;
+  ip?: string;
+  site?: string;
+  owner?: string;
+  account?: "yes" | "no";
+  form?: string;
+}
+
+/** What a request told us, as stored on a submission. Raw IPs are never stored, only their hash. */
+export interface AdminRequestMeta {
+  ipHash: string | null;
+  country: string | null;
+  userAgent: string | null;
+  referrer: string | null;
+  /** The referrer's hostname. */
+  site: string | null;
+  spamReasons: string[];
+  via: string | null;
+}
+
+export interface AdminFormRef {
+  id: string;
+  name: string;
+  status: FormStatus;
+  /** The account's email for account forms, the endpoint address for no-account ones. */
+  owner: string | null;
+  userId: string | null;
+  flaggedReason: string | null;
+  createdAt: number;
+}
+
+export interface AdminSubmissionItem {
+  id: string;
+  createdAt: number;
+  status: SubmissionStatus;
+  spamScore: number;
+  /** Field names only: an admin investigating abuse sees the shape of a message, not what visitors wrote. */
+  fields: string[];
+  meta: AdminRequestMeta;
+  form: AdminFormRef;
+}
+
+export interface AdminNewFormItem {
+  form: AdminFormRef;
+  /** Stored submissions, counted up to 1,000. */
+  submissions: number;
+  /** The request that created a no-account form (its first submission); null for forms made in the dashboard. */
+  first: AdminRequestMeta | null;
+}
+
+export interface OffenderGroup {
+  key: string;
+  count: number;
+  /** For form groups: how many are no-account and still unconfirmed, the ones a bulk disable would touch. */
+  unconfirmed?: number;
+  /** For submission groups by form: the form's owner. */
+  label?: string;
+}
+
+/** The biggest groups in a window, so a flood from one inbox, IP, country or site stands out. */
+export interface AdminOffendersDto {
+  window: ActivityWindow;
+  forms: { total: number; capped: boolean; inbox: OffenderGroup[]; domain: OffenderGroup[]; ip: OffenderGroup[]; country: OffenderGroup[]; site: OffenderGroup[] };
+  submissions: { total: number; capped: boolean; ip: OffenderGroup[]; country: OffenderGroup[]; site: OffenderGroup[]; form: OffenderGroup[] };
+}
+
+/** One "is something wrong right now?" figure: the last hour and day against their usual level. */
+export interface NowMetric {
+  key: "forms" | "formsNoAccount" | "submissions" | "spam" | "emails" | "confirmations";
+  label: string;
+  hour: number | null;
+  day: number;
+  /** Average per hour and per day over the 7 days before the last 24 hours. Null when there's no hourly figure. */
+  hourNormal: number | null;
+  dayNormal: number;
+  /** What `day` counts, when it isn't simply the last 24 hours. */
+  dayLabel?: string;
+}
+
+export interface NewEndpointsPause {
+  since: number;
+  reason: string | null;
+  by: string | null;
+}
+
+export interface AdminNowDto {
+  at: number;
+  metrics: NowMetric[];
+  /** The admin's emergency switch: new no-account forms are refused while this is set. */
+  pause: NewEndpointsPause | null;
+  /** Automatic load shedding (D1 near its limits): spam isn't stored and new email endpoints are refused, until the UTC day ends. */
+  shedding: boolean;
+  openReports: number;
+  openErrors: number;
+}
+
+export interface AdminFormListItem extends AdminFormRef {
+  /** Submissions stored this month (UTC), from the usage counters. */
+  submissionsMonth: number;
+  lastSubmissionAt: number | null;
+}
+
+export interface AdminFormDetailDto {
+  form: AdminFormRef & { allowedOrigins: string[]; redirectUrl: string | null; reviewedAt: number | null; locale: string | null };
+  user: { id: string; email: string; name: string; createdAt: number; suspended: boolean } | null;
+  /** The endpoint address of a no-account form and where its confirmation stands. */
+  address: { email: string; confirmedAt: number | null; confirmationSentAt: number | null; remindedAt: number | null } | null;
+  /** Labels only. Channel secrets never leave the Worker. */
+  channels: { id: string; type: string; label: string; enabled: boolean; createdAt: number }[];
+  counts: { ok: number; spam: number; held: number; pending_challenge: number; month: number };
+  reports: AdminReportDto[];
+  /** Whether the owner email or its domain is already blocked. */
+  blocked: { email: boolean; domain: boolean };
+}
+
+export interface AdminUserListItem {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: number;
+  forms: number;
+  lastSeenAt: number | null;
+  suspended: boolean;
+  heardFrom: string | null;
+}
+
+export interface AdminUserDetailDto {
+  user: { id: string; name: string; email: string; emailVerified: boolean; createdAt: number };
+  heardFrom: string | null;
+  heardFromDetail: string | null;
+  locale: string | null;
+  /** Sign-in providers linked (github, google…). */
+  providers: string[];
+  suspension: { reason: string | null; createdAt: number } | null;
+  /** Latest sessions: when, and from which browser. Session IPs aren't shown. */
+  sessions: { createdAt: number; updatedAt: number; expiresAt: number; userAgent: string | null }[];
+  addresses: { email: string; verifiedAt: number | null }[];
+  forms: (AdminFormRef & { submissionsMonth: number; submissions30d: number; lastSubmissionAt: number | null; channels: number })[];
+}
+
+export interface BulkDisablePreviewDto {
+  /** No-account, unconfirmed forms that match: what the action would disable (counted up to the cap). */
+  matching: number;
+  capped: boolean;
+  /** Matches the action leaves alone because they're claimed into an account or confirmed. */
+  skipped: number;
+  sample: AdminFormRef[];
+  /** Most forms one request disables; repeat it for more. */
+  perRequest: number;
+}
+
+export interface BulkDisableResultDto {
+  disabled: number;
+  /** True when more matching forms are left for another request. */
+  more: boolean;
+}
