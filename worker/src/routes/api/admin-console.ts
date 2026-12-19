@@ -26,7 +26,7 @@ import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { FORM_ID_PATTERN, ulidFloor } from "../../lib/ids";
 import { withQueryBudget } from "../../lib/query-budget";
 import { newEndpointsPause, setNewEndpointsPause } from "../../lib/switches";
-import { dayKey, monthStartKey } from "../../lib/time";
+import { dayKey, hourKey, monthStartKey } from "../../lib/time";
 import { LOAD_SHED_SCOPE } from "../../lib/usage";
 import { eq } from "drizzle-orm";
 
@@ -58,7 +58,9 @@ adminConsoleRoutes.get("/now", async (c) => {
   const today = dayKey(now);
   const db = c.env.DB;
   type Row = Record<string, number | null>;
-  const [formsRow, subsRow, emailRows, confRow, shedRow, openRow] = (
+  const limits = getLimits(c.env);
+  const hourStart = Math.floor(now / HOUR) * HOUR;
+  const [formsRow, subsRow, emailRows, confRow, shedRow, openRow, hourRow, inboxRows] = (
     await db.batch([
       db
         .prepare(
@@ -86,8 +88,12 @@ adminConsoleRoutes.get("/now", async (c) => {
         .bind(hour, day, base),
       db.prepare(`SELECT emails AS level FROM usage_daily WHERE scope = ?1 AND scope_id = 'all' AND day = ?2`).bind(LOAD_SHED_SCOPE, today),
       db.prepare(`SELECT (SELECT count(*) FROM abuse_reports WHERE resolved_at IS NULL) AS reports, (SELECT count(*) FROM error_groups WHERE resolved_at IS NULL) AS errors`),
+      // The submit path's own counter (pipeline/zero-signup.ts), so this shows what it enforces.
+      db.prepare(`SELECT emails AS opened FROM usage_daily WHERE scope = 'zero_signup_hour' AND scope_id = 'all' AND day = ?1`).bind(hourKey(now)),
+      // One row per inbox sent a confirmation today: a few dozen at most, since system email is capped per day.
+      db.prepare(`SELECT scope_id AS inbox, emails AS sent FROM usage_daily WHERE scope = 'confirm_inbox' AND day = ?1 AND emails > 0 ORDER BY emails DESC, scope_id LIMIT 5`).bind(today),
     ])
-  ).map((r) => r.results as Row[]) as [Row[], Row[], Row[], Row[], Row[], Row[]];
+  ).map((r) => r.results as Row[]) as [Row[], Row[], Row[], Row[], Row[], Row[], Row[], Row[]];
   const n = (v: number | null | undefined) => Number(v) || 0;
   const per = (total: number, unit: "hour" | "day") => Math.round((total / (unit === "hour" ? 7 * 24 : 7)) * 10) / 10;
   const f = formsRow[0] ?? {};
@@ -101,7 +107,7 @@ adminConsoleRoutes.get("/now", async (c) => {
     { key: "formsNoAccount", label: "New no-account forms", hour: n(f.hn), day: n(f.dn), hourNormal: per(n(f.bn), "hour"), dayNormal: per(n(f.bn), "day") },
     { key: "submissions", label: "Submissions stored", hour: n(s.h), day: n(s.d), hourNormal: per(n(s.b), "hour"), dayNormal: per(n(s.b), "day") },
     { key: "spam", label: "Spam stored", hour: n(s.hs), day: n(s.ds), hourNormal: per(n(s.bs), "hour"), dayNormal: per(n(s.bs), "day") },
-    { key: "confirmations", label: "Confirmation emails", hour: n(cf.h), day: n(cf.d), hourNormal: per(n(cf.b), "hour"), dayNormal: per(n(cf.b), "day") },
+    { key: "confirmations", label: "Addresses sent a confirmation", hour: n(cf.h), day: n(cf.d), hourNormal: per(n(cf.b), "hour"), dayNormal: per(n(cf.b), "day") },
     { key: "emails", label: "System emails", hour: null, day: emailsToday, hourNormal: null, dayNormal: per(emailsBefore, "day"), dayLabel: "today so far (UTC)" },
   ];
   const data: AdminNowDto = {
@@ -109,6 +115,15 @@ adminConsoleRoutes.get("/now", async (c) => {
     metrics,
     pause: await newEndpointsPause(c.env),
     shedding: n(shedRow[0]?.level) > 0,
+    hourlyCap: {
+      opened: n(hourRow[0]?.opened),
+      cap: limits.zeroSignupFormsPerHour,
+      warnAt: Math.floor(limits.zeroSignupFormsPerHour / 2),
+      hourStart,
+      pausedUntil: n(hourRow[0]?.opened) >= limits.zeroSignupFormsPerHour ? hourStart + HOUR : null,
+    },
+    confirmInboxes: (inboxRows as unknown as { inbox: string; sent: number }[]).map((r) => ({ inbox: r.inbox, sent: n(r.sent) })),
+    confirmInboxCap: limits.confirmationEmailsPerInboxPerDay,
     openReports: n(openRow[0]?.reports),
     openErrors: n(openRow[0]?.errors),
   };

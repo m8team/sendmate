@@ -1,5 +1,5 @@
 /** Pure rules for the admin console pages: filters in the URL, spike detection, labels. */
-import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type NowMetric } from '@sendm8/shared';
+import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminNowDto, type NowMetric } from '@sendm8/shared';
 import { ago, countryName } from '../pulse';
 
 export const FILTER_KEYS = ['window', 'status', 'country', 'ip', 'site', 'owner', 'account', 'form'] as const;
@@ -87,11 +87,26 @@ export function metricLevels(m: NowMetric) {
   return { hour: level(m.hour, m.hourNormal, floor.hour), day: level(m.day, m.dayNormal, floor.day) };
 }
 
-/** "usually 0.4" / "usually 12" / "usually none". */
-export function usual(normal: number | null) {
+/**
+ * "usually 0.4 an hour" / "usually 12 a day" / "usually none". `per` names what the average is over, so a
+ * count for part of a day isn't read against a smaller number than it is.
+ */
+export function usual(normal: number | null, per = '') {
   if (normal === null) return '';
-  if (normal === 0) return 'usually none';
-  return `usually ${normal < 10 ? normal.toLocaleString('en-GB', { maximumFractionDigits: 1 }) : Math.round(normal).toLocaleString('en-GB')}`;
+  if (normal === 0) return per ? `usually none ${per}` : 'usually none';
+  const value = normal < 10 ? normal.toLocaleString('en-GB', { maximumFractionDigits: 1 }) : Math.round(normal).toLocaleString('en-GB');
+  return per ? `usually ${value} ${per}` : `usually ${value}`;
+}
+
+/** "17:00 UTC". The hourly cap and its counter run on UTC clock hours. */
+export const utcClock = (ms: number) => `${new Date(ms).toISOString().slice(11, 16)} UTC`;
+
+export type CapLevel = 'normal' | 'warn' | 'paused';
+
+/** Where this hour's count of new no-account forms stands against the cap: warned from half, paused at the cap. */
+export function capLevel(cap: AdminNowDto['hourlyCap']): CapLevel {
+  if (cap.pausedUntil !== null || cap.opened >= cap.cap) return 'paused';
+  return cap.opened >= cap.warnAt ? 'warn' : 'normal';
 }
 
 export const WINDOW_LABELS: Record<ActivityWindow, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '24 hours', '7d': '7 days', '30d': '30 days' };

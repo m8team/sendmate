@@ -1,15 +1,15 @@
 <script setup lang="ts">
 /**
  * The frame every admin console page sits in: checks the visitor is an admin, then shows the page
- * title, the console's own navigation, and a banner while new no-account forms are switched off or
- * load shedding is on, so nobody forgets either is running. Every API call behind it 404s for non-admins.
+ * title, the console's own navigation, and a banner while new no-account forms are switched off, paused
+ * by the hourly cap, or load shedding is on, so nobody forgets any of them is running. Every API call behind it 404s for non-admins.
  */
 import { nextTick, onMounted, ref } from 'vue';
-import type { MeDto } from '@sendm8/shared';
+import { ADMIN_NEW_FORMS_LAST_HOUR, type MeDto } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { friendlyError } from '../../../../lib/api/errors';
 import { guardSession } from '../../../../lib/api/session';
-import { since } from './consoleRules';
+import { capLevel, since, utcClock } from './consoleRules';
 import { loadNow, now } from './nowStore';
 
 export type ConsolePage = 'overview' | 'live' | 'forms' | 'users' | 'blocks' | 'reports' | 'errors';
@@ -83,6 +83,16 @@ onMounted(async () => {
       <span class="notice-icon"><Icon name="alert" :size="20" /></span>
       <p class="notice-title">Load shedding is on</p>
       <div class="notice-body"><p>D1 is near its limits, so spam isn’t stored and new email endpoints are refused until the UTC day ends.</p></div>
+    </div>
+    <div v-if="now && capLevel(now.hourlyCap) === 'paused'" class="notice notice-signal console-banner" role="status">
+      <span class="notice-icon"><Icon name="pause" :size="20" /></span>
+      <p class="notice-title">New no-account forms are paused until {{ utcClock(now.hourlyCap.pausedUntil ?? now.hourlyCap.hourStart + 3_600_000) }}</p>
+      <div class="notice-body">
+        <p>
+          {{ now.hourlyCap.opened }} opened this hour, the most allowed. New ones resume by themselves at the next hour; existing forms and account forms
+          still work. <a :href="ADMIN_NEW_FORMS_LAST_HOUR">See this hour’s new forms</a>
+        </p>
+      </div>
     </div>
 
     <div v-if="state === 'loading'" class="console-skel" aria-busy="true">

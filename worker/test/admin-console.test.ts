@@ -18,7 +18,9 @@ import { hostSql } from "../src/admin/activity";
 import { inboxKey } from "../src/lib/email-address";
 import { abuseReports, emailAddresses, forms, submissions } from "../src/db/schema";
 import { newFormId, newId } from "../src/lib/ids";
-import { addChannel, api, createForm, createUser, db, DISCORD_URL, signIn } from "./helpers";
+import { getLimits } from "../src/config";
+import { hourKey } from "../src/lib/time";
+import { addChannel, api, createForm, createUser, db, DISCORD_URL, mockFetch, postJson, signIn } from "./helpers";
 import { ulid } from "ulidx";
 
 type Page<T> = { data: T[]; nextCursor: string | null };
@@ -129,6 +131,7 @@ describe("now", () => {
     await api("/admin/switches/new-endpoints", { method: "PUT", body: { on: false }, headers });
     expect((await get<Data<AdminNowDto>>("/admin/now")).body.data.pause).toBeNull();
   });
+
 });
 
 describe("activity", () => {
@@ -301,5 +304,25 @@ describe("users", () => {
     expect(detail.body.data.suspension).toMatchObject({ reason: "testing" });
     expect(detail.body.data.forms.map((f) => f.id)).toEqual([formId]);
     expect((await get(`/admin/users/nobody-here`)).status).toBe(404);
+  });
+});
+
+// Last, because the submission it makes would be the newest row in the activity tests above.
+describe("the hourly cap", () => {
+  it("reads the hourly cap on new no-account forms from the submit path's own counter", async () => {
+    mockFetch();
+    const cap = getLimits(env).zeroSignupFormsPerHour;
+    expect((await postJson("cap-reader@now.dev", { message: "hi" })).status).toBe(200);
+    const one = (await get<Data<AdminNowDto>>("/admin/now")).body.data;
+    expect(one.hourlyCap).toMatchObject({ opened: 1, cap, warnAt: Math.floor(cap / 2), pausedUntil: null });
+    // The confirmation email it sent counts against its inbox for today.
+    expect(one.confirmInboxes).toContainEqual({ inbox: "cap-reader@now.dev", sent: 1 });
+    expect(one.confirmInboxCap).toBe(getLimits(env).confirmationEmailsPerInboxPerDay);
+
+    await env.DB.prepare("UPDATE usage_daily SET emails = ?1 WHERE scope = 'zero_signup_hour' AND day = ?2").bind(cap, hourKey(Date.now())).run();
+    const full = (await get<Data<AdminNowDto>>("/admin/now")).body.data.hourlyCap;
+    expect(full.opened).toBe(cap);
+    expect(full.pausedUntil).toBe(full.hourStart + HOUR);
+    expect(new Date(full.hourStart).toISOString().slice(0, 13)).toBe(hourKey(Date.now()));
   });
 });

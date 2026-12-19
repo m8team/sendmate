@@ -559,6 +559,15 @@ export interface AdminNowDto {
   pause: NewEndpointsPause | null;
   /** Automatic load shedding (D1 near its limits): spam isn't stored and new email endpoints are refused, until the UTC day ends. */
   shedding: boolean;
+  /**
+   * The instance's hourly cap on new no-account forms (limits.zeroSignupFormsPerHour), read from the
+   * counter the submit path keeps for the current UTC clock hour. New ones are refused once `opened`
+   * reaches `cap`, until `pausedUntil`; ops get a warning at `warnAt`.
+   */
+  hourlyCap: { opened: number; cap: number; warnAt: number; hourStart: number; pausedUntil: number | null };
+  /** Today's (UTC) busiest inboxes by confirmation emails sent, against the per-inbox daily cap. */
+  confirmInboxes: { inbox: string; sent: number }[];
+  confirmInboxCap: number;
   openReports: number;
   openErrors: number;
 }

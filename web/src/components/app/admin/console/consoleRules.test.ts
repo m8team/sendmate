@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bigProvider, browserHint, countryLabel, filtersFromQuery, filtersToQuery, ipShort, level, liveLink, metricLevels, narrowed, usual } from './consoleRules';
+import { bigProvider, browserHint, capLevel, countryLabel, filtersFromQuery, filtersToQuery, ipShort, level, liveLink, metricLevels, narrowed, usual, utcClock } from './consoleRules';
 
 describe('filters in the URL', () => {
   it('round-trip, dropping empty and unknown values', () => {
@@ -52,6 +52,17 @@ describe('spikes', () => {
     expect(usual(0.42)).toBe('usually 0.4');
     expect(usual(1234.5)).toBe('usually 1,235');
     expect(usual(null)).toBe('');
+    expect(usual(0.42, 'an hour')).toBe('usually 0.4 an hour');
+    expect(usual(0, 'in a whole day')).toBe('usually none in a whole day');
+  });
+
+  it('reads the hourly cap: warned from half, paused at the cap', () => {
+    const hourStart = Date.UTC(2026, 11, 18, 16);
+    const cap = (opened: number) => ({ opened, cap: 100, warnAt: 50, hourStart, pausedUntil: opened >= 100 ? hourStart + 3_600_000 : null });
+    expect(capLevel(cap(37))).toBe('normal');
+    expect(capLevel(cap(50))).toBe('warn');
+    expect(capLevel(cap(100))).toBe('paused');
+    expect(utcClock(hourStart + 3_600_000)).toBe('17:00 UTC');
   });
 });
 

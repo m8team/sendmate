@@ -7,7 +7,8 @@
 import { computed, onMounted, ref } from 'vue';
 import Icon from '../../../ui/Icon.vue';
 import { friendlyError } from '../../../../lib/api/errors';
-import { metricLevels, usual, type Level } from './consoleRules';
+import { ADMIN_NEW_FORMS_LAST_HOUR } from '@sendm8/shared';
+import { capLevel, metricLevels, usual, utcClock, type Level } from './consoleRules';
 import { loadNow, now } from './nowStore';
 
 const error = ref('');
@@ -25,6 +26,9 @@ const tiles = computed(() => (now.value?.metrics ?? []).map((m) => ({ ...m, leve
 const worst = (a: Level, b: Level) => (a === 'spike' || b === 'spike' ? 'spike' : a === 'high' || b === 'high' ? 'high' : 'normal');
 const anySpike = computed(() => tiles.value.some((t) => worst(t.levels.hour, t.levels.day) === 'spike'));
 const n = (v: number) => v.toLocaleString('en-GB');
+const cap = computed(() => now.value?.hourlyCap ?? null);
+const capState = computed(() => (cap.value ? capLevel(cap.value) : 'normal'));
+const capShare = computed(() => (cap.value ? Math.min(1, cap.value.opened / Math.max(1, cap.value.cap)) : 0));
 
 async function refresh() {
   loading.value = true;
@@ -53,28 +57,55 @@ onMounted(() => void loadNow());
     </div>
     <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
     <div v-else-if="!now" class="skel" style="height: 9rem" aria-hidden="true"></div>
-    <ul v-else role="list" class="ns-tiles" :class="{ 'is-loading': loading }">
+    <template v-else>
+    <div v-if="cap" class="ns-cap" :class="`is-${capState}`">
+      <a :href="ADMIN_NEW_FORMS_LAST_HOUR" class="ns-cap-link">
+        <span class="ns-label">New no-account forms this hour ({{ utcClock(cap.hourStart) }} to {{ utcClock(cap.hourStart + 3_600_000) }})</span>
+        <span class="ns-line">
+          <span class="ns-value tabular">{{ n(cap.opened) }} of {{ n(cap.cap) }}</span>
+          <span v-if="capState === 'paused'" class="ns-flag"><Icon name="pause" :size="12" /> Paused until {{ utcClock(cap.pausedUntil ?? cap.hourStart + 3_600_000) }}</span>
+          <span v-else-if="capState === 'warn'" class="ns-flag is-high"><Icon name="alert" :size="12" /> Past half: ops were warned</span>
+          <span v-else class="ns-when">pauses at {{ n(cap.cap) }}, warns at {{ n(cap.warnAt) }}</span>
+        </span>
+        <span class="ns-meter" role="img" :aria-label="`${cap.opened} of ${cap.cap} used`">
+          <span class="ns-meter-fill" :style="{ inlineSize: `${capShare * 100}%` }"></span>
+          <span class="ns-meter-half" aria-hidden="true"></span>
+        </span>
+      </a>
+      <div v-if="now.confirmInboxes.length" class="ns-inboxes">
+        <p class="ns-label">Confirmation emails today (UTC), busiest inboxes · cap {{ now.confirmInboxCap }} each</p>
+        <ul role="list">
+          <li v-for="i in now.confirmInboxes" :key="i.inbox">
+            <a class="mono ns-inbox" :href="`/app/admin/live?view=forms&window=24h&owner=${encodeURIComponent(i.inbox)}`">{{ i.inbox }}</a>
+            <span class="tabular" :class="{ 'ns-at-cap': i.sent >= now.confirmInboxCap }">{{ i.sent }} of {{ now.confirmInboxCap }}<template v-if="i.sent >= now.confirmInboxCap"> · at cap</template></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <ul role="list" class="ns-tiles" :class="{ 'is-loading': loading }">
       <li v-for="t in tiles" :key="t.key" class="ns-tile" :class="`is-${worst(t.levels.hour, t.levels.day)}`">
         <a :href="LIVE[t.key]" class="ns-link">
           <span class="ns-label">{{ t.label }}</span>
           <span v-if="t.hour !== null" class="ns-line">
             <span class="ns-value tabular">{{ n(t.hour) }}</span>
-            <span class="ns-when">last hour · {{ usual(t.hourNormal) }}</span>
+            <span class="ns-when">last hour · {{ usual(t.hourNormal, 'an hour') }}</span>
             <span v-if="t.levels.hour === 'spike'" class="ns-flag"><Icon name="alert" :size="12" /> Spike</span>
             <span v-else-if="t.levels.hour === 'high'" class="ns-flag is-high">High</span>
           </span>
           <span class="ns-line">
             <span class="ns-value ns-value-sm tabular">{{ n(t.day) }}</span>
-            <span class="ns-when">{{ t.dayLabel ?? 'last 24h' }} · {{ usual(t.dayNormal) }}</span>
+            <span class="ns-when">{{ t.dayLabel ?? 'last 24h' }} · {{ usual(t.dayNormal, t.key === 'emails' ? 'in a whole day' : 'a day') }}</span>
             <span v-if="t.levels.day === 'spike'" class="ns-flag"><Icon name="alert" :size="12" /> Spike</span>
             <span v-else-if="t.levels.day === 'high'" class="ns-flag is-high">High</span>
           </span>
         </a>
       </li>
     </ul>
+    </template>
     <p v-if="now" class="ns-foot">
-      Usual = daily or hourly average over the 7 days before the last 24 hours. Confirmation emails count addresses sent one, so repeats
-      are a floor. System emails are counted per UTC day only.
+      “Usually” is the average hour or day in the 7 days before the last 24 hours. Addresses sent a confirmation counts each address
+      once, at its latest send, so it’s a floor on emails sent. System emails are only counted per UTC day, so today so far is set against a
+      whole day.
     </p>
   </section>
 </template>
@@ -153,10 +184,100 @@ onMounted(() => void loadNow());
 .ns-flag.is-high {
   color: var(--warn);
 }
+.ns-cap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-bottom: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+.ns-cap.is-warn {
+  background: var(--warn-wash);
+}
+.ns-cap.is-paused {
+  background: var(--signal-wash);
+}
+.ns-cap-link {
+  display: grid;
+  gap: 0.35rem;
+  padding: var(--s-3) var(--s-4);
+  color: inherit;
+  text-decoration: none;
+}
+.ns-cap-link:hover {
+  background: var(--bg-sunk);
+}
+.ns-meter {
+  position: relative;
+  display: block;
+  block-size: 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-sunk);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.ns-meter-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: #257de0;
+  border-radius: 999px;
+}
+:global([data-theme='dark']) .ns-meter-fill {
+  background: #338ced;
+}
+.is-warn .ns-meter-fill {
+  background: var(--warn);
+}
+.is-paused .ns-meter-fill {
+  background: var(--signal-text);
+}
+.ns-meter-half {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 2px;
+  background: var(--fg-muted);
+}
+.ns-inboxes {
+  padding: var(--s-3) var(--s-4);
+  border-inline-start: 1px solid var(--line);
+  min-width: 0;
+}
+.ns-inboxes ul {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.35rem;
+  font-size: var(--fs-xs);
+}
+.ns-inboxes li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s-2);
+}
+.ns-inbox {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ns-at-cap {
+  font-weight: 600;
+  color: var(--signal-text);
+}
 .ns-foot {
   margin-top: var(--s-2);
   font-size: var(--fs-2xs);
   color: var(--fg-muted);
+}
+@media (max-width: 700px) {
+  .ns-cap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ns-inboxes {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
 }
 @media (max-width: 900px) {
   .ns-tiles {
