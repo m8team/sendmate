@@ -83,7 +83,7 @@ const zeroSignupCode = `
       We also count every way of writing your address as one inbox: <code>you+shop@example.com</code> and <code>you+blog@example.com</code> are both
       you, and so are <code>y.o.u@gmail.com</code> and <code>you@googlemail.com</code>. One inbox gets at most {limits.confirmationsPerInboxPerDay}
       confirmation emails a day, and can have {limits.unconfirmedFormsPerInbox} new forms waiting for confirmation at once. Confirm those (or sign in)
-      before you set up another; forms you’ve confirmed don’t count. Click <strong>No, this wasn’t me</strong> on any of them and we stop for all of them.
+      before you set up another; forms you’ve confirmed, and ones left unconfirmed for over 30 days, don’t count. Click <strong>No, this wasn’t me</strong> on any of them and we stop for all of them.
     </p>
   </Callout>
 
@@ -91,7 +91,8 @@ const zeroSignupCode = `
     <p>
       Zero-signup forms send email only. When you want Discord, Slack, webhooks or the dashboard inbox, <a href="/app/sign-in">sign in</a> with GitHub or
       Google using the same verified email address, and your existing forms move into your account automatically. That includes forms sent to a
-      <code>+tag</code> of it, like <code>you+portfolio@example.com</code>, and anything still waiting for confirmation is delivered then.
+      <code>+tag</code> of it, like <code>you+portfolio@example.com</code>, and for Gmail any spelling of it (dots, googlemail.com), and anything
+      still waiting for confirmation is delivered then.
     </p>
     <p>
       Signed in with a different address, like your personal email for a form that goes to <code>hello@yourbusiness.com</code>? Add the form’s address

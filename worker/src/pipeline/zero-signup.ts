@@ -12,7 +12,7 @@ import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templa
 import { findByToken } from "../email/verification";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
 import { sha256Hex } from "../lib/crypto";
-import { inboxKey, ownDomain, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
+import { inboxKey, ownDomain, ownedInbox, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
 import { isLocalHost, parseHttpUrl } from "../lib/http";
 import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
@@ -64,17 +64,18 @@ export function releaseZeroSignupSlot(env: Env, ipHash: string | null, now: numb
 }
 
 /**
- * Where an inbox stands, across every alias of it (`inboxKey()`): how many of its forms wait for
- * confirmation, and whether its owner has said "Not me" to any of them. "Not me" on one alias counts
+ * Where an inbox stands, across every alias of it (`inboxKey()`): how many of its forms made in the last
+ * 30 days wait for confirmation (older ones are forgotten, as reminders are, so three posts can't lock an
+ * inbox out for good), and whether its owner has said "Not me" to any of them. "Not me" on one alias counts
  * for all of them, since the same person reads them all.
  */
-export async function inboxStanding(env: Env, inbox: string): Promise<{ waiting: number; declined: boolean }> {
+export async function inboxStanding(env: Env, inbox: string, now = Date.now()): Promise<{ waiting: number; declined: boolean }> {
   const row = await env.DB.prepare(
-    `SELECT coalesce(sum(status = 'pending_confirmation'), 0) AS waiting,
+    `SELECT coalesce(sum(status = 'pending_confirmation' AND created_at >= ?3), 0) AS waiting,
             coalesce(max(status = 'disabled' AND flagged_reason = ?2), 0) AS declined
      FROM forms WHERE owner_inbox = ?1 AND user_id IS NULL`,
   )
-    .bind(inbox, DECLINED_REASON)
+    .bind(inbox, DECLINED_REASON, now - REMIND_WITHIN_MS)
     .first<{ waiting: number; declined: number }>();
   return { waiting: row?.waiting ?? 0, declined: Boolean(row?.declined) };
 }
@@ -471,7 +472,8 @@ export async function declineZeroSignup(env: Env, token: string, now = Date.now(
 /**
  * Moves unclaimed forms into the user's account for every address they've proven they own: the
  * verified email they signed in with, and any address they've verified in Email settings. Forms sent
- * to a `+tag` of those (same inbox) count too. Proving ownership is what confirming would have done,
+ * to other spellings of the same inbox count too (a `+tag`, and for Gmail dots and googlemail.com; see
+ * ownedInbox). Proving ownership is what confirming would have done,
  * so pending forms activate and a previous "Not me" is undone. Forms an admin disabled stay disabled.
  * Returns the claimed forms, and those that just opened, whose waiting messages need delivering.
  */
@@ -493,6 +495,9 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
   if (emails.length === 0) return none;
   const db = getDb(env);
 
+  // Every spelling of an inbox the user is sure to own (dots and googlemail.com for Gmail, +tags), by the
+  // stored inbox key; and by address too, for forms whose key isn't filled in.
+  const inboxes = [...new Set(emails.map(ownedInbox).filter((k): k is string => k !== null))];
   const matches = emails.flatMap((email) => {
     const variants = plusVariantsPattern(email);
     return [eq(forms.ownerEmail, email), ...(variants ? [sql`${forms.ownerEmail} LIKE ${variants} ESCAPE '!'`] : [])];
@@ -500,10 +505,12 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
   const candidates = await db
     .select()
     .from(forms)
-    .where(and(isNull(forms.userId), or(...matches)))
+    .where(and(isNull(forms.userId), or(...matches, ...(inboxes.length ? [inArray(forms.ownerInbox, inboxes)] : []))))
     .all();
   // The LIKE only narrows the query; this decides.
-  const unclaimed = candidates.filter((f) => f.ownerEmail && emails.some((email) => reachesInboxOf(f.ownerEmail!, email)));
+  const unclaimed = candidates.filter(
+    (f) => f.ownerEmail && ((f.ownerInbox !== null && inboxes.includes(f.ownerInbox)) || emails.some((email) => reachesInboxOf(f.ownerEmail!, email))),
+  );
   if (unclaimed.length === 0) return none;
 
   const now = Date.now();

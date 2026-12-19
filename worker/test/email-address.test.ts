@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getDb } from "../src/db/client";
 import { forms } from "../src/db/schema";
 import { newFormId } from "../src/lib/ids";
-import { inboxKey, ownDomain, plusBase, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
+import { inboxKey, ownDomain, ownedInbox, plusBase, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
 
 describe("plus addressing", () => {
   it("strips the tag and lowercases", () => {
@@ -59,6 +59,15 @@ describe("inboxKey", () => {
   it("leaves odd addresses as they are, lowercased", () => {
     expect(inboxKey(" +tag@Example.org ")).toBe("+tag@example.org");
     expect(inboxKey("no-at-sign")).toBe("no-at-sign");
+  });
+});
+
+describe("ownedInbox", () => {
+  it("is the inbox key only when owning the address proves owning the inbox", () => {
+    expect(ownedInbox("V.ictim+login@GoogleMail.com")).toBe("victim@gmail.com");
+    expect(ownedInbox("kim@example.org")).toBe("kim@example.org");
+    expect(ownedInbox("kim@example.org.")).toBe("kim@example.org");
+    expect(ownedInbox("kim+shop@example.org")).toBeNull();
   });
 });
 

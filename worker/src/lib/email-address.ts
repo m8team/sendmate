@@ -35,6 +35,18 @@ export function inboxKey(email: string): string {
   return name ? `${name}@gmail.com` : `${local}@${domain}`;
 }
 
+/**
+ * The inbox an owner of `email` is sure to own: its inboxKey(), or null when owning `email` doesn't prove
+ * that. A Gmail address owns all of its inbox's spellings (Google delivers every dot and +tag to it), and
+ * an untagged address on any domain owns its +tags and trailing-dot spellings. A tagged address elsewhere
+ * proves only itself: on some domains `kim+a@` is a mailbox of its own, not kim's.
+ */
+export function ownedInbox(email: string): string | null {
+  const lower = email.trim().toLowerCase();
+  const key = inboxKey(lower);
+  return key.endsWith("@gmail.com") || plusBase(lower) === lower ? key : null;
+}
+
 /** True when mail to `address` reaches the owner of `owner`: the same address, or a `+tag` of it. */
 export function reachesInboxOf(address: string, owner: string): boolean {
   const o = owner.trim().toLowerCase();

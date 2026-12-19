@@ -574,6 +574,34 @@ describe("claiming", () => {
     for (const email of [theirs, sibling, victim]) expect((await formFor(email))?.userId).toBeNull();
   }, 20_000);
 
+  it("claims every spelling of a Gmail inbox when its owner signs in, which lifts the waiting-forms cap", async () => {
+    mockFetch();
+    const name = `gm${Date.now()}${counter++}`;
+    const spellings = [`${name.slice(0, 2)}.${name.slice(2)}@gmail.com`, `${name}@googlemail.com`, `${name}+a@googlemail.com`];
+    for (const alias of spellings) expect((await postJson(alias, { message: "hi" })).status).toBe(200);
+    expect((await postJson(`${name}+more@gmail.com`, { message: "hi" })).status).toBe(429);
+
+    // Even signed in with a tag: Gmail delivers every +tag and dot to the same inbox.
+    const owner = await createUser({ email: `${name}+login@gmail.com` });
+    await api("/me", { headers: (await signIn(owner.id)).headers });
+    for (const alias of spellings) expect((await formFor(alias))?.userId, alias).toBe(owner.id);
+    expect((await postJson(`${name}+more@gmail.com`, { message: "hi" })).status).toBe(200);
+  });
+
+  it("only claims by inbox where the signed-in address is sure to reach it", async () => {
+    mockFetch();
+    const base = `kim${Date.now()}${counter++}@mail-host.dev`;
+    await postJson(base.replace("@", "+blog@"), { message: "hi" });
+    // Outside Gmail a +tag could be a mailbox of its own, so a tagged sign-in still claims only itself.
+    const tagOwner = await createUser({ email: base.replace("@", "+shop@") });
+    await api("/me", { headers: (await signIn(tagOwner.id)).headers });
+    expect((await formFor(base.replace("@", "+blog@")))?.userId).toBeNull();
+    // The untagged address owns them all.
+    const owner = await createUser({ email: base });
+    await api("/me", { headers: (await signIn(owner.id)).headers });
+    expect((await formFor(base.replace("@", "+blog@")))?.userId).toBe(owner.id);
+  });
+
   it("claims forms sent to another address once you verify it in your account, and delivers what waited", async () => {
     mockFetch();
     const siteAddress = uniqueEmail();
@@ -704,6 +732,15 @@ describe("one inbox, however it's spelled", () => {
     expect(await listSubmissions(forms_[0]!.id)).toHaveLength(2);
     await new Promise((r) => setTimeout(r, 100));
     expect(http.emails().filter((e) => e.to[0]!.startsWith(name))).toHaveLength(limit);
+  });
+
+  it("forgets forms left unconfirmed for more than 30 days", async () => {
+    mockFetch();
+    const name = gmailInbox();
+    for (let i = 0; i < getLimits(env).unconfirmedFormsPerInbox; i++) await postJson(`${name}+${i}@gmail.com`, { message: "hi" });
+    expect((await postJson(`${name}+later@gmail.com`, { message: "hi" })).status).toBe(429);
+    await db().update(forms).set({ createdAt: Date.now() - 31 * 24 * 3600_000 }).where(eq(forms.ownerEmail, `${name}+0@gmail.com`));
+    expect((await postJson(`${name}+later@gmail.com`, { message: "hi" })).status).toBe(200);
   });
 
   it("still gives honeypot hits their silent fake success on a capped or declined inbox", async () => {
