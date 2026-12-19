@@ -302,6 +302,17 @@ describe("AI spam scoring", () => {
     expect(looksStructured({ data: four, meta: { ...meta, spamReasons: ["no_browser"] } })).toBe(false); // already suspicious
   });
 
+  it("doesn't count a hidden field with the page's own address as a link or an answer", () => {
+    const meta = { ipHash: null, country: null, userAgent: null, referrer: "https://builder.example/kontakt", special: {}, spamReasons: [] as string[] };
+    const callback = { name: "Артем", phone: "+7 919 555-01-80", source: "contact-form", page: `https://builder.example/?utm_source=${"x".repeat(90)}#contact` };
+    expect(looksStructured({ data: callback, meta })).toBe(true);
+    // Another site's address is a link, and so is the page's own inside a sentence.
+    expect(looksStructured({ data: { ...callback, page: "https://elsewhere.example/" }, meta })).toBe(false);
+    expect(looksStructured({ data: { ...callback, source: "see https://builder.example/" }, meta })).toBe(false);
+    // Unknown page: nothing to compare the address with.
+    expect(looksStructured({ data: callback, meta: { ...meta, referrer: null } })).toBe(false);
+  });
+
   it("only spares non-Latin messages whose sender's name is in the same kind of script", () => {
     const russian = "Реальные отзывы клиентов и продвижение сайта в поисковых системах";
     // Spared: the name matches the message, or there's no name to compare.

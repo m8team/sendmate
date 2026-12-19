@@ -6,7 +6,7 @@ import { claimCounter } from "../email/budget";
 import { plusBase } from "../lib/email-address";
 import { dayKey } from "../lib/time";
 import { captureError } from "../ops/errors";
-import { submitterEmail } from "./spam";
+import { ownPageAddress, submitterEmail } from "./spam";
 
 /**
  * Cloudflare retired the 8B model this used on 20 Nov 2026. On 134 past submissions this one caught the
@@ -128,13 +128,16 @@ export function aiMayNotBinAlone(data: SubmissionRow["data"]): boolean {
  * count, a few choices. There's no free text for the model to judge, and it scored a genuine company
  * lead 95 on exactly that. Spared only when four or more fields are all short, none has a link, and
  * nothing else (the heuristics, a missing browser) already looked wrong.
+ *
+ * A hidden field holding the page's own address isn't a link or an answer, so it's left out: a callback
+ * form's name and phone number were binned at 90-100 because of one (Dec 2026).
  */
 export function looksStructured(submission: Pick<SubmissionRow, "data" | "meta">): boolean {
   if (submission.meta.spamReasons.length > 0) return false;
   const values = Object.values(submission.data)
     .flat()
     .map((v) => String(v).trim())
-    .filter((v) => v && !/^[^\s@]+@[^\s@]+$/.test(v));
+    .filter((v) => v && !/^[^\s@]+@[^\s@]+$/.test(v) && !ownPageAddress(v, submission.meta.referrer));
   if (Object.keys(submission.data).length < 4) return false;
   return values.every((v) => v.length <= 80 && !/https?:\/\/|www\./i.test(v));
 }

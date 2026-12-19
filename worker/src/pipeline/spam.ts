@@ -70,6 +70,17 @@ function hostOf(url: string | null | undefined): string | null {
   }
 }
 
+/**
+ * Whether a value is nothing but an address on the site the form was sent from. Forms often add a hidden
+ * field with the page's own address, and it isn't a link anyone is promoting (a St Petersburg form, Dec 2026).
+ * The page the browser names is the sender's claim, so this only ever spares a value from counting against
+ * the message; it's no sign that the message is genuine.
+ */
+export function ownPageAddress(value: string, referrer: string | null | undefined): boolean {
+  const pageHost = hostOf(referrer);
+  return pageHost !== null && BARE_URL.test(value) && hostOf(value) === pageHost;
+}
+
 /** "Kozey - Braun": a company name made of two surnames, as fake-data generators (Faker) write them. */
 const GENERATED_COMPANY = /^[A-Z][a-z]+ - [A-Z][a-z]+$/;
 const COMPANY_FIELD = /company|organi[sz]ation|business/i;
@@ -301,11 +312,8 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
     reasons.push("generated_company");
   }
 
-  // Forms often add a hidden field with the page's own address. Next to a short message that URL is the
-  // longest value, so it isn't treated as the message (a St Petersburg form, Dec 2026).
-  const pageHost = hostOf(opts.referrer);
-  const ownPage = (v: string) => pageHost !== null && BARE_URL.test(v) && hostOf(v) === pageHost;
-  const longest = values.filter((v) => !ownPage(v)).reduce((a, b) => (b.length > a.length ? b : a), "");
+  // Next to a short message the page's own address is the longest value, so it isn't treated as the message.
+  const longest = values.filter((v) => !ownPageAddress(v, opts.referrer)).reduce((a, b) => (b.length > a.length ? b : a), "");
   const urlOnly = Boolean(longest) && BARE_URL.test(longest);
   if (urlOnly) {
     score += 0.3;
