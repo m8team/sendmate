@@ -1,6 +1,6 @@
 import { waitUntil } from "cloudflare:workers";
 import { count, isNull, min } from "drizzle-orm";
-import type { HeardFrom } from "@sendm8/shared";
+import { ADMIN_NEW_FORMS_LAST_HOUR, ADMIN_PAGES, adminFormPath, type HeardFrom } from "@sendm8/shared";
 import type { FormRow } from "../db/client";
 import { getDb } from "../db/client";
 import { abuseReports, user } from "../db/schema";
@@ -28,7 +28,7 @@ export async function signupAlert(env: AlertEnv, created: { name: string; email:
       { name: "Email", value: maskEmail(created.email) },
       ...(total ? [{ name: "Accounts", value: total.n.toLocaleString("en-GB") }] : []),
     ],
-    path: "/app/admin",
+    path: ADMIN_PAGES.users,
   });
 }
 
@@ -49,7 +49,7 @@ export function alertHeardFrom(env: AlertEnv, user: { name: string }, source: He
     kind: "heard_from",
     title: `${plain(user.name || "Someone", 60)} found sendm8 via ${HEARD_FROM_LABELS[source].toLowerCase()}`,
     ...(detail && { description: `“${plain(detail, 200)}”` }),
-    path: "/app/admin#office-growth",
+    path: `${ADMIN_PAGES.overview}#office-growth`,
   });
 }
 
@@ -64,6 +64,7 @@ export function alertFormCreated(env: AlertEnv, form: Pick<FormRow, "id" | "name
       { name: "Owner", value: maskEmail(via.ownerEmail) },
       ...(via.site ? [{ name: "Site", value: plain(via.site, 100) }] : []),
     ],
+    path: adminFormPath(form.id),
   });
 }
 
@@ -77,7 +78,7 @@ export function alertFormFlagged(env: AlertEnv, form: Pick<FormRow, "id" | "name
       { name: "Reporters", value: String(reporters) },
       { name: "Latest reason", value: reason },
     ],
-    path: "/app/admin#office-reports",
+    path: ADMIN_PAGES.reports,
     dedupeKey: form.id,
   });
 }
@@ -97,7 +98,7 @@ export function alertAbuseReport(env: AlertEnv, form: Pick<FormRow, "id" | "name
       { name: "Reason", value: report.reason },
       ...(report.details ? [{ name: "Details", value: plain(report.details, 300) }] : []),
     ],
-    path: "/app/admin#office-reports",
+    path: ADMIN_PAGES.reports,
     dedupeKey: form.id,
     dedupeWindow: "day",
   });
@@ -124,7 +125,7 @@ export async function alertReportsWaiting(env: AlertEnv, now = Date.now()): Prom
       kind: "reports_waiting",
       title: open.n === 1 ? "An abuse report is waiting for review" : `${open.n} abuse reports are waiting for review`,
       fields: [{ name: "Oldest", value: days === 1 ? "1 day ago" : `${days} days ago` }],
-      path: "/app/admin#office-reports",
+      path: ADMIN_PAGES.reports,
       dedupeKey: "open",
       dedupeWindow: "day",
     },
@@ -142,7 +143,7 @@ export function alertSubmissionHeld(env: AlertEnv, form: Pick<FormRow, "id" | "n
       ? `It asks for \`${plain(why.slice("sensitive_field:".length), 60)}\`, which phishing forms collect. Nothing was delivered.`
       : "The form is flagged, so nothing was delivered.",
     fields: [{ name: "Form", value: form.userId ? `${plain(form.name, 100)} (${form.id})` : form.id }],
-    path: "/app/admin#office-reports",
+    path: adminFormPath(form.id),
     dedupeKey: form.id,
   });
 }
@@ -208,7 +209,7 @@ export function alertNewFormsSurge(env: AlertEnv, opened: number, limit: number,
       { name: "Opened this hour", value: String(opened) },
       { name: "Pauses at", value: String(limit) },
     ],
-    path: "/app/admin",
+    path: ADMIN_NEW_FORMS_LAST_HOUR,
     dedupeKey: hour,
   });
 }
@@ -228,7 +229,7 @@ export function alertNewFormsPaused(env: AlertEnv, limit: number, hour: string) 
       { name: "Cap", value: String(limit) },
       { name: "Resumes", value: nextHour(hour) },
     ],
-    path: "/app/admin",
+    path: ADMIN_NEW_FORMS_LAST_HOUR,
     dedupeKey: hour,
   });
 }

@@ -1,4 +1,4 @@
-import type { ErrorGroupDto, ErrorSource } from "@sendm8/shared";
+import { ADMIN_PAGES, type ErrorGroupDto, type ErrorSource } from "@sendm8/shared";
 import { eq, lt, sql } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
@@ -219,7 +219,7 @@ function errorAlert(report: ErrorReport, reason: "new" | "regressed" | "mileston
     title,
     description: `**${plain(report.name, 100)}**: ${plain(report.message, 500)}${stack ? `\n\`\`\`\n${stack.slice(0, 1500)}\n\`\`\`` : ""}`,
     fields: Object.entries(context).flatMap(([name, value]) => (value ? [{ name, value: plain(value, 200) }] : [])),
-    path: "/app/admin#office-errors",
+    path: ADMIN_PAGES.errors,
   };
 }
 

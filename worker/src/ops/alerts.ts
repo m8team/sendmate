@@ -29,7 +29,7 @@ export interface OpsAlert {
   title: string;
   description?: string;
   fields?: { name: string; value: string }[];
-  /** Dashboard path to act on it, e.g. "/app/admin#office-reports". */
+  /** Dashboard path to act on it, e.g. "/app/admin/reports" (ADMIN_PAGES in @sendm8/shared). */
   path?: string;
   /** Only the first alert with this key is sent per `dedupeWindow`. */
   dedupeKey?: string;

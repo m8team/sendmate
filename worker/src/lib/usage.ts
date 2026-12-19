@@ -1,4 +1,4 @@
-import type { AdminUsageDto } from "@sendm8/shared";
+import { ADMIN_PAGES, type AdminUsageDto } from "@sendm8/shared";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
@@ -109,7 +109,7 @@ export async function checkUsage(env: Env, now = Date.now()) {
       databaseRatio >= ALERT_THRESHOLDS[0] && "Database filling up: set submissionRetentionDays in LIMITS_JSON, or move to Workers Paid (10 GB).",
     ].filter(Boolean);
     const description = [...alerts.map((a) => `• ${a}`), ...notes].join("\n");
-    await notifyOps(env, { kind: "usage", title: `Usage alert for ${usage.day}`, description, path: "/app/admin" }, now);
+    await notifyOps(env, { kind: "usage", title: `Usage alert for ${usage.day}`, description, path: ADMIN_PAGES.overview }, now);
   }
   return { usage, alerts, shed };
 }
