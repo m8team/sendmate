@@ -17,7 +17,7 @@ export interface SpamVerdict {
  * Field names that suggest a form is harvesting credentials or card details.
  * Names are normalised (lowercase, separators removed) before matching.
  */
-export const PHISHING_FIELD_NAMES = [
+const PHISHING_FIELDS = new Set([
   "password",
   "passwd",
   "pwd",
@@ -40,8 +40,7 @@ export const PHISHING_FIELD_NAMES = [
   "mnemonic",
   "privatekey",
   "walletphrase",
-];
-const PHISHING_FIELDS = new Set(PHISHING_FIELD_NAMES);
+]);
 
 const SPAM_PHRASES = [
   /\bcasino\b/i,

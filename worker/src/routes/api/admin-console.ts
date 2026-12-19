@@ -21,7 +21,7 @@ import { createRouter, requireAdmin } from "../../app";
 import { getLimits } from "../../config";
 import { emailDomain, formRef, formsQuery, isNarrowed, parseFilters, requestMeta, siteOf, submissionsQuery, topGroups, type FormRowRaw } from "../../admin/activity";
 import { inboxKey, plusBase } from "../../lib/email-address";
-import { submissionContents } from "../../admin/contents";
+import { messageKey, submissionContents } from "../../admin/contents";
 import { getDb } from "../../db/client";
 import { forms } from "../../db/schema";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../../files/storage";
@@ -145,6 +145,15 @@ adminConsoleRoutes.put("/switches/new-endpoints", async (c) => {
 
 type SubmissionRowRaw = FormRowRaw & { sid: string; screated: number; sstatus: SubmissionStatus; score: number; meta: string; data: string };
 
+const parseReasons = (json: string | null): string[] | null => {
+  try {
+    const reasons: unknown = json ? JSON.parse(json) : null;
+    return Array.isArray(reasons) ? reasons.filter((r): r is string => typeof r === "string") : null;
+  } catch {
+    return null;
+  }
+};
+
 const parseMeta = (json: string | null): Partial<SubmissionMeta> | null => {
   try {
     return json ? (JSON.parse(json) as Partial<SubmissionMeta>) : null;
@@ -193,7 +202,7 @@ adminConsoleRoutes.get("/activity/offenders", async (c) => {
   filters.window ??= "24h";
   const now = Date.now();
   type FormGroupRow = { id: string; status: FormStatus; user_id: string | null; owner: string | null; inbox: string | null; ip: string | null; country: string | null; referrer: string | null };
-  type SubGroupRow = { formId: string; owner: string | null; ip: string | null; country: string | null; referrer: string | null; message: string | null };
+  type SubGroupRow = { formId: string; owner: string | null; ip: string | null; country: string | null; referrer: string | null; status: string; data: string | null; reasons: string | null };
   const [formRows, subRows] = (await c.env.DB.batch([
     formsQuery(c.env.DB, filters, { limit: GROUP_FORMS, now, columns: "groups" }),
     submissionsQuery(c.env.DB, { ...filters, status: filters.status && ["ok", "spam", "held", "pending_challenge"].includes(filters.status) ? filters.status : undefined }, { limit: GROUP_SUBMISSIONS, now, columns: "groups" }),
@@ -220,7 +229,7 @@ adminConsoleRoutes.get("/activity/offenders", async (c) => {
       country: topGroups(sr, (r) => r.country),
       site: topGroups(sr, (r) => siteOf(r.referrer)),
       form: topGroups(sr, (r) => r.formId).map((g) => ({ ...g, label: owners.get(g.key) ?? undefined })),
-      message: topGroups(sr, (r) => r.message),
+      message: topGroups(sr, (r) => messageKey(r.data, r.status, parseReasons(r.reasons))),
     },
   };
   return c.json({ data });

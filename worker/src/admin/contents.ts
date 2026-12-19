@@ -1,5 +1,5 @@
 import type { AdminFieldValue, AdminSubmissionContents, SubmissionMeta } from "@sendm8/shared";
-import { PHISHING_FIELD_NAMES, sensitiveFieldName } from "../pipeline/spam";
+import { sensitiveFieldName } from "../pipeline/spam";
 
 /**
  * What a visitor wrote, for the admin console: each field's value as plain text (arrays joined), the
@@ -63,16 +63,23 @@ export function submissionContents(dataJson: string | null, meta: Partial<Submis
   };
 }
 
+/** Submissions bigger than this aren't grouped by message: floods are short, and the group query stays small. */
+export const MESSAGE_DATA_BYTES = 1024;
+
+const EMAIL_LIKE = /\S@\S+\.\S/;
+
 /**
- * A submission's text as SQL, for grouping identical messages: its values joined, leaving out `_fields`,
- * values that look like an email address (they differ between otherwise identical floods), and fields
- * that ask for a password or card number. Held submissions give NULL, since those are the phishing ones.
+ * A submission's text, for grouping identical messages: its values as the list view shows them, joined,
+ * leaving out `_fields`, values that look like an email address (they differ between otherwise identical
+ * floods) and sensitive fields, by the same rule that masks them in the list. Null for held submissions
+ * (the phishing ones) and when nothing is left.
  */
-export function messageKeySql(data: string, status: string): string {
-  const names = PHISHING_FIELD_NAMES.map((n) => `'${n}'`).join(", ");
-  const bare = "lower(replace(replace(replace(replace(replace(key, ' ', ''), '_', ''), '-', ''), '.', ''), ':', ''))";
-  return `(CASE WHEN ${status} = 'held' THEN NULL ELSE (
-    SELECT substr(group_concat(trim(value), ' · '), 1, 160) FROM json_each(${data})
-    WHERE substr(key, 1, 1) <> '_' AND trim(value) <> '' AND value NOT LIKE '%_@_%._%' AND ${bare} NOT IN (${names})
-  ) END)`;
+export function messageKey(dataJson: string | null, status: string, spamReasons: string[] | null): string | null {
+  if (status === "held" || !dataJson) return null;
+  const { fields } = submissionContents(dataJson, { spamReasons: spamReasons ?? [] });
+  const key = fields
+    .filter((f) => !f.sensitive && f.value?.trim() && !EMAIL_LIKE.test(f.value))
+    .map((f) => f.value!.replace(/\s+/g, " ").trim())
+    .join(" · ");
+  return key ? key.slice(0, PREVIEW_CHARS) : null;
 }

@@ -5,7 +5,7 @@ import { FORM_ID_PATTERN, ulidFloor } from "../lib/ids";
 import { normaliseSite } from "../lib/site-block";
 import { parseHttpUrl } from "../lib/http";
 import { inboxKey } from "../lib/email-address";
-import { messageKeySql } from "./contents";
+import { MESSAGE_DATA_BYTES } from "./contents";
 
 /**
  * Queries behind the admin console's activity pages: the submissions feed, the new-forms feed, top
@@ -169,7 +169,7 @@ export function submissionsQuery(db: D1Database, f: ActivityFilters, opts: { cur
   const columns =
     opts.columns === "groups"
       ? `s.form_id AS formId, ${OWNER} AS owner, f.owner_inbox AS inbox, json_extract(s.meta, '$.ipHash') AS ip, json_extract(s.meta, '$.country') AS country, json_extract(s.meta, '$.referrer') AS referrer,
-         ${messageKeySql("s.data", "s.status")} AS message`
+         s.status AS status, CASE WHEN s.status = 'held' OR length(s.data) > ${MESSAGE_DATA_BYTES} THEN NULL ELSE s.data END AS data, json_extract(s.meta, '$.spamReasons') AS reasons`
       : `s.id AS sid, s.created_at AS screated, s.status AS sstatus, s.spam_score AS score, s.meta AS meta, s.data AS data, ${FORM_COLUMNS}`;
   return db
     .prepare(

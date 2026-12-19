@@ -382,6 +382,15 @@ describe("message contents", () => {
     const all = await get<Data<AdminOffendersDto>>("/admin/activity/offenders?window=1h");
     expect(JSON.stringify(all.body.data.submissions.message)).not.toMatch(/hunter2|onerror/);
   });
+
+  it("keeps sensitive values out of message groups, whatever punctuation their field names carry", async () => {
+    // An ok submission, so nothing about it was held: only the field names say it's sensitive.
+    const id = await seed({ owner: "punct@inbox.dev", ago: 4 * MIN, data: { "Card Number*": "4111111111111111", "pass word!": "hunter2", "Pass-Word": "s3cret", note: "hello there" } });
+    const [row] = (await get<Page<AdminSubmissionItem>>(`/admin/activity/submissions?window=1h&form=${id}`)).body.data;
+    expect(row!.contents.preview).toBe("hello there");
+    const offenders = await get<Data<AdminOffendersDto>>(`/admin/activity/offenders?window=1h&form=${id}`);
+    expect(offenders.body.data.submissions.message).toEqual([{ key: "hello there", count: 1 }]);
+  });
 });
 
 describe("domain blocks on big mail providers", () => {
