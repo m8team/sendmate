@@ -22,6 +22,7 @@ import { inboxKey } from "../src/lib/email-address";
 import { abuseReports, emailAddresses, forms, submissions } from "../src/db/schema";
 import { newFormId, newId } from "../src/lib/ids";
 import { getLimits } from "../src/config";
+import { claimSystemEmail } from "../src/email/budget";
 import { hourKey } from "../src/lib/time";
 import { addChannel, api, createForm, createUser, db, DISCORD_URL, mockFetch, postJson, signIn } from "./helpers";
 import { ulid } from "ulidx";
@@ -141,6 +142,14 @@ describe("SQL helpers", () => {
 });
 
 describe("now", () => {
+  it("counts each instant notification once in the system emails", async () => {
+    const emails = async () => (await get<Data<AdminNowDto>>("/admin/now")).body.data.metrics.find((m) => m.key === "emails")!.day;
+    const before = await emails();
+    const owner = await createUser({ email: "instant@now-emails.dev" });
+    expect(await claimSystemEmail(env.DB, getLimits(env), "instant", owner.id, Date.now())).toBe(true);
+    expect((await emails()) - before).toBe(1);
+  });
+
   it("counts the last hour and day against the week before, and shows the switch", async () => {
     await seed({ owner: "now-a@now.dev", ago: 10 * MIN });
     await seed({ owner: "now-b@now.dev", ago: 3 * 86_400_000 });

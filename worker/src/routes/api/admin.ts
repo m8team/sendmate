@@ -148,8 +148,10 @@ adminRoutes.get("/pulse", async (c) => {
     ).bind(prevStart),
     db.prepare(`SELECT ${dayOf("created_at")} AS day, count(*) AS accounts FROM user WHERE created_at >= ?1 GROUP BY day`).bind(prevStart),
     db.prepare(
+      // Every system email, instant notifications included, is counted once here; user_email is a per-user
+      // cap on the same sends, so adding it would count each notification twice.
       `SELECT day, sum(emails) AS emails FROM usage_daily
-       WHERE ((scope = 'system_email' AND scope_id = 'all') OR scope = 'user_email') AND day >= ?1 GROUP BY day`,
+       WHERE scope = 'system_email' AND scope_id = 'all' AND day >= ?1 GROUP BY day`,
     ).bind(dayKey(prevStart)),
     db.prepare(`SELECT ${dayOf("created_at")} AS day, count(*) AS bounces FROM email_suppressions WHERE created_at >= ?1 GROUP BY day`).bind(prevStart),
     // Delivered submissions with what's needed to tell a live form: the site and whether the owner sent it.

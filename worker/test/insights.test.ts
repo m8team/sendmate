@@ -6,6 +6,8 @@ import type { AdminGrowthDto, AdminHostsDto, AdminPulseDto, FormDto, MeDto } fro
 import { submissions, user, userSettings } from "../src/db/schema";
 import worker from "../src/index";
 import { newId } from "../src/lib/ids";
+import { getLimits } from "../src/config";
+import { claimSystemEmail } from "../src/email/budget";
 import { api, createForm, createUser, db, mockFetch, signIn, waitFor } from "./helpers";
 
 afterEach(() => {
@@ -166,6 +168,14 @@ describe("admin pulse", () => {
     expect(new Set(after.languages.map((l) => l.locale)).size).toBe(after.languages.length);
     expect(after.recentAccounts[0]).toMatchObject({ email: owner.email, forms: 2, channels: 0 });
     expect(after.recentForms.find((f) => f.id === live.id)).toMatchObject({ site, submissions: 2, account: true });
+  });
+
+  it("counts each instant notification once in the system emails", async () => {
+    const headers = await adminHeaders();
+    const before = (await get(headers, 7)).daily.at(-1)!.emails;
+    const owner = await createUser({ email: `instant-${crypto.randomUUID()}@growth.test` });
+    expect(await claimSystemEmail(env.DB, getLimits(env), "instant", owner.id, Date.now())).toBe(true);
+    expect((await get(headers, 7)).daily.at(-1)!.emails - before).toBe(1);
   });
 
   it("falls back to 30 days for a range it doesn't offer", async () => {

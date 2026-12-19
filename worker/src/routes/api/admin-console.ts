@@ -81,8 +81,10 @@ adminConsoleRoutes.get("/now", async (c) => {
         .bind(ulidFloor(hour), ulidFloor(day), ulidFloor(base)),
       db
         .prepare(
+          // Every system email, instant notifications included, is counted once here; user_email is a per-user
+          // cap on the same sends, so adding it would count each notification twice.
           `SELECT day, sum(emails) AS emails FROM usage_daily
-           WHERE ((scope = 'system_email' AND scope_id = 'all') OR scope = 'user_email') AND day >= ?1 GROUP BY day`,
+           WHERE scope = 'system_email' AND scope_id = 'all' AND day >= ?1 GROUP BY day`,
         )
         .bind(dayKey(now - 7 * DAY)),
       // Each address keeps only its latest send time, so older sends are undercounted: a floor, not a total.
