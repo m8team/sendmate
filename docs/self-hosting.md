@@ -157,7 +157,29 @@ Only hard bounces count. Soft ones (a full mailbox, a server outage) can recover
 
 ## Admin
 
-Admins (`ADMIN_EMAILS`, signed in with a verified email) get `/app/admin`, which covers usage, abuse reports, errors, disabling and restoring forms, suspending users, and the blocklist. The same actions are available at `/api/admin/*`.
+Admins (`ADMIN_EMAILS`, signed in with a verified email) get the admin console at `/app/admin`. It works on a phone, so you can act during an attack from wherever you are. Every action is also available at `/api/admin/*`, and every one of those routes answers 404 to anyone who isn't an admin.
+
+| Page | What it's for |
+|---|---|
+| **Overview** (`/app/admin`) | New forms, submissions, spam and emails in the last hour and day against their usual level, the emergency switch, then growth and usage. |
+| **Live** (`/app/admin/live`) | Newest submissions or new forms with every request detail: owner address, country, IP hash, site, user agent, spam reasons. Filter by any of them, see the biggest groups in the window, and disable matching unconfirmed forms in bulk. |
+| **Forms**, **Users** | Search, then open a form or an account to disable, restore, block, suspend or (for a form without an account) delete. |
+| **Blocks** | Everything blocked, and suspending a user by id. |
+| **Reports**, **Errors** | Abuse reports and grouped errors. |
+
+### Block a website
+
+A website block refuses submissions whose `Origin` or `Referer` header names that host or any subdomain of it. Blocking `example.com` covers `www.example.com` and `shop.example.com`, but not `badexample.com`. Blocking `www.example.com` doesn't cover `example.com`. The visitor sees "Submissions from this website have been blocked." (error code `site_blocked`).
+
+Browsers send these headers truthfully, but a script can fake them or leave them out. A website block stops a form embedded on that site, not someone posting directly.
+
+An email block also covers the address's `+tags`, and for Gmail its dotted spellings: blocking `kimlee@gmail.com` stops `kim.lee+1@gmail.com` too.
+
+### Stop new email endpoints during an attack
+
+If someone is creating email endpoints to flood an inbox with confirmation emails, select **Switch off…** under **New no-account forms** on the Overview page. While it's off, a submission that would create a new email endpoint is refused with a 503 and the error code `new_endpoints_paused`. Existing endpoints and forms in an account keep working. A banner on every admin page reminds you it's off until you switch it back on.
+
+This sits next to load shedding, which the hourly cron turns on by itself when D1 nears its limits and which ends with the UTC day.
 
 ## Uptime monitoring
 
