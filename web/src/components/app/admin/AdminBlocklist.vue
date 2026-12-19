@@ -110,7 +110,7 @@ defineExpose({ load });
           omit them, so this stops a form embedded on that site, not a determined attacker.
         </p>
         <p v-else-if="block.type === 'email'" id="office-block-hint" class="field-hint">
-          Also covers its +tags. A Gmail address is stored as its inbox (kim.lee@gmail.com as kimlee@gmail.com), so it covers every dotted spelling too.
+          Also covers its +tags, on any domain, though on a few mail hosts a +tag is a separate mailbox of its own. A Gmail address is stored as its inbox (kim.lee@gmail.com as kimlee@gmail.com), so it covers every dotted spelling too.
         </p>
       </div>
       <div v-if="confirmation" class="field office-big" role="group" aria-labelledby="office-big-title">
