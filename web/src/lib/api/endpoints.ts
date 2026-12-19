@@ -2,6 +2,18 @@ import type { Locale } from '@sendm8/shared/i18n';
 import { t } from '../../i18n';
 /** One typed function per API route. Shapes come from @sendm8/shared, the contract. */
 import type {
+  ActivityFilters,
+  AdminFormDetailDto,
+  AdminFormListItem,
+  AdminNewFormItem,
+  AdminNowDto,
+  AdminOffendersDto,
+  AdminSubmissionItem,
+  AdminUserDetailDto,
+  AdminUserListItem,
+  BulkDisablePreviewDto,
+  BulkDisableResultDto,
+  NewEndpointsPause,
   AdminGrowthDto,
   AdminHostsDto,
   AdminPulseDto,
@@ -174,12 +186,29 @@ export const api = {
   suspendUser: (id: string, reason: string) => request<{ ok: true }>(`/api/admin/users/${enc(id.trim())}/suspend`, { method: 'POST', body: { reason: reason.trim() } }),
   unsuspendUser: (id: string) => request<{ ok: true }>(`/api/admin/users/${enc(id.trim())}/unsuspend`, { method: 'POST' }),
   blocklist: () => request<BlocklistEntryDto[]>('/api/admin/blocklist'),
-  addBlock: (entry: { type: 'ip' | 'ip_hash' | 'email' | 'email_domain'; value: string; reason?: string }) =>
+  addBlock: (entry: { type: 'ip' | 'ip_hash' | 'email' | 'email_domain' | 'site'; value: string; reason?: string }) =>
     request<{ type: BlocklistType; value: string }>('/api/admin/blocklist', {
       method: 'POST',
       body: { type: entry.type, value: entry.value.trim(), ...(entry.reason?.trim() && { reason: entry.reason.trim() }) },
     }),
   removeBlock: (entry: { type: BlocklistType; value: string }) => request<void>('/api/admin/blocklist', { method: 'DELETE', body: { type: entry.type, value: entry.value } }),
+  // The console (pages under /app/admin/…)
+  adminNow: () => request<AdminNowDto>('/api/admin/now'),
+  pauseNewEndpoints: (on: boolean, reason?: string) =>
+    request<NewEndpointsPause | null>('/api/admin/switches/new-endpoints', { method: 'PUT', body: { on, ...(reason?.trim() && { reason: reason.trim() }) } }),
+  activitySubmissions: (filters: ActivityFilters, cursor?: string | null) =>
+    requestPage<AdminSubmissionItem>('/api/admin/activity/submissions', { query: { ...filters, cursor, limit: 30 } }),
+  activityForms: (filters: ActivityFilters, cursor?: string | null) => requestPage<AdminNewFormItem>('/api/admin/activity/forms', { query: { ...filters, cursor, limit: 30 } }),
+  offenders: (filters: ActivityFilters) => request<AdminOffendersDto>('/api/admin/activity/offenders', { query: { ...filters } }),
+  bulkPreview: (filters: ActivityFilters) => request<BulkDisablePreviewDto>('/api/admin/bulk/preview', { query: { ...filters } }),
+  bulkDisable: (filters: ActivityFilters, reason: string) =>
+    request<BulkDisableResultDto>('/api/admin/bulk/disable', { method: 'POST', body: { filters: Object.fromEntries(Object.entries(filters).filter(([, v]) => v)), reason: reason.trim() } }),
+  adminForms: (query: { q?: string; status?: string; account?: string }, cursor?: string | null) =>
+    requestPage<AdminFormListItem>('/api/admin/forms', { query: { ...query, cursor, limit: 30 } }),
+  adminForm: (id: string) => request<AdminFormDetailDto>(`/api/admin/forms/${enc(id)}`),
+  deleteUnclaimedForm: (id: string) => request<void>(`/api/admin/forms/${enc(id)}`, { method: 'DELETE' }),
+  adminUsers: (q: string, cursor?: string | null) => requestPage<AdminUserListItem>('/api/admin/users', { query: { q, cursor, limit: 30 } }),
+  adminUser: (id: string) => request<AdminUserDetailDto>(`/api/admin/users/${enc(id)}`),
 };
 
 /** Runs a bulk action over any number of ids, 100 at a time. Resolves with the total affected. */

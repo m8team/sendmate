@@ -162,7 +162,7 @@ onMounted(load);
               <tbody>
                 <tr v-for="a in pulse.recentAccounts" :key="a.id">
                   <td class="pv-who">
-                    <span class="pv-name">{{ a.name }}</span>
+                    <a class="pv-name" :href="`/app/admin/user?id=${encodeURIComponent(a.id)}`">{{ a.name }}</a>
                     <span class="mono pv-mail">{{ a.email }}</span>
                   </td>
                   <td class="num tabular">{{ a.forms }}</td>
@@ -191,7 +191,7 @@ onMounted(load);
               <tbody>
                 <tr v-for="f in pulse.recentForms" :key="f.id">
                   <td class="pv-who">
-                    <span class="mono pv-mail">{{ f.owner ?? '—' }}<span v-if="f.account" class="pv-tag">account</span></span>
+                    <a class="mono pv-mail" :href="`/app/admin/form?id=${encodeURIComponent(f.id)}`">{{ f.owner ?? '—' }}</a><span v-if="f.account" class="pv-tag">account</span>
                     <span class="pv-site">
                       {{ f.site ?? 'no public site yet' }}<template v-if="f.country"> · {{ f.country }}</template>
                       <template v-if="f.via"> · via {{ f.via }}</template>
@@ -349,7 +349,10 @@ onMounted(load);
 .pv-name {
   font-weight: 600;
 }
-.pv-mail,
+/* Addresses wrap rather than clip: in an incident the full address is what's needed. */
+.pv-mail {
+  overflow-wrap: anywhere;
+}
 .pv-site {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -366,7 +369,7 @@ onMounted(load);
   white-space: nowrap;
 }
 .pv-tag {
-  margin-left: 0.4rem;
+  justify-self: start;
   padding: 0 0.3rem;
   border: 1px solid var(--line);
   border-radius: 3px;

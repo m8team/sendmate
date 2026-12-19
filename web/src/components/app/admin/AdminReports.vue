@@ -84,9 +84,9 @@ onMounted(loadReports);
             <span class="mono muted office-when">{{ ago(r.createdAt, now) }}</span>
           </p>
           <p v-if="r.form" class="office-form">
-            <b>{{ r.form.name }}</b> <span class="mono">{{ r.form.id }}</span>
+            <a :href="`/app/admin/form?id=${encodeURIComponent(r.form.id)}`"><b>{{ r.form.name }}</b> <span class="mono">{{ r.form.id }}</span></a>
             <span class="tag" :class="formStatusTag[r.form.status]">{{ r.form.status.replace('_', ' ') }}</span>
-            <span v-if="r.form.ownerEmail" class="muted">owner {{ r.form.ownerEmail }}</span>
+            <span v-if="r.form.ownerEmail" class="muted">owner <span class="mono">{{ r.form.ownerEmail }}</span></span>
           </p>
           <p v-else class="office-form muted">The form has been deleted.</p>
           <p v-if="r.form?.flaggedReason" class="office-flag"><Icon name="flag" :size="14" /> Flagged: {{ r.form.flaggedReason }}</p>

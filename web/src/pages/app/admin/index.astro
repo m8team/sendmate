@@ -1,0 +1,9 @@
+---
+/** The admin console: one static page per section; each island loads its own data (components/app/admin/console). */
+import App from '../../../layouts/App.astro';
+import Page from '../../../components/app/admin/console/AdminOverviewPage.vue';
+---
+
+<App title="Admin" active="admin" crumbs={[{ label: 'Admin' }]}>
+  <Page client:load />
+</App>

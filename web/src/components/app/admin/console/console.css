@@ -1,0 +1,45 @@
+/* Shared by console pages (loaded as <style scoped src>): the segmented control and detail lists. */
+.pv-range {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+.pv-range-btn {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  border-radius: calc(var(--r-2) - 2px);
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.pv-range-btn.is-on {
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+}
+.kv {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--s-2) var(--s-4);
+  font-size: var(--fs-sm);
+}
+.kv dt {
+  color: var(--fg-muted);
+}
+.kv dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .kv {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--s-4);
+  }
+  .kv dd {
+    margin-bottom: var(--s-2);
+  }
+}

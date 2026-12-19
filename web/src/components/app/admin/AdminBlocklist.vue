@@ -73,10 +73,15 @@ defineExpose({ load });
           spellcheck="false"
           :placeholder="blockTypes.find((t) => t.value === block.type)?.placeholder"
           :aria-invalid="blockError ? 'true' : undefined"
-          :aria-describedby="blockError ? 'office-block-err' : block.type === 'ip' ? 'office-block-hint' : undefined"
+          :aria-describedby="blockError ? 'office-block-err' : ['ip', 'site', 'email'].includes(block.type) ? 'office-block-hint' : undefined"
         />
         <p v-if="blockError" id="office-block-err" class="field-error"><Icon name="alert" :size="14" /> {{ blockError }}</p>
         <p v-else-if="block.type === 'ip'" id="office-block-hint" class="field-hint">Only its hash is stored, the same way submissions store IPs.</p>
+        <p v-else-if="block.type === 'site'" id="office-block-hint" class="field-hint">
+          Refuses submissions whose Origin or Referer is this host or a subdomain of it. Browsers send those honestly; scripts can fake or
+          omit them, so this stops a form embedded on that site, not a determined attacker.
+        </p>
+        <p v-else-if="block.type === 'email'" id="office-block-hint" class="field-hint">Also covers its +tags, and for Gmail its dotted spellings.</p>
       </div>
       <div class="field">
         <label class="field-label" for="office-block-reason">Reason <span class="muted">(optional)</span></label>
@@ -101,7 +106,10 @@ defineExpose({ load });
         </thead>
         <tbody>
           <tr v-for="e in blocklist" :key="`${e.type}:${e.value}`">
-            <td class="mono office-value">{{ e.value }}</td>
+            <td class="mono office-value">
+              <a v-if="e.type === 'user'" :href="`/app/admin/user?id=${encodeURIComponent(e.value)}`">{{ e.value }}</a>
+              <template v-else>{{ e.value }}</template>
+            </td>
             <td><span class="tag tag-plain">{{ blockTypeLabel[e.type] }}</span></td>
             <td>
               {{ e.reason ?? '—' }}<br /><span class="muted small">{{ dayMonth(e.createdAt) }}</span>
@@ -136,6 +144,30 @@ defineExpose({ load });
 @media (max-width: 900px) {
   .office-blockform {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* On a phone each entry becomes a small card: the value on its own line, then type, reason and the button. */
+@media (max-width: 640px) {
+  .office-table thead {
+    display: none;
+  }
+  .office-table :is(table, tbody, tr, td) {
+    display: block;
+  }
+  .office-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-3) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .office-table td {
+    padding: 0;
+    border: 0;
+  }
+  .office-table td:first-child {
+    grid-column: 1 / -1;
   }
 }
 </style>

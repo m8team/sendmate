@@ -32,6 +32,8 @@ describe('railSection', () => {
     expect(railSection('/app/onboarding/')).toBe('new');
     expect(railSection('/app/account/email')).toBe('email');
     expect(railSection('/app/admin')).toBe('admin');
+    expect(railSection('/app/admin/live/')).toBe('admin');
+    expect(railSection('/app/administrator')).toBe(null);
     expect(railSection('/app/forms/k3x9q2m7ab')).toBeNull();
   });
 });

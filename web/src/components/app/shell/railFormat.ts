@@ -24,6 +24,6 @@ export function railSection(pathname: string): 'forms' | 'new' | 'email' | 'admi
   if (path === '/app') return 'forms';
   if (path === '/app/onboarding') return 'new';
   if (path === '/app/account/email') return 'email';
-  if (path === '/app/admin') return 'admin';
+  if (path === '/app/admin' || path.startsWith('/app/admin/')) return 'admin';
   return null;
 }
