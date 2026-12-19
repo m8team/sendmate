@@ -1,9 +1,11 @@
 import type { AdminReportDto, AdminUsageDto, BlocklistEntryDto, FormDto, Page, SubmissionDto } from "@sendm8/shared";
 import { SELF } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { abuseReports, forms, submissions } from "../src/db/schema";
 import { HELD_PLACEHOLDER } from "../src/lib/dto";
+import { buildNotification } from "../src/pipeline/deliver";
 import {
   addChannel,
   api,
@@ -258,6 +260,28 @@ describe("abuse reports", () => {
     expect(html).toContain('data-action="sendm8-report"');
   });
 
+  it("meets the owner who followed a notification's report link with what actually stops spam", async () => {
+    const owner = `own-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const form = await createForm({ userId: null, ownerEmail: owner, status: "active", settings: { locale: "de" } });
+    const sent = buildNotification(env, form, { id: "01m9rrp298v72swnbc95cvkbhh", data: { message: "Hallo, ek wou jou prys ken." }, meta: { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] }, createdAt: Date.now() });
+    const link = `${env.APP_URL}/report?form=${form.id}&from=notification&lang=de`;
+    expect(sent.text).toContain(link);
+
+    const html = await (await SELF.fetch(`https://sendm8.test/report?form=${form.id}&from=notification&lang=de`)).text();
+    expect(html).toContain('lang="de"');
+    expect(html).toContain("Bekommen Sie Spam über Ihr Formular?");
+    expect(html).toContain(`href="${env.APP_URL}/app/forms/${form.id}?folder=spam"`);
+    expect(html).toContain(`href="/report?form=${form.id}"`);
+    // Nothing to send from here, and nothing about whose form it is.
+    expect(html).not.toContain('action="/report"');
+    expect(html).not.toContain(owner);
+
+    // In the browser's language when the link doesn't say, and the report form is one click on.
+    const en = await (await SELF.fetch(`https://sendm8.test/report?form=${form.id}&from=notification`, { headers: { "accept-language": "en-GB" } })).text();
+    expect(en).toContain("Getting spam through your form?");
+    expect(await (await SELF.fetch(`https://sendm8.test/report?form=${form.id}`)).text()).toContain('action="/report"');
+  });
+
   it("stores reports and flags a form after three independent reporters", async () => {
     mockFetch(siteverify({ action: "sendm8-report" }));
     const owner = await createUser();
@@ -294,7 +318,8 @@ describe("abuse reports", () => {
     const http = mockFetch(siteverify({ action: "sendm8-report" }));
     const titles = () => http.to("alerts.example.com").map((r) => (r.body as { embeds: { title: string; fields: { name: string; value: string }[] }[] }).embeds[0]!);
     // Named after its owner's address, like every form without an account.
-    const form = await createForm({ userId: null, name: "Form for owner@example.com", ownerEmail: "owner@example.com", status: "active" });
+    const owner = `rep-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const form = await createForm({ userId: null, name: `Form for ${owner}`, ownerEmail: owner, status: "active" });
 
     await report({ form: form.id, reason: "other", details: "Keep receiving this form" });
     const [first] = await waitFor(async () => titles().length > 0 && titles());
@@ -304,7 +329,7 @@ describe("abuse reports", () => {
       { name: "Reason", value: "other" },
       { name: "Details", value: "Keep receiving this form" },
     ]);
-    expect(JSON.stringify(first)).not.toContain("owner@example.com");
+    expect(JSON.stringify(first)).not.toContain(owner);
 
     // A second reporter the same day: the first alert already points at the form.
     await report({ form: form.id, reason: "spam" });

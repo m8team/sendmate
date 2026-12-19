@@ -196,6 +196,15 @@ export const it: Messages = {
       expiredHeading: "Questo controllo è scaduto.",
       expiredBody: "Torna al modulo e invia di nuovo il messaggio.",
     },
+    ownForm: {
+      title: "Spam dal tuo modulo?",
+      heading: "Ricevi spam dal tuo modulo?",
+      lead: "Questo link era in un’email di sendm8 su un messaggio inviato con il tuo modulo. Segnalare un abuso segnala il modulo stesso, non chi l’ha compilato, quindi non ferma lo spam.",
+      fix: "Accedi con l’indirizzo a cui arrivano queste email. È gratis, e lì trovi il tuo modulo con una cartella spam: sposta lì lo spam e la prossima volta riconosceremo prima quel mittente. Puoi anche ricevere queste email in un riepilogo giornaliero, o disattivarle.",
+      signIn: "Accedi e sistema",
+      misused: "Il modulo stesso viene usato per phishing, truffe o altri abusi?",
+      report: "Segnala il modulo",
+    },
     error: {
       title: "Messaggio non inviato",
       heading: "Qualcosa non ha funzionato.",

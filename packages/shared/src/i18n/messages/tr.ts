@@ -163,6 +163,15 @@ export const tr: Messages = {
       expiredHeading: "Bu kontrolün süresi doldu.",
       expiredBody: "Forma geri dönüp mesajınızı yeniden gönderin.",
     },
+    ownForm: {
+      title: "Formunuzdan spam mi geliyor?",
+      heading: "Formunuz üzerinden spam mi alıyorsunuz?",
+      lead: "Bu bağlantı, formunuz üzerinden gönderilen bir mesajla ilgili bir sendm8 e-postasından geldi. Kötüye kullanımı bildirmek, formu dolduran kişiyi değil formun kendisini bildirir; yani spamı durdurmaz.",
+      fix: "Bu e-postaların gittiği adresle giriş yapın. Ücretsizdir ve formunuz orada bir spam klasörüyle sizi bekler: spamı oraya taşıyın, bir dahaki sefere o göndereni daha çabuk tanıyalım. Bu e-postaları günlük bir özete çevirebilir ya da kapatabilirsiniz de.",
+      signIn: "Giriş yap ve düzelt",
+      misused: "Formun kendisi kimlik avı, dolandırıcılık ya da başka bir kötüye kullanım için mi kullanılıyor?",
+      report: "Formu bildir",
+    },
     error: {
       title: "Gönderim başarısız",
       heading: "Mesaj iletilemedi.",

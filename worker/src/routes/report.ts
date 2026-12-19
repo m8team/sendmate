@@ -1,4 +1,5 @@
 import type { AbuseReason } from "@sendm8/shared";
+import { DEFAULT_LOCALE, messagesFor } from "@sendm8/shared/i18n";
 import { and, countDistinct, eq, gt, isNull } from "drizzle-orm";
 import { createRouter } from "../app";
 import { getLimits } from "../config";
@@ -6,10 +7,12 @@ import { getDb } from "../db/client";
 import { abuseReports, forms } from "../db/schema";
 import { hashIp } from "../lib/crypto";
 import { clientIp, escapeHtml } from "../lib/http";
+import { askedLocale, requestLocale } from "../lib/i18n";
+import { urls } from "../lib/urls";
 import { FORM_ID_PATTERN, newId } from "../lib/ids";
 import { REPORT_ACTION, TURNSTILE_SCRIPT, turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
 import { alertAbuseReport, alertFormFlagged } from "../ops/events";
-import { renderPage, stamp } from "../pages/layout";
+import { pageLink, renderPage, stamp } from "../pages/layout";
 import { isEmail } from "../pipeline/deliver";
 
 export const reportRoutes = createRouter();
@@ -51,7 +54,33 @@ ${turnstileEnabled(env) ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(
   });
 }
 
-reportRoutes.get("/", (c) => reportForm(c.env, { form: c.req.query("form") }));
+/**
+ * Every notification email ends with "Report abuse", and only the form's owner gets those emails. Owners
+ * getting spam through their form took it for a way to report the spammer, and reported their own form
+ * again and again while the spam kept coming (Nov-Dec 2026). So that link lands here first: what reporting
+ * does, what actually stops spam, and the report form one click on for anyone who means it.
+ */
+function ownFormPage(env: Env, req: Request, formId: string, lang: string | undefined) {
+  const locale = askedLocale(lang) ?? requestLocale(req) ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).page.ownForm;
+  return renderPage({
+    locale,
+    title: t.title,
+    heading: t.heading,
+    switcher: (l) => `/report?form=${formId}&from=notification&lang=${l}`,
+    body: `<p>${escapeHtml(t.lead)}</p>
+<p>${escapeHtml(t.fix)}</p>
+<div class="actions">${pageLink(t.signIn, urls.spamFolder(env.APP_URL, formId), true)}</div>
+<p class="muted" style="margin-top:28px">${escapeHtml(t.misused)}</p>
+<div class="actions">${pageLink(t.report, `/report?form=${formId}`)}</div>`,
+  });
+}
+
+reportRoutes.get("/", (c) => {
+  const form = c.req.query("form");
+  if (c.req.query("from") === "notification" && form && FORM_ID_PATTERN.test(form)) return ownFormPage(c.env, c.req.raw, form, c.req.query("lang"));
+  return reportForm(c.env, { form });
+});
 
 /** Accepts a bare form id or a pasted endpoint URL. */
 function extractFormId(value: string): string | null {

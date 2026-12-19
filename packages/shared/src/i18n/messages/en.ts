@@ -161,6 +161,16 @@ export const en = {
       expiredHeading: "This check has expired.",
       expiredBody: "Head back to the form and send your message again.",
     },
+    /** Where a notification's "Report abuse" link lands: owners getting spam took it for a way to report the spammer. */
+    ownForm: {
+      title: "Spam through your form?",
+      heading: "Getting spam through your form?",
+      lead: "This link came from a sendm8 email about a message sent through your form. Reporting abuse reports the form itself, not whoever filled it in, so it won't stop the spam.",
+      fix: "Sign in with the address these emails go to. It's free, and your form is there with a spam folder: move spam into it and we'll catch that sender sooner next time. You can also switch these emails to a daily digest, or turn them off.",
+      signIn: "Sign in to sort it out",
+      misused: "Is the form itself being used for phishing, scams or other abuse?",
+      report: "Report the form",
+    },
     error: {
       title: "Submission not sent",
       heading: "That didn't go through.",

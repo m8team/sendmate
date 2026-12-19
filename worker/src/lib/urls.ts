@@ -7,5 +7,6 @@ export const urls = {
   verifyEmail: (appUrl: string, token: string) => `${appUrl}/verify/${token}`,
   confirmForm: (appUrl: string, token: string) => `${appUrl}/confirm/${token}`,
   signIn: (appUrl: string) => `${appUrl}/app/sign-in`,
-  report: (appUrl: string, formId: string) => `${appUrl}/report?form=${formId}`,
+  /** The "Report abuse" link at the foot of a notification, in the email's language: it lands on a page for the form's own owner first. */
+  report: (appUrl: string, formId: string, locale?: string) => `${appUrl}/report?form=${formId}&from=notification${locale ? `&lang=${locale}` : ""}`,
 };

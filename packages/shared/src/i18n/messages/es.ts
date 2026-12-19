@@ -173,6 +173,15 @@ export const es: Messages = {
       expiredHeading: "Esta comprobación ha caducado.",
       expiredBody: "Vuelve al formulario y envía tu mensaje otra vez.",
     },
+    ownForm: {
+      title: "¿Spam a través de tu formulario?",
+      heading: "¿Te llega spam a través de tu formulario?",
+      lead: "Este enlace venía en un correo de sendm8 sobre un mensaje enviado con tu formulario. Denunciar abuso denuncia el formulario en sí, no a quien lo rellenó, así que no detendrá el spam.",
+      fix: "Inicia sesión con la dirección a la que llegan estos correos. Es gratis, y ahí tienes tu formulario con una carpeta de spam: mueve el spam allí y la próxima vez detectaremos antes a ese remitente. También puedes recibir estos correos en un resumen diario, o desactivarlos.",
+      signIn: "Iniciar sesión y solucionarlo",
+      misused: "¿Se usa el formulario en sí para phishing, estafas u otros abusos?",
+      report: "Denunciar el formulario",
+    },
     error: {
       title: "Mensaje no enviado",
       heading: "No se ha podido enviar.",

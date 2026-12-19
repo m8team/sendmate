@@ -196,6 +196,15 @@ export const fr: Messages = {
       expiredHeading: "Cette vérification a expiré.",
       expiredBody: "Retournez sur le formulaire et renvoyez votre message.",
     },
+    ownForm: {
+      title: "Du spam via votre formulaire ?",
+      heading: "Vous recevez du spam via votre formulaire ?",
+      lead: "Ce lien vient d’un e-mail de sendm8 concernant un message envoyé via votre formulaire. Signaler un abus signale le formulaire lui-même, pas la personne qui l’a rempli : cela n’arrêtera donc pas le spam.",
+      fix: "Connectez-vous avec l’adresse qui reçoit ces e-mails. C’est gratuit, et vous y trouverez votre formulaire avec un dossier spam : déplacez-y le spam et nous repérerons plus vite cet expéditeur la prochaine fois. Vous pouvez aussi recevoir ces e-mails en résumé quotidien, ou les désactiver.",
+      signIn: "Se connecter pour régler ça",
+      misused: "Le formulaire lui-même sert-il au phishing, à des arnaques ou à d’autres abus ?",
+      report: "Signaler le formulaire",
+    },
     error: {
       title: "Message non envoyé",
       heading: "L’envoi n’a pas abouti.",

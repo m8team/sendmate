@@ -188,6 +188,15 @@ export const de: Messages = {
       expiredHeading: "Diese Prüfung ist abgelaufen.",
       expiredBody: "Gehen Sie zurück zum Formular und senden Sie Ihre Nachricht erneut.",
     },
+    ownForm: {
+      title: "Spam über Ihr Formular?",
+      heading: "Bekommen Sie Spam über Ihr Formular?",
+      lead: "Dieser Link stammt aus einer sendm8-E-Mail über eine Nachricht, die über Ihr Formular kam. Eine Missbrauchsmeldung meldet das Formular selbst, nicht die Person, die es ausgefüllt hat – den Spam stoppt sie also nicht.",
+      fix: "Melden Sie sich mit der Adresse an, an die diese E-Mails gehen. Das ist kostenlos, und dort finden Sie Ihr Formular mit einem Spam-Ordner: Verschieben Sie Spam dorthin, dann erkennen wir diesen Absender beim nächsten Mal schneller. Sie können diese E-Mails auch auf eine tägliche Zusammenfassung umstellen oder abschalten.",
+      signIn: "Anmelden und aufräumen",
+      misused: "Wird das Formular selbst für Phishing, Betrug oder anderen Missbrauch verwendet?",
+      report: "Formular melden",
+    },
     error: {
       title: "Nicht gesendet",
       heading: "Das hat nicht geklappt.",

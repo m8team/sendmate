@@ -62,6 +62,8 @@ export function buildNotification(
   } = {},
 ): OutgoingEmail {
   const replyTo = submission.meta.special._replyto ?? (typeof submission.data.email === "string" ? submission.data.email : undefined);
+  // Forms in an account follow the dashboard's language; the others, the language their form was given.
+  const locale = form.userId ? (extra.accountLocale ?? undefined) : form.settings.locale;
   const rendered = notificationEmail({
     formName: form.name,
     subject: submission.meta.special._subject,
@@ -70,12 +72,11 @@ export function buildNotification(
     referrer: submission.meta.referrer,
     submissionUrl: urls.submission(env.APP_URL, form.id, submission.id),
     settingsUrl: urls.formNotifications(env.APP_URL, form.id),
-    reportUrl: urls.report(env.APP_URL, form.id),
+    reportUrl: urls.report(env.APP_URL, form.id, locale),
     isTest,
     files,
     unclaimedEmail: form.userId ? undefined : (form.ownerEmail ?? undefined),
-    // Forms in an account follow the dashboard's language; the others, the language their form was given.
-    locale: form.userId ? (extra.accountLocale ?? undefined) : form.settings.locale,
+    locale,
     languageUrl: extra.languagePage,
   });
   return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
