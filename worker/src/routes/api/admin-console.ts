@@ -31,7 +31,7 @@ import { withQueryBudget } from "../../lib/query-budget";
 import { newEndpointsPause, setNewEndpointsPause } from "../../lib/switches";
 import { dayKey, hourKey, monthStartKey } from "../../lib/time";
 import { LOAD_SHED_SCOPE } from "../../lib/usage";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 /**
  * The admin console's API: what's happening now, the activity feeds, forms and users to look up, the
@@ -460,11 +460,24 @@ adminConsoleRoutes.delete("/forms/:id", async (c) => {
   const form = await db.select().from(forms).where(eq(forms.id, c.req.param("id"))).get();
   if (!form) throw notFound("Form");
   if (form.userId) throw new ApiError(422, "form_claimed", "This form belongs to an account. Disable it, or suspend the account.");
-  const withFiles = await submissionsWithFiles(db, [form.id]);
-  await db.delete(forms).where(eq(forms.id, form.id));
-  await deleteSubmissionFiles(c.env, withFiles);
+  if (!(await deleteUnclaimedForm(c.env, form.id))) {
+    throw new ApiError(409, "form_claimed", "This form was just claimed by an account, so it wasn't deleted. Disable it, or suspend the account.");
+  }
   return c.body(null, 204);
 });
+
+/**
+ * Deletes a no-account form, its submissions and their files, but only if it's still unclaimed when the
+ * delete runs: an owner can claim it between the route's check and here. False when nothing was deleted.
+ */
+export async function deleteUnclaimedForm(env: Env, id: string): Promise<boolean> {
+  const db = getDb(env);
+  const withFiles = await submissionsWithFiles(db, [id]);
+  const deleted = await db.delete(forms).where(and(eq(forms.id, id), isNull(forms.userId))).returning({ id: forms.id });
+  if (!deleted.length) return false;
+  await deleteSubmissionFiles(env, withFiles);
+  return true;
+}
 
 // ── Users ──────────────────────────────────────────────────────────────────
 

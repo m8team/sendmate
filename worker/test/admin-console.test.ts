@@ -17,6 +17,7 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { hostSql, siteOf } from "../src/admin/activity";
+import { deleteUnclaimedForm } from "../src/routes/api/admin-console";
 import { inboxKey } from "../src/lib/email-address";
 import { abuseReports, emailAddresses, forms, submissions } from "../src/db/schema";
 import { newFormId, newId } from "../src/lib/ids";
@@ -333,6 +334,15 @@ describe("forms", () => {
     const refused = await api<Err>(`/admin/forms/${accountForm.id}`, { method: "DELETE", headers });
     expect(refused.status).toBe(422);
     expect(refused.body.error.code).toBe("form_claimed");
+  });
+
+  it("leaves a form alone if it was claimed between the check and the delete", async () => {
+    const id = await seed({ owner: "race@claimed.dev" });
+    const owner = await createUser({ email: "race@claimed.dev" });
+    // As if the owner signed up and claimed it after the route read the form as unclaimed.
+    await db().update(forms).set({ userId: owner.id }).where(eq(forms.id, id));
+    expect(await deleteUnclaimedForm(env, id)).toBe(false);
+    expect(await db().select().from(forms).where(eq(forms.id, id)).get()).toMatchObject({ userId: owner.id });
   });
 });
 
