@@ -29,6 +29,11 @@ describe("site block rules", () => {
   it("covers the host and its subdomains, never look-alikes", () => {
     expect(hostAndParents("a.b.example.com")).toEqual(["a.b.example.com", "b.example.com", "example.com"]);
     expect(hostAndParents("example.com")).toEqual(["example.com"]);
+    // However deep the host, the domains nearest the TLD (where a block usually sits) are always looked up.
+    const deep = hostAndParents("a.b.c.d.e.f.g.h.i.j.k.example.com");
+    expect(deep).toContain("example.com");
+    expect(deep).toContain("k.example.com");
+    expect(deep[0]).toBe("a.b.c.d.e.f.g.h.i.j.k.example.com");
     expect(siteCovers("example.com", "www.example.com")).toBe(true);
     expect(siteCovers("example.com", "badexample.com")).toBe(false);
     expect(siteCovers("example.com", "example.com.evil.net")).toBe(false);
@@ -58,6 +63,8 @@ describe("blocking a site", () => {
     }
     // Look-alikes, other sites and scripts that send neither header still get through.
     expect((await postJson(form.id, { message: "hi" }, { origin: "https://notblocked-site.dev" })).status).toBe(200);
+    // Wildcard DNS makes any depth of subdomain reachable, so depth doesn't get round a block.
+    expect((await postJson(form.id, { message: "hi" }, { origin: "https://a.b.c.d.e.f.g.h.i.j.k.blocked-site.dev" })).status).toBe(403);
     expect((await postJson(form.id, { message: "hi" }, { referer: "https://blocked-site.dev.example.org/" })).status).toBe(200);
     expect((await postJson(form.id, { message: "hi" })).status).toBe(200);
 

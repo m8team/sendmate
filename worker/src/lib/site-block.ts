@@ -19,7 +19,10 @@ import { isLocalHost, parseHttpUrl } from "./http";
  * embedded on that site (and lazy scripts that copy its headers), not a determined attacker.
  */
 
-/** Longest chain of parent domains we look up for one host. Real hostnames rarely go past 5 labels. */
+/**
+ * Most parent domains we look up for one host. Real hostnames rarely go past 5 labels, but wildcard DNS
+ * lets anyone add more, so past this we keep the ones nearest the TLD, where blocks sit, plus the host itself.
+ */
 const MAX_LABELS = 10;
 
 /** The hostname to store for a site block, or null when the input isn't a blockable website. */
@@ -34,12 +37,15 @@ export function normaliseSite(input: string): string | null {
   return value;
 }
 
-/** `a.b.example.com` → `a.b.example.com`, `b.example.com`, `example.com`. Never the bare TLD. */
+/**
+ * `a.b.example.com` → `a.b.example.com`, `b.example.com`, `example.com`. Never the bare TLD. For a host
+ * deeper than MAX_LABELS, the host itself and its MAX_LABELS parents nearest the TLD.
+ */
 export function hostAndParents(host: string): string[] {
   const labels = host.toLowerCase().replace(/\.$/, "").split(".").filter(Boolean);
-  const out: string[] = [];
-  for (let i = 0; i < labels.length - 1 && out.length < MAX_LABELS; i++) out.push(labels.slice(i).join("."));
-  return out;
+  const all: string[] = [];
+  for (let i = 0; i < labels.length - 1; i++) all.push(labels.slice(i).join("."));
+  return all.length > MAX_LABELS + 1 ? [all[0]!, ...all.slice(-MAX_LABELS)] : all;
 }
 
 /** The hosts a request claims to come from: its Origin (unless "null") and its Referer, deduplicated. */
