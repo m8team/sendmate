@@ -26,7 +26,10 @@ const { formId, endpoint } = Astro.props;
     <li><span class="mono cf-bullet">02</span><p><strong>Doing nothing</strong> is fine too. The submission stays sealed and nothing else gets sent.</p></li>
     <li>
       <span class="mono cf-bullet">03</span>
-      <p>We send at most one of these emails per address every {limits.confirmationCooldownHours} hours, and never a second while one is waiting. Nobody can use sendm8 to flood your inbox.</p>
+      <p>
+        We send at most one of these emails per address every {limits.confirmationCooldownHours} hours, and no more than {limits.confirmationsPerInboxPerDay} a day to
+        one inbox, however its address is written. Nobody can use sendm8 to flood your inbox.
+      </p>
     </li>
   </ul>
 </section>

@@ -65,6 +65,10 @@ export const limits = {
   spamRetentionDays: LIMITS.spamRetentionDays,
   /** Zero-signup: confirmation emails per address, per this many hours (worker/src/pipeline/zero-signup.ts). */
   confirmationCooldownHours: 24,
+  /** Zero-signup: confirmation emails per inbox per day, counting every spelling of the address (+tags, dots in Gmail). */
+  confirmationsPerInboxPerDay: LIMITS.confirmationEmailsPerInboxPerDay,
+  /** Zero-signup: forms one inbox can have waiting for confirmation before no new ones open for it. */
+  unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
   /** Time the daily digest goes out (24h, UTC). */
   digestHourUtc: LIMITS.digestHourUtc,
   /** Webhook request timeout, seconds (worker/src/channels/http.ts). */

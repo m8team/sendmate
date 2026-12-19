@@ -103,8 +103,8 @@ const faqLd = {
         <li><strong>The form posts to sendm8.</strong> A browser can’t send email on its own, so the form sends its fields to your endpoint instead, as a normal form post.</li>
         <li>
           <strong>You confirm your address once.</strong> The first submission is stored, and we send one confirmation link to the address in the URL. Click it and that
-          message, plus anything that arrived meanwhile, is delivered. We never send more than one confirmation every {limits.confirmationCooldownHours} hours, so nobody
-          can use sendm8 to flood someone else’s inbox.
+          message, plus anything that arrived meanwhile, is delivered. We never send more than one confirmation every {limits.confirmationCooldownHours} hours, or
+          {limits.confirmationsPerInboxPerDay} a day to one inbox, so nobody can use sendm8 to flood someone else’s inbox.
         </li>
         <li>
           <strong>Every submission after that is emailed to you.</strong> It comes from <code>notify@sendm8.com</code>, with each field listed under the name you gave it,

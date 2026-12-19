@@ -299,6 +299,10 @@ describe("MCP: tools", () => {
     expect(text).toContain("Instant notification emails per account per day: 10");
     expect(text).toContain("5 MB per file");
     expect(text).toContain("submissions per minute per IP per form");
+    expect(text).toContain("No-account forms waiting for confirmation per inbox: 3");
+    expect(text).toContain("Confirmation emails per inbox per day: 3");
+    expect(text).toContain("across all of sendm8 per hour: 60");
+    expect(text).toContain("tor_not_allowed");
   });
 
   it("returns a docs section, or a link when the built docs aren't there", async () => {

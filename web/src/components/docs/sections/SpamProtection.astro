@@ -57,6 +57,10 @@ const turnstileCode = `
       in total. Past that, they get a <code>429</code>. We count by a one-way hash of the IP address and never store the address itself.
     </p>
     <p>
+      Submissions sent through the Tor network are refused with a <code>403</code> (<code>tor_not_allowed</code>). Almost nothing genuine ever came
+      that way, and it’s how people hide while misusing a form service.
+    </p>
+    <p>
       Then come the quick checks: a message stuffed with links, well-known spam phrases, throwaway email domains, a message that’s only a URL, and
       keyboard-mash gibberish. A post with no browser and no page behind it (a script, in other words) counts a little against it too, though never
       enough on its own to be spam: plenty of honest server-to-server posts look exactly like that.

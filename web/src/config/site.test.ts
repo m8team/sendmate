@@ -21,6 +21,8 @@ describe('marketing limits match the Worker', () => {
       ratePerFormPerMinute: LIMITS.burstPerFormPerMinute,
       spamRetentionDays: LIMITS.spamRetentionDays,
       digestHourUtc: LIMITS.digestHourUtc,
+      confirmationsPerInboxPerDay: LIMITS.confirmationEmailsPerInboxPerDay,
+      unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
     });
   });
 

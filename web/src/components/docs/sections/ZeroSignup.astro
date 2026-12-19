@@ -79,6 +79,12 @@ const zeroSignupCode = `
       gone, submit the form again once {limits.confirmationCooldownHours} hours have passed. If messages are waiting and three days go by without an
       answer, we send one reminder, and only one.
     </p>
+    <p>
+      We also count every way of writing your address as one inbox: <code>you+shop@example.com</code> and <code>you+blog@example.com</code> are both
+      you, and so are <code>y.o.u@gmail.com</code> and <code>you@googlemail.com</code>. One inbox gets at most {limits.confirmationsPerInboxPerDay}
+      confirmation emails a day, and can have {limits.unconfirmedFormsPerInbox} new forms waiting for confirmation at once. Confirm those (or sign in)
+      before you set up another; forms you’ve confirmed don’t count. Click <strong>No, this wasn’t me</strong> on any of them and we stop for all of them.
+    </p>
   </Callout>
 
   <div class="prose">

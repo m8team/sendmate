@@ -187,7 +187,9 @@ export function limitsText(limits: Limits, origin: string): string {
 Submissions
 - Per form per month (signed-in owner): ${n(limits.submissionsPerFormPerMonth)} stored submissions.
 - Per no-account email endpoint (/f/you@example.com) per month: ${n(limits.submissionsPerUnclaimedFormPerMonth)}. Signing in with the same address lifts it to the per-form limit.
-- New no-account endpoints per IP per day: ${n(limits.zeroSignupFormsPerIpPerDay)}.
+- New no-account endpoints per IP per day: ${n(limits.zeroSignupFormsPerIpPerDay)}, and across all of sendm8 per hour: ${n(limits.zeroSignupFormsPerHour)} (past that, new ones wait for the next hour: 429 new_forms_paused).
+- No-account forms waiting for confirmation per inbox: ${n(limits.unconfirmedFormsPerInbox)}. Every spelling of an address counts as one inbox (+tags; dots and googlemail.com for Gmail). Past that, a new endpoint gets 429 unconfirmed_forms_waiting until the owner confirms the waiting ones or signs in.
+- Confirmation emails per inbox per day: ${n(limits.confirmationEmailsPerInboxPerDay)}, and at most one per address every 24 hours.
 - Forms per account: ${n(limits.maxFormsPerUser)}.
 
 Notifications
@@ -202,6 +204,7 @@ Rate limits (approximate, per Cloudflare location)
 - ${n(limits.burstPerIpPerFormPerMinute)} submissions per minute per IP per form.
 - ${n(limits.burstPerFormPerMinute)} submissions per minute per form.
 
+Submissions sent through Tor are refused (403 tor_not_allowed).
 Spam is kept for ${n(limits.spamRetentionDays)} days before it's deleted.
 Pricing and limits: ${origin}/pricing/`;
 }
