@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { forms, submissions, usageDaily } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
 import { dayKey } from "../src/lib/time";
-import { AI_SPAM_MODEL, NEW_FORM_GRACE_MS, aiMayNotBinAlone, aiSpamScore, arrivedOnNewForm, looksStructured, mostlyNonLatin, ownerIsTesting, parseScore, submissionText } from "../src/pipeline/ai-spam";
+import { AI_SPAM_MODEL, NEW_FORM_GRACE_MS, aiMayNotBinAlone, aiSpamScore, arrivedOnNewForm, looksStructured, modelInput, mostlyNonLatin, ownerIsTesting, parseScore, submissionText } from "../src/pipeline/ai-spam";
 import { deliverBacklog, dispatchStored } from "../src/pipeline/zero-signup";
 import { addChannel, createForm as createNewForm, createUser, db, DISCORD_URL, getSubmission, listSubmissions, mockFetch, postJson } from "./helpers";
 
@@ -44,6 +44,14 @@ describe("parsing model output", () => {
     expect(submissionText({ name: "Ada", tags: ["a", "b"] })).toBe("name: Ada\ntags: a, b");
     expect(submissionText({ essay: "x".repeat(5000) }).length).toBe(2000);
   });
+
+  it("tells the model which site the form is on, when the browser said", () => {
+    const data = { message: "Dudu added a film to your list: https://films.example.app" };
+    expect(modelInput({ data, meta: { referrer: "https://Films.Example.app/list?id=4" } })).toBe(`Form is on: films.example.app\n\nmessage: ${data.message}`);
+    expect(modelInput({ data, meta: { referrer: null } })).toBe(`message: ${data.message}`);
+    expect(modelInput({ data, meta: { referrer: "javascript:alert(1)" } })).toBe(`message: ${data.message}`);
+    expect(modelInput({ data })).toBe(`message: ${data.message}`);
+  });
 });
 
 describe("AI spam scoring", () => {
@@ -62,6 +70,15 @@ describe("AI spam scoring", () => {
     const tomorrow = Date.now() + 86_400_000 * 3;
     await db().insert(usageDaily).values({ scope: "ai_spam_check", scopeId: "all", day: dayKey(tomorrow), emails: getLimits(env).aiSpamChecksPerDay });
     expect(await aiSpamScore(aiEnv, { data: { a: "b" } }, tomorrow)).toBeNull();
+  });
+
+  it("sends the model the site line along with the fields", async () => {
+    const { env: aiEnv, run } = withAi({ response: "3" });
+    await aiSpamScore(aiEnv, { data: { message: "hello" }, meta: { referrer: "https://shop.example/contact" } });
+    expect(run).toHaveBeenCalledWith(
+      AI_SPAM_MODEL,
+      expect.objectContaining({ messages: [expect.objectContaining({ role: "system" }), { role: "user", content: "Form is on: shop.example\n\nmessage: hello" }] }),
+    );
   });
 
   it("moves confident spam to the spam folder before any delivery", async () => {

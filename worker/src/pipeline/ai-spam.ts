@@ -4,6 +4,7 @@ import { getDb, type SubmissionRow } from "../db/client";
 import { submissions } from "../db/schema";
 import { claimCounter } from "../email/budget";
 import { plusBase } from "../lib/email-address";
+import { parseHttpUrl } from "../lib/http";
 import { dayKey } from "../lib/time";
 import { captureError } from "../ops/errors";
 import { ownPageAddress, submitterEmail } from "./spam";
@@ -11,8 +12,8 @@ import { ownPageAddress, submitterEmail } from "./spam";
 /**
  * Cloudflare retired the 8B model this used on 20 Nov 2026. On 134 past submissions this one caught the
  * same bot spam, scored every genuine one 0-10, and stopped flagging ordinary Persian and Chinese
- * enquiries. It costs about twice as much per check (~1.6 neurons), still well inside the free allowance at the
- * aiSpamChecksPerDay cap. Llama 4 Scout missed repeat bot spam; Gemma 4 spends its few tokens thinking.
+ * enquiries. With the prompt below a check costs about 12 neurons, which stays inside the free allowance at
+ * the aiSpamChecksPerDay cap. Llama 4 Scout missed repeat bot spam; Gemma 4 spends its few tokens thinking.
  * The 3B model before the 8B answered "83" to almost everything, genuine messages included.
  */
 export const AI_SPAM_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
@@ -45,17 +46,43 @@ const MAX_INPUT_CHARS = 2_000;
  */
 export const AI_CHECK_QUERIES = 3;
 
+/**
+ * The earlier prompt named only contact-form spam and "gibberish", and half of what it binned at 90-100
+ * wasn't spam: 52 owners trying out a new form ("TEST please ignore", "ping sendm8", "asdf") and 8
+ * notifications a site's own app sent through its form ("Dudu added a film to your list", with a link
+ * back to the app). So this one says what a test and a notification look like, and is told which site
+ * the form is on, so a link to that site doesn't read as an advert.
+ *
+ * Replayed on 580 production submissions (Dec 2026): all 57 spam messages still score 90+, 44 of the 52
+ * tests and all the notifications but one drop below 90, and of 300 ordinary messages 2 rose to 90 or more
+ * (294 stayed below 35). The fused-name example is there because without it the "RobertLiark" bot leads
+ * fell to 0-40. Change the wording only with a replay: the model swings on small edits.
+ */
 const SYSTEM_PROMPT =
-  "You review submissions from website contact forms. Reply with only a whole number from 0 to 100: " +
-  "the probability that the submission is spam (unsolicited SEO or marketing offers, scams, crypto or loan pitches, " +
-  "link dumps, gibberish, or automated junk). Genuine questions, leads, feedback and complaints are not spam, " +
-  "even if they're short, rude or contain a link.";
+  "You review messages sent through a form on a website or app, for the person who owns the form. " +
+  "Reply with only a whole number from 0 to 100: the probability that the message is spam.\n\n" +
+  "Spam is something the owner never asked for, sent by an outsider to sell or to scam: SEO, marketing or web design offers, " +
+  "crypto, loan or money schemes, link dumps, adverts for another site or business, and forms filled in by bots " +
+  '(a made-up run-together name such as "RobertLiark", a company given as "google", a one-line message that fits any site).\n\n' +
+  "Not spam: genuine questions, leads, feedback and complaints, even if they're short, rude or contain a link. " +
+  'Also not spam: a test from someone trying the form out ("test", "please ignore", "asdf", "123", one or two words, mashed keys, an almost empty form), ' +
+  'and an automated notification from the owner\'s own site or app (a new order, booking, sign-up, "X added Y"), ' +
+  "including one that links back to that site. When the site the form is on is known, the first line names it.";
 
 export function submissionText(data: SubmissionRow["data"]): string {
   return Object.entries(data)
     .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : value}`)
     .join("\n")
     .slice(0, MAX_INPUT_CHARS);
+}
+
+/**
+ * What the model reads: the fields, under a line naming the site the form was sent from when the browser
+ * said. The page address is the sender's claim, so it's only context for the model, never proof of anything.
+ */
+export function modelInput(submission: Pick<SubmissionRow, "data"> & { meta?: Pick<SubmissionRow["meta"], "referrer"> }): string {
+  const site = parseHttpUrl(submission.meta?.referrer)?.hostname.toLowerCase();
+  return (site ? `Form is on: ${site}\n\n` : "") + submissionText(submission.data);
 }
 
 /**
@@ -74,14 +101,14 @@ export function parseScore(output: unknown): number | null {
  * Scores a stored submission with Workers AI. Returns null when AI isn't bound, the daily cap is
  * used, or the model fails. It never blocks delivery on an AI problem.
  */
-export async function aiSpamScore(env: Env, submission: Pick<SubmissionRow, "data">, now = Date.now()): Promise<number | null> {
+export async function aiSpamScore(env: Env, submission: Pick<SubmissionRow, "data"> & { meta?: Pick<SubmissionRow["meta"], "referrer"> }, now = Date.now()): Promise<number | null> {
   if (!env.AI) return null;
   if (!(await claimCounter(env.DB, "ai_spam_check", "all", dayKey(now), getLimits(env).aiSpamChecksPerDay))) return null;
   try {
     const output = await env.AI.run(AI_SPAM_MODEL as never, {
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: submissionText(submission.data) },
+        { role: "user", content: modelInput(submission) },
       ],
       max_tokens: 4,
       temperature: 0,
