@@ -180,6 +180,7 @@ export const en = {
     captcha_unavailable: "We couldn't check the captcha just now. Please try again.",
     captcha_failed: "Please complete the captcha and try again.",
     too_many_new_forms: "Too many new form endpoints right now. Try again tomorrow.",
+    tor_not_allowed: "This form doesn't accept submissions sent through Tor. Please send it again without Tor.",
     internal_error: "Something went wrong on our end. Please try again.",
     invalid_email: "Enter a valid email address.",
     payload_too_large: (v: { size: string }) => `Submissions are limited to ${v.size}.`,

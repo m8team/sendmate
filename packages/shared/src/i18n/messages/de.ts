@@ -206,6 +206,7 @@ export const de: Messages = {
     captcha_unavailable: "Das Captcha konnte gerade nicht geprüft werden. Bitte versuchen Sie es erneut.",
     captcha_failed: "Bitte lösen Sie das Captcha und versuchen Sie es erneut.",
     too_many_new_forms: "Gerade werden zu viele neue Formulare angelegt. Versuchen Sie es morgen erneut.",
+    tor_not_allowed: "Dieses Formular nimmt keine Einsendungen über Tor an. Bitte senden Sie es ohne Tor erneut.",
     internal_error: "Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es erneut.",
     invalid_email: "Geben Sie eine gültige E-Mail-Adresse ein.",
     payload_too_large: (v: { size: string }) => `Einsendungen dürfen höchstens ${v.size} groß sein.`,

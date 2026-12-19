@@ -181,6 +181,7 @@ export const tr: Messages = {
     captcha_unavailable: "Captcha şu anda doğrulanamadı. Lütfen tekrar deneyin.",
     captcha_failed: "Lütfen captcha'yı tamamlayıp tekrar deneyin.",
     too_many_new_forms: "Şu anda çok fazla yeni form adresi oluşturuluyor. Yarın tekrar deneyin.",
+    tor_not_allowed: "Bu form Tor üzerinden yapılan gönderimleri kabul etmiyor. Lütfen Tor olmadan tekrar gönderin.",
     internal_error: "Bizim tarafımızda bir sorun oluştu. Lütfen tekrar deneyin.",
     invalid_email: "Geçerli bir e-posta adresi girin.",
     payload_too_large: (v: { size: string }) => `Bir gönderim en fazla ${v.size} olabilir.`,

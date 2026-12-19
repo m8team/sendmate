@@ -241,6 +241,7 @@ export const ar: Messages = {
     captcha_unavailable: "تعذّر إجراء اختبار CAPTCHA الآن. يُرجى المحاولة مرة أخرى.",
     captcha_failed: "يُرجى إكمال اختبار CAPTCHA ثم المحاولة مرة أخرى.",
     too_many_new_forms: "عدد كبير جدًا من النماذج الجديدة حاليًا. يُرجى المحاولة غدًا.",
+    tor_not_allowed: "لا يقبل هذا النموذج الإرسال عبر Tor. يُرجى الإرسال مرة أخرى بدون Tor.",
     internal_error: "حدث خطأ من جهتنا. يُرجى المحاولة مرة أخرى.",
     invalid_email: "يُرجى إدخال عنوان بريد إلكتروني صالح.",
     payload_too_large: (v: { size: string }) => `الحد الأقصى لحجم الرسالة ${v.size}.`,

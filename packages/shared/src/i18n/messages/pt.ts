@@ -191,6 +191,7 @@ export const pt: Messages = {
     captcha_unavailable: "Não conseguimos verificar o captcha agora. Tente de novo.",
     captcha_failed: "Complete o captcha e tente de novo.",
     too_many_new_forms: "Há formulários novos demais no momento. Tente de novo amanhã.",
+    tor_not_allowed: "Este formulário não aceita envios feitos pelo Tor. Envie de novo sem o Tor.",
     internal_error: "Algo deu errado do nosso lado. Tente de novo.",
     invalid_email: "Digite um endereço de e-mail válido.",
     payload_too_large: (v: { size: string }) => `Os envios têm limite de ${v.size}.`,

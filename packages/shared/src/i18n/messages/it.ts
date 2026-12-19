@@ -214,6 +214,7 @@ export const it: Messages = {
     captcha_unavailable: "Al momento non riusciamo a verificare il captcha. Riprova.",
     captcha_failed: "Completa il captcha e riprova.",
     too_many_new_forms: "Troppi nuovi moduli creati in questo momento. Riprova domani.",
+    tor_not_allowed: "Questo modulo non accetta invii fatti tramite Tor. Invialo di nuovo senza Tor.",
     internal_error: "Qualcosa è andato storto da parte nostra. Riprova.",
     invalid_email: "Inserisci un indirizzo email valido.",
     payload_too_large: (v: { size: string }) => `Gli invii non possono superare ${v.size}.`,

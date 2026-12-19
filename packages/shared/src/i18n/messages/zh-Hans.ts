@@ -172,6 +172,7 @@ export const zhHans: Messages = {
     captcha_unavailable: "暂时无法校验验证码，请重试。",
     captcha_failed: "请完成验证码后重试。",
     too_many_new_forms: "当前新建的表单端点过多，请明天再试。",
+    tor_not_allowed: "此表单不接受通过 Tor 发送的提交。请不使用 Tor 重新发送。",
     internal_error: "我们这边出了点问题，请重试。",
     invalid_email: "请输入有效的邮箱地址。",
     payload_too_large: (v: { size: string }) => `提交内容不能超过 ${v.size}。`,

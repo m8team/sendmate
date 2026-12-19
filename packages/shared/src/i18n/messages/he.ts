@@ -195,6 +195,7 @@ export const he: Messages = {
     captcha_unavailable: "לא הצלחנו לבדוק את ה־CAPTCHA כרגע. אפשר לנסות שוב.",
     captcha_failed: "יש להשלים את ה־CAPTCHA ולנסות שוב.",
     too_many_new_forms: "יותר מדי טפסים חדשים כרגע. אפשר לנסות שוב מחר.",
+    tor_not_allowed: "הטופס הזה לא מקבל שליחות דרך Tor. אפשר לשלוח שוב בלי Tor.",
     internal_error: "משהו השתבש אצלנו. אפשר לנסות שוב.",
     invalid_email: "יש להזין כתובת מייל תקינה.",
     payload_too_large: (v: { size: string }) => `גודל ההודעה מוגבל ל־${v.size}.`,

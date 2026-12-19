@@ -172,6 +172,7 @@ export const zhHant: Messages = {
     captcha_unavailable: "目前無法檢查驗證碼，請再試一次。",
     captcha_failed: "請完成驗證碼後再試一次。",
     too_many_new_forms: "目前新建立的表單端點過多，請明天再試。",
+    tor_not_allowed: "這個表單不接受透過 Tor 傳送的提交。請不使用 Tor 重新傳送。",
     internal_error: "我們這邊出了點問題，請再試一次。",
     invalid_email: "請輸入有效的電子郵件地址。",
     payload_too_large: (v: { size: string }) => `送出的內容不得超過 ${v.size}。`,

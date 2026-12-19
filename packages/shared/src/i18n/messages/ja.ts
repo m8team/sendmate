@@ -173,6 +173,7 @@ export const ja: Messages = {
     captcha_unavailable: "現在、CAPTCHAを確認できませんでした。もう一度お試しください。",
     captcha_failed: "CAPTCHAを完了してから、もう一度お試しください。",
     too_many_new_forms: "現在、新しいフォームのエンドポイントが多すぎます。明日もう一度お試しください。",
+    tor_not_allowed: "このフォームはTor経由の送信を受け付けていません。Torを使わずにもう一度送信してください。",
     internal_error: "こちら側で問題が発生しました。もう一度お試しください。",
     invalid_email: "有効なメールアドレスを入力してください。",
     payload_too_large: (v: { size: string }) => `送信できるサイズは${v.size}までです。`,

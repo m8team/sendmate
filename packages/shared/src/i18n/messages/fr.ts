@@ -214,6 +214,7 @@ export const fr: Messages = {
     captcha_unavailable: "Impossible de vérifier le captcha pour le moment. Veuillez réessayer.",
     captcha_failed: "Veuillez compléter le captcha et réessayer.",
     too_many_new_forms: "Trop de nouveaux formulaires créés en ce moment. Réessayez demain.",
+    tor_not_allowed: "Ce formulaire n’accepte pas les envois passant par Tor. Renvoyez-le sans Tor.",
     internal_error: "Un problème est survenu de notre côté. Veuillez réessayer.",
     invalid_email: "Saisissez une adresse e-mail valide.",
     payload_too_large: (v: { size: string }) => `Les envois sont limités à ${v.size}.`,

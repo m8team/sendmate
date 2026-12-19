@@ -30,6 +30,9 @@ export const submitRoutes = createRouter();
 
 type Ctx = Context<AppEnv>;
 
+/** What Cloudflare puts in `cf.country` for requests from Tor exit nodes. */
+const TOR_COUNTRY = "T1";
+
 function corsHeaders(c: Ctx, form?: Pick<FormRow, "allowedOrigins"> | null): Record<string, string> {
   const origin = c.req.header("origin");
   const headers: Record<string, string> = { vary: "Origin" };
@@ -92,6 +95,12 @@ submitRoutes.post("/:formId", async (c) => {
   let form: FormRow | undefined;
 
   try {
+    // No submissions through Tor, which Cloudflare reports as the country "T1". The Dec 2026 subscription
+    // bombing came from ~450 Tor exits, each opening a few new endpoints, so per-IP limits barely slowed it;
+    // only two genuine submissions ever arrived through Tor. Checked first, before any database work.
+    if (c.req.raw.cf?.country === TOR_COUNTRY) {
+      throw new SubmitError(403, "tor_not_allowed", "This form doesn't accept submissions sent through Tor. Please send it again without Tor.");
+    }
     const env = c.env;
     const limits = getLimits(env);
     const now = Date.now();

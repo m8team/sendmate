@@ -1,6 +1,9 @@
 import { SELF } from "cloudflare:test";
+import { messagesFor } from "@sendm8/shared/i18n";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { usageDaily } from "../src/db/schema";
+import { forms, usageDaily } from "../src/db/schema";
+import { escapeHtml } from "../src/lib/http";
 import { dayKey } from "../src/lib/time";
 import { createForm, db, listSubmissions, postForm, postJson } from "./helpers";
 
@@ -293,5 +296,59 @@ describe("POST /f/:formId", () => {
     const res = await SELF.fetch("https://sendm8.test/f/abcdefghjk", { method: "OPTIONS", headers: { origin: "https://site.com" } });
     expect(res.status).toBe(204);
     expect(res.headers.get("access-control-allow-methods")).toContain("POST");
+  });
+});
+
+describe("Tor", () => {
+  // Cloudflare reports Tor exit nodes as the country "T1". The Dec 2026 subscription bombing came almost
+  // entirely through Tor, and only two genuine submissions ever did.
+  const viaTor = (formId: string, body: unknown, headers: Record<string, string> = {}) =>
+    SELF.fetch(`https://sendm8.test/f/${formId}`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": "198.51.100.9", ...headers },
+      body: JSON.stringify(body),
+      cf: { country: "T1" },
+    });
+
+  it("refuses submissions by form ID, by email endpoint, new or existing, and stores nothing", async () => {
+    const form = await createForm();
+    const existing = await createForm({ userId: null, ownerEmail: `tor-existing${Date.now()}@sendm8-tor.dev`, status: "pending_confirmation" });
+    const fresh = `tor-new${Date.now()}@sendm8-tor.dev`;
+    for (const endpoint of [form.id, existing.ownerEmail!, existing.id, fresh]) {
+      const res = await viaTor(endpoint, { message: "hello" });
+      expect(res.status, endpoint).toBe(403);
+      const body = await res.json<{ ok: false; error: { code: string; message: string } }>();
+      expect(body.error.code).toBe("tor_not_allowed");
+      expect(body.error.message).toContain("Tor");
+    }
+    expect(await listSubmissions(form.id)).toHaveLength(0);
+    expect(await listSubmissions(existing.id)).toHaveLength(0);
+    expect(await db().select().from(forms).where(eq(forms.ownerEmail, fresh)).get()).toBeUndefined();
+  });
+
+  it("shows a plain page to browsers, in their language", async () => {
+    const form = await createForm();
+    const res = await SELF.fetch(`https://sendm8.test/f/${form.id}`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "content-type": "application/x-www-form-urlencoded", "accept-language": "fr" },
+      body: new URLSearchParams({ message: "bonjour" }),
+      cf: { country: "T1" },
+    });
+    expect(res.status).toBe(403);
+    expect(await res.text()).toContain(escapeHtml(messagesFor("fr").visitor.tor_not_allowed));
+  });
+
+  it("still takes submissions from everywhere else", async () => {
+    const form = await createForm();
+    const res = await SELF.fetch(`https://sendm8.test/f/${form.id}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ message: "hello" }),
+      cf: { country: "DE" },
+    });
+    expect(res.status).toBe(200);
+    expect((await listSubmissions(form.id))[0]?.meta.country).toBe("DE");
   });
 });
