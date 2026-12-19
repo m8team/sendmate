@@ -161,10 +161,12 @@ Admins (`ADMIN_EMAILS`, signed in with a verified email) get the admin console a
 
 | Page | What it's for |
 |---|---|
-| **Overview** (`/app/admin`) | New forms, submissions, spam and emails in the last hour and day against their usual level, the emergency switch, then growth and usage. |
-| **Live** (`/app/admin/live`) | Newest submissions or new forms with every request detail: owner address, country, IP hash, site, user agent, spam reasons. Filter by any of them, see the biggest groups in the window, and disable matching unconfirmed forms in bulk. |
+| **Overview** (`/app/admin`) | This clock hour's new no-account forms against the hourly cap (`zeroSignupFormsPerHour`), today's busiest inboxes by confirmation emails, then new forms, submissions, spam and emails in the last hour and day against their usual level, the emergency switch, growth and usage. |
+| **Live** (`/app/admin/live`) | Newest submissions or new forms with every request detail: owner address, country, IP hash, site, user agent, spam reasons, and what the visitor wrote. Filter by any of them, see the biggest groups in the window (identical messages included), and disable matching unconfirmed forms in bulk. Live shows only what was stored: a refused request, such as one through Tor or from a blocked IP, never appears. Country, IP hash, site and domain filters look back 7 days at most. |
 | **Forms**, **Users** | Search, then open a form or an account to disable, restore, block, suspend or (for a form without an account) delete. |
 | **Blocks** | Everything blocked, and suspending a user by id. |
+
+Submission contents show as plain text. Uploaded files show by name and size only, with no download link. A field that asks for a password, card number or seed phrase (the names in `PHISHING_FIELD_NAMES`, `worker/src/pipeline/spam.ts`) stays hidden until you select **Show**, and never appears in a row's one-line preview.
 | **Reports**, **Errors** | Abuse reports and grouped errors. |
 
 ### Block a website
@@ -175,11 +177,15 @@ Browsers send these headers truthfully, but a script can fake them or leave them
 
 An email block also covers the address's `+tags`, and for Gmail its dotted spellings: blocking `kimlee@gmail.com` stops `kim.lee+1@gmail.com` too.
 
+A domain block on a big mail provider, such as `gmail.com` or `outlook.com`, refuses every endpoint on it and every visitor who gives an address there. To block one, type the domain again in the confirmation box on the **Blocks** page. The box says how many no-account forms it would cut off. Through the API, send the domain again as `confirm`; without it the request fails with 422 `confirm_required`.
+
 ### Stop new email endpoints during an attack
 
 If someone is creating email endpoints to flood an inbox with confirmation emails, select **Switch off…** under **New no-account forms** on the Overview page. While it's off, a submission that would create a new email endpoint is refused with a 503 and the error code `new_endpoints_paused`. Existing endpoints and forms in an account keep working. A banner on every admin page reminds you it's off until you switch it back on.
 
-This sits next to load shedding, which the hourly cron turns on by itself when D1 nears its limits and which ends with the UTC day.
+The hourly cap pauses new no-account forms by itself once `zeroSignupFormsPerHour` (100) open in one UTC clock hour, until the next hour starts. The same banner shows it, with the time new forms resume.
+
+Both sit next to load shedding, which the hourly cron turns on by itself when D1 nears its limits and which ends with the UTC day.
 
 ## Uptime monitoring
 
@@ -213,7 +219,7 @@ Set `ALERT_WEBHOOK_URL` to a Discord or Slack incoming webhook and sendm8 posts 
 
 Each kind is capped at `opsAlertsPerTypePerDay` (50) a day, so a spam wave can't flood the channel. Mentions are disabled, so a form called "@everyone" can't ping anyone.
 
-Errors work like Sentry issues: occurrences are grouped by fingerprint, with a count, first and last seen, the latest stack trace and context (route, page, browser). Browser errors come from the site and dashboard through `POST /api/errors`. Emails and tokens are scrubbed before anything is stored or posted. Review and resolve them under **Errors** on `/app/admin`. Up to `errorEventsPerDay` (500) are recorded a day, and groups are deleted `errorRetentionDays` (30) after they were last seen.
+Errors work like Sentry issues: occurrences are grouped by fingerprint, with a count, first and last seen, the latest stack trace and context (route, page, browser). Browser errors come from the site and dashboard through `POST /api/errors`. Emails and tokens are scrubbed before anything is stored or posted. Review and resolve them on the **Errors** page (`/app/admin/errors`). Up to `errorEventsPerDay` (500) are recorded a day, and groups are deleted `errorRetentionDays` (30) after they were last seen.
 
 ## Privacy policy and terms
 
