@@ -290,6 +290,31 @@ describe("abuse reports", () => {
     expect(http.to("hooks.slack.com")).toHaveLength(0);
   });
 
+  it("tells the team about every report, once per form per day, and not twice when it flags the form", async () => {
+    const http = mockFetch(siteverify({ action: "sendm8-report" }));
+    const titles = () => http.to("alerts.example.com").map((r) => (r.body as { embeds: { title: string; fields: { name: string; value: string }[] }[] }).embeds[0]!);
+    // Named after its owner's address, like every form without an account.
+    const form = await createForm({ userId: null, name: "Form for owner@example.com", ownerEmail: "owner@example.com", status: "active" });
+
+    await report({ form: form.id, reason: "other", details: "Keep receiving this form" });
+    const [first] = await waitFor(async () => titles().length > 0 && titles());
+    expect(first!.title).toContain("New abuse report");
+    expect(first!.fields.map(({ name, value }) => ({ name, value }))).toEqual([
+      { name: "Form", value: form.id },
+      { name: "Reason", value: "other" },
+      { name: "Details", value: "Keep receiving this form" },
+    ]);
+    expect(JSON.stringify(first)).not.toContain("owner@example.com");
+
+    // A second reporter the same day: the first alert already points at the form.
+    await report({ form: form.id, reason: "spam" });
+    // The third flags it: one flag alert, no extra report alert.
+    await report({ form: form.id, reason: "spam" });
+    await waitFor(async () => titles().some((t) => t.title.includes("flagged")));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(titles().map((t) => t.title.replace(/^\S+ /, ""))).toEqual(["New abuse report", "Form flagged by abuse reports"]);
+  });
+
   it.each([
     [{ form: "not-a-form", reason: "spam" }, "doesn&#39;t look like"],
     [{ form: "zzzzzzzzzz", reason: "spam" }, "couldn&#39;t find"],

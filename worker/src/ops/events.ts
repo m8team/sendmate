@@ -1,9 +1,9 @@
 import { waitUntil } from "cloudflare:workers";
-import { count } from "drizzle-orm";
+import { count, isNull, min } from "drizzle-orm";
 import type { HeardFrom } from "@sendm8/shared";
 import type { FormRow } from "../db/client";
 import { getDb } from "../db/client";
-import { user } from "../db/schema";
+import { abuseReports, user } from "../db/schema";
 import { maskEmail, notifyOps, notifyOpsLater, plain, type AlertEnv } from "./alerts";
 
 /** The alerts sendm8 posts about what's happening on the instance. Each sends after the response. */
@@ -80,6 +80,56 @@ export function alertFormFlagged(env: AlertEnv, form: Pick<FormRow, "id" | "name
     path: "/app/admin#office-reports",
     dedupeKey: form.id,
   });
+}
+
+/**
+ * Every report, not only the ones that flag a form: a form's own owner reporting the spam it brings
+ * them never reaches three reporters, and three of those sat unseen for two weeks (Dec 2026).
+ * Once per form per day, so a wave of reports about one form is one alert.
+ */
+export function alertAbuseReport(env: AlertEnv, form: Pick<FormRow, "id" | "name" | "userId">, report: { reason: string; details: string | null }) {
+  notifyOpsLater(env, {
+    kind: "abuse_report",
+    title: "New abuse report",
+    fields: [
+      // Forms outside an account are named after their owner's address, so only the id is shown.
+      { name: "Form", value: form.userId ? `${plain(form.name, 100)} (${form.id})` : form.id },
+      { name: "Reason", value: report.reason },
+      ...(report.details ? [{ name: "Details", value: plain(report.details, 300) }] : []),
+    ],
+    path: "/app/admin#office-reports",
+    dedupeKey: form.id,
+    dedupeWindow: "day",
+  });
+}
+
+/** Reports open longer than this are worth a reminder. */
+export const REPORT_REMINDER_AFTER_MS = 86_400_000;
+
+/**
+ * A daily reminder while reports wait for a person, so they aren't left until someone happens to open
+ * the admin page. Costs one read, plus the alert's own counters when there's something to say.
+ */
+export async function alertReportsWaiting(env: AlertEnv, now = Date.now()): Promise<boolean> {
+  const open = await getDb(env)
+    .select({ n: count(), oldest: min(abuseReports.createdAt) })
+    .from(abuseReports)
+    .where(isNull(abuseReports.resolvedAt))
+    .get();
+  if (!open?.n || open.oldest === null || now - open.oldest < REPORT_REMINDER_AFTER_MS) return false;
+  const days = Math.floor((now - open.oldest) / 86_400_000);
+  return notifyOps(
+    env,
+    {
+      kind: "reports_waiting",
+      title: open.n === 1 ? "An abuse report is waiting for review" : `${open.n} abuse reports are waiting for review`,
+      fields: [{ name: "Oldest", value: days === 1 ? "1 day ago" : `${days} days ago` }],
+      path: "/app/admin#office-reports",
+      dedupeKey: "open",
+      dedupeWindow: "day",
+    },
+    now,
+  );
 }
 
 /** Once per form per day: a phishing form can hold hundreds of submissions. */

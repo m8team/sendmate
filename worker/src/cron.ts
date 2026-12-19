@@ -11,6 +11,7 @@ import { checkUsage } from "./lib/usage";
 import { deliverSubmission } from "./pipeline/deliver";
 import { QUERIES_PER_DELIVERY } from "./pipeline/deliver-many";
 import { purgeOldErrors } from "./ops/errors";
+import { alertReportsWaiting } from "./ops/events";
 import { sendDueDigests } from "./pipeline/digest";
 import { sendSpamSummaries } from "./pipeline/spam-summary";
 import { sendLimitWarnings } from "./pipeline/limit-warnings";
@@ -21,6 +22,10 @@ export const HOURLY_CRON = "0 * * * *";
 
 const RETRY_BATCH = 10;
 const CLEANUP_HOUR_UTC = 3;
+/** Morning in Europe, when whoever runs the instance is likely to see it. */
+const REPORTS_REMINDER_HOUR_UTC = 8;
+/** The reminder's read, plus its alert's dedupe and daily-cap counters. */
+const QUERIES_PER_REPORTS_REMINDER = 3;
 const USAGE_RETENTION_DAYS = 100;
 /** Rows purged per statement; small enough that releasing their files stays within the query budget. */
 const PURGE_BATCH = 200;
@@ -84,6 +89,7 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
     await checkUsage(budget.env, now);
     await sendDueDigests(env, now, budget);
     if (new Date(now).getUTCHours() === CLEANUP_HOUR_UTC) await cleanup(env, now, budget);
+    if (new Date(now).getUTCHours() === REPORTS_REMINDER_HOUR_UTC && budget.has(QUERIES_PER_REPORTS_REMINDER)) await alertReportsWaiting(budget.env, now);
     // Last: it's the least urgent, and whatever doesn't fit waits for the next hour.
     await sendSpamSummaries(env, now, budget);
     // A nudge for email endpoints whose one confirmation went unanswered while messages wait.

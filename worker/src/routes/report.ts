@@ -8,7 +8,7 @@ import { hashIp } from "../lib/crypto";
 import { clientIp, escapeHtml } from "../lib/http";
 import { FORM_ID_PATTERN, newId } from "../lib/ids";
 import { REPORT_ACTION, TURNSTILE_SCRIPT, turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
-import { alertFormFlagged } from "../ops/events";
+import { alertAbuseReport, alertFormFlagged } from "../ops/events";
 import { renderPage, stamp } from "../pages/layout";
 import { isEmail } from "../pipeline/deliver";
 
@@ -97,6 +97,7 @@ reportRoutes.post("/", async (c) => {
   });
 
   // Enough independent reporters (since any admin review) flags the form: submissions are held until reviewed.
+  let flagged = false;
   if (!form.flaggedReason) {
     const since = Math.max(now - REPORT_WINDOW_MS, form.reviewedAt ?? 0);
     const reporters = await db
@@ -107,8 +108,11 @@ reportRoutes.post("/", async (c) => {
     if ((reporters?.n ?? 0) >= getLimits(env).reportsToAutoFlag) {
       await db.update(forms).set({ flaggedReason: "reported" }).where(eq(forms.id, formId));
       alertFormFlagged(env, form, reporters?.n ?? 0, values.reason);
+      flagged = true;
     }
   }
+  // The flag alert already says it; every other report is still a person waiting on an answer.
+  if (!flagged) alertAbuseReport(env, form, { reason: values.reason, details: values.details || null });
 
   return renderPage({
     title: "Report received",

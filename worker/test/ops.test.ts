@@ -4,7 +4,7 @@ import { and, eq, like } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAuth } from "../src/auth";
 import { cleanup } from "../src/cron";
-import { errorGroups, usageDaily, user } from "../src/db/schema";
+import { abuseReports, errorGroups, usageDaily, user } from "../src/db/schema";
 import { sendSystemEmail } from "../src/email/sender";
 import worker from "../src/index";
 import { alertBody, maskEmail, notifyOps, plain } from "../src/ops/alerts";
@@ -19,7 +19,7 @@ import {
   scrubPath,
   stackFrames,
 } from "../src/ops/errors";
-import { signupAlert } from "../src/ops/events";
+import { alertReportsWaiting, signupAlert } from "../src/ops/events";
 import { api, createForm, createUser, db, mockFetch, postJson, randomIp, signIn, waitFor } from "./helpers";
 
 afterEach(() => {
@@ -107,6 +107,23 @@ describe("notifyOps", () => {
     expect(await notifyOps(env, alert, now + 3_600_000)).toBe(false);
     // Delivery failed twice (the 2nd was a duplicate), so two posts were attempted.
     expect(http.to("alerts.example.com")).toHaveLength(2);
+  });
+
+  it("reminds the team once a day while an abuse report has waited more than a day", async () => {
+    const http = mockFetch();
+    const now = freshDay();
+    const id = crypto.randomUUID();
+    await db().insert(abuseReports).values({ id, formId: "abc1234567", reason: "spam", createdAt: now - 3 * 86_400_000 });
+
+    expect(await alertReportsWaiting(env, now)).toBe(true);
+    expect(await alertReportsWaiting(env, now + 3_600_000)).toBe(false);
+    const [reminder] = alerts(http);
+    expect(reminder!.embeds[0]!.title).toMatch(/abuse reports? (is|are) waiting for review/);
+    expect(reminder!.embeds[0]!.fields).toContainEqual({ name: "Oldest", value: "3 days ago", inline: true });
+
+    // Once it's resolved, the next day is quiet.
+    await db().update(abuseReports).set({ resolvedAt: now }).where(eq(abuseReports.id, id));
+    expect(await alertReportsWaiting(env, now + 86_400_000)).toBe(false);
   });
 
   it("never throws, even when the database does", async () => {
