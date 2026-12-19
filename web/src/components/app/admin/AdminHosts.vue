@@ -36,7 +36,7 @@ onMounted(load);
     <p v-if="loadError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ loadError }}</p>
     <div v-else-if="!hosts" class="skel" style="height: 7rem" aria-hidden="true"></div>
     <div v-else class="table-wrap">
-      <table class="table">
+      <table class="table office-stack">
         <caption class="sr-only">Submissions and forms by where the form is hosted, excluding spam</caption>
         <thead>
           <tr>
@@ -50,19 +50,19 @@ onMounted(load);
         <tbody>
           <tr v-for="g in hosts.groups" :key="g.group" :class="{ muted: !g.submissions }">
             <th scope="row" class="hosts-name">{{ g.group }}</th>
-            <td class="num tabular">{{ n(g.forms30d) }}</td>
-            <td class="num tabular">{{ n(g.submissions30d) }}</td>
-            <td class="num tabular">{{ n(g.forms) }}</td>
-            <td class="num tabular">{{ n(g.submissions) }}</td>
+            <td class="num tabular" data-label="Forms 30d">{{ n(g.forms30d) }}</td>
+            <td class="num tabular" data-label="Subs 30d">{{ n(g.submissions30d) }}</td>
+            <td class="num tabular" data-label="Forms all">{{ n(g.forms) }}</td>
+            <td class="num tabular" data-label="Subs all">{{ n(g.submissions) }}</td>
           </tr>
         </tbody>
         <tfoot>
           <tr>
             <th scope="row" class="hosts-name">Total</th>
-            <td class="num tabular">{{ n(hosts.total.forms30d) }}</td>
-            <td class="num tabular">{{ n(hosts.total.submissions30d) }}</td>
-            <td class="num tabular">{{ n(hosts.total.forms) }}</td>
-            <td class="num tabular">{{ n(hosts.total.submissions) }}</td>
+            <td class="num tabular" data-label="Forms 30d">{{ n(hosts.total.forms30d) }}</td>
+            <td class="num tabular" data-label="Subs 30d">{{ n(hosts.total.submissions30d) }}</td>
+            <td class="num tabular" data-label="Forms all">{{ n(hosts.total.forms) }}</td>
+            <td class="num tabular" data-label="Subs all">{{ n(hosts.total.submissions) }}</td>
           </tr>
         </tfoot>
       </table>

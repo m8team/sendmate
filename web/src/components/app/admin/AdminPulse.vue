@@ -148,7 +148,7 @@ onMounted(load);
         <div>
           <p class="pv-h">Newest accounts</p>
           <div class="table-wrap">
-            <table class="table pv-table">
+            <table class="table pv-table office-stack">
               <caption class="sr-only">The 12 newest accounts</caption>
               <thead>
                 <tr>
@@ -165,10 +165,10 @@ onMounted(load);
                     <a class="pv-name" :href="`/app/admin/user?id=${encodeURIComponent(a.id)}`">{{ a.name }}</a>
                     <span class="mono pv-mail">{{ a.email }}</span>
                   </td>
-                  <td class="num tabular">{{ a.forms }}</td>
-                  <td class="num tabular">{{ a.channels }}</td>
-                  <td class="pv-muted pv-clip" :title="heard(a.heardFrom, a.heardFromDetail)">{{ heard(a.heardFrom, a.heardFromDetail) || '—' }}</td>
-                  <td class="num pv-muted" :title="new Date(a.createdAt).toISOString()">{{ ago(a.createdAt) }}</td>
+                  <td class="num tabular" data-label="Forms">{{ a.forms }}</td>
+                  <td class="num tabular" data-label="Channels">{{ a.channels }}</td>
+                  <td class="pv-muted pv-clip" data-label="Heard from" :title="heard(a.heardFrom, a.heardFromDetail)">{{ heard(a.heardFrom, a.heardFromDetail) || '—' }}</td>
+                  <td class="num pv-muted" data-label="Joined" :title="new Date(a.createdAt).toISOString()">{{ ago(a.createdAt) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -178,7 +178,7 @@ onMounted(load);
         <div>
           <p class="pv-h">Newest forms</p>
           <div class="table-wrap">
-            <table class="table pv-table">
+            <table class="table pv-table office-stack">
               <caption class="sr-only">The 12 newest forms</caption>
               <thead>
                 <tr>
@@ -197,11 +197,11 @@ onMounted(load);
                       <template v-if="f.via"> · via {{ f.via }}</template>
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <span class="pv-status" :class="`is-${f.status}`">{{ STATUS[f.status] ?? f.status }}</span>
                   </td>
-                  <td class="num tabular">{{ f.submissions }}</td>
-                  <td class="num pv-muted" :title="new Date(f.createdAt).toISOString()">{{ ago(f.createdAt) }}</td>
+                  <td class="num tabular" data-label="Subs">{{ f.submissions }}</td>
+                  <td class="num pv-muted" data-label="Made" :title="new Date(f.createdAt).toISOString()">{{ ago(f.createdAt) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -385,6 +385,16 @@ onMounted(load);
 }
 .pv-status.is-disabled {
   color: var(--signal-text);
+}
+@media (max-width: 640px) {
+  .pv-table td.pv-who {
+    display: grid;
+    max-width: none;
+  }
+  .pv-site {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 @media (max-width: 1100px) {
   .pv-three {

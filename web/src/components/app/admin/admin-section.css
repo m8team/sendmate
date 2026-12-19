@@ -42,3 +42,51 @@
   overflow-wrap: anywhere;
   font-size: var(--fs-xs);
 }
+
+/*
+ * Tables marked `office-stack` turn into stacked rows on a phone, like the Live feed: the first cell
+ * (who or what) gets a line of its own at full width, so an address is never squeezed into a column a few
+ * letters wide, and the other cells follow with their column name from `data-label`.
+ */
+@media (max-width: 640px) {
+  .office-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .office-stack,
+  .office-stack :is(tbody, tfoot) {
+    display: block;
+  }
+  .office-stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem var(--s-4);
+    padding: var(--s-3) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .office-stack tr > :is(td, th) {
+    display: block;
+    padding: 0;
+    border: 0;
+    max-width: none;
+    text-align: start;
+    white-space: normal;
+  }
+  .office-stack tr > :is(td, th):first-child {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .office-stack td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--fg-muted);
+    font-family: var(--font-mono);
+    font-size: var(--fs-2xs);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+}

@@ -114,7 +114,7 @@ onMounted(() => {
         <h2 id="ud-forms" class="office-title">Forms ({{ detail.forms.length }})</h2>
         <p v-if="!detail.forms.length" class="office-empty">No forms.</p>
         <div v-else class="table-wrap">
-          <table class="table">
+          <table class="table office-stack">
             <caption class="sr-only">Forms</caption>
             <thead>
               <tr>
@@ -128,10 +128,10 @@ onMounted(() => {
             <tbody>
               <tr v-for="f in detail.forms" :key="f.id">
                 <td><a :href="formLink(f.id)">{{ f.name }}</a><br /><span class="mono muted ud-id">{{ f.id }} · {{ f.channels }} channel{{ f.channels === 1 ? '' : 's' }}</span></td>
-                <td><span class="tag" :class="formStatusTag[f.status]">{{ FORM_STATUS_LABELS[f.status] }}</span></td>
-                <td class="num tabular">{{ f.submissionsMonth }}</td>
-                <td class="num tabular">{{ f.submissions30d }}</td>
-                <td class="muted">{{ f.lastSubmissionAt ? ago(f.lastSubmissionAt, clock) : '—' }}</td>
+                <td data-label="Status"><span class="tag" :class="formStatusTag[f.status]">{{ FORM_STATUS_LABELS[f.status] }}</span></td>
+                <td class="num tabular" data-label="Month">{{ f.submissionsMonth }}</td>
+                <td class="num tabular" data-label="30 days">{{ f.submissions30d }}</td>
+                <td class="muted" data-label="Last">{{ f.lastSubmissionAt ? ago(f.lastSubmissionAt, clock) : '—' }}</td>
               </tr>
             </tbody>
           </table>

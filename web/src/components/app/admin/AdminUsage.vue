@@ -54,7 +54,7 @@ onMounted(loadUsage);
       </div>
 
       <div class="table-wrap office-table">
-        <table class="table">
+        <table class="table office-stack">
           <caption class="label">Busiest forms today</caption>
           <thead>
             <tr>
@@ -65,7 +65,7 @@ onMounted(loadUsage);
           <tbody>
             <tr v-for="f in usage.topForms" :key="f.formId">
               <td class="mono office-value">{{ f.formId }}</td>
-              <td class="num tabular">{{ f.submissions.toLocaleString('en-GB') }}</td>
+              <td class="num tabular" data-label="Submissions">{{ f.submissions.toLocaleString('en-GB') }}</td>
             </tr>
             <tr v-if="!usage.topForms.length">
               <td colspan="2" class="muted">No submissions yet today.</td>

@@ -80,7 +80,7 @@ onMounted(load);
         <div>
           <h3 class="label gr-sub">Sites sending real submissions · 30 days</h3>
           <div class="table-wrap">
-            <table class="table">
+            <table class="table office-stack">
               <caption class="sr-only">
                 Sites sending real submissions in the last 30 days
               </caption>
@@ -94,8 +94,8 @@ onMounted(load);
               <tbody>
                 <tr v-for="s in growth.topSites" :key="s.host">
                   <td class="mono office-value">{{ s.host }}</td>
-                  <td class="num tabular">{{ s.forms }}</td>
-                  <td class="num tabular">{{ s.submissions }}</td>
+                  <td class="num tabular" data-label="Forms">{{ s.forms }}</td>
+                  <td class="num tabular" data-label="Submissions">{{ s.submissions }}</td>
                 </tr>
                 <tr v-if="!growth.topSites.length">
                   <td colspan="3" class="muted">
@@ -126,7 +126,7 @@ onMounted(load);
         <div>
           <h4 class="label gr-sub">Snippet source · 90 days</h4>
           <div class="table-wrap">
-            <table class="table">
+            <table class="table office-stack">
               <caption class="sr-only">
                 Forms by the _via label in the snippet they came from
               </caption>
@@ -140,8 +140,8 @@ onMounted(load);
               <tbody>
                 <tr v-for="v in growth.via" :key="v.via">
                   <td class="mono office-value">{{ v.via }}</td>
-                  <td class="num tabular">{{ v.forms }}</td>
-                  <td class="num tabular">{{ v.submissions }}</td>
+                  <td class="num tabular" data-label="Forms">{{ v.forms }}</td>
+                  <td class="num tabular" data-label="Submissions">{{ v.submissions }}</td>
                 </tr>
                 <tr v-if="!growth.via.length">
                   <td colspan="3" class="muted">
