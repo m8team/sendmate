@@ -16,7 +16,7 @@ import type {
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { hostSql } from "../src/admin/activity";
+import { hostSql, siteOf } from "../src/admin/activity";
 import { inboxKey } from "../src/lib/email-address";
 import { abuseReports, emailAddresses, forms, submissions } from "../src/db/schema";
 import { newFormId, newId } from "../src/lib/ids";
@@ -114,16 +114,27 @@ describe("admin console access", () => {
 });
 
 describe("SQL helpers", () => {
-  it("cuts the host out of a URL in SQL", async () => {
+  it("cuts the same site out of a referrer in SQL as siteOf() does in code", async () => {
     const cases: [string, string | null][] = [
       ["https://shop.example.com/contact?x=1", "shop.example.com"],
       ["http://example.com:8080", "example.com"],
       ["https://example.com#top", "example.com"],
+      ["HTTPS://Shop.Example.COM/", "shop.example.com"],
+      ["https://evil-dot.example./x", "evil-dot.example"],
+      ["https://u:p@evil-user.example/x", "evil-user.example"],
+      ["https://a@b@evil-at.example:443/x", "evil-at.example"],
+      ["https://evil-bs.example\\x", "evil-bs.example"],
+      ["https:\\\\evil-bs2.example/x", "evil-bs2.example"],
+      ["https:evil-noslash.example/x", "evil-noslash.example"],
+      [" https://padded.example/ ", "padded.example"],
+      ["ftp://example.com/", null],
       ["not a url", null],
+      ["https:///", null],
     ];
     for (const [url, host] of cases) {
       const row = await env.DB.prepare(`SELECT ${hostSql("u")} AS h FROM (SELECT ?1 AS u)`).bind(url).first<{ h: string | null }>();
       expect(row?.h, url).toBe(host);
+      expect(siteOf(url), url).toBe(host);
     }
   });
 });
@@ -259,6 +270,21 @@ describe("bulk disable", () => {
     const res = await api<Err>("/admin/bulk/disable", { method: "POST", body: { filters: { window: "1h", status: "active" }, reason: "x" }, headers });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe("filter_required");
+  });
+});
+
+describe("site filters", () => {
+  it("match every referrer the site groups count, and bulk disable reaches them", async () => {
+    const referrers = { "evil-dot.example": "https://evil-dot.example./x", "evil-user.example": "https://u:p@evil-user.example/x", "evil-bs.example": "https://evil-bs.example\\x" };
+    for (const [i, referrer] of Object.values(referrers).entries()) await seed({ owner: `odd-ref+${i}@site-filter.dev`, ago: 2 * MIN, referrer });
+    const offenders = (await get<Data<AdminOffendersDto>>("/admin/activity/offenders?window=1h&owner=site-filter.dev")).body.data;
+    for (const site of Object.keys(referrers)) {
+      expect(offenders.forms.site.find((g) => g.key === site), site).toMatchObject({ count: 1 });
+      expect(offenders.submissions.site.find((g) => g.key === site), site).toMatchObject({ count: 1 });
+      expect((await get<Page<AdminSubmissionItem>>(`/admin/activity/submissions?window=1h&site=${site}`)).body.data, site).toHaveLength(1);
+      expect((await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=1h&site=${site}`)).body.data, site).toHaveLength(1);
+      expect((await get<Data<BulkDisablePreviewDto>>(`/admin/bulk/preview?window=1h&site=${site}`)).body.data.matching, site).toBe(1);
+    }
   });
 });
 

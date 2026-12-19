@@ -3,7 +3,6 @@ import { z } from "zod";
 import { ApiError } from "../lib/api-error";
 import { FORM_ID_PATTERN, ulidFloor } from "../lib/ids";
 import { normaliseSite } from "../lib/site-block";
-import { parseHttpUrl } from "../lib/http";
 import { inboxKey } from "../lib/email-address";
 import { MESSAGE_DATA_BYTES } from "./contents";
 
@@ -61,10 +60,18 @@ export const MAX_SCAN_WINDOW: ActivityWindow = "7d";
 /** True when a filter narrows the set beyond the time window and status. */
 export const isNarrowed = (f: ActivityFilters) => Boolean(f.owner || f.ip || f.country || f.site || f.form);
 
-/** The hostname inside a lowercased URL expression: what sits between "://" and the next "/", "?", "#" or ":". */
+/**
+ * The site a referrer names, as SQL: the same rule as siteOf(), so a site group and a site filter count
+ * the same rows. Read it as siteOf()'s steps, one nested expression each.
+ */
 export function hostSql(url: string): string {
-  const rest = `replace(replace(replace(substr(${url}, instr(${url}, '://') + 3), '?', '/'), '#', '/'), ':', '/') || '/'`;
-  return `(CASE WHEN instr(${url}, '://') > 0 THEN substr(${rest}, 1, instr(${rest}, '/') - 1) END)`;
+  const ref = `replace(lower(trim(${url})), '\\', '/')`;
+  const rest = `ltrim(substr(${ref}, instr(${ref}, ':') + 1), '/')`;
+  const cut = `replace(replace(${rest}, '?', '/'), '#', '/') || '/'`;
+  const auth = `substr(${cut}, 1, instr(${cut}, '/') - 1)`;
+  const hostPort = `substr(${auth}, length(rtrim(${auth}, replace(${auth}, '@', ''))) + 1) || ':'`;
+  const host = `rtrim(substr(${hostPort}, 1, instr(${hostPort}, ':') - 1), '.')`;
+  return `(CASE WHEN substr(${ref}, 1, 5) = 'http:' OR substr(${ref}, 1, 6) = 'https:' THEN nullif(${host}, '') END)`;
 }
 
 class Where {
@@ -88,8 +95,9 @@ function addFilters(where: Where, f: ActivityFilters, meta: string, owner: strin
   }
   if (f.site) {
     const ref = `lower(json_extract(${meta}, '$.referrer'))`;
-    // instr() first: a cheap test that rules out most rows before the host is cut out.
-    where.add(`instr(${ref}, ?) > 0 AND (${hostSql(ref)} = ? OR ${hostSql(ref)} LIKE ?)`, f.site, f.site, `%.${f.site}`);
+    // instr() first: a cheap test that rules out most rows before the host is cut out. A leading dot
+    // makes one LIKE match the site itself and its subdomains.
+    where.add(`instr(${ref}, ?) > 0 AND '.' || ${hostSql(ref)} LIKE ?`, f.site, `%.${f.site}`);
   }
   if (f.owner) {
     // An address means its whole inbox: the stored forms.owner_inbox key (indexed), or an account's own email.
@@ -139,7 +147,7 @@ export function requestMeta(json: string | null): AdminRequestMeta | null {
     country: meta.country ?? null,
     userAgent: meta.userAgent ?? null,
     referrer: meta.referrer ?? null,
-    site: parseHttpUrl(meta.referrer)?.hostname.toLowerCase() ?? null,
+    site: siteOf(meta.referrer),
     spamReasons: meta.spamReasons ?? [],
     via: meta.special?._via ?? null,
   };
@@ -245,4 +253,16 @@ export const emailDomain = (email: string) => {
   return key.slice(key.lastIndexOf("@") + 1);
 };
 
-export const siteOf = (referrer: string | null) => parseHttpUrl(referrer)?.hostname.toLowerCase() ?? null;
+/**
+ * The site a referrer names: its host, lowercased (ASCII only, like SQL's lower()), without userinfo, port
+ * or trailing dots, reading a backslash as a slash the way browsers do. Plain string steps rather than the
+ * URL parser, so hostSql() can do exactly the same in a query; the admin tests check the two agree.
+ */
+export function siteOf(referrer: string | null | undefined): string | null {
+  if (!referrer) return null;
+  const ref = referrer.replace(/^ +| +$/g, "").replace(/[A-Z]/g, (c) => c.toLowerCase()).replaceAll("\\", "/");
+  if (!ref.startsWith("http:") && !ref.startsWith("https:")) return null;
+  const auth = ref.slice(ref.indexOf(":") + 1).replace(/^\/+/, "").split(/[/?#]/)[0]!;
+  const host = auth.slice(auth.lastIndexOf("@") + 1).split(":")[0]!.replace(/\.+$/, "");
+  return host || null;
+}
