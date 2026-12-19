@@ -4,15 +4,13 @@
  * against their usual level (the 7 days before). A spike is marked with an icon and the word, never
  * colour alone, and links to the live page for that window.
  */
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import Icon from '../../../ui/Icon.vue';
-import { friendlyError } from '../../../../lib/api/errors';
 import { ADMIN_NEW_FORMS_LAST_HOUR } from '@sendm8/shared';
 import { capLevel, metricLevels, usual, utcClock, type Level } from './consoleRules';
-import { loadNow, now } from './nowStore';
+import { loadNow, now, nowError, nowStatus } from './nowStore';
 
-const error = ref('');
-const loading = ref(false);
+const loading = computed(() => nowStatus.value === 'loading');
 const LIVE: Record<string, string> = {
   forms: '/app/admin/live?view=forms',
   formsNoAccount: '/app/admin/live?view=forms&account=no',
@@ -30,17 +28,7 @@ const cap = computed(() => now.value?.hourlyCap ?? null);
 const capState = computed(() => (cap.value ? capLevel(cap.value) : 'normal'));
 const capShare = computed(() => (cap.value ? Math.min(1, cap.value.opened / Math.max(1, cap.value.cap)) : 0));
 
-async function refresh() {
-  loading.value = true;
-  error.value = '';
-  try {
-    await loadNow(true);
-  } catch (err) {
-    error.value = friendlyError(err);
-  } finally {
-    loading.value = false;
-  }
-}
+const refresh = () => loadNow(true);
 onMounted(() => void loadNow());
 </script>
 
@@ -55,8 +43,12 @@ onMounted(() => void loadNow());
       </h2>
       <button type="button" class="btn btn-ghost btn-xs" :aria-disabled="loading ? 'true' : undefined" @click="refresh"><Icon name="refresh" :size="14" /> Refresh</button>
     </div>
-    <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
-    <div v-else-if="!now" class="skel" style="height: 9rem" aria-hidden="true"></div>
+    <p v-if="nowError" class="field-error" role="alert">
+      <Icon name="alert" :size="14" /> Couldn’t load the latest reading ({{ nowError }}).<template v-if="now"> Showing the one from {{ utcClock(now.at) }}.</template>
+      <button type="button" class="btn btn-ghost btn-xs" @click="refresh">Try again</button>
+    </p>
+    <div v-if="!now && !nowError" class="skel" style="height: 9rem" aria-hidden="true"></div>
+    <template v-else-if="!now"></template>
     <template v-else>
     <div v-if="cap" class="ns-cap" :class="`is-${capState}`">
       <a :href="ADMIN_NEW_FORMS_LAST_HOUR" class="ns-cap-link">

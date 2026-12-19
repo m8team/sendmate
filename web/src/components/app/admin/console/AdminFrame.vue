@@ -10,7 +10,7 @@ import Icon from '../../../ui/Icon.vue';
 import { friendlyError } from '../../../../lib/api/errors';
 import { guardSession } from '../../../../lib/api/session';
 import { capLevel, since, utcClock } from './consoleRules';
-import { loadNow, now } from './nowStore';
+import { loadNow, now, nowError, switchState } from './nowStore';
 
 export type ConsolePage = 'overview' | 'live' | 'forms' | 'users' | 'blocks' | 'reports' | 'errors';
 
@@ -75,7 +75,18 @@ onMounted(async () => {
       </a>
     </nav>
 
-    <div v-if="now?.pause" class="notice notice-signal console-banner" role="status">
+    <div v-if="switchState === 'unknown'" class="notice notice-signal console-banner" role="alert">
+      <span class="notice-icon"><Icon name="alert" :size="20" /></span>
+      <p class="notice-title">Couldn’t read the emergency switch</p>
+      <div class="notice-body">
+        <p>
+          The console couldn’t load its latest reading<template v-if="nowError"> ({{ nowError }})</template>, so it can’t say whether new no-account forms are
+          on or off.
+        </p>
+        <button type="button" class="btn btn-outline btn-xs" @click="loadNow(true)"><Icon name="refresh" :size="14" /> Try again</button>
+      </div>
+    </div>
+    <div v-else-if="switchState === 'off' && now?.pause" class="notice notice-signal console-banner" role="status">
       <span class="notice-icon"><Icon name="pause" :size="20" /></span>
       <p class="notice-title">New no-account forms are switched off</p>
       <div class="notice-body">

@@ -9,7 +9,7 @@ import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { useAdminAction } from '../useAdminAction';
 import { since } from './consoleRules';
-import { loadNow, now } from './nowStore';
+import { loadNow, now, nowError, switchState } from './nowStore';
 
 const reason = ref('');
 const confirming = ref(false);
@@ -26,20 +26,26 @@ async function set(on: boolean) {
 </script>
 
 <template>
-  <section id="switch" class="es" :class="{ 'is-on': now?.pause }" aria-labelledby="es-title">
+  <section id="switch" class="es" :class="{ 'is-on': switchState === 'off', 'is-unknown': switchState === 'unknown' }" aria-labelledby="es-title">
     <div class="es-main">
       <h2 id="es-title" class="es-title"><Icon name="pause" :size="16" /> New no-account forms</h2>
-      <p v-if="now?.pause" class="es-state">
+      <p v-if="switchState === 'off' && now?.pause" class="es-state">
         <span class="tag tag-signal">Switched off</span> {{ since(now.pause.since, now.at) }}<template v-if="now.pause.reason">: “{{ now.pause.reason }}”</template>
       </p>
-      <p v-else class="es-state"><span class="tag tag-ok">On</span> anyone can open an email endpoint with a first submission.</p>
+      <p v-else-if="switchState === 'on'" class="es-state"><span class="tag tag-ok">On</span> anyone can open an email endpoint with a first submission.</p>
+      <p v-else-if="switchState === 'unknown'" class="es-state" role="alert">
+        <span class="tag tag-signal"><Icon name="alert" :size="12" /> Unknown</span> Couldn’t read whether it’s on or off<template v-if="nowError">: {{ nowError }}</template>
+      </p>
+      <p v-else class="es-state" aria-live="polite"><span class="tag">Checking…</span></p>
       <p class="es-help">
         Switching off refuses submissions that would create a new email endpoint. Existing endpoints and account forms keep working.
         Visitors see: “New email endpoints are paused for now, so this message wasn’t sent.”
       </p>
     </div>
     <div class="es-actions">
-      <template v-if="now?.pause">
+      <button v-if="switchState === 'unknown'" type="button" class="btn btn-outline btn-sm" @click="loadNow(true)"><Icon name="refresh" :size="16" /> Try again</button>
+      <template v-else-if="switchState === 'loading'"></template>
+      <template v-else-if="switchState === 'off'">
         <button type="button" class="btn btn-outline btn-sm" :aria-disabled="busy.switch ? 'true' : undefined" @click="set(false)"><Icon name="play" :size="16" /> Switch back on</button>
       </template>
       <form v-else-if="confirming" class="es-confirm" novalidate @submit.prevent="set(true)">
@@ -68,6 +74,9 @@ async function set(on: boolean) {
 .es.is-on {
   border-color: var(--signal);
   background: var(--signal-wash);
+}
+.es.is-unknown {
+  border-color: var(--signal);
 }
 .es-main {
   display: grid;
