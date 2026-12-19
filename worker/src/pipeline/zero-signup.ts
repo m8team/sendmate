@@ -12,7 +12,7 @@ import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templa
 import { findByToken } from "../email/verification";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
 import { sha256Hex } from "../lib/crypto";
-import { ownDomain, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
+import { inboxKey, ownDomain, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
 import { isLocalHost, parseHttpUrl } from "../lib/http";
 import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
@@ -45,6 +45,7 @@ export function newZeroSignupForm(email: string, now: number): FormRow {
     redirectUrl: null,
     settings: { aiSpamScoring: true },
     ownerEmail: email,
+    ownerInbox: inboxKey(email),
     turnstileSecretEnc: null,
     flaggedReason: null,
     reviewedAt: null,

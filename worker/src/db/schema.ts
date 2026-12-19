@@ -84,6 +84,11 @@ export const forms = sqliteTable(
     settings: text("settings", { mode: "json" }).$type<FormSettings>().notNull().default(sql`'{}'`),
     /** Owner email for zero-signup forms. */
     ownerEmail: text("owner_email"),
+    /**
+     * The inbox `owner_email` lands in (`inboxKey()`: no +tag, Gmail without dots), so limits can count
+     * all of one person's aliases together. Only for limits: mail still goes to `owner_email`.
+     */
+    ownerInbox: text("owner_inbox"),
     turnstileSecretEnc: text("turnstile_secret_enc"),
     /** Set by abuse reports or admins. Submissions to flagged forms are held, not delivered. */
     flaggedReason: text("flagged_reason"),
@@ -91,7 +96,7 @@ export const forms = sqliteTable(
     reviewedAt: integer("reviewed_at"),
     createdAt: integer("created_at").notNull(),
   },
-  (t) => [index("forms_user_idx").on(t.userId), uniqueIndex("forms_owner_email_idx").on(t.ownerEmail)],
+  (t) => [index("forms_user_idx").on(t.userId), uniqueIndex("forms_owner_email_idx").on(t.ownerEmail), index("forms_owner_inbox_idx").on(t.ownerInbox)],
 );
 
 export const emailAddresses = sqliteTable(

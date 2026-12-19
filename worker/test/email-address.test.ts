@@ -1,4 +1,9 @@
+import { env } from "cloudflare:workers";
+import { inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { getDb } from "../src/db/client";
+import { forms } from "../src/db/schema";
+import { newFormId } from "../src/lib/ids";
 import { inboxKey, ownDomain, plusBase, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
 
 describe("plus addressing", () => {
@@ -75,5 +80,33 @@ describe("ownDomain", () => {
     expect(ownDomain("a@notsendm8.com", app)).toBe(false);
     expect(ownDomain("a@sendm8.co", app)).toBe(false);
     expect(ownDomain(null, app)).toBe(false);
+  });
+});
+
+describe("owner_inbox backfill", () => {
+  it("gives existing forms the same inbox as inboxKey()", async () => {
+    const migration = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0011_"))!;
+    const backfill = migration.queries.find((q) => q.includes("UPDATE"))!;
+    const stamp = Date.now();
+    const owners = [
+      `Name+sm8vgv0h${stamp}@gmail.com`,
+      `n.a.m.e${stamp}@GoogleMail.com`,
+      `kbxfyva9+stats${stamp}@mail.grokbot.com`,
+      `jo.smith${stamp}@example.org`,
+      `plain${stamp}@example.org`,
+      `+tag${stamp}@example.org`,
+      `.+x${stamp}@gmail.com`,
+    ];
+    const ids = owners.map(() => newFormId());
+    for (const [i, ownerEmail] of owners.entries()) {
+      await getDb(env).insert(forms).values({ id: ids[i]!, userId: null, name: "Old form", ownerEmail, createdAt: stamp });
+    }
+    await getDb(env).insert(forms).values({ id: newFormId(), userId: null, name: "No owner", createdAt: stamp });
+    await env.DB.prepare(backfill).run();
+
+    const rows = await getDb(env).select({ id: forms.id, ownerInbox: forms.ownerInbox }).from(forms).where(inArray(forms.id, ids)).all();
+    for (const [i, ownerEmail] of owners.entries()) {
+      expect(rows.find((r) => r.id === ids[i])?.ownerInbox, ownerEmail).toBe(inboxKey(ownerEmail));
+    }
   });
 });
