@@ -182,6 +182,7 @@ export const tr: Messages = {
     captcha_failed: "Lütfen captcha'yı tamamlayıp tekrar deneyin.",
     too_many_new_forms: "Şu anda çok fazla yeni form adresi oluşturuluyor. Yarın tekrar deneyin.",
     tor_not_allowed: "Bu form Tor üzerinden yapılan gönderimleri kabul etmiyor. Lütfen Tor olmadan tekrar gönderin.",
+    unconfirmed_forms_waiting: "Bu e-posta adresinin onay bekleyen yeni formları zaten var. Gönderdiğimiz e-postalardaki bağlantılarla onları onaylayın (spam klasörüne de bakın) ya da bu adresle sendm8'e giriş yapın, sonra tekrar deneyin.",
     internal_error: "Bizim tarafımızda bir sorun oluştu. Lütfen tekrar deneyin.",
     invalid_email: "Geçerli bir e-posta adresi girin.",
     payload_too_large: (v: { size: string }) => `Bir gönderim en fazla ${v.size} olabilir.`,

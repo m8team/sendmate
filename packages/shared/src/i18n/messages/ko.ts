@@ -176,6 +176,7 @@ export const ko: Messages = {
     captcha_failed: "캡차를 완료한 후 다시 시도해 주세요.",
     too_many_new_forms: "지금은 새 폼 엔드포인트가 너무 많아요. 내일 다시 시도해 주세요.",
     tor_not_allowed: "이 폼은 Tor를 거친 제출을 받지 않아요. Tor 없이 다시 보내 주세요.",
+    unconfirmed_forms_waiting: "이 이메일 주소에는 이미 확인을 기다리는 새 폼이 있어요. 보내 드린 이메일의 링크로 먼저 확인하거나(스팸함도 확인해 주세요) 이 주소로 sendm8에 로그인한 뒤 다시 시도해 주세요.",
     internal_error: "저희 쪽에 문제가 생겼어요. 다시 시도해 주세요.",
     invalid_email: "올바른 이메일 주소를 입력해 주세요.",
     payload_too_large: (v: { size: string }) => `제출은 ${v.size}까지만 가능해요.`,

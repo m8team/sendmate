@@ -58,6 +58,25 @@ export function claimZeroSignupSlot(env: Env, ipHash: string | null, now: number
   return claimCounter(env.DB, "zero_signup_ip", ipHash ?? "unknown", dayKey(now), getLimits(env).zeroSignupFormsPerIpPerDay);
 }
 
+/**
+ * Where an inbox stands, across every alias of it (`inboxKey()`): how many of its forms wait for
+ * confirmation, and whether its owner has said "Not me" to any of them. "Not me" on one alias counts
+ * for all of them, since the same person reads them all.
+ */
+export async function inboxStanding(env: Env, inbox: string): Promise<{ waiting: number; declined: boolean }> {
+  const row = await env.DB.prepare(
+    `SELECT coalesce(sum(status = 'pending_confirmation'), 0) AS waiting,
+            coalesce(max(status = 'disabled' AND flagged_reason = ?2), 0) AS declined
+     FROM forms WHERE owner_inbox = ?1 AND user_id IS NULL`,
+  )
+    .bind(inbox, DECLINED_REASON)
+    .first<{ waiting: number; declined: number }>();
+  return { waiting: row?.waiting ?? 0, declined: Boolean(row?.declined) };
+}
+
+/** The inbox a no-account form's owner address lands in. */
+export const formInbox = (form: Pick<FormRow, "ownerEmail" | "ownerInbox">): string | null => form.ownerInbox ?? (form.ownerEmail ? inboxKey(form.ownerEmail) : null);
+
 const unclaimedAddress = (db: Db, email: string) =>
   db
     .select()
@@ -143,6 +162,9 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
      JOIN submissions s ON s.form_id = f.id AND s.status = 'ok'
      WHERE a.user_id IS NULL AND a.verified_at IS NULL AND a.reminded_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM email_suppressions z WHERE z.email = a.email)
+       -- "Not me" on any alias of the same inbox stops reminders to all of them.
+       AND NOT EXISTS (SELECT 1 FROM forms d WHERE d.owner_inbox = f.owner_inbox AND d.user_id IS NULL
+                       AND d.status = 'disabled' AND d.flagged_reason = '${DECLINED_REASON}')
        AND a.token_sent_at BETWEEN ?1 AND ?2
        -- Only when a real website sent something: not just scripts, which is how sendm8 gets misused
        -- to message strangers (a support inbox, throwaway addresses).
@@ -230,6 +252,9 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
   if (!address || address.verifiedAt) return false;
   // A hard bounce means nothing we send there arrives: don't spend a confirmation (or the cooldown) on it.
   if (await isSuppressed(env.DB, address.email)) return false;
+  // "Not me" on any alias of this inbox means no more email to any of them.
+  const inbox = formInbox(form);
+  if (inbox && (await inboxStanding(env, inbox)).declined) return false;
 
   const token = randomToken();
   const tokenHash = await sha256Hex(token);

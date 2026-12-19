@@ -173,6 +173,7 @@ export const zhHant: Messages = {
     captcha_failed: "請完成驗證碼後再試一次。",
     too_many_new_forms: "目前新建立的表單端點過多，請明天再試。",
     tor_not_allowed: "這個表單不接受透過 Tor 傳送的提交。請不使用 Tor 重新傳送。",
+    unconfirmed_forms_waiting: "這個電子郵件地址已有等待確認的新表單。請先透過我們寄給它的郵件中的連結確認（也請查看垃圾郵件），或用這個地址登入 sendm8，然後再試一次。",
     internal_error: "我們這邊出了點問題，請再試一次。",
     invalid_email: "請輸入有效的電子郵件地址。",
     payload_too_large: (v: { size: string }) => `送出的內容不得超過 ${v.size}。`,

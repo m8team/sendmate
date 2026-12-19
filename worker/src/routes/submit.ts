@@ -24,7 +24,7 @@ import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
-import { claimZeroSignupSlot, dispatchStored, newZeroSignupForm, pendingConfirmationNote, zeroSignupInserts } from "../pipeline/zero-signup";
+import { claimZeroSignupSlot, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, zeroSignupInserts } from "../pipeline/zero-signup";
 
 export const submitRoutes = createRouter();
 
@@ -208,6 +208,22 @@ submitRoutes.post("/:formId", async (c) => {
         "disposable_endpoint",
         `Email endpoints need an address you own. Anyone can read ${ownerThrowaway} inboxes, so they can't receive submissions.`,
       );
+    }
+
+    // Limits on the inbox the endpoint lands in, across all its aliases (+tags, dots in Gmail). The Dec 2026
+    // subscription bombing opened ~310 aliases per inbox, each with its own confirmation email.
+    const inbox = !form.userId && form.status === "pending_confirmation" ? formInbox(form) : null;
+    if (inbox) {
+      const standing = await inboxStanding(env, inbox);
+      // "Not me" on one alias is "Not me" for them all, as it already was for the address itself.
+      if (standing.declined) throw new SubmitError(410, "form_disabled", "This form has been disabled.");
+      if (newZeroSignup && standing.waiting >= limits.unconfirmedFormsPerInbox) {
+        throw new SubmitError(
+          429,
+          "unconfirmed_forms_waiting",
+          "This email address already has new forms waiting to be confirmed. Confirm them using the links in the emails we sent to it (check spam), or sign in to sendm8 with this address, then try again.",
+        );
+      }
     }
 
     const submittingHost = requestHost(c.req.raw);

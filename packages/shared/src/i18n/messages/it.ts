@@ -215,6 +215,7 @@ export const it: Messages = {
     captcha_failed: "Completa il captcha e riprova.",
     too_many_new_forms: "Troppi nuovi moduli creati in questo momento. Riprova domani.",
     tor_not_allowed: "Questo modulo non accetta invii fatti tramite Tor. Invialo di nuovo senza Tor.",
+    unconfirmed_forms_waiting: "Questo indirizzo email ha già nuovi moduli in attesa di conferma. Confermali con i link nelle email che gli abbiamo inviato (controlla lo spam) oppure accedi a sendm8 con questo indirizzo, poi riprova.",
     internal_error: "Qualcosa è andato storto da parte nostra. Riprova.",
     invalid_email: "Inserisci un indirizzo email valido.",
     payload_too_large: (v: { size: string }) => `Gli invii non possono superare ${v.size}.`,

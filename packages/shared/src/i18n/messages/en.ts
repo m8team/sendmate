@@ -181,6 +181,7 @@ export const en = {
     captcha_failed: "Please complete the captcha and try again.",
     too_many_new_forms: "Too many new form endpoints right now. Try again tomorrow.",
     tor_not_allowed: "This form doesn't accept submissions sent through Tor. Please send it again without Tor.",
+    unconfirmed_forms_waiting: "This email address already has new forms waiting to be confirmed. Confirm them using the links in the emails we sent to it (check spam), or sign in to sendm8 with this address, then try again.",
     internal_error: "Something went wrong on our end. Please try again.",
     invalid_email: "Enter a valid email address.",
     payload_too_large: (v: { size: string }) => `Submissions are limited to ${v.size}.`,

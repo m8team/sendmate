@@ -174,6 +174,7 @@ export const ja: Messages = {
     captcha_failed: "CAPTCHAを完了してから、もう一度お試しください。",
     too_many_new_forms: "現在、新しいフォームのエンドポイントが多すぎます。明日もう一度お試しください。",
     tor_not_allowed: "このフォームはTor経由の送信を受け付けていません。Torを使わずにもう一度送信してください。",
+    unconfirmed_forms_waiting: "このメールアドレスには、確認待ちの新しいフォームがすでにあります。お送りしたメールのリンクから確認する（迷惑メールフォルダもご確認ください）か、このアドレスでsendm8にログインしてから、もう一度お試しください。",
     internal_error: "こちら側で問題が発生しました。もう一度お試しください。",
     invalid_email: "有効なメールアドレスを入力してください。",
     payload_too_large: (v: { size: string }) => `送信できるサイズは${v.size}までです。`,

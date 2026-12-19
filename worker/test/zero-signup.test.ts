@@ -1,4 +1,5 @@
 import type { ChannelDto, FormDto } from "@sendm8/shared";
+import { messagesFor } from "@sendm8/shared/i18n";
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { and, eq, isNull } from "drizzle-orm";
@@ -636,5 +637,90 @@ describe("claiming", () => {
     const owner = await createUser({ email, emailVerified: false });
     await api("/me", { headers: (await signIn(owner.id)).headers });
     expect((await formFor(email))?.userId).toBeNull();
+  });
+});
+
+describe("one inbox, however it's spelled", () => {
+  // Dec 2026: one attacker opened ~940 endpoints for three Gmail inboxes, ~310 +tag aliases each, so each
+  // person got hundreds of confirmation emails they never asked for.
+  const gmailInbox = () => `victim${Date.now()}${counter++}`;
+  type Failure = { ok: false; error: { code: string; message: string } };
+
+  it("stops opening endpoints for an inbox that already has forms waiting to be confirmed", async () => {
+    const http = mockFetch();
+    const name = gmailInbox();
+    const limit = getLimits(env).unconfirmedFormsPerInbox;
+    const aliases = Array.from({ length: limit }, (_, i) => `${name}+sm8vgv${i}@gmail.com`);
+    for (const alias of aliases) expect((await postJson(alias, { message: "hi" })).status, alias).toBe(200);
+    // Every spelling that lands in the same Gmail inbox counts: tags, dots, googlemail.com.
+    for (const alias of [`${name}+sm8another@gmail.com`, `${name.slice(0, 3)}.${name.slice(3)}@gmail.com`, `${name}+x@googlemail.com`, `${name.toUpperCase()}@GMAIL.COM`]) {
+      const res = await postJson(alias, { message: "hi" });
+      expect(res.status, alias).toBe(429);
+      const body = await res.json<Failure>();
+      expect(body.error.code).toBe("unconfirmed_forms_waiting");
+      expect(body.error.message).toContain("waiting to be confirmed");
+      expect(body.error.message).toContain("sign in");
+      expect(await formFor(alias.toLowerCase())).toBeUndefined();
+    }
+    const stored = await db().select().from(forms).where(eq(forms.ownerInbox, `${name}@gmail.com`)).all();
+    expect(stored.map((f) => f.ownerEmail).sort()).toEqual([...aliases].sort());
+
+    // Endpoints that already exist keep taking submissions.
+    expect((await postJson(aliases[0]!, { message: "still here" })).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(http.emails().filter((e) => e.to[0]!.startsWith(name))).toHaveLength(limit);
+  });
+
+  it("explains it to visitors in their language", async () => {
+    mockFetch();
+    const name = gmailInbox();
+    for (let i = 0; i < getLimits(env).unconfirmedFormsPerInbox; i++) await postJson(`${name}+${i}@gmail.com`, { message: "hi" });
+    const res = await postJson(`${name}+more@gmail.com`, { message: "salut" }, { "accept-language": "fr" });
+    expect((await res.json<Failure>()).error.message).toBe(messagesFor("fr").visitor.unconfirmed_forms_waiting);
+  });
+
+  it("lets someone who confirms as they go keep adding aliases", async () => {
+    // Real use: kbxfyva9+stats@ and kbxfyva9+raingo@ are two confirmed forms of one person.
+    const http = mockFetch();
+    const base = `kbx${Date.now()}${counter++}`;
+    const limit = getLimits(env).unconfirmedFormsPerInbox;
+    for (let i = 0; i < limit; i++) expect((await postJson(`${base}+site${i}@mail.grokbot.dev`, { message: "hi" })).status).toBe(200);
+    expect((await postJson(`${base}+one-more@mail.grokbot.dev`, { message: "hi" })).status).toBe(429);
+
+    await postConfirm((await confirmationToken(http, `${base}+site0@mail.grokbot.dev`)).token, "confirm");
+    expect((await postJson(`${base}+one-more@mail.grokbot.dev`, { message: "hi" })).status).toBe(200);
+    expect((await formFor(`${base}+one-more@mail.grokbot.dev`))?.ownerInbox).toBe(`${base}@mail.grokbot.dev`);
+
+    // Forms in an account don't count either.
+    const owner = await createUser();
+    await db().update(forms).set({ userId: owner.id, status: "active" }).where(eq(forms.ownerEmail, `${base}+site1@mail.grokbot.dev`));
+    expect((await postJson(`${base}+two-more@mail.grokbot.dev`, { message: "hi" })).status).toBe(200);
+  });
+
+  it("treats 'Not me' on one alias as 'Not me' for the whole inbox", async () => {
+    const http = mockFetch();
+    const name = gmailInbox();
+    const [first, second] = [`${name}+a@gmail.com`, `${name.slice(0, 2)}.${name.slice(2)}@gmail.com`];
+    await postJson(first, { message: "hi" });
+    await postJson(second, { message: "hi" });
+    await confirmationToken(http, second);
+    await postConfirm((await confirmationToken(http, first)).token, "decline");
+    const sent = http.emails().length;
+
+    // No new endpoint for any spelling of that inbox.
+    const third = `${name}+c@googlemail.com`;
+    const refused = await postJson(third, { message: "hi" });
+    expect(refused.status).toBe(410);
+    expect((await refused.json<Failure>()).error.code).toBe("form_disabled");
+    expect(await formFor(third)).toBeUndefined();
+
+    // Its other waiting endpoints stop too, by address or by form ID, and nothing more is emailed.
+    const waiting = (await formFor(second))!;
+    expect((await postJson(second, { message: "again" })).status).toBe(410);
+    expect((await postJson(waiting.id, { message: "again" })).status).toBe(410);
+    await db().update(emailAddresses).set({ tokenSentAt: null }).where(eq(emailAddresses.email, second));
+    expect(await sendOwnerConfirmation(env, waiting, null)).toBe(false);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(http.emails().length).toBe(sent);
   });
 });

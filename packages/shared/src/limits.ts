@@ -11,6 +11,7 @@ export type Limits = {
   submissionsPerFormPerMonth: number;
   submissionsPerUnclaimedFormPerMonth: number;
   zeroSignupFormsPerIpPerDay: number;
+  unconfirmedFormsPerInbox: number;
   instantEmailsPerUserPerDay: number;
   systemEmailsPerDay: number;
   reservedAccountEmailsPerDay: number;
@@ -62,6 +63,12 @@ export const LIMITS: Limits = {
   submissionsPerUnclaimedFormPerMonth: 100,
   /** New `/f/you@example.com` endpoints a single IP can create per day. */
   zeroSignupFormsPerIpPerDay: 5,
+  /**
+   * No-account forms one inbox can have waiting for confirmation, counting every alias of it (+tags, and
+   * dots in Gmail). Past this, no new endpoint opens for that inbox until one is confirmed or the owner
+   * signs in, so nobody can be sent a pile of confirmation emails (as three people were in Dec 2026).
+   */
+  unconfirmedFormsPerInbox: 3,
 
   /** Instant notification emails per user per day via the sendm8 sender. Overflow goes to the digest. */
   instantEmailsPerUserPerDay: 10,

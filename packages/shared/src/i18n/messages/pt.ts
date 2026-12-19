@@ -192,6 +192,7 @@ export const pt: Messages = {
     captcha_failed: "Complete o captcha e tente de novo.",
     too_many_new_forms: "Há formulários novos demais no momento. Tente de novo amanhã.",
     tor_not_allowed: "Este formulário não aceita envios feitos pelo Tor. Envie de novo sem o Tor.",
+    unconfirmed_forms_waiting: "Este endereço de e-mail já tem formulários novos aguardando confirmação. Confirme-os pelos links nos e-mails que enviamos para ele (veja o spam) ou entre no sendm8 com este endereço e tente de novo.",
     internal_error: "Algo deu errado do nosso lado. Tente de novo.",
     invalid_email: "Digite um endereço de e-mail válido.",
     payload_too_large: (v: { size: string }) => `Os envios têm limite de ${v.size}.`,
