@@ -1,0 +1,294 @@
+<script setup lang="ts">
+/**
+ * /app/admin/form?id=…: one form in full. Owner (linked account if any), status and why, channel
+ * labels (never secrets), counts, reports, recent submissions with every request detail, and the
+ * actions: disable, restore, block the owner, delete a no-account form.
+ */
+import { computed, onMounted, ref } from 'vue';
+import type { AdminFormDetailDto, AdminSubmissionItem } from '@sendm8/shared';
+import Icon from '../../../ui/Icon.vue';
+import { api } from '../../../../lib/api/endpoints';
+import { friendlyError } from '../../../../lib/api/errors';
+import { setTitle } from '../../../../lib/page';
+import { ago } from '../pulse';
+import { formStatusTag, reasonTag } from '../adminRules';
+import { useAdminAction } from '../useAdminAction';
+import AdminFrame from './AdminFrame.vue';
+import BlockButton from './BlockButton.vue';
+import RequestMeta from './RequestMeta.vue';
+import { loadBlocks } from './blocks';
+import { bigProvider, domainOf, FORM_STATUS_LABELS, inboxOf, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
+
+const id = ref('');
+const detail = ref<AdminFormDetailDto | null>(null);
+const subs = ref<AdminSubmissionItem[]>([]);
+const cursor = ref<string | null>(null);
+const error = ref('');
+const clock = ref(Date.now());
+const disabling = ref(false);
+const disableReason = ref('');
+const deleting = ref(false);
+const deleteConfirm = ref('');
+const deleted = ref(false);
+const { busy, run } = useAdminAction();
+
+const form = computed(() => detail.value?.form);
+const noAccount = computed(() => Boolean(form.value && !form.value.userId));
+const when = (at: number | null) => (at ? `${new Date(at).toISOString().replace('T', ' ').slice(0, 16)} UTC` : '—');
+
+async function load() {
+  error.value = '';
+  clock.value = Date.now();
+  try {
+    const [d, page] = await Promise.all([api.adminForm(id.value), api.activitySubmissions({ form: id.value })]);
+    detail.value = d;
+    subs.value = page.data;
+    cursor.value = page.nextCursor;
+    setTitle(`${d.form.owner ?? d.form.name} · Admin`);
+  } catch (err) {
+    error.value = friendlyError(err);
+  }
+}
+async function more() {
+  if (!cursor.value) return;
+  const page = await api.activitySubmissions({ form: id.value }, cursor.value);
+  subs.value.push(...page.data);
+  cursor.value = page.nextCursor;
+}
+async function disable() {
+  if (!disableReason.value.trim()) return document.getElementById('fd-reason')?.focus();
+  if (await run('disable', () => api.disableForm(id.value, disableReason.value), 'Form disabled.')) {
+    disabling.value = false;
+    await load();
+  }
+}
+async function restore() {
+  if (await run('restore', () => api.restoreForm(id.value), 'Form restored. Held submissions went to its inbox and its reports were resolved.')) await load();
+}
+async function remove() {
+  if (deleteConfirm.value.trim() !== id.value) return document.getElementById('fd-delete')?.focus();
+  if (await run('delete', () => api.deleteUnclaimedForm(id.value), 'Form deleted.')) deleted.value = true;
+}
+
+onMounted(() => {
+  id.value = new URLSearchParams(location.search).get('id')?.trim() ?? '';
+  void loadBlocks();
+  if (id.value) void load();
+  else error.value = 'No form id in the address.';
+});
+</script>
+
+<template>
+  <AdminFrame page="forms" :title="form ? (form.owner ?? form.name) : 'Form'" :sub="form ? `${form.name} · ${form.id}` : undefined">
+    <p v-if="deleted" class="notice notice-ok" role="status">
+      Deleted. <a href="/app/admin/forms">Back to forms</a>
+    </p>
+    <p v-else-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
+    <div v-else-if="!detail || !form" class="skel" style="height: 16rem" aria-hidden="true"></div>
+    <div v-else class="fd">
+      <section class="office-section" aria-labelledby="fd-about">
+        <h2 id="fd-about" class="office-title">About</h2>
+        <dl class="kv">
+          <dt>Status</dt>
+          <dd>
+            <span class="tag" :class="formStatusTag[form.status]">{{ FORM_STATUS_LABELS[form.status] }}</span>
+            <span v-if="form.flaggedReason" class="fd-flag"><Icon name="flag" :size="14" /> {{ form.flaggedReason }}</span>
+          </dd>
+          <dt>Owner</dt>
+          <dd>
+            <template v-if="detail.user">
+              <a :href="userLink(detail.user.id)" class="mono">{{ detail.user.email }}</a> · account {{ detail.user.name }}, joined {{ ago(detail.user.createdAt, clock) }}
+              <span v-if="detail.user.suspended" class="tag tag-signal">Suspended</span>
+            </template>
+            <template v-else-if="form.owner">
+              <a :href="liveLink({ owner: form.owner, window: '30d' }, 'forms')" class="mono">{{ form.owner }}</a> · no account
+              <span v-if="detail.blocked.email" class="tag tag-signal">Address blocked</span>
+              <span v-if="detail.blocked.domain" class="tag tag-signal">Domain blocked</span>
+            </template>
+            <span v-else class="muted">None</span>
+          </dd>
+          <template v-if="detail.address">
+            <dt>Confirmation</dt>
+            <dd>
+              <template v-if="detail.address.confirmedAt">Confirmed {{ when(detail.address.confirmedAt) }}</template>
+              <template v-else>Not confirmed · last email {{ when(detail.address.confirmationSentAt) }}<template v-if="detail.address.remindedAt"> · reminded {{ when(detail.address.remindedAt) }}</template></template>
+            </dd>
+          </template>
+          <dt>Created</dt>
+          <dd>{{ when(form.createdAt) }} ({{ ago(form.createdAt, clock) }})</dd>
+          <dt>Submissions</dt>
+          <dd class="tabular">
+            {{ detail.counts.ok }} delivered · {{ detail.counts.spam }} spam · {{ detail.counts.held }} held · {{ detail.counts.pending_challenge }} challenged · {{ detail.counts.month }} this month
+          </dd>
+          <dt>Channels</dt>
+          <dd>
+            <span v-if="!detail.channels.length" class="muted">{{ noAccount ? 'Email to the owner address' : 'None' }}</span>
+            <span v-for="ch in detail.channels" :key="ch.id" class="fd-channel"><span class="tag tag-plain">{{ ch.type }}</span> {{ ch.label }}<span v-if="!ch.enabled" class="muted"> (off)</span></span>
+          </dd>
+          <dt>Allowed sites</dt>
+          <dd>
+            <span v-if="!form.allowedOrigins.length" class="muted">Any</span>
+            <span v-else class="mono">{{ form.allowedOrigins.join(', ') }}</span>
+          </dd>
+          <template v-if="form.redirectUrl">
+            <dt>Redirect</dt>
+            <dd class="mono">{{ form.redirectUrl }}</dd>
+          </template>
+          <template v-if="form.locale">
+            <dt>Language</dt>
+            <dd>{{ form.locale }}</dd>
+          </template>
+          <template v-if="form.reviewedAt">
+            <dt>Reviewed</dt>
+            <dd>{{ when(form.reviewedAt) }}</dd>
+          </template>
+        </dl>
+
+        <div class="fd-actions">
+          <button v-if="form.status !== 'disabled' && !disabling" type="button" class="btn btn-danger btn-sm" @click="disabling = true"><Icon name="lock" :size="16" /> Disable</button>
+          <button v-if="form.status === 'disabled' || form.flaggedReason" type="button" class="btn btn-outline btn-sm" :aria-disabled="busy.restore ? 'true' : undefined" @click="restore">
+            <Icon name="refresh" :size="16" /> Restore
+          </button>
+          <BlockButton
+            v-if="noAccount && form.owner"
+            label="Block owner"
+            :targets="[
+              { type: 'email', value: inboxOf(form.owner), label: 'Whole inbox (every +tag)' },
+              inboxOf(form.owner) !== form.owner && { type: 'email', value: form.owner, label: 'This exact address' },
+              !bigProvider(domainOf(form.owner)) && { type: 'email_domain', value: domainOf(form.owner) },
+            ]"
+          />
+          <a class="btn btn-ghost btn-sm" :href="liveLink({ form: form.id, window: '30d' })">Activity</a>
+        </div>
+        <form v-if="disabling" class="fd-reason" novalidate @submit.prevent="disable">
+          <label class="field-label" for="fd-reason">Why disable it? The owner sees this on their form.</label>
+          <input id="fd-reason" v-model="disableReason" class="input" maxlength="200" placeholder="phishing: collects bank logins" />
+          <div class="cluster">
+            <button type="button" class="btn btn-ghost btn-sm" @click="disabling = false">Cancel</button>
+            <button type="submit" class="btn btn-danger btn-sm" :aria-disabled="busy.disable ? 'true' : undefined">Disable form</button>
+          </div>
+        </form>
+      </section>
+
+      <section v-if="detail.reports.length" class="office-section" aria-labelledby="fd-reports">
+        <h2 id="fd-reports" class="office-title">Reports</h2>
+        <ul role="list" class="fd-reports">
+          <li v-for="r in detail.reports" :key="r.id">
+            <span class="tag" :class="reasonTag[r.reason]">{{ r.reason }}</span>
+            <span v-if="r.resolvedAt" class="tag tag-ok">Resolved</span>
+            <span class="muted">{{ ago(r.createdAt, clock) }}</span>
+            <span v-if="r.details">“{{ r.details }}”</span>
+            <span v-if="r.reporterEmail" class="muted">by {{ r.reporterEmail }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="office-section" aria-labelledby="fd-subs">
+        <h2 id="fd-subs" class="office-title">Recent submissions</h2>
+        <p v-if="!subs.length" class="office-empty">None stored.</p>
+        <ul v-else role="list" class="fd-subs">
+          <li v-for="s in subs" :key="s.id" class="fd-sub">
+            <p class="fd-sub-top">
+              <span class="tag" :class="submissionStatusTag[s.status]">{{ SUBMISSION_STATUS_LABELS[s.status] ?? s.status }}</span>
+              <time class="mono muted" :title="new Date(s.createdAt).toISOString()">{{ ago(s.createdAt, clock) }}</time>
+              <span class="muted">fields: <span class="mono">{{ s.fields.join(', ') || '—' }}</span></span>
+            </p>
+            <RequestMeta :meta="s.meta" />
+            <div>
+              <BlockButton :targets="[s.meta.ipHash && { type: 'ip_hash', value: s.meta.ipHash }, s.meta.site && { type: 'site', value: s.meta.site }]" />
+            </div>
+          </li>
+        </ul>
+        <button v-if="cursor" type="button" class="btn btn-outline btn-sm" @click="more">Load more</button>
+      </section>
+
+      <section v-if="noAccount" class="office-section" aria-labelledby="fd-delete-title">
+        <h2 id="fd-delete-title" class="office-title">Delete</h2>
+        <p class="fd-help">
+          Deletes the form, its submissions and stored files, the way an owner’s own delete does. Usually disabling is better: a disabled
+          endpoint keeps its address taken, so the same address can’t be opened again, and its history stays here.
+        </p>
+        <form v-if="deleting" class="fd-reason" novalidate @submit.prevent="remove">
+          <label class="field-label" for="fd-delete">Type the form id <span class="mono">{{ form.id }}</span> to confirm</label>
+          <input id="fd-delete" v-model="deleteConfirm" class="input mono" autocomplete="off" spellcheck="false" />
+          <div class="cluster">
+            <button type="button" class="btn btn-ghost btn-sm" @click="deleting = false">Cancel</button>
+            <button type="submit" class="btn btn-danger btn-sm" :aria-disabled="deleteConfirm.trim() !== form.id || busy.delete ? 'true' : undefined">Delete for good</button>
+          </div>
+        </form>
+        <button v-else type="button" class="btn btn-outline btn-sm" @click="deleting = true"><Icon name="trash" :size="16" /> Delete…</button>
+      </section>
+    </div>
+  </AdminFrame>
+</template>
+
+<style scoped src="../admin-section.css"></style>
+<style scoped src="./console.css"></style>
+<style scoped>
+.fd {
+  display: grid;
+  gap: var(--s-6);
+}
+.fd .office-title {
+  margin-bottom: var(--s-3);
+}
+.fd-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-start: var(--s-2);
+  color: var(--signal-text);
+}
+.fd-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-end: var(--s-3);
+}
+.fd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+.fd-reason {
+  display: grid;
+  gap: var(--s-2);
+  max-width: 26rem;
+  margin-top: var(--s-3);
+}
+.fd-reports {
+  display: grid;
+  gap: var(--s-2);
+}
+.fd-reports li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-xs);
+}
+.fd-subs {
+  display: grid;
+  border-top: 1px solid var(--line);
+  margin-bottom: var(--s-3);
+}
+.fd-sub {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.fd-sub-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  font-size: var(--fs-xs);
+}
+.fd-help {
+  max-width: 60ch;
+  margin-bottom: var(--s-3);
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+}
+</style>
