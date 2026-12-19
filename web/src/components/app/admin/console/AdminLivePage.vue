@@ -36,6 +36,7 @@ import {
   WINDOW_LABELS,
   type FilterKey,
 } from './consoleRules';
+import { requestSequence } from './requestSequence';
 
 type View = 'submissions' | 'forms';
 const view = ref<View>('submissions');
@@ -59,57 +60,61 @@ function syncUrl() {
   history.replaceState(history.state, '', `${location.pathname}${filtersToQuery(filters, { view: view.value === 'forms' ? 'forms' : undefined })}`);
 }
 
+// Filters can change while a page is loading: only the newest request's answer is shown.
+const feedSeq = requestSequence();
+const offendersSeq = requestSequence();
+
 async function load() {
+  const ticket = feedSeq.start();
   loading.value = true;
+  loadingMore.value = false;
   error.value = '';
   cursor.value = null;
   clock.value = Date.now();
   const query = { ...filters };
+  const forms = view.value === 'forms';
   try {
-    if (view.value === 'forms') {
-      const page = await api.activityForms(query);
-      newForms.value = page.data;
-      cursor.value = page.nextCursor;
-    } else {
-      const page = await api.activitySubmissions(query);
-      subs.value = page.data;
-      cursor.value = page.nextCursor;
-    }
+    const page = forms ? await api.activityForms(query) : await api.activitySubmissions(query);
+    if (!feedSeq.isCurrent(ticket)) return;
+    if (forms) newForms.value = page.data as AdminNewFormItem[];
+    else subs.value = page.data as AdminSubmissionItem[];
+    cursor.value = page.nextCursor;
   } catch (err) {
-    error.value = friendlyError(err);
+    if (feedSeq.isCurrent(ticket)) error.value = friendlyError(err);
   } finally {
-    loading.value = false;
+    if (feedSeq.isCurrent(ticket)) loading.value = false;
   }
   void loadOffenders();
 }
 
 async function loadOffenders() {
+  const ticket = offendersSeq.start();
   offendersError.value = '';
   try {
     // Status means different things for forms and submissions, so the groups ignore it.
-    offenders.value = await api.offenders({ ...filters, status: undefined });
+    const groups = await api.offenders({ ...filters, status: undefined });
+    if (offendersSeq.isCurrent(ticket)) offenders.value = groups;
   } catch (err) {
-    offendersError.value = friendlyError(err);
+    if (offendersSeq.isCurrent(ticket)) offendersError.value = friendlyError(err);
   }
 }
 
 async function more() {
   if (!cursor.value || loadingMore.value) return;
+  // Not a new request: a filter change while this page loads makes it stale.
+  const ticket = feedSeq.current();
+  const forms = view.value === 'forms';
   loadingMore.value = true;
   try {
-    if (view.value === 'forms') {
-      const page = await api.activityForms({ ...filters }, cursor.value);
-      newForms.value.push(...page.data);
-      cursor.value = page.nextCursor;
-    } else {
-      const page = await api.activitySubmissions({ ...filters }, cursor.value);
-      subs.value.push(...page.data);
-      cursor.value = page.nextCursor;
-    }
+    const page = forms ? await api.activityForms({ ...filters }, cursor.value) : await api.activitySubmissions({ ...filters }, cursor.value);
+    if (!feedSeq.isCurrent(ticket)) return;
+    if (forms) newForms.value.push(...(page.data as AdminNewFormItem[]));
+    else subs.value.push(...(page.data as AdminSubmissionItem[]));
+    cursor.value = page.nextCursor;
   } catch (err) {
-    error.value = friendlyError(err);
+    if (feedSeq.isCurrent(ticket)) error.value = friendlyError(err);
   } finally {
-    loadingMore.value = false;
+    if (feedSeq.isCurrent(ticket)) loadingMore.value = false;
   }
 }
 
