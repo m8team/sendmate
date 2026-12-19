@@ -30,6 +30,14 @@ export const AI_SPAM_THRESHOLD = 90;
  * What counts as a record is in applyAiSpamCheck: not the model's own earlier verdict on a written message.
  */
 export const REPEAT_SENDER_THRESHOLD = 35;
+/**
+ * How long after a form is made the model only flags and never bins on its own. A new form's first
+ * messages are its owner trying it out, and binning those makes the service look broken on day one: of 52
+ * tests the model binned, 48 arrived in the form's first day (33 in the first hour), against 2 of 57 spam
+ * messages (Dec 2026). Bots need time to find a form. The heuristics, and the owner's own verdict on a
+ * sender, still apply from the first minute.
+ */
+export const NEW_FORM_GRACE_MS = 24 * 60 * 60 * 1000;
 const MAX_INPUT_CHARS = 2_000;
 /**
  * D1 queries one check costs at most: claiming the daily counter, looking up the sender's earlier spam
@@ -181,10 +189,19 @@ export function ownerIsTesting(submission: Pick<SubmissionRow, "data" | "meta">,
   return from !== null && plusBase(from) === plusBase(ownerEmail);
 }
 
+/** The form details the check goes by: who owns it, to spot their own tests, and when it was made. */
+export type CheckedForm = { ownerEmail: string | null; createdAt: number };
+
+/** Whether a submission reached its form inside the form's first day (see NEW_FORM_GRACE_MS). */
+export function arrivedOnNewForm(submission: Pick<SubmissionRow, "createdAt">, form: Pick<CheckedForm, "createdAt"> | null | undefined): boolean {
+  return Boolean(form) && submission.createdAt - form!.createdAt < NEW_FORM_GRACE_MS;
+}
+
 /**
  * Runs the AI check and records what the model thought, so the inbox can show "a bit suspicious"
  * instead of a bare zero. Only a confident score moves the submission to spam, or a doubtful one from
- * a sender with a record on this form.
+ * a sender with a record on this form. In a form's first day a confident score isn't enough either: it
+ * shows as suspicious and the message is delivered.
  *
  * A record is one of two things. The owner moved a message of theirs to spam: their word, whatever the
  * message looks like. Or the submission is a structured sign-up (no free text, so the score is close to
@@ -197,10 +214,10 @@ export function ownerIsTesting(submission: Pick<SubmissionRow, "data" | "meta">,
  */
 export async function applyAiSpamCheck(
   env: Env,
-  submission: Pick<SubmissionRow, "id" | "formId" | "data" | "meta" | "spamScore">,
-  ownerEmail: string | null = null,
+  submission: Pick<SubmissionRow, "id" | "formId" | "data" | "meta" | "spamScore" | "createdAt">,
+  form: CheckedForm | null = null,
 ): Promise<boolean> {
-  if (ownerIsTesting(submission, ownerEmail)) return false;
+  if (ownerIsTesting(submission, form?.ownerEmail ?? null)) return false;
   const score = await aiSpamScore(env, submission);
   if (score === null) return false;
   const structured = looksStructured(submission);
@@ -210,8 +227,8 @@ export async function applyAiSpamCheck(
   // If the owner has gone both ways about a sender, spam wins: it's the stronger statement of the two.
   const ownerSaysFine = Boolean(history?.ownerSaysFine) && !ownerSaysSpam;
   const record = ownerSaysSpam || (structured && Boolean(history?.inSpam));
-  const confident = score >= AI_SPAM_THRESHOLD && !aiMayNotBinAlone(submission.data) && (!structured || record);
-  const spam = !ownerSaysFine && (confident || (score >= REPEAT_SENDER_THRESHOLD && record));
+  const onItsOwn = score >= AI_SPAM_THRESHOLD && !aiMayNotBinAlone(submission.data) && !structured && !arrivedOnNewForm(submission, form);
+  const spam = !ownerSaysFine && (onItsOwn || (score >= REPEAT_SENDER_THRESHOLD && record));
   await getDb(env)
     .update(submissions)
     .set({

@@ -5,9 +5,12 @@ import { eq } from "drizzle-orm";
 import { forms, submissions, usageDaily } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
 import { dayKey } from "../src/lib/time";
-import { AI_SPAM_MODEL, aiMayNotBinAlone, aiSpamScore, looksStructured, mostlyNonLatin, ownerIsTesting, parseScore, submissionText } from "../src/pipeline/ai-spam";
+import { AI_SPAM_MODEL, NEW_FORM_GRACE_MS, aiMayNotBinAlone, aiSpamScore, arrivedOnNewForm, looksStructured, mostlyNonLatin, ownerIsTesting, parseScore, submissionText } from "../src/pipeline/ai-spam";
 import { deliverBacklog, dispatchStored } from "../src/pipeline/zero-signup";
-import { addChannel, createForm, createUser, db, DISCORD_URL, getSubmission, listSubmissions, mockFetch, postJson } from "./helpers";
+import { addChannel, createForm as createNewForm, createUser, db, DISCORD_URL, getSubmission, listSubmissions, mockFetch, postJson } from "./helpers";
+
+/** A form past its first day, when the model may bin on its own. The first-day tests use createNewForm. */
+const createForm = (overrides: Parameters<typeof createNewForm>[0] = {}) => createNewForm({ createdAt: Date.now() - 3 * NEW_FORM_GRACE_MS, ...overrides });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -78,6 +81,65 @@ describe("AI spam scoring", () => {
     expect(row?.spamScore).toBe(0.97);
     expect(row?.meta.spamReasons).toContain("ai:97");
     expect(http.to("discord.com")).toHaveLength(0);
+  });
+
+  it("only flags in a form's first day, when the messages are the owner trying it out", async () => {
+    const http = mockFetch();
+    const day = 24 * 60 * 60 * 1000;
+    const made = Date.now() - 10 * day;
+    const form = await createNewForm({ userId: null, ownerEmail: `new-${crypto.randomUUID().slice(0, 8)}@example.com`, status: "active", settings: { aiSpamScoring: true }, createdAt: made });
+    await addChannel(form.id, "discord", { webhookUrl: DISCORD_URL });
+    const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] };
+    const firstHour = newId();
+    const lastMinute = newId();
+    const nextDay = newId();
+    // Waiting since the form was made and checked only now, on confirmation: it's when each arrived that counts.
+    await db().insert(submissions).values([
+      { id: firstHour, formId: form.id, data: { message: "ping sendm8" }, meta, status: "ok", createdAt: made + 60_000 },
+      { id: lastMinute, formId: form.id, data: { message: "TEST please ignore" }, meta, status: "ok", createdAt: made + day - 1 },
+      { id: nextDay, formId: form.id, data: { message: "Guaranteed page one rankings" }, meta, status: "ok", createdAt: made + day },
+    ]);
+
+    const run = vi.fn(async () => ({ response: 100 }));
+    await deliverBacklog({ ...env, AI: { run } as unknown as Ai } as Env, [form.id]);
+
+    expect(run).toHaveBeenCalledTimes(3);
+    // Delivered, with the score kept so the inbox still shows it as suspicious.
+    expect(await getSubmission(firstHour)).toMatchObject({ status: "ok", spamScore: 1 });
+    expect((await getSubmission(firstHour))?.meta.spamReasons).toEqual(["ai:100"]);
+    expect(await getSubmission(lastMinute)).toMatchObject({ status: "ok", spamScore: 1 });
+    expect(await getSubmission(nextDay)).toMatchObject({ status: "spam", spamScore: 1 });
+    expect(http.to("discord.com")).toHaveLength(2);
+  });
+
+  it("still goes by the owner's verdict on a sender in a form's first day", async () => {
+    mockFetch();
+    const form = await createNewForm({ settings: { notifyMode: "off" } });
+    const settings = { aiSpamScoring: true, notifyMode: "off" as const };
+    const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] };
+    const binned = newId();
+    const again = newId();
+    const stranger = newId();
+    await db().insert(submissions).values([
+      { id: binned, formId: form.id, data: { email: "pest@example.org", message: "Buy followers" }, meta: { ...meta, ownerVerdict: "spam" as const }, status: "spam", createdAt: Date.now() },
+      { id: again, formId: form.id, data: { email: "pest@example.org", message: "Buy more followers" }, meta, status: "ok", createdAt: Date.now() },
+      { id: stranger, formId: form.id, data: { email: "new@example.org", message: "Buy followers" }, meta, status: "ok", createdAt: Date.now() },
+    ]);
+
+    await dispatchStored(withAi({ response: "95" }).env, { ...form, status: "active", settings }, again, null);
+    await dispatchStored(withAi({ response: "95" }).env, { ...form, status: "active", settings }, stranger, null);
+
+    expect((await getSubmission(again))?.status).toBe("spam");
+    expect((await getSubmission(stranger))?.status).toBe("ok");
+  });
+
+  it("counts the first day from when the form was made to when the message arrived", () => {
+    const form = { createdAt: 1_000_000 };
+    expect(arrivedOnNewForm({ createdAt: 1_000_000 }, form)).toBe(true);
+    expect(arrivedOnNewForm({ createdAt: 1_000_000 + NEW_FORM_GRACE_MS - 1 }, form)).toBe(true);
+    expect(arrivedOnNewForm({ createdAt: 1_000_000 + NEW_FORM_GRACE_MS }, form)).toBe(false);
+    // Without the form there's nothing to count from, so the model's score stands.
+    expect(arrivedOnNewForm({ createdAt: 1_000_000 }, null)).toBe(false);
   });
 
   it("delivers a borderline score instead of binning it", async () => {
