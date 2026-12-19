@@ -17,6 +17,7 @@ import AdminFrame from './AdminFrame.vue';
 import BlockButton from './BlockButton.vue';
 import RequestMeta from './RequestMeta.vue';
 import SubmissionContents from './SubmissionContents.vue';
+import { singleFlight } from './singleFlight';
 import { loadBlocks } from './blocks';
 import { bigProvider, domainOf, exactAddressBlockable, FORM_STATUS_LABELS, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
 
@@ -50,12 +51,23 @@ async function load() {
     error.value = friendlyError(err);
   }
 }
-async function more() {
+const moreError = ref('');
+const loadingMore = ref(false);
+/** The next page of submissions. A second tap while it loads joins the first, so no page is added twice. */
+const more = singleFlight(async () => {
   if (!cursor.value) return;
-  const page = await api.activitySubmissions({ form: id.value }, cursor.value);
-  subs.value.push(...page.data);
-  cursor.value = page.nextCursor;
-}
+  moreError.value = '';
+  loadingMore.value = true;
+  try {
+    const page = await api.activitySubmissions({ form: id.value }, cursor.value);
+    subs.value.push(...page.data);
+    cursor.value = page.nextCursor;
+  } catch (err) {
+    moreError.value = friendlyError(err);
+  } finally {
+    loadingMore.value = false;
+  }
+});
 async function disable() {
   if (!disableReason.value.trim()) return document.getElementById('fd-reason')?.focus();
   if (await run('disable', () => api.disableForm(id.value, disableReason.value), 'Form disabled.')) {
@@ -200,7 +212,8 @@ onMounted(() => {
             </div>
           </li>
         </ul>
-        <button v-if="cursor" type="button" class="btn btn-outline btn-sm" @click="more">Load more</button>
+        <p v-if="moreError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ moreError }}</p>
+        <button v-if="cursor" type="button" class="btn btn-outline btn-sm" :aria-disabled="loadingMore ? 'true' : undefined" @click="more">{{ moreError ? 'Try again' : 'Load more' }}</button>
       </section>
 
       <section v-if="noAccount" class="office-section" aria-labelledby="fd-delete-title">

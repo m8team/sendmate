@@ -33,6 +33,8 @@ const summary = computed(() => {
 });
 
 async function fetchFull(reveal: boolean, key: string) {
+  // One request at a time: a second tap, on this button or another, would only fetch the same thing again.
+  if (busy.value) return;
   busy.value = key;
   error.value = '';
   try {
