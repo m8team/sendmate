@@ -198,6 +198,7 @@ export const api = {
       },
     }),
   blockImpact: (domain: string) => request<{ domain: string; bigProvider: boolean; forms: number }>('/api/admin/blocklist/impact', { query: { domain } }),
+  siteBlockImpact: (site: string) => request<{ site: string; sharedSuffix: boolean; forms: number }>('/api/admin/blocklist/impact', { query: { site } }),
   removeBlock: (entry: { type: BlocklistType; value: string }) => request<void>('/api/admin/blocklist', { method: 'DELETE', body: { type: entry.type, value: entry.value } }),
   // The console (pages under /app/admin/…)
   adminNow: () => request<AdminNowDto>('/api/admin/now'),

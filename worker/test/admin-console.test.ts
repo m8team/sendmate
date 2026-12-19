@@ -104,6 +104,7 @@ describe("admin console access", () => {
       ["GET", "/admin/submissions/01jabcdefghjkmnpqrstvwxyz0/contents?reveal=1"],
       ["GET", "/admin/blocklist"],
       ["GET", "/admin/blocklist/impact?domain=gmail.com"],
+      ["GET", "/admin/blocklist/impact?site=github.io"],
       ["POST", "/admin/blocklist", { type: "site", value: "example.com" }],
       ["DELETE", "/admin/blocklist", { type: "site", value: "example.com" }],
     ];
@@ -484,6 +485,28 @@ describe("domain blocks on big mail providers", () => {
 });
 
 // Last, because the submission it makes would be the newest row in the activity tests above.
+describe("site blocks on shared hosting suffixes", () => {
+  it("are refused unless the suffix is typed out again, with how many forms it reaches", async () => {
+    await seed({ owner: "pages-a@shared.dev", referrer: "https://alice.github.io/contact" });
+    await seed({ owner: "pages-b@shared.dev", referrer: "https://bob.github.io/" });
+    const impact = await get<Data<{ site: string; sharedSuffix: boolean; forms: number }>>("/admin/blocklist/impact?site=GitHub.io");
+    expect(impact.body.data).toEqual({ site: "github.io", sharedSuffix: true, forms: 2 });
+
+    const refused = await api<Err>("/admin/blocklist", { method: "POST", body: { type: "site", value: "https://github.io/" }, headers });
+    expect([refused.status, refused.body.error.code]).toEqual([422, "confirm_required"]);
+    expect(refused.body.error.message).toContain("2 forms");
+    for (const suffix of ["co.uk", "pages.dev", "netlify.app", "vercel.app"]) {
+      expect((await api<Err>("/admin/blocklist", { method: "POST", body: { type: "site", value: suffix }, headers })).body.error?.code, suffix).toBe("confirm_required");
+    }
+
+    expect((await api("/admin/blocklist", { method: "POST", body: { type: "site", value: "github.io", confirm: "github.io" }, headers })).status).toBe(201);
+    await api("/admin/blocklist", { method: "DELETE", body: { type: "site", value: "github.io" }, headers });
+    // One site on the suffix is an ordinary block.
+    expect((await api("/admin/blocklist", { method: "POST", body: { type: "site", value: "alice.github.io" }, headers })).status).toBe(201);
+    await api("/admin/blocklist", { method: "DELETE", body: { type: "site", value: "alice.github.io" }, headers });
+  });
+});
+
 describe("the hourly cap", () => {
   it("reads the hourly cap on new no-account forms from the submit path's own counter", async () => {
     mockFetch();

@@ -1,5 +1,6 @@
 /** Pure rules for the admin back room: usage tiles, report tags and blocklist checks. */
 import type { AdminReportDto, AdminUsageDto, BlocklistEntryDto, ErrorGroupDto } from '@sendm8/shared';
+import { bigMailProvider, sharedHostingSuffix } from '@sendm8/shared';
 import { formatBytes, percent } from '../../../lib/api/adapters';
 
 /** Cloudflare D1 free plan: rows written per day. */
@@ -100,6 +101,23 @@ export function validateBlock(type: BlockType, value: string) {
   if (type === 'ip' && !/^[0-9a-f:.]{3,45}$/i.test(v)) return 'That doesn’t look like an IP address.';
   if (type === 'site' && !/^([a-z]+:\/\/)?(\*\.)?([a-z0-9-]+\.)+[a-z0-9-]{2,}(:\d+)?(\/.*)?$/i.test(v)) return 'A website hostname, like example.com.';
   return '';
+}
+
+/**
+ * A block the Worker takes only with its value typed out again: a big mail provider's domain, or a site
+ * block on a shared hosting suffix (github.io, co.uk…). The value as the Worker stores it, or null.
+ */
+export function blockConfirmation(type: BlockType, raw: string): { value: string; kind: 'mail' | 'site' } | null {
+  const v = raw.trim().toLowerCase();
+  if (type === 'email_domain') {
+    const domain = v.replace(/^@/, '').replace(/\.+$/, '');
+    return bigMailProvider(domain) ? { value: domain, kind: 'mail' } : null;
+  }
+  if (type === 'site') {
+    const host = v.replace(/^[a-z]+:\/\//, '').replace(/^\*\./, '').split(/[/?#:]/)[0]!.replace(/\.+$/, '');
+    return sharedHostingSuffix(host) ? { value: host, kind: 'site' } : null;
+  }
+  return null;
 }
 
 /** Checks the suspend form. Lifting a suspension only needs the id. */

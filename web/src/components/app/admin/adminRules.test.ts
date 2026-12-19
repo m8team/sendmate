@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminUsageDto } from '@sendm8/shared';
-import { blockTypes, disableReasonFor, errorContext, errorSourceLabel, meterPct, occurrences, usageTiles, validateBlock, validateSuspension } from './adminRules';
+import { blockConfirmation, blockTypes, disableReasonFor, errorContext, errorSourceLabel, meterPct, occurrences, usageTiles, validateBlock, validateSuspension } from './adminRules';
 
 const usage: AdminUsageDto = {
   day: '2026-09-15',
@@ -108,6 +108,17 @@ describe('validateBlock', () => {
   it('has a placeholder for every block type', () => {
     expect(blockTypes.map((t) => t.value)).toEqual(['email', 'email_domain', 'ip', 'site']);
     expect(blockTypes.every((t) => t.placeholder)).toBe(true);
+  });
+});
+
+describe('blockConfirmation', () => {
+  it('asks to type out a big mail provider or a shared hosting suffix, as the Worker stores it', () => {
+    expect(blockConfirmation('email_domain', '@Gmail.com.')).toEqual({ value: 'gmail.com', kind: 'mail' });
+    expect(blockConfirmation('site', 'https://GitHub.io/x')).toEqual({ value: 'github.io', kind: 'site' });
+    expect(blockConfirmation('site', '*.co.uk')).toEqual({ value: 'co.uk', kind: 'site' });
+    expect(blockConfirmation('site', 'alice.github.io')).toBeNull();
+    expect(blockConfirmation('email_domain', 'tiny-host.dev')).toBeNull();
+    expect(blockConfirmation('email', 'kim@gmail.com')).toBeNull();
   });
 });
 

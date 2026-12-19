@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
-import { bigMailProvider, type BlocklistEntryDto } from '@sendm8/shared';
+import type { BlocklistEntryDto } from '@sendm8/shared';
 import Icon from '../../ui/Icon.vue';
 import { api } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
 import { dayMonth } from '../InboxUtils';
-import { blockTypeLabel, blockTypes, validateBlock, type BlockType } from './adminRules';
+import { blockConfirmation, blockTypeLabel, blockTypes, validateBlock, type BlockType } from './adminRules';
 import { useAdminAction } from './useAdminAction';
 
 /** 03 Blocklist: block an email, domain or IP, and lift entries (suspended users show here too). */
@@ -15,21 +15,21 @@ const blocklistError = ref('');
 const block = reactive({ type: 'email' as BlockType, value: '', reason: '', confirm: '' });
 
 /**
- * A big mail provider's domain (gmail.com…) would refuse most honest traffic, so the Worker only takes it
- * with the domain typed out again. This shows how many forms it would cut off while that's being done.
+ * A big mail provider's domain (gmail.com…) would refuse most honest traffic, and a site block on a shared
+ * hosting suffix (github.io, co.uk…) covers every unrelated site under it, so the Worker only takes either
+ * with the value typed out again. This shows how many forms it would cut off while that's being done.
  */
-const bigDomain = computed(() => {
-  const domain = block.value.trim().toLowerCase().replace(/^@/, '').replace(/\.+$/, '');
-  return block.type === 'email_domain' && bigMailProvider(domain) ? domain : '';
-});
-const impact = ref<{ domain: string; forms: number } | null>(null);
-watch(bigDomain, async (domain) => {
+const confirmation = computed(() => blockConfirmation(block.type, block.value));
+const confirmKey = computed(() => (confirmation.value ? `${confirmation.value.kind}:${confirmation.value.value}` : ''));
+const impact = ref<{ forms: number } | null>(null);
+watch(confirmKey, async (key) => {
   block.confirm = '';
   impact.value = null;
-  if (!domain) return;
+  const c = confirmation.value;
+  if (!c) return;
   try {
-    const result = await api.blockImpact(domain);
-    if (bigDomain.value === domain) impact.value = result;
+    const result = c.kind === 'mail' ? await api.blockImpact(c.value) : await api.siteBlockImpact(c.value);
+    if (confirmKey.value === key) impact.value = result;
   } catch {
     // The count is a courtesy; the confirmation still works without it.
   }
@@ -52,13 +52,14 @@ async function load() {
 async function addBlock() {
   blockError.value = validateBlock(block.type, block.value);
   if (blockError.value) return document.getElementById('office-block-value')?.focus();
-  if (bigDomain.value && block.confirm.trim().toLowerCase().replace(/^@/, '') !== bigDomain.value) {
-    blockError.value = `Type ${bigDomain.value} in the confirmation box to block it.`;
+  const needs = confirmation.value?.value;
+  if (needs && block.confirm.trim().toLowerCase().replace(/^@/, '') !== needs) {
+    blockError.value = `Type ${needs} in the confirmation box to block it.`;
     return document.getElementById('office-block-confirm')?.focus();
   }
   // Say what was stored: a dotted Gmail address is stored as its inbox, a site as its bare hostname.
   const done = (stored: { value: string }) => (block.type === 'ip' ? 'Blocked that IP.' : `Blocked ${stored.value}.`);
-  if (await run('block:add', () => api.addBlock({ ...block, confirm: bigDomain.value ? block.confirm : undefined }), done)) {
+  if (await run('block:add', () => api.addBlock({ ...block, confirm: needs ? block.confirm.trim().toLowerCase().replace(/^@/, '') : undefined }), done)) {
     block.value = '';
     block.reason = '';
     block.confirm = '';
@@ -112,15 +113,25 @@ defineExpose({ load });
           Also covers its +tags. A Gmail address is stored as its inbox (kim.lee@gmail.com as kimlee@gmail.com), so it covers every dotted spelling too.
         </p>
       </div>
-      <div v-if="bigDomain" class="field office-big" role="group" aria-labelledby="office-big-title">
-        <p id="office-big-title" class="office-big-title"><Icon name="alert" :size="16" /> {{ bigDomain }} is a big mail provider</p>
-        <p class="field-hint">
-          Blocking it cuts off
-          <template v-if="impact">{{ impact.forms.toLocaleString('en-GB') }} no-account {{ impact.forms === 1 ? 'form' : 'forms' }} on it</template>
-          <template v-else>every no-account form on it</template>, and refuses every visitor who gives a {{ bigDomain }} address on any form. Block one
-          inbox, IP hash or site instead if you can.
-        </p>
-        <label class="field-label" for="office-block-confirm">Type {{ bigDomain }} to confirm</label>
+      <div v-if="confirmation" class="field office-big" role="group" aria-labelledby="office-big-title">
+        <template v-if="confirmation.kind === 'mail'">
+          <p id="office-big-title" class="office-big-title"><Icon name="alert" :size="16" /> {{ confirmation.value }} is a big mail provider</p>
+          <p class="field-hint">
+            Blocking it cuts off
+            <template v-if="impact">{{ impact.forms.toLocaleString('en-GB') }} no-account {{ impact.forms === 1 ? 'form' : 'forms' }} on it</template>
+            <template v-else>every no-account form on it</template>, and refuses every visitor who gives a {{ confirmation.value }} address on any form. Block one
+            inbox, IP hash or site instead if you can.
+          </p>
+        </template>
+        <template v-else>
+          <p id="office-big-title" class="office-big-title"><Icon name="alert" :size="16" /> {{ confirmation.value }} is shared by many sites</p>
+          <p class="field-hint">
+            Blocking it refuses submissions from every site on it, not one.
+            <template v-if="impact">{{ impact.forms.toLocaleString('en-GB') }} {{ impact.forms === 1 ? 'form' : 'forms' }} got one from there in the last 7 days.</template>
+            Block the one site (like name.{{ confirmation.value }}) instead if you can.
+          </p>
+        </template>
+        <label class="field-label" for="office-block-confirm">Type {{ confirmation.value }} to confirm</label>
         <input id="office-block-confirm" v-model="block.confirm" class="input mono" autocomplete="off" spellcheck="false" autocapitalize="off" />
       </div>
       <div class="field office-reason">

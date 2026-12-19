@@ -175,6 +175,8 @@ A website block refuses submissions whose `Origin` or `Referer` header names tha
 
 Browsers send these headers truthfully, but a script can fake them or leave them out. A website block stops a form embedded on that site, not someone posting directly.
 
+A website block on a hosting suffix shared by many unrelated sites, such as `github.io`, `pages.dev`, `netlify.app`, `vercel.app` or `co.uk`, covers every site under it. To block one, type the suffix again in the confirmation box on the **Blocks** page, which says how many forms got a submission from there in the last 7 days. Through the API, send the suffix again as `confirm`; without it the request fails with 422 `confirm_required`. The list is `SHARED_HOSTING_SUFFIXES` in `packages/shared/src/shared-hosts.ts`. It covers common hosting platforms, site builders and country second-level domains, not the whole public suffix list.
+
 An email block also covers the address's `+tags`. An untagged Gmail or Googlemail address is stored as its inbox, so it covers every dotted spelling too: blocking `kim.lee@gmail.com` stores `kimlee@gmail.com`, which stops `k.imlee+1@gmail.com`.
 
 A domain block on a big mail provider, such as `gmail.com` or `outlook.com`, refuses every endpoint on it and every visitor who gives an address there. To block one, type the domain again in the confirmation box on the **Blocks** page. The box says how many no-account forms it would cut off. Through the API, send the domain again as `confirm`; without it the request fails with 422 `confirm_required`.

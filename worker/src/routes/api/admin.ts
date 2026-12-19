@@ -1,4 +1,4 @@
-import { bigMailProvider, HOST_GROUPS, PULSE_RANGES, type AdminGrowthDto, type AdminPulseDto, type PulseRange, type PulseTotals, type AdminHostsDto, type AdminReportDto, type AdminUsageDto, type BlocklistEntryDto, type ErrorGroupDto } from "@sendm8/shared";
+import { bigMailProvider, sharedHostingSuffix, HOST_GROUPS, PULSE_RANGES, type AdminGrowthDto, type AdminPulseDto, type PulseRange, type PulseTotals, type AdminHostsDto, type AdminReportDto, type AdminUsageDto, type BlocklistEntryDto, type ErrorGroupDto } from "@sendm8/shared";
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter, requireAdmin } from "../../app";
@@ -11,6 +11,7 @@ import { isLocalHost, parseHttpUrl } from "../../lib/http";
 import { ulidFloor } from "../../lib/ids";
 import { inboxKey, plusBase } from "../../lib/email-address";
 import { normaliseSite } from "../../lib/site-block";
+import { hostSql } from "../../admin/activity";
 import { dayKey } from "../../lib/time";
 import { computeUsage } from "../../lib/usage";
 import { MCP_BOT_SCOPE, MCP_SCOPE } from "../../mcp/usage";
@@ -504,7 +505,7 @@ const entrySchema = z.object({
   type: z.enum(["ip", "ip_hash", "email", "email_domain", "site"]),
   value: z.string().trim().toLowerCase().min(1).max(254),
   reason: z.string().trim().max(200).optional(),
-  /** For a big mail provider's domain: the domain typed out again, to show the admin meant it. */
+  /** For a big mail provider's domain or a shared hosting suffix: the value typed out again, to show the admin meant it. */
   confirm: z.string().trim().toLowerCase().max(254).optional(),
 });
 
@@ -516,8 +517,29 @@ async function formsOnDomain(env: Env, domain: string) {
   return row?.n ?? 0;
 }
 
-/** What blocking a domain would cut off, for the Blocks page to show before it asks for confirmation. */
+/**
+ * Forms that got a submission from `site` or a subdomain of it in the last 7 days: those a site block
+ * would cut off. The same site rule as the console's site filter, over a week of submissions.
+ */
+async function formsFromSite(env: Env, site: string) {
+  const ref = "lower(json_extract(meta, '$.referrer'))";
+  const row = await env.DB.prepare(`SELECT count(DISTINCT form_id) AS n FROM submissions WHERE id >= ?1 AND instr(${ref}, ?2) > 0 AND '.' || ${hostSql(ref)} LIKE ?3`)
+    .bind(ulidFloor(Date.now() - 7 * DAY), site, `%.${site}`)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+/**
+ * What a block would cut off, for the Blocks page to show before it asks for confirmation: `domain=` for
+ * an email domain (no-account forms on it), `site=` for a website (forms it sent submissions to this week).
+ */
 adminRoutes.get("/blocklist/impact", async (c) => {
+  const rawSite = c.req.query("site");
+  if (rawSite !== undefined) {
+    const site = normaliseSite(rawSite);
+    if (!site) throw new ApiError(422, "invalid_site", "Give a website hostname, like example.com or shop.example.com.");
+    return c.json({ data: { site, sharedSuffix: sharedHostingSuffix(site), forms: await formsFromSite(c.env, site) } });
+  }
   const domain = (c.req.query("domain") ?? "").trim().toLowerCase().replace(/^@/, "").replace(/\.+$/, "");
   if (!domain) throw new ApiError(422, "validation_failed", "domain: required");
   return c.json({ data: { domain, bigProvider: bigMailProvider(domain), forms: await formsOnDomain(c.env, domain) } });
@@ -549,6 +571,15 @@ adminRoutes.post("/blocklist", async (c) => {
       422,
       "confirm_required",
       `${value} is a big mail provider. Blocking it cuts off ${n} no-account ${n === 1 ? "form" : "forms"} on it and refuses every visitor who gives a ${value} address. Send the domain again as "confirm" to block it anyway.`,
+    );
+  }
+  // A shared hosting suffix covers every unrelated site under it, so it's typed out twice too.
+  if (type === "site" && sharedHostingSuffix(value) && input.confirm !== value) {
+    const n = await formsFromSite(c.env, value);
+    throw new ApiError(
+      422,
+      "confirm_required",
+      `${value} is shared by many unrelated sites. Blocking it refuses submissions from every site on it: ${n} ${n === 1 ? "form" : "forms"} got one from there in the last 7 days. Send ${value} again as "confirm" to block it anyway.`,
     );
   }
   await getDb(c.env)
