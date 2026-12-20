@@ -57,6 +57,14 @@ const faqs: Faq[] = [
     link: { href: '/docs/#zero-signup', label: 'How zero-signup forms work' },
   },
   {
+    q: 'Can I collect waitlist or newsletter sign-ups?',
+    a: [
+      `Yes, with a sign-up list. Point a sign-up form at sendm8.com/l/ instead of /f/ and we keep everyone who signs up, with their place on the list and a record of what they agreed to. Lists are free too: ${fmt.n(limits.subscribersPerList)} people a list, and ${fmt.n(limits.subscribersPerUser)} across all your lists.`,
+      'We never email anyone on a list, not even a welcome email. You export the list as CSV and write to people from the tool you already send with. You get one email a day with the count, on days people sign up.',
+    ],
+    link: { href: '/waitlist-form/', label: 'How sign-up lists work' },
+  },
+  {
     q: 'What about GDPR, and where is the data kept?',
     a: [
       'sendm8 runs on Cloudflare: the code on Workers, submissions in a D1 database and uploaded files in R2 storage. Email goes out through Resend, or through your own Resend account if you add a key.',
