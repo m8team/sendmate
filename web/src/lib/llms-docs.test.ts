@@ -177,6 +177,13 @@ describe('rendered files', () => {
     expect(txt.indexOf('(https://sendm8.com/docs/details.md)')).toBeGreaterThan(lists);
   });
 
+  it('has the same sections, in the same order, as the MCP server\'s get_docs topics', () => {
+    const tools = readFileSync(new URL('../../../worker/src/mcp/tools.ts', import.meta.url), 'utf8');
+    const block = tools.slice(tools.indexOf('export const DOCS_TOPICS'), tools.indexOf('] as const;', tools.indexOf('export const DOCS_TOPICS')));
+    const topics = [...block.matchAll(/\{ id: "([^"]+)", title: "([^"]+)" \}/g)].map((m) => ({ id: m[1], title: m[2] }));
+    expect(topics).toEqual(docsSections.map((s) => ({ id: s.id, title: s.title })));
+  });
+
   it('puts every docs section in a group, forms first, each group in one run', () => {
     const order = docsSections.map((s) => s.group);
     expect(order[0]).toBe('forms');

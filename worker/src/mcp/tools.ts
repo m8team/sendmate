@@ -10,8 +10,8 @@ import { disposableDomain } from "../pipeline/spam";
 import { buildListSnippet, buildSnippet, FRAMEWORKS, PLACEHOLDER_EMAIL, type Framework } from "./snippets";
 
 /**
- * The docs sections published as /docs/<id>.md by the web build. Keep in step with
- * web/src/components/docs/sections/docsSections.ts.
+ * The docs sections published as /docs/<id>.md by the web build: the form topics, then the sign-up list
+ * topics. Keep in step with web/src/components/docs/sections/docsSections.ts (a web test checks).
  */
 export const DOCS_TOPICS = [
   { id: "basic-form", title: "The basic form" },
@@ -22,12 +22,16 @@ export const DOCS_TOPICS = [
   { id: "redirects", title: "Redirects & thank-you page" },
   { id: "spam", title: "Spam protection" },
   { id: "uploads", title: "File uploads" },
-  { id: "lists", title: "Sign-up lists" },
   { id: "discord", title: "Connect Discord" },
   { id: "byok", title: "Connect Resend (BYOK)" },
   { id: "webhooks", title: "Webhooks" },
   { id: "formspree", title: "Moving from Formspree" },
   { id: "server", title: "From a server or app" },
+  { id: "lists", title: "Add a sign-up list" },
+  { id: "list-responses", title: "Sign-up responses and the count" },
+  { id: "list-fields", title: "Fields, consent and spam" },
+  { id: "list-people", title: "Export, removals and the daily summary" },
+  { id: "list-limits", title: "List limits and what’s kept" },
 ] as const;
 
 const DEFAULT_FIELDS = ["name", "email", "message"];
@@ -45,7 +49,7 @@ export const TOOLS = [
     name: "get_form_snippet",
     title: "Get contact form code",
     description:
-      "Returns working contact form code that posts to sendm8, a free form backend that emails each submission to the site owner. No account or API key needed. Use this whenever the user wants a contact, feedback or enquiry form that sends them email, on any static site, SPA or AI-built app. Pass the owner's own email address (or a sendm8 form id), the framework, and optionally the field names.",
+      "Returns working contact form code that posts to sendm8, a free form backend that emails each submission to the site owner. No account or API key needed. Use this whenever the user wants a contact, feedback or enquiry form that sends them email, on any static site, SPA or AI-built app. For a waitlist or newsletter sign-up, use get_list_snippet instead. Pass the owner's own email address (or a sendm8 form id), the framework, and optionally the field names.",
     inputSchema: {
       type: "object",
       properties: {
@@ -72,7 +76,7 @@ export const TOOLS = [
     name: "get_list_snippet",
     title: "Get sign-up list code",
     description:
-      "Returns a waitlist or newsletter sign-up form (HTML, with a fetch script that shows the person's place on the list) that posts to a sendm8 sign-up list. sendm8 stores each sign-up and never emails anyone on the list: no welcome email and no double opt-in. The owner exports the list as CSV and writes to people with their own email tool. Use this when the user wants a waitlist, early-access or newsletter sign-up. Pass the owner's own email address (or a list id from the dashboard), and optionally the consent wording.",
+      "Returns a waitlist or newsletter sign-up form (HTML, with a fetch script that shows the person's place on the list) that posts to a sendm8 sign-up list at /l/. A list is not a form: sendm8 keeps each sign-up and never emails anyone on the list (no welcome email, no double opt-in, no newsletter). The owner exports the list as CSV and writes to people with their own email tool. Use this, not get_form_snippet, when the user wants a waitlist, early-access, \"notify me\" or newsletter sign-up. Pass the owner's own email address (or a list id from the dashboard), and optionally the consent wording.",
     inputSchema: {
       type: "object",
       properties: {
@@ -95,7 +99,8 @@ export const TOOLS = [
   {
     name: "get_docs",
     title: "Read sendm8 docs",
-    description: "Returns one section of the sendm8 docs as Markdown: special fields, AJAX responses, test submissions and status codes, redirects, spam protection, uploads, sign-up lists, webhooks, Discord, Resend BYOK, moving from Formspree, or posting from a server or app.",
+    description:
+      "Returns one section of the sendm8 docs as Markdown. Forms: special fields, AJAX responses, test submissions and status codes, redirects, spam protection, uploads, webhooks, Discord, Resend BYOK, moving from Formspree, or posting from a server or app. Sign-up lists (topics starting lists or list-): adding a waitlist, sign-up responses and error codes, fields, consent and spam, export and removals, and limits.",
     inputSchema: {
       type: "object",
       properties: {
@@ -109,7 +114,7 @@ export const TOOLS = [
   {
     name: "get_limits",
     title: "Get free plan limits",
-    description: "Returns sendm8's free plan limits as plain text: submissions per form per month, the no-account cap, instant emails per day, file sizes and rate limits.",
+    description: "Returns sendm8's free plan limits as plain text: submissions per form per month, the no-account cap, instant emails per day, file sizes, rate limits, and how many people a sign-up list holds.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { title: "Get free plan limits", ...READ_ONLY },
   },
