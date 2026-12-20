@@ -27,7 +27,8 @@ import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
-import { claimZeroSignupHour, claimZeroSignupSlot, dispatchRetryAt, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, statedSite, zeroSignupInserts } from "../pipeline/zero-signup";
+import { isTestFlag, TEST_HEADER, testReport, wouldDeliver, type CaptchaCheck, type TestFacts } from "../pipeline/test-submission";
+import { claimZeroSignupHour, claimZeroSignupSlot, dispatchRetryAt, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, sendOwnerConfirmation, statedSite, zeroSignupInserts } from "../pipeline/zero-signup";
 
 export const submitRoutes = createRouter();
 
@@ -60,7 +61,7 @@ submitRoutes.options("/:formId", async (c) => {
     headers: {
       ...corsHeaders(c, form),
       "access-control-allow-methods": "POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type, Accept, X-Requested-With",
+      "access-control-allow-headers": "Content-Type, Accept, X-Requested-With, X-Sendm8-Test",
       "access-control-max-age": "86400",
     },
   });
@@ -98,7 +99,10 @@ function needsChallenge(env: Env, form: FormRow, request: Request, status: Submi
 }
 
 submitRoutes.post("/:formId", async (c) => {
-  const json = wantsJson(c.req.raw);
+  // A test (pipeline/test-submission.ts) always answers JSON: with the header from the start, with `_test`
+  // once the body is read.
+  const testHeader = isTestFlag(c.req.header(TEST_HEADER));
+  let json = testHeader || wantsJson(c.req.raw);
   let form: FormRow | undefined;
 
   try {
@@ -166,6 +170,8 @@ submitRoutes.post("/:formId", async (c) => {
 
     const parsed = await parseSubmission(c.req.raw, limits, { uploads: Boolean(env.FILES) });
     const email = submitterEmail(parsed);
+    const test = testHeader || isTestFlag(parsed.special._test);
+    if (test) json = true;
 
     // Email endpoints resolve to their form, or a new unclaimed one that's only created if a submission is stored.
     let formId = endpoint;
@@ -233,10 +239,12 @@ submitRoutes.post("/:formId", async (c) => {
 
     const submittingHost = requestHost(c.req.raw);
     const strictOrigin = form.settings.strictOrigin ?? true;
+    let originAllowed = true;
     if (form.allowedOrigins.length > 0) {
       // Local dev servers always get through, so a form can be tested before its allowlist is relaxed.
-      const allowed = submittingHost ? isLocalHost(submittingHost) || hostAllowed(submittingHost, form.allowedOrigins) : !strictOrigin;
-      if (!allowed) throw new SubmitError(403, "origin_not_allowed", "This form doesn't accept submissions from this website.");
+      originAllowed = submittingHost ? isLocalHost(submittingHost) || hostAllowed(submittingHost, form.allowedOrigins) : !strictOrigin;
+      // A test reports this instead, with everything else it checks.
+      if (!originAllowed && !test) throw new SubmitError(403, "origin_not_allowed", "This form doesn't accept submissions from this website.");
     }
 
     if (blockedRows.some((row) => row.type === "site")) throw new SubmitError(403, "site_blocked", "Submissions from this website have been blocked.");
@@ -247,9 +255,14 @@ submitRoutes.post("/:formId", async (c) => {
       throw new SubmitError(429, "quota_exceeded", "This form has reached its monthly submission limit.");
     }
 
-    if (form.turnstileSecretEnc) {
+    let captcha: CaptchaCheck = "not_required";
+    // A script can't solve the form's widget, and a test stores and sends nothing, so a test without a token
+    // is reported as missing one rather than refused; a token it does send is checked like any other.
+    if (form.turnstileSecretEnc && test && !parsed.special["cf-turnstile-response"]) captcha = "missing";
+    else if (form.turnstileSecretEnc) {
       const result = await verifyTurnstile(await decryptSecret(env, form.turnstileSecretEnc), parsed.special["cf-turnstile-response"], { remoteIp: ip });
-      if (!result.success) {
+      captcha = result.success ? "passed" : result.unavailable ? "unavailable" : "failed";
+      if (!result.success && !test) {
         if (result.unavailable) throw new SubmitError(503, "captcha_unavailable", "We couldn't check the captcha just now. Please try again.");
         throw new SubmitError(403, "captcha_failed", "Please complete the captcha and try again.");
       }
@@ -264,7 +277,7 @@ submitRoutes.post("/:formId", async (c) => {
     });
     // After the spam check, so a honeypot hit still gets its silent fake success instead of a hint.
     const fieldErrors = verdict.drop ? [] : validateFields(parsed);
-    if (fieldErrors.length) throw invalidFields(fieldErrors);
+    if (fieldErrors.length && !test) throw invalidFields(fieldErrors);
 
     let status = verdict.status;
     const reasons = [...verdict.reasons];
@@ -275,12 +288,16 @@ submitRoutes.post("/:formId", async (c) => {
 
     const id = newId();
     const next = resolveRedirect(parsed.special._next ?? parsed.special._redirect, form, submittingHost);
-    const challenge = needsChallenge(env, form, c.req.raw, status, verdict.score);
+    const challenge = !test && needsChallenge(env, form, c.req.raw, status, verdict.score);
     if (challenge) status = "pending_challenge";
     let pending: string | null = null;
 
-    // Under load, spam isn't worth a D1 write.
-    const store = !verdict.drop && !(shedding && status === "spam");
+    const testFacts: TestFacts | null = test
+      ? { parsed, verdict, status: status as TestFacts["status"], reasons, fieldErrors, origin: { host: submittingHost, allowed: originAllowed }, captcha, next }
+      : null;
+    // Under load, spam isn't worth a D1 write. A test is never stored: it goes through the limits on new
+    // endpoints below only when a real submission like it would be stored and delivered.
+    const store = testFacts ? wouldDeliver(testFacts) : !verdict.drop && !(shedding && status === "spam");
 
     if (store) {
       // Limits on new and waiting endpoints, checked here, after the spam check, so a honeypot hit still gets
@@ -337,6 +354,7 @@ submitRoutes.post("/:formId", async (c) => {
         // An early warning at half the hour's allowance, from the one request that reached it.
         if (opened === Math.floor(limits.zeroSignupFormsPerHour / 2)) alertNewFormsSurge(env, opened, limits.zeroSignupFormsPerHour, hourKey(now));
       }
+      if (testFacts) return await setUpFromTest(c, testFacts, { form, newZeroSignup, networkHash, stated, now });
 
       // Files are only kept for submissions that might be delivered; spam and held ones don't get storage.
       const droppedFiles = [...parsed.droppedFiles];
@@ -438,6 +456,7 @@ submitRoutes.post("/:formId", async (c) => {
       if (status === "held") alertSubmissionHeld(env, form, reasons);
     }
 
+    if (testFacts) return c.json(testReport(testFacts, null), 200, corsHeaders(c, form));
     if (challenge) return c.redirect(new URL(`/c/${id}`, env.APP_URL).toString(), 303);
     // Whoever posts as JSON to a form that waits (in practice the assistant that set it up) can check on it.
     const statusLink = pending && json ? await statusUrl(env, form.id, now) : null;
@@ -495,6 +514,57 @@ export function thanksUrl(appUrl: string, referer: string | undefined): string {
   const back = parseHttpUrl(referer);
   if (back) thanks.searchParams.set("back", back.toString());
   return thanks.toString();
+}
+
+/**
+ * Finishes a test that a real submission like it would be delivered. It has passed the limits on new
+ * endpoints, so it opens a new email endpoint (the form alone, with no message) and asks the owner to
+ * confirm, as a first real submission would, then reports.
+ */
+async function setUpFromTest(
+  c: Ctx,
+  facts: TestFacts,
+  opts: { form: FormRow; newZeroSignup?: FormRow; networkHash: string | null; stated: string | null; now: number },
+): Promise<Response> {
+  const env = c.env;
+  const db = getDb(env);
+  let form = opts.form;
+  let created = false;
+  if (opts.newZeroSignup) {
+    // The language to write to the owner in, decided as a first real submission decides it.
+    const locale = detectLocale({
+      texts: Object.entries(facts.parsed.fields).flatMap(([name, value]) => [name, ...[value].flat()]),
+      ownerEmail: form.ownerEmail,
+      referrer: c.req.header("referer"),
+      acceptLanguage: c.req.header("accept-language"),
+    });
+    form.settings = { ...form.settings, locale: locale ?? DEFAULT_LOCALE };
+    try {
+      await db.batch((await zeroSignupInserts(db, form)) as BatchList);
+      created = true;
+    } catch (error) {
+      // As with a real submission, a request at the same moment may have opened this endpoint first.
+      const winner = isOwnerConflict(error) ? await db.select().from(forms).where(eq(forms.ownerEmail, form.ownerEmail!)).get() : undefined;
+      if (!winner) throw error;
+      if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
+      if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
+      await Promise.all([releaseZeroSignupSlot(env, opts.networkHash, opts.now), releaseZeroSignupHour(env, opts.now)]);
+      form = winner;
+    }
+  }
+
+  const waiting = form.status === "pending_confirmation" && Boolean(form.ownerEmail);
+  const note = waiting ? await pendingConfirmationNote(env, form, opts.now, { test: true }) : null;
+  if (waiting) {
+    const pageAddress = c.req.header("referer") ?? c.req.header("origin") ?? null;
+    const origin = { referrer: pageAddress, userAgent: c.req.header("user-agent") ?? null, site: opts.stated };
+    c.executionCtx.waitUntil(sendOwnerConfirmation(env, form, origin).catch((error) => captureError(env, error, { where: "test-confirmation", formId: form.id })));
+  }
+  if (created) alertFormCreated(env, form, { ownerEmail: form.ownerEmail, endpoint: "email", site: facts.origin.host });
+  const state = waiting
+    ? { status: "pending" as const, created, note, statusUrl: await statusUrl(env, form.id, opts.now) }
+    : { status: "active" as const, created, note: null, statusUrl: null };
+  return c.json(testReport(facts, state), 200, corsHeaders(c, form));
 }
 
 function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: string | null, statusLink: string | null): Response {

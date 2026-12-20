@@ -92,6 +92,47 @@ export interface SubmitSuccess {
   status_url?: string;
 }
 
+/**
+ * The answer to a test submission (`_test=1`, or the header `X-Sendm8-Test: 1`): what a real submission
+ * exactly like it would get, with nothing stored, delivered or counted. A test to a new email endpoint
+ * still opens it and emails its owner the confirmation link, as a first real submission would.
+ */
+export interface SubmitTestReport {
+  ok: true;
+  test: true;
+  stored: false;
+  /**
+   * What a real submission like this would get: `delivered` (the form is active), `waiting` (stored until
+   * the owner confirms), `held` or `spam` (stored, not delivered), or `refused` (see `errors`, `origin`, `captcha`).
+   */
+  outcome: "delivered" | "waiting" | "held" | "spam" | "refused";
+  /** Plain-English summary of the outcome and what to do next. */
+  message: string;
+  /** Only with outcome `delivered` or `waiting`: whether the form is active or waits for its owner to confirm. */
+  form_status?: "active" | "pending";
+  /** This test opened a new email endpoint. */
+  created?: true;
+  /** As in SubmitSuccess, while the form waits for its owner to confirm. */
+  pending?: "confirmation";
+  status_url?: string;
+  /** Where a real submission would be redirected (`_next`, or the form's own redirect URL). */
+  next?: string;
+  /** What the spam checks made of this submission. Workers AI's check, which follows on an active form, isn't run. */
+  spam: { verdict: "delivered" | "held" | "spam"; score: number; reasons: string[] };
+  /** Special fields sendm8 acted on (`_subject`, `_replyto` or an alias of it, `_next`…). */
+  special_fields: string[];
+  /** Fields that look special but sendm8 ignores (`_captcha`, `g-recaptcha-response`…), so they aren't stored either. */
+  ignored_fields: string[];
+  /** The address a notification's Reply-To would be: `_replyto` (or `reply_to`, `replyTo`), else a valid `email` field. */
+  reply_to: string | null;
+  /** The site the request names (Origin, else Referer), and whether this form accepts posts from it. */
+  origin: { host: string | null; allowed: boolean };
+  /** The form's own Turnstile check: not required, or what this request's `cf-turnstile-response` token did. */
+  captcha: "not_required" | "missing" | "passed" | "failed" | "unavailable";
+  /** Field validation errors a real submission would be refused for. */
+  errors: SubmitFieldError[];
+}
+
 /** A problem with one submitted field, e.g. an `email` that isn't an email address. */
 export interface SubmitFieldError {
   field: string;
