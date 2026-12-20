@@ -89,6 +89,53 @@ const COMPANY_FIELD = /company|organi[sz]ation|business/i;
 export const NAME_FIELD = /^(full[ _-]?)?name$|^(first|last)[ _-]?name$|^(your[ _-]?)?name$|^naam$|^nombre$|^nom$|^navn$|^namn$|^имя$/i;
 
 /**
+ * Fingerprints of one form-filling tool. It reached eight forms 39 times in Nov-Dec 2026, mostly as
+ * "RobertLiark" from "google" asking "I wanted to know your price" in a new language each time, and 23
+ * were delivered: the leads are short structured answers, so the AI check spared them, and going by the
+ * sender's address stopped working when the address changed. The same tool carries link spam ("earn
+ * $50,000,000 per month") under names like "JeremyAlery". What it types into each kind of field doesn't change:
+ *
+ * - company: a bare big-brand name, usually lowercase "google".
+ * - name: a common first name with a few random letters run on, "Robertkat", "ThomasLierb".
+ * - phone: nine digits from a template that only makes eight numbers.
+ * - address: a pronounceable consonant-vowel string and three digits at Gmail, "axiyozoloci051".
+ *
+ * In 2,832 stored submissions the company, name and phone signs matched nothing genuine. The address shape
+ * also matched a real applicant, so it never counts on its own, which leaves the tool's three leads on a
+ * form with only a topic, an email and a message undetected.
+ */
+const BRAND_COMPANIES = new Set(["google", "apple", "aliexpress", "amazon", "microsoft", "facebook", "walmart", "wallmart"]);
+const BOT_FIRST_NAMES =
+  "robert james michael william david richard joseph thomas charles daniel matthew anthony donald steven stephen andrew joshua kenneth kevin brian george " +
+  "edward ronald timothy jason jeffrey jacob nicholas jonathan larry justin scott brandon benjamin samuel gregory raymond patrick dennis jerry tyler aaron " +
+  "henry douglas nathan peter walter harold jeremy keith roger gerald terry arthur lawrence bryan billy albert bruce willie wayne ralph eugene randy vincent " +
+  "russell louis philip bobby johnny bradley enrique clinton travis marcus martin calvin curtis leonard stanley howard ernest melvin lester clifford darrell " +
+  "alfred hector shawn craig derek glenn isaac oscar victor wesley marvin norman rodney ronnie tommy jimmy eddie danny harry barry edwin";
+const RUN_TOGETHER_NAME = new RegExp(`^(${BOT_FIRST_NAMES.split(" ").join("|")})([a-z]{2,7})$`, "i");
+/** What real names add to a first name: Robertson, Roberta, Martinez, Nathaniel, Josephine, Philippa. */
+const NAME_ENDINGS = new Set(
+  ("s son sons sson sen ton on a o e i y ie ia io ina ine ini ita ito ius us is as es os na ne la le lle ah ez ova ov off man mann " +
+    "iel lin el kin pa pe ta tte de by ee worth more elli").split(" "),
+);
+const TEMPLATE_PHONE = /^(54|11)(54|11)37(54|11)1$/;
+const GENERATED_GMAIL = /^[aeiou]?(?:[bcdfghjklmnpqrstvwxyz][aeiou]){4,6}[bcdfghjklmnpqrstvwxyz]?\d{3}@gmail\.com$/;
+
+/** Which of the tool's fingerprints a submission carries, in a fixed order: company, name, phone, address. */
+export function botLeadSigns(fields: ParsedSubmission["fields"]): string[] {
+  const entries = Object.entries(fields).flatMap(([key, value]) => [value].flat().map((v) => [key.trim(), v.trim()] as const));
+  const runTogether = (name: string) => {
+    const match = RUN_TOGETHER_NAME.exec(name);
+    return match !== null && !NAME_ENDINGS.has(match[2]!.toLowerCase());
+  };
+  return [
+    entries.some(([key, value]) => COMPANY_FIELD.test(key) && BRAND_COMPANIES.has(value.toLowerCase())) && "company",
+    entries.some(([key, value]) => NAME_FIELD.test(key) && runTogether(value)) && "name",
+    entries.some(([, value]) => TEMPLATE_PHONE.test(value)) && "phone",
+    entries.some(([, value]) => GENERATED_GMAIL.test(value.toLowerCase())) && "address",
+  ].filter((sign): sign is string => Boolean(sign));
+}
+
+/**
  * The "your item sold, verify to get paid" scam that marketplace sellers get. A group tested it through
  * sendm8 into their own inbox (20 Nov 2026), and the AI check was down, so nothing caught it. It needs all
  * parts: a link, and a payment or shipping lure with a marketplace (in the text, the subject or the reply-to
@@ -313,6 +360,17 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
   if (Object.entries(fields).some(([key, value]) => COMPANY_FIELD.test(key) && typeof value === "string" && GENERATED_COMPANY.test(value.trim()))) {
     score += 0.2;
     reasons.push("generated_company");
+  }
+
+  // Two fingerprints, or the phone template, are the tool and nothing else. A lone brand or run-together
+  // name is a hint like the one above: a real enquiry from someone at Google still reaches its owner.
+  const botSigns = botLeadSigns(fields);
+  if (botSigns.length >= 2 || botSigns.includes("phone")) {
+    score += 0.8;
+    reasons.push(`bot_lead:${botSigns.join("+")}`);
+  } else if (botSigns[0] === "company" || botSigns[0] === "name") {
+    score += 0.2;
+    reasons.push(`bot_sign:${botSigns[0]}`);
   }
 
   // Next to a short message the page's own address is the longest value, so it isn't treated as the message.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ParsedSubmission } from "../src/pipeline/parse";
-import { assessSpam, disposableDomain, looksLikeGibberish, submitterEmail } from "../src/pipeline/spam";
+import { assessSpam, botLeadSigns, disposableDomain, looksLikeGibberish, submitterEmail } from "../src/pipeline/spam";
 
 const parsed = (fields: Record<string, string>, special: Record<string, string> = {}): ParsedSubmission => ({
   fields,
@@ -184,5 +184,48 @@ describe("bots an owner reported", () => {
       expect(assessSpam(parsed({ ...lead, company }), {}, browser).reasons).toEqual([]);
     }
     expect(assessSpam(parsed({ ...lead, company: "Acme", interest: "Kozey - Braun" }), {}, browser).reasons).toEqual([]);
+  });
+});
+
+describe("the form-filling bot that asks for your price", () => {
+  // As it reached a lift company's form: every field carries one of the tool's fingerprints.
+  const lead = { name: "RobertGeors", company: "google", email: "axiyozoloci051@gmail.com", phone: "111137111", message: "Dia duit, theastaigh uaim do phraghas a fháil." };
+
+  it("bins a lead with two of the tool's fingerprints, whichever two the form has fields for", () => {
+    expect(assessSpam(parsed(lead), {}, browser)).toMatchObject({ status: "spam", reasons: ["bot_lead:company+name+phone+address"] });
+    // Other forms it filled: no phone, no company, no email, and the other brands it gives.
+    expect(assessSpam(parsed({ name: "Robertmet", organisation: "AliExpress", service: "ai-automation", message: "Hai, saya ingin tahu harga Anda." }), {}, browser)).toMatchObject({ status: "spam", reasons: ["bot_lead:company+name"] });
+    expect(assessSpam(parsed({ name: "Robertideby", email: "aveyekoha655@gmail.com", equipment: "Cargo van", message: "Hallo, ek wou jou prys ken." }), {}, browser)).toMatchObject({ status: "spam", reasons: ["bot_lead:name+address"] });
+    expect(assessSpam(parsed({ name: "JeremyAlery", business: "Google", message: "Read the news and earn $50,000,000 per month" }), {}, browser).status).toBe("spam");
+  });
+
+  it("bins on its phone numbers alone: the template only makes eight", () => {
+    for (const phone of ["541137541", "115437541", "545437111", "111137111"]) {
+      expect(assessSpam(parsed({ name: "Sam Hill", phone, town: "Socastee", message: "Ndewo" }), {}, browser)).toMatchObject({ status: "spam", reasons: ["bot_lead:phone"] });
+    }
+    expect(assessSpam(parsed({ name: "Sam Hill", phone: "541137542", message: "Call me" }), {}, browser).reasons).toEqual([]);
+    expect(assessSpam(parsed({ name: "Sam Hill", phone: "+44 541137541", message: "Call me" }), {}, browser).reasons).toEqual([]);
+  });
+
+  it("only flags a lone brand or run-together name, and ignores a lone address", () => {
+    // Someone who does work at Google, writing a real enquiry.
+    expect(assessSpam(parsed({ ...real, company: "Google" }), {}, browser)).toMatchObject({ status: "ok", score: 0.2, reasons: ["bot_sign:company"] });
+    expect(assessSpam(parsed({ ...real, name: "Robertkat" }), {}, browser)).toMatchObject({ status: "ok", score: 0.2, reasons: ["bot_sign:name"] });
+    // Plenty of real Gmail addresses read consonant-vowel with three digits.
+    expect(assessSpam(parsed({ ...real, email: "afifireda010@gmail.com" }), {}, browser).reasons).toEqual([]);
+  });
+
+  it("leaves real names, companies and addresses alone", () => {
+    for (const name of ["Robertson", "Roberts", "Roberta", "Roberto", "Williams", "Jacobsen", "Danielle", "Stephenson", "Thomas", "Robert Liark", "Jeremy", "Petersen", "Andrea", "Martinez", "Christina"]) {
+      expect(botLeadSigns({ name, company: "Acme" }), name).toEqual([]);
+    }
+    for (const company of ["Google Cloud Partners Ltd", "Applewood Dental", "Amazonia Tours", "Meta Joinery"]) {
+      expect(botLeadSigns({ name: "Alex Moreno", company }), company).toEqual([]);
+    }
+    // A brand outside a company field, and a run-together name outside a name field, say nothing.
+    expect(botLeadSigns({ name: "Alex Moreno", found_us_via: "google", username: "RobertLiark" })).toEqual([]);
+    for (const email of ["robert.smith@gmail.com", "sakura12@gmail.com", "makoto123@outlook.com", "bob123@gmail.com"]) {
+      expect(botLeadSigns({ name: "Alex Moreno", email }), email).toEqual([]);
+    }
   });
 });
