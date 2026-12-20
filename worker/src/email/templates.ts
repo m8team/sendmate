@@ -347,7 +347,15 @@ export interface ListGrowth {
  * The daily summary of an owner's lists: counts only, never who signed up, and only on days with sign-ups.
  * `signInEmail` is set when the lists aren't in an account yet: the button then signs in, which claims them.
  */
-export function listSummaryEmail(opts: { lists: ListGrowth[]; openUrl: string; signInEmail?: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
+export function listSummaryEmail(opts: {
+  lists: ListGrowth[];
+  openUrl: string;
+  signInEmail?: string;
+  locale?: Locale;
+  languageUrl?: string;
+  /** For a list outside an account: the page that turns its summaries off, and back on (routes/unsubscribe.ts). */
+  stopUrl?: string;
+}): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.listSummary;
   const total = opts.lists.reduce((sum, l) => sum + l.added, 0);
@@ -371,11 +379,11 @@ export function listSummaryEmail(opts: { lists: ListGrowth[]; openUrl: string; s
 ${unclaimed ? `<p style="margin:20px 0 0;">${rich(t.unclaimed, { email: opts.signInEmail! }, { email: strong(opts.signInEmail!) })}</p>` : ""}
 <p style="margin:20px 0 16px;">${button(opts.openUrl, action)}</p>
 ${note(escapeHtml(t.noEmail), "0")}`,
-      footer: escapeHtml(t.footer),
+      footer: `${escapeHtml(t.footer)}${opts.stopUrl ? ` ${link(opts.stopUrl, t.stop)}` : ""}`,
       english: ENGLISH.listSummary,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ total })}\n\n${opts.lists.map((l) => `- ${l.name}: ${growth(l)}`).join("\n")}\n\n${unclaimed ? `${unclaimed}\n` : ""}${action}: ${opts.openUrl}\n\n${t.noEmail}\n${locale === "en" ? "" : `\n${ENGLISH.listSummary}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${t.heading({ total })}\n\n${opts.lists.map((l) => `- ${l.name}: ${growth(l)}`).join("\n")}\n\n${unclaimed ? `${unclaimed}\n` : ""}${action}: ${opts.openUrl}\n\n${t.noEmail}\n${opts.stopUrl ? `${t.stop}: ${opts.stopUrl}\n` : ""}${locale === "en" ? "" : `\n${ENGLISH.listSummary}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
