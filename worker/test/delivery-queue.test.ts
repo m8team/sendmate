@@ -1,16 +1,22 @@
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Delivery, SubmissionMeta } from "@sendm8/shared";
 import { SELF } from "cloudflare:test";
 import { retryDueDeliveries } from "../src/cron";
 import { channels, submissions } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
+import { withQueryBudget } from "../src/lib/query-budget";
 import { NEW_FORM_GRACE_MS } from "../src/pipeline/ai-spam";
 import { DELIVERY_LEASE_MS } from "../src/pipeline/deliver";
 import { deliverMany } from "../src/pipeline/deliver-many";
 import { dispatchStored } from "../src/pipeline/zero-signup";
 import { addChannel, createForm, db, DISCORD_URL, getSubmission, mockFetch, postForm, postJson, waitFor } from "./helpers";
+
+// The tests share a database: each starts with nothing queued from the last.
+beforeEach(async () => {
+  await db().update(submissions).set({ retryAt: null });
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -95,6 +101,36 @@ function stuckFirstDelivery() {
   const http = mockFetch((req) => (new URL(req.url).hostname === "discord.com" && ++calls === 1 ? stuck.then(() => new Response(null, { status: 204 })) : undefined));
   return { http, release, reached: () => waitFor(async () => calls >= 1) };
 }
+
+describe("overlapping cron runs", () => {
+  it("can't both deliver the same message", async () => {
+    const { http, release, reached } = stuckFirstDelivery();
+    const form = await activeForm();
+    const id = await queued(form.id, { meta: { spamReasons: ["ai:1"] } });
+    const now = Date.now();
+
+    const first = retryDueDeliveries(env, now);
+    await reached();
+    // A second run while the first is still delivering finds it leased.
+    expect(await retryDueDeliveries(env, now + 60_000)).toBe(0);
+    release();
+    expect(await first).toBe(1);
+    expect(await getSubmission(id)).toMatchObject({ retryAt: null, deliveries: [expect.objectContaining({ status: "sent" })] });
+    expect(http.to("discord.com")).toHaveLength(1);
+  });
+
+  it("leaves what a run claimed but had no room for due at the next run", async () => {
+    mockFetch();
+    const form = await activeForm();
+    const ids = [await queued(form.id, { meta: { spamReasons: ["ai:1"] } }), await queued(form.id, { meta: { spamReasons: ["ai:1"] } })];
+    const now = Date.now();
+    // After the claim, room for one delivery.
+    const budget = withQueryBudget(env, 50, 50 - 5 - 1 - 15);
+    expect(await retryDueDeliveries(env, now, budget)).toBe(1);
+    const rows = await Promise.all(ids.map(getSubmission));
+    expect(rows.map((r) => r?.retryAt).sort()).toEqual([now, null].sort());
+  });
+});
 
 describe("a stored message", () => {
   it("is queued for the cron when it's stored, a lease ahead, and the cron delivers it if the dispatch never finishes", async () => {
