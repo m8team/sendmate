@@ -18,6 +18,14 @@ export interface DocsSectionMarkdown {
   markdown: string;
 }
 
+/** A group of docs sections (forms, lists), for the llms.txt index. */
+export interface DocsGroupInfo {
+  id: string;
+  title: string;
+  path: string;
+  summary: string;
+}
+
 export interface SiteInfo {
   name: string;
   url: string;
@@ -269,6 +277,13 @@ function preamble(site: SiteInfo): string {
 
 > ${site.description}
 
+sendm8 does two different things. Pick the one the user asked for:
+
+- **Forms** (\`/f/\`): a contact, enquiry, quote or booking form. sendm8 delivers each submission to the site's owner by email, Discord, Slack, Telegram or webhook. Setup for a coding agent: ${site.url}/setup.md
+- **Sign-up lists** (\`/l/\`): a waitlist, early-access list or newsletter sign-up. sendm8 keeps each email address and never emails anyone on the list; the owner exports it. Setup for a coding agent: ${site.url}/setup-waitlist.md
+
+Don't point a waitlist at a form, or a contact form at a list.
+
 Quickstart: a working contact form, with no account and no API key. Replace \`you@example.com\` with the address that should receive submissions. The first submission emails that address a one-time confirmation link; later ones are delivered straight away. If you're an AI agent adding this form, send one test submission as JSON with \`"_test": 1\` (it sets the form up and emails the owner the confirmation link, but isn't stored or delivered), then tell the user to open the "Confirm form submissions" email from sendm8 (check spam), click "Confirm and deliver", then "Yes, deliver them": nothing is delivered until they do. To see whether they have, \`GET\` the \`status_url\` from the test submission's response.
 
 \`\`\`html
@@ -295,7 +310,25 @@ Key facts:
 - React apps: \`npm install @sendm8/react\`. Same \`useForm\` and \`ValidationError\` as \`@formspree/react\`, field errors included. Also render one \`<ValidationError>\` without a \`field\`, for errors that aren't about a field.
 - Submissions go to the form's owner. sendm8 is not an API for emailing other people: in \`/f/{email}\` the address is the owner's, never a recipient's, and throwaway domains (yopmail, mailinator…) and reserved ones (example.com, *.test…) are refused. For invitations, receipts or password resets, use an email API such as Resend.
 - Forms are created by a person in the dashboard at ${site.url}/app. There's no API key for creating forms.
-- Waitlists and newsletter sign-ups post to a sign-up list instead: \`POST ${site.url}/l/{listId}\`, or \`POST ${site.url}/l/{email}\` with no account (the owner confirms once by email, as on \`/f/\`). sendm8 stores each sign-up and never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Never tell the user it will. The owner exports the list as CSV and writes to people with their own email tool. \`email\` is required; \`name\`, up to 10 other fields and a \`_consent\` text (what the person agreed to) are kept too. JSON success: \`{ "ok": true, "position": 1204, "count": 1204 }\`, and a repeat sign-up returns its original \`position\`. \`GET ${site.url}/l/{listId or email}/count\` returns \`{ "ok": true, "count": 1204 }\` to any site once the list is confirmed. Details: ${site.url}/docs/lists.md`;
+
+Sign-up lists are the other thing sendm8 does, for a waitlist, an early-access list or a newsletter box. The form posts to \`${site.url}/l/\` instead of \`/f/\`. sendm8 keeps each email address, with a place on the list, and never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation and no newsletter. Never tell the user it will. The owner sees the people in the dashboard, removes anyone who asks, and exports the list as CSV to write to them from their own email tool. Full setup steps for a coding agent: ${site.url}/setup-waitlist.md
+
+\`\`\`html
+<form action="${site.url}/l/you@example.com" method="POST">
+  <input type="email" name="email" placeholder="Your email" required>
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button type="submit">Join the waitlist</button>
+</form>
+\`\`\`
+
+Key facts for sign-up lists:
+
+- Endpoint: \`POST ${site.url}/l/{listId}\` for a list made in the dashboard (no confirmation step), or \`POST ${site.url}/l/{email}\` with no account. On \`/l/{email}\`, the first sign-up creates the list and emails that owner address one confirmation link (subject "Confirm your sign-up list"); sign-ups are kept while it waits, up to ${limits.subscribersPerUnconfirmedList}. \`/f/{email}\` and \`/l/{email}\` are separate endpoints: one address can have one form and one list.
+- \`email\` is the only required field (matched in any case). \`name\`, up to 10 other fields and a \`_consent\` text (what the person agreed to, kept as their consent record with the time, the page and a hash of the IP address) are kept too. Throwaway addresses are refused with \`422 invalid_fields\` (field code \`disposable_email\`).
+- JSON success (send \`Accept: application/json\`): \`{ "ok": true, "position": 1204, "count": 1204 }\`. \`position\` is the person's place on the list, \`count\` how many are on it. A repeat sign-up from the same inbox (+tags and Gmail dots count as the same) is a success that returns its original \`position\`. While a \`/l/{email}\` list waits for its owner, a success also has \`"pending": "confirmation"\`, a \`message\` and a \`status_url\`, which work as on forms. Failure: \`{ "ok": false, "error": { "code": "…", "message": "…" } }\`; list codes include \`list_not_found\`, \`list_full\`, \`list_paused\` and \`list_waiting\`.
+- \`GET ${site.url}/l/{listId or email}/count\` returns \`{ "ok": true, "count": 1204 }\` to any site, cached for 60 seconds, once the list is live (404 \`list_not_found\` while a \`/l/{email}\` list waits for confirmation).
+- Test sign-ups: \`_test=1\` in the body or the header \`X-Sendm8-Test: 1\`. The sign-up is checked like a real one, nobody is added, and the answer is JSON with \`"test": true\`. Unlike on a form, a test never creates a \`/l/{email}\` list: to start one, send one real sign-up.
+- There's no public "remove me" link and no API key. People who want to be removed ask the owner, who removes them in the dashboard. Lists are made and managed by a person in the dashboard at ${site.url}/app/lists. Lists hold ${limits.subscribersPerList.toLocaleString('en-US')} people each in an account (${limits.subscribersPerUnclaimedList.toLocaleString('en-US')} for a confirmed \`/l/{email}\` list until the owner signs in). Details: ${site.url}/docs/lists.md`;
 }
 
 /**
@@ -307,14 +340,14 @@ export function renderSetupMd(site: SiteInfo): string {
   const endpoint = `${site.endpointBase}OWNER_EMAIL`;
   return `---
 name: sendm8-contact-form
-description: Add a working contact form (or any HTML form that should email its owner) to a website using sendm8, a free form backend that needs no server code, account or API key. Use when the user asks for a contact, enquiry, quote or booking form, or a waitlist or newsletter sign-up, on a static or frontend-only site, or when an existing form's submit handler doesn't actually send anything.
+description: Add a working contact form (or any HTML form that should email its owner) to a website using sendm8, a free form backend that needs no server code, account or API key. Use when the user asks for a contact, enquiry, quote or booking form on a static or frontend-only site, or when an existing form's submit handler doesn't actually send anything. For a waitlist or newsletter sign-up, use ${site.url}/setup-waitlist.md instead.
 ---
 
 # Add a contact form with sendm8
 
 sendm8 receives form posts and emails them to the site's owner. The form posts straight from the browser to \`${endpoint}\`, so there's nothing to deploy, no account to create and no secret to store. To use this as a skill, save it as \`SKILL.md\` in a folder named \`sendm8-contact-form\`.
 
-For a waitlist or a newsletter sign-up, follow "Waitlists and newsletter sign-ups" at the end instead.
+This is for forms that send their owner what people write. For a waitlist or a newsletter sign-up, don't use it: follow ${site.url}/setup-waitlist.md. That's a sign-up list, a different endpoint (\`/l/\`), and sendm8 never emails anyone on it.
 
 ## Before writing code
 
@@ -387,42 +420,124 @@ For anything else (file uploads, redirects, webhooks), read ${site.url}/llms.txt
 
 ## Waitlists and newsletter sign-ups
 
-A sign-up list stores the addresses people give it. Post to \`${site.url}/l/OWNER_EMAIL\` instead of \`/f/\`. OWNER_EMAIL is the site owner's own address, as for a form: it owns the list and is the only address sendm8 emails about it. sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Never tell the user it will. The owner exports the list as CSV and writes to people with their own email tool, which also handles unsubscribes.
+These aren't forms. Follow ${site.url}/setup-waitlist.md: it posts to a sign-up list at \`${site.url}/l/OWNER_EMAIL\`, which keeps the addresses and never emails them.
+`;
+}
+
+/**
+ * /setup-waitlist.md: the same job as /setup.md for a sign-up list (a waitlist or newsletter box at /l/), as a
+ * skill. It matches plugins/sendm8/skills/waitlist/SKILL.md.
+ */
+export function renderWaitlistSetupMd(site: SiteInfo): string {
+  const endpoint = `${site.url}/l/OWNER_EMAIL`;
+  return `---
+name: sendm8-waitlist
+description: Add a working waitlist, early-access or newsletter sign-up form to a website using sendm8 sign-up lists, which keep the addresses people sign up with and never email them. No server code, database, account or API key. Use when the user asks for a waitlist, "notify me when we launch", early-access or newsletter sign-up box, or when an existing sign-up form doesn't actually store anything. Not for contact forms: use ${site.url}/setup.md for those.
+---
+
+# Add a waitlist with sendm8
+
+A sendm8 sign-up list keeps the email addresses people give it, each with a place on the list. The sign-up form posts straight from the browser to \`${endpoint}\`, so there's nothing to deploy, no database table and no secret to store. To use this as a skill, save it as \`SKILL.md\` in a folder named \`sendm8-waitlist\`.
+
+sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation and no newsletter. Never tell the user it will, and don't build a confirmation step around it. The owner exports the list as CSV and writes to people from their own email tool (Buttondown, Mailchimp, Resend or similar), which also handles unsubscribes.
+
+## Before writing code
+
+1. Ask the user for their own email address, unless they've already said. It owns the list, and it's the only address sendm8 emails about it: one confirmation link, then a daily count of sign-ups. Never invent one, and never use a visitor's address.
+2. If the user already has a sendm8 account, they can make the list in the dashboard instead (${site.url}/app/lists, **New list**) and give you its id, like \`w8t4n6p2cd\`. Then use \`${site.url}/l/LIST_ID\`: it takes sign-ups straight away, with no confirmation step.
+3. Find the existing sign-up form, if there is one. Keep its design and copy. Most of the fix is the \`action\`, the \`name\` attributes and the submit handler.
+
+## The sign-up form
+
+Plain HTML (works with no JavaScript):
 
 \`\`\`html
-<form action="${site.url}/l/OWNER_EMAIL" method="POST">
+<form action="${endpoint}" method="POST">
   <label>Email <input name="email" type="email" required></label>
-  <label>
-    <input type="checkbox" name="_consent" value="Send me product news. I can unsubscribe at any time." required>
-    Send me product news. I can unsubscribe at any time.
-  </label>
   <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
   <button type="submit">Join the waitlist</button>
 </form>
 \`\`\`
 
-- \`email\` is the only required field. \`name\` and up to 10 other fields are kept too.
-- \`_consent\` is the text the person agreed to. sendm8 keeps it with the time and the page as the consent record. Keep it for a newsletter; a waitlist can drop it.
-- With \`fetch\` and \`Accept: application/json\`, success is \`{ "ok": true, "position": 1204, "count": 1204 }\`, so the page can say "You're number 1,204". \`GET ${site.url}/l/OWNER_EMAIL/count\` returns \`{ "ok": true, "count": 1204 }\` once the owner has confirmed the list.
+Rules:
+- \`email\` is the only required field, and it must be named \`email\` (any case). Add \`name\` and up to 10 other fields if the user wants them: each becomes a column in the export.
+- Keep the \`_gotcha\` honeypot: bots fill it, people never see it.
+- For a newsletter, add a required checkbox that sends what the person agrees to as \`_consent\`. sendm8 keeps it, with the time and the page, as the consent record:
 
-After the code, send one test sign-up with \`Accept: application/json\`, the owner's address in \`email\` and the site's domain in \`_site\`. Then end your reply with this step:
+\`\`\`html
+<label>
+  <input type="checkbox" name="_consent" value="Send me product news. I can unsubscribe at any time." required>
+  Send me product news. I can unsubscribe at any time.
+</label>
+\`\`\`
 
-> Check OWNER_EMAIL for an email from sendm8 titled "Confirm your sign-up list" (look in spam too). Click "Confirm the list", then "Yes, it's mine". To see, remove or export the people on your list, sign in at ${site.url}/app with the same address.
+- After a plain post, people land on sendm8's thank-you page, which shows their place on the list. \`<input type="hidden" name="_next" value="https://the-site/thanks">\` sends them to the site's own page instead; it must be on the same site as the form.
 
-There's no public "remove me" link. People who want to be removed ask the owner, who removes them in the dashboard. Details: ${site.url}/docs/lists.md
+## In React, Next.js, Vue, Svelte or an AI-built app
+
+Post with \`fetch\` so the person stays on the page. Send \`FormData\`, ask for JSON, and don't set \`Content-Type\`:
+
+\`\`\`ts
+const res = await fetch("${endpoint}", {
+  method: "POST",
+  body: new FormData(form),
+  headers: { Accept: "application/json" },
+});
+const result = await res.json();
+// Success: { ok: true, position, count }. position is their place on the list, from 1.
+// Failure: { ok: false, error: { code, message } }. error.message can be shown as it is.
+\`\`\`
+
+Disable the button while sending. When \`result.ok\` is true, replace the form with a message such as \`You're number \${result.position.toLocaleString()} on the waitlist.\` Someone already on the list gets their first place back, so the same message works. Otherwise show \`result.error.message\`. In Next.js the component needs \`"use client"\`.
+
+To show how many have signed up, \`GET ${endpoint}/count\` returns \`{ "ok": true, "count": 1204 }\`. Any site can read it, and it's cached for 60 seconds. Until the owner confirms a new list it answers 404, so only show the number when \`ok\` is true.
+
+Don't add a server route, database table, serverless or Edge function, or email-sending code for this. If the site sets a Content-Security-Policy, add \`${site.url}\` to \`connect-src\` (and to \`form-action\` for a plain post).
+
+## After the code
+
+If you used \`/l/LIST_ID\` from the dashboard, check the form with a test sign-up: a POST with \`Accept: application/json\`, \`"_test": 1\` and the owner's address in \`email\`. It's checked like a real one, nobody is added, and the answer has \`"test": true\`. That's all: the list is already live.
+
+If you used \`/l/OWNER_EMAIL\`, the list doesn't exist until its first real sign-up, and a \`_test\` sign-up never creates it. Send one real sign-up: a POST with \`Accept: application/json\`, the owner's own address in \`email\`, and the site's domain in \`_site\` (like \`yourstudio.com\`), so the confirmation email can say which site the list is for. The response should have \`"ok": true\`, \`"position": 1\` and \`"pending": "confirmation"\`. If it has \`"ok": false\`, \`error.message\` says why: fix it and try again. Keep the \`status_url\` from the response. The owner stays on the list as number 1 and can remove themselves later.
+
+Then end your reply with this step, in plain words, because the list isn't live until the owner does it:
+
+> Check OWNER_EMAIL for an email from sendm8 titled "Confirm your sign-up list" (look in spam too). Click "Confirm the list", then "Yes, it's mine". Sign-ups are kept while you wait, up to ${limits.subscribersPerUnconfirmedList}.
+
+To find out whether they've confirmed, \`GET\` the \`status_url\` rather than signing up again. \`status\` is \`"pending"\` until they confirm, then \`"active"\`, or \`"declined"\` if they said the list isn't theirs (which deletes its sign-ups). If \`confirmation_bounced\` is \`true\`, the address can't receive mail: ask the user for the right one.
+
+If you read the owner's inbox yourself (an agent mailbox), don't click the link for them: tell your human about it, with the link, and let them confirm.
+
+Also tell the user:
+- sendm8 never emails the people on the list. To write to them, they sign in at ${site.url}/app with the same address, export the list as CSV, and import it into the tool they send with.
+- There's no public "remove me" link. When someone asks to be removed, the owner removes them in the dashboard.
+- On days people sign up, the owner gets one email with the count. Limits are at ${site.url}/pricing/.
+
+For anything else (spam protection, error codes, what the list keeps), read ${site.url}/docs/lists.md and the list sections linked from ${site.url}/llms.txt.
 `;
 }
 
-/** The llmstxt.org index: what sendm8 is, the key facts, and a link to each section. */
-export function renderLlmsTxt(site: SiteInfo, sections: (DocsSectionMarkdown & { summary?: string })[]): string {
-  const links = sections.map((s) => `- [${s.title}](${sectionUrl(site, s.id)})${s.summary ? `: ${s.summary}` : ''}`);
+/** The llmstxt.org index: what sendm8 is, the key facts, and a link to each section, by group. */
+export function renderLlmsTxt(site: SiteInfo, sections: (DocsSectionMarkdown & { summary?: string; group?: string })[], groups: DocsGroupInfo[] = []): string {
+  const link = (s: DocsSectionMarkdown & { summary?: string }) => `- [${s.title}](${sectionUrl(site, s.id)})${s.summary ? `: ${s.summary}` : ''}`;
+  const grouped = groups.length
+    ? groups
+        .map((g) => {
+          const items = sections.filter((s) => s.group === g.id);
+          return items.length ? `## ${g.title} (\`${g.path}\`)\n\n${g.summary}\n\n${items.map(link).join('\n')}` : '';
+        })
+        .filter(Boolean)
+        .join('\n\n')
+    : `## Sections\n\n${sections.map(link).join('\n')}`;
   return `${preamble(site)}
 
 ## Docs
 
-- [Setup for coding agents](${site.url}/setup.md): the whole job, start to finish, as a skill file you can follow or save as SKILL.md.
-${links.join('\n')}
-- [All docs in one file](${site.url}/llms-full.txt): every section above, in order.
+- [Setup for coding agents: contact form](${site.url}/setup.md): the whole job for a form, start to finish, as a skill file you can follow or save as SKILL.md.
+- [Setup for coding agents: waitlist or newsletter sign-up](${site.url}/setup-waitlist.md): the same for a sign-up list.
+- [All docs in one file](${site.url}/llms-full.txt): every section below, in order.
+
+${grouped}
 
 ## Optional
 

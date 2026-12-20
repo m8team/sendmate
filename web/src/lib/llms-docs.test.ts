@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { docsSections } from '../components/docs/sections/docsSections';
-import { docsToMarkdown, renderLlmsFullTxt, renderLlmsTxt, renderSectionMarkdown, renderSetupMd, type SiteInfo } from './llms-docs';
+import { docsGroups, docsSections } from '../components/docs/sections/docsSections';
+import { docsToMarkdown, renderLlmsFullTxt, renderLlmsTxt, renderSectionMarkdown, renderSetupMd, renderWaitlistSetupMd, type SiteInfo } from './llms-docs';
 
 const site: SiteInfo = {
   name: 'sendm8',
@@ -128,21 +129,59 @@ describe('rendered files', () => {
     expect(md).toContain("don't click the link for them");
   });
 
-  it('sends waitlists and newsletter sign-ups to a list, and says nobody on it is emailed', () => {
+  it('sends waitlists and newsletter sign-ups to their own setup file, not the contact form', () => {
     const md = renderSetupMd(site);
+    expect(md).toMatch(/^---\nname: sendm8-contact-form\ndescription: .+setup-waitlist\.md instead\.\n---\n/);
+    expect(md).toContain('https://sendm8.com/setup-waitlist.md');
+    expect(md).not.toContain('<form action="https://sendm8.com/l/');
+  });
+
+  it('writes setup-waitlist.md as a skill for a sign-up list, and says nobody on it is emailed', () => {
+    const md = renderWaitlistSetupMd(site);
+    expect(md).toMatch(/^---\nname: sendm8-waitlist\ndescription: .+\n---\n/);
     expect(md).toContain('<form action="https://sendm8.com/l/OWNER_EMAIL" method="POST">');
+    expect(md).toContain('fetch("https://sendm8.com/l/OWNER_EMAIL"');
     expect(md).toContain('name="_consent"');
     expect(md).toContain('sendm8 never emails anyone on a list');
     expect(md).toContain('"Confirm the list", then "Yes, it\'s mine"');
-    const txt = renderLlmsTxt(site, sections);
-    expect(txt).toContain('`POST https://sendm8.com/l/{listId}`');
-    expect(txt).toContain('never emails anyone on a list');
+    // A test sign-up never creates a /l/<email> list, so the setup has to send a real one.
+    expect(md).toContain('a `_test` sign-up never creates it');
+    // The fetch example's template literal reaches the file as code, not as an interpolated value.
+    expect(md).toContain('`You\'re number ${result.position.toLocaleString()} on the waitlist.`');
+    expect(md).not.toContain('_via');
   });
 
-  it('links setup.md first in the llms.txt docs list', () => {
+  it('matches the Claude Code plugin\'s waitlist skill, step for step', () => {
+    const skill = readFileSync(new URL('../../../plugins/sendm8/skills/waitlist/SKILL.md', import.meta.url), 'utf8');
+    const steps = (md: string) => md.slice(md.indexOf('## Before writing code'), md.indexOf('Also tell the user:'));
+    expect(steps(skill)).toBe(steps(renderWaitlistSetupMd({ ...site, url: 'https://sendm8.com' })));
+  });
+
+  it('tells assistants up front that forms and lists are different, with the facts for each', () => {
     const txt = renderLlmsTxt(site, sections);
-    const docs = txt.slice(txt.indexOf('## Docs'));
-    expect(docs.split('\n')[2]).toContain('(https://sendm8.com/setup.md)');
+    expect(txt.indexOf('sendm8 does two different things')).toBeLessThan(txt.indexOf('Quickstart:'));
+    expect(txt).toContain('`POST https://sendm8.com/l/{listId}`');
+    expect(txt).toContain('never emails anyone on a list');
+    expect(txt).toContain('<form action="https://sendm8.com/l/you@example.com" method="POST">');
+    expect(txt.indexOf('Key facts:')).toBeLessThan(txt.indexOf('Key facts for sign-up lists:'));
+  });
+
+  it('groups the section links by part when given the groups', () => {
+    const grouped = sections.map((s, i) => ({ ...s, group: docsGroups[i % 2]!.id }));
+    const txt = renderLlmsTxt(site, grouped, [...docsGroups]);
+    const forms = txt.indexOf('## Forms (`/f/`)');
+    const lists = txt.indexOf('## Lists (`/l/`)');
+    expect(forms).toBeGreaterThan(0);
+    expect(lists).toBeGreaterThan(forms);
+    expect(txt.indexOf('(https://sendm8.com/docs/basic.md)')).toBeGreaterThan(forms);
+    expect(txt.indexOf('(https://sendm8.com/docs/details.md)')).toBeGreaterThan(lists);
+  });
+
+  it('puts every docs section in a group, forms first, each group in one run', () => {
+    const order = docsSections.map((s) => s.group);
+    expect(order[0]).toBe('forms');
+    const runs = order.filter((g, i) => g !== order[i - 1]);
+    expect(runs).toEqual(docsGroups.map((g) => g.id));
   });
 
   it('has a summary for every docs section', () => {

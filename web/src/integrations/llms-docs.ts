@@ -1,9 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
-import { docsSections } from '../components/docs/sections/docsSections';
+import { docsGroups, docsSections } from '../components/docs/sections/docsSections';
 import { site } from '../config/site';
-import { docsToMarkdown, renderLlmsFullTxt, renderLlmsTxt, renderSectionMarkdown, renderSetupMd } from '../lib/llms-docs';
+import { docsToMarkdown, renderLlmsFullTxt, renderLlmsTxt, renderSectionMarkdown, renderSetupMd, renderWaitlistSetupMd } from '../lib/llms-docs';
 
 /** After the build, publishes the /docs page as Markdown for AI assistants (see src/lib/llms-docs.ts). */
 export default function llmsDocs(): AstroIntegration {
@@ -20,15 +20,19 @@ export default function llmsDocs(): AstroIntegration {
         const expected = docsSections.map((s) => s.id);
         if (ids.join() !== expected.join()) throw new Error(`llms docs: sections ${ids.join(', ')} don't match docsSections ${expected.join(', ')}`);
 
-        const sections = rendered.map((s) => ({ ...s, summary: docsSections.find((d) => d.id === s.id)?.summary }));
+        const sections = rendered.map((s) => {
+          const known = docsSections.find((d) => d.id === s.id);
+          return { ...s, summary: known?.summary, group: known?.group };
+        });
         await mkdir(`${out}/docs`, { recursive: true });
         await Promise.all([
-          writeFile(`${out}/llms.txt`, renderLlmsTxt(site, sections)),
+          writeFile(`${out}/llms.txt`, renderLlmsTxt(site, sections, [...docsGroups])),
           writeFile(`${out}/llms-full.txt`, renderLlmsFullTxt(site, sections)),
           writeFile(`${out}/setup.md`, renderSetupMd(site)),
+          writeFile(`${out}/setup-waitlist.md`, renderWaitlistSetupMd(site)),
           ...sections.map((s) => writeFile(`${out}/docs/${s.id}.md`, renderSectionMarkdown(site, s))),
         ]);
-        logger.info(`wrote llms.txt, llms-full.txt, setup.md and ${sections.length} section files`);
+        logger.info(`wrote llms.txt, llms-full.txt, setup.md, setup-waitlist.md and ${sections.length} section files`);
       },
     },
   };
