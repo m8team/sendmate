@@ -403,11 +403,24 @@ async function runBatch(db: Db, statements: BatchItem[]) {
   if (statements.length) await db.batch(statements as BatchList);
 }
 
-/** Delivers submissions that arrived before the owner confirmed. */
 /**
- * Delivers what arrived while a form waited for confirmation. Those submissions skipped the AI check
- * (it only runs for active forms), so it runs here first and spam is kept back. When the query budget
- * runs short, the rest are delivered unchecked rather than held: losing a real message is worse.
+ * Queues everything waiting on forms that are opening for the retry cron, a lease ahead. Batched with
+ * the statement that opens them, so nothing is left waiting if the request stops before deliverBacklog
+ * runs, and whatever deliverBacklog doesn't deliver itself, the cron does.
+ */
+function queueBacklog(db: Db, formIds: string[], now: number) {
+  return db
+    .update(submissions)
+    .set({ retryAt: now + DELIVERY_LEASE_MS })
+    .where(and(inArray(submissions.formId, formIds), eq(submissions.status, "ok"), sql`${submissions.deliveries} = '[]'`));
+}
+
+/**
+ * Delivers what arrived while a form waited for confirmation, starting with the oldest BACKLOG_LIMIT.
+ * Those submissions skipped the AI check (it only runs for active forms), so it runs here first and spam
+ * is kept back. Everything was already queued for the retry cron when the form opened (queueBacklog), so
+ * what doesn't fit this request's query budget goes out from there, and the cron runs the check first.
+ * Nothing is held back unchecked: if the check can't run (the day's AI checks are used up), it's delivered.
  */
 export async function deliverBacklog(env: Env, formIds: string[]) {
   if (formIds.length === 0) return;
@@ -427,8 +440,9 @@ export async function deliverBacklog(env: Env, formIds: string[]) {
   const scored = new Map(env.AI ? formRows.filter((f) => f.settings.aiSpamScoring).map((f) => [f.id, f]) : []);
   const deliver: string[] = [];
   for (const submission of waiting) {
-    // An AI check costs two queries; keep room to deliver this submission afterwards.
-    if (scored.has(submission.formId) && budget.has(AI_CHECK_QUERIES + QUERIES_PER_DELIVERY)) {
+    if (scored.has(submission.formId)) {
+      // No room to check it and deliver it afterwards: the cron does both.
+      if (!budget.has(AI_CHECK_QUERIES + QUERIES_PER_DELIVERY)) continue;
       if (await applyAiSpamCheck(budget.env, submission, scored.get(submission.formId))) continue;
     }
     deliver.push(submission.id);
@@ -453,7 +467,7 @@ export async function confirmZeroSignup(env: Env, token: string, now = Date.now(
 
   await runBatch(db, [
     db.update(emailAddresses).set({ verifiedAt: now, tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
-    ...(formIds.length ? [db.update(forms).set({ status: "active" }).where(inArray(forms.id, formIds))] : []),
+    ...(formIds.length ? [db.update(forms).set({ status: "active" }).where(inArray(forms.id, formIds)), queueBacklog(db, formIds, now)] : []),
     ...(await emailChannelStatements(env, db, formIds, address)),
   ]);
   return { email: address.email, formIds };
@@ -575,6 +589,7 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
     if (replace) statements.push(db.delete(emailAddresses).where(eq(emailAddresses.id, replace)));
   }
 
+  if (reopened.length) statements.push(queueBacklog(db, reopened, now));
   await runBatch(db, statements);
   return { formIds: unclaimed.map((f) => f.id), reopened };
 }

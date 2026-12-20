@@ -4,14 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Delivery, SubmissionMeta } from "@sendm8/shared";
 import { SELF } from "cloudflare:test";
 import { retryDueDeliveries } from "../src/cron";
-import { channels, submissions } from "../src/db/schema";
+import { channels, emailAddresses, submissions, usageDaily } from "../src/db/schema";
+import { sha256Hex } from "../src/lib/crypto";
 import { newId } from "../src/lib/ids";
 import { withQueryBudget } from "../src/lib/query-budget";
 import { NEW_FORM_GRACE_MS } from "../src/pipeline/ai-spam";
 import { DELIVERY_LEASE_MS } from "../src/pipeline/deliver";
 import { deliverMany } from "../src/pipeline/deliver-many";
-import { dispatchStored } from "../src/pipeline/zero-signup";
-import { addChannel, createForm, db, DISCORD_URL, getSubmission, mockFetch, postForm, postJson, waitFor } from "./helpers";
+import { claimFormsForAddresses, confirmZeroSignup, deliverBacklog, dispatchStored } from "../src/pipeline/zero-signup";
+import { addChannel, createForm, createUser, db, DISCORD_URL, getSubmission, mockFetch, postForm, postJson, waitFor } from "./helpers";
 
 // The tests share a database: each starts with nothing queued from the last.
 beforeEach(async () => {
@@ -36,11 +37,11 @@ async function activeForm() {
   return form;
 }
 
-async function queued(formId: string, opts: { retryAt?: number | null; meta?: Partial<SubmissionMeta>; deliveries?: Delivery[] } = {}) {
+async function queued(formId: string, opts: { retryAt?: number | null; meta?: Partial<SubmissionMeta>; deliveries?: Delivery[]; message?: string } = {}) {
   const id = newId();
   await db()
     .insert(submissions)
-    .values({ id, formId, data: { message: "Guaranteed page one rankings" }, meta: meta(opts.meta), status: "ok", deliveries: opts.deliveries ?? [], retryAt: opts.retryAt === undefined ? Date.now() - 1 : opts.retryAt, createdAt: Date.now() - 60_000 });
+    .values({ id, formId, data: { message: opts.message ?? "Guaranteed page one rankings" }, meta: meta(opts.meta), status: "ok", deliveries: opts.deliveries ?? [], retryAt: opts.retryAt === undefined ? Date.now() - 1 : opts.retryAt, createdAt: Date.now() - 60_000 });
   return id;
 }
 
@@ -222,5 +223,79 @@ describe("delivering several at once", () => {
     expect(await deliverMany(env, ids, { alreadyUsed: 50 - 5 - 1 - 12, now })).toBe(1);
     expect(await getSubmission(ids[0]!)).toMatchObject({ retryAt: null, deliveries: [expect.objectContaining({ status: "sent" })] });
     for (const id of ids.slice(1)) expect(await getSubmission(id)).toMatchObject({ retryAt: now, deliveries: [] });
+  });
+});
+
+describe("messages waiting when an owner confirms", () => {
+  /**
+   * A no-account form waiting for confirmation since before its first day was out (so the model may bin
+   * on its own), with a live confirmation link and these messages.
+   */
+  async function waitingForm(messages: string[], settings = {}) {
+    await db().delete(usageDaily);
+    const email = `backlog-${crypto.randomUUID().slice(0, 8)}@mail-host.dev`;
+    const form = await createForm({ userId: null, ownerEmail: email, status: "pending_confirmation", settings, createdAt: Date.now() - 3 * NEW_FORM_GRACE_MS });
+    const token = `tok-${crypto.randomUUID()}`;
+    await db().insert(emailAddresses).values({ id: newId(), userId: null, email, tokenHash: await sha256Hex(token), tokenSentAt: Date.now(), createdAt: Date.now() });
+    const ids: string[] = [];
+    for (const message of messages) ids.push(await queued(form.id, { retryAt: null, message }));
+    return { form, email, token, ids };
+  }
+
+  /** Runs the cron, as later and as often as it takes, until nothing is due. */
+  async function drain(aiEnv: Env = env) {
+    const later = Date.now() + DELIVERY_LEASE_MS;
+    let runs = 0;
+    while ((await retryDueDeliveries(aiEnv, later)) > 0) runs++;
+    return runs;
+  }
+
+  const allDelivered = async (ids: string[]) => {
+    const rows = await Promise.all(ids.map(getSubmission));
+    return rows.every((r) => r!.retryAt === null && r!.deliveries.length > 0);
+  };
+
+  it("delivers every one, not just the first 25", async () => {
+    mockFetch();
+    const { token, ids } = await waitingForm(Array(40).fill("When are you open?"));
+
+    const confirmed = await confirmZeroSignup(env, token);
+    // All of them are queued the moment the form opens, in case the request stops here.
+    for (const id of ids) expect((await getSubmission(id))?.retryAt).toBeGreaterThan(Date.now());
+
+    await deliverBacklog(env, confirmed!.formIds);
+    expect(await allDelivered(ids)).toBe(false);
+    expect(await drain()).toBeGreaterThan(0);
+    expect(await allDelivered(ids)).toBe(true);
+  });
+
+  it("checks each one for spam, here or in the cron, and delivers none it bins", async () => {
+    mockFetch();
+    // The spam is last, so it's past what this request has room to check.
+    const { token, ids } = await waitingForm([...Array(29).fill("When are you open?"), "Guaranteed page one rankings"], { aiSpamScoring: true });
+    const run = vi.fn(async (_model: string, input: { messages: { content: string }[] }) => ({ response: input.messages[1]!.content.includes("rankings") ? "97" : "3" }));
+    const aiEnv = { ...env, AI: { run } as unknown as Ai } as Env;
+
+    const confirmed = await confirmZeroSignup(aiEnv, token);
+    await deliverBacklog(aiEnv, confirmed!.formIds);
+    const checkedHere = run.mock.calls.length;
+    expect(checkedHere).toBeGreaterThan(0);
+    expect(checkedHere).toBeLessThan(30);
+    await drain(aiEnv);
+
+    expect(run).toHaveBeenCalledTimes(30);
+    expect(await allDelivered(ids.slice(0, 29))).toBe(true);
+    expect(await getSubmission(ids[29]!)).toMatchObject({ status: "spam", retryAt: null, deliveries: [] });
+  });
+
+  it("queues them too when the owner signs in instead", async () => {
+    mockFetch();
+    const { email, ids } = await waitingForm(Array(30).fill("When are you open?"));
+    const owner = await createUser();
+    const { reopened } = await claimFormsForAddresses(env, owner.id, [email]);
+    for (const id of ids) expect((await getSubmission(id))?.retryAt).toBeGreaterThan(Date.now());
+    await deliverBacklog(env, reopened);
+    await drain();
+    expect(await allDelivered(ids)).toBe(true);
   });
 });
