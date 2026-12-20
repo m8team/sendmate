@@ -144,6 +144,8 @@ export interface SubmitTestReport {
 /** The JSON answer to a sign-up to a list (`POST /l/<id>`). A repeat sign-up gets the same `position` as the first. */
 export interface ListSignUpSuccess {
   ok: true;
+  /** Set for a test sign-up (`_test=1`, or the header `X-Sendm8-Test: 1`): nobody was added, and `position` is the place a real one would get. */
+  test?: true;
   /** The person's place on the list: 1 for the first sign-up, then one past the highest place on it. */
   position: number;
   /** How many people are on the list now. */

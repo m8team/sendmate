@@ -25,6 +25,7 @@ import { SubmitError } from "../pipeline/errors";
 import { parseSubmission } from "../pipeline/parse";
 import { MAX_SOURCE_LENGTH, readSignUp, signUpEmail, type SignUp } from "../pipeline/sign-up";
 import { assessSpam, disposableDomain } from "../pipeline/spam";
+import { isTestFlag, TEST_HEADER } from "../pipeline/test-submission";
 import {
   claimZeroSignupHour,
   claimZeroSignupSlot,
@@ -273,6 +274,20 @@ listRoutes.post("/:listId", async (c) => {
 
     // Already on the list: the same place as the first time, and nothing written.
     const existing = existingRows[0];
+    // A test sign-up (`_test`, or the X-Sendm8-Test header, as on a form) passes every check above and adds
+    // nobody: it answers, always as JSON, with the place a real one would get. It never creates a list.
+    if (isTestFlag(parsed.special._test) || isTestFlag(c.req.header(TEST_HEADER))) {
+      const body: ListSignUpSuccess = {
+        ok: true,
+        test: true,
+        position: existing?.position ?? list.subscriberCount + 1,
+        count: list.subscriberCount,
+        message: newList
+          ? "Test received, nobody was added. This list doesn't exist yet: its first real sign-up creates it and emails the owner a confirmation link."
+          : "Test received, nobody was added to the list.",
+      };
+      return c.json(body, 200, corsHeaders(c, list));
+    }
     const place = existing
       ? { position: existing.position, count: list.subscriberCount }
       : await addSubscriber(c, {

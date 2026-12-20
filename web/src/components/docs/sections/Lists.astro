@@ -206,6 +206,11 @@ const errorRows = [
       dots.
     </p>
     <p>
+      To check a sign-up form without adding anyone, add <code>_test=1</code> to the body or send the header <code>X-Sendm8-Test: 1</code>. The
+      sign-up is checked like a real one and the JSON response has <code>"test": true</code> with the <code>position</code> a real one would
+      get. A test never creates a <code>/l/you@example.com</code> list.
+    </p>
+    <p>
       While a <code>/l/you@example.com</code> list waits for its owner to confirm it, a success also has <code>"pending": "confirmation"</code>, a{' '}
       <code>message</code> saying when the confirmation link was emailed, and a <code>status_url</code>. These work the same as on{' '}
       <a href="/docs/ajax/">forms</a>. On failure, <code>error.message</code> is a sentence you can show to the person as it is.

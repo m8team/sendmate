@@ -125,6 +125,28 @@ describe("signing up to a list in an account", () => {
     expect(new URL(elsewhere.headers.get("location")!).pathname).toBe("/thanks");
   });
 
+  it("checks a test sign-up and adds nobody, by field or by header", async () => {
+    const list = await createList();
+    await signUp(list.id, { email: "jo@studio.dev" });
+    for (const [body, headers] of [
+      [{ email: "lee@studio.dev", _test: 1 }, {}],
+      [{ email: "lee@studio.dev" }, { "x-sendm8-test": "1" }],
+    ] as const) {
+      const res = await signUp(list.id, body, headers);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ ok: true, test: true, position: 2, count: 1 });
+    }
+    // A test is still checked like a real sign-up.
+    expect((await signUp(list.id, { email: "not-an-address", _test: 1 })).status).toBe(422);
+    expect(await rowsOf(list.id)).toHaveLength(1);
+    expect((await listRow(list.id))!.subscriberCount).toBe(1);
+
+    // To an address that has no list yet, a test doesn't create one, so nobody is emailed.
+    const none = await signUp("owner@newstudio.dev", { email: "lee@studio.dev", _test: 1 });
+    expect(await none.json()).toMatchObject({ ok: true, test: true, position: 1, count: 0 });
+    expect(await db().select().from(forms).where(eq(forms.ownerEmail, "owner@newstudio.dev")).all()).toHaveLength(0);
+  });
+
   it("asks for an address someone keeps, by field", async () => {
     const list = await createList();
     const cases: [unknown, string][] = [
