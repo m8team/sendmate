@@ -13,6 +13,7 @@ export const docsSections = [
   { id: 'redirects', title: 'Redirects & thank-you page', summary: 'Where visitors land after a normal post, and why _next has to stay on your own site.' },
   { id: 'spam', title: 'Spam protection', summary: 'Honeypots, automatic spam scoring, Turnstile challenges and allowed domains.' },
   { id: 'uploads', title: 'File uploads', summary: 'Accept files with multipart forms, size limits, and how files reach you.' },
+  { id: 'lists', title: 'Sign-up lists', summary: 'Collect waitlist and newsletter sign-ups at /l/, with a place on the list, a public count, a consent record and CSV export. sendm8 never emails the people on a list.' },
   { id: 'discord', title: 'Connect Discord', summary: 'Send every submission to a Discord channel with a webhook: no bot to host, a test button, and spam filtered out before anything is posted.' },
   { id: 'byok', title: 'Connect Resend (BYOK)', summary: 'Send notification emails from your own domain with your own Resend API key.' },
   { id: 'webhooks', title: 'Webhooks', summary: 'Receive submissions as signed JSON: payload, signature verification and retries.' },

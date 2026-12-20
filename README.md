@@ -73,7 +73,7 @@
 There’s no account or API key to get, so a coding agent or site builder can add a working form on its own.
 
 - **Claude Code:** `/plugin install sendm8 --marketplace m8team/sendmate` adds a contact-form skill and the MCP server.
-- **Any MCP client:** `https://sendm8.com/mcp` (no sign-in). It returns form code for your framework, the docs and the limits.
+- **Any MCP client:** `https://sendm8.com/mcp` (no sign-in). It returns form code for your framework, sign-up list code, the docs and the limits.
 - **Lovable, Bolt and v0:** each [guide](https://sendm8.com/guides/) has a prompt to paste into the builder’s chat.
 - **Everything else:** point it at [sendm8.com/llms.txt](https://sendm8.com/llms.txt).
 
@@ -96,7 +96,8 @@ Every feature and every limit. There’s one plan, so this is all of it.
 | 005 | **File uploads** to R2, with hard storage caps. | 5 MB / file | 0.00 |
 | 006 | **CSV and JSON export.** It’s your data. There’s no fee to get it back. | ∞ | 0.00 |
 | 007 | **Zero-signup endpoints** you can claim later. | 200 / month until claimed | 0.00 |
-| 008 | **The source code.** All of it, self-hostable in one click. | AGPL-3.0 | 0.00 |
+| 008 | **Sign-up lists** for waitlists and newsletters. We keep who signed up and never email them: export the CSV to your own tool. | 10,000 / list | 0.00 |
+| 009 | **The source code.** All of it, self-hostable in one click. | AGPL-3.0 | 0.00 |
 | | | **Total** | **0.00** |
 
 ## Postage

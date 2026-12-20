@@ -128,6 +128,17 @@ describe('rendered files', () => {
     expect(md).toContain("don't click the link for them");
   });
 
+  it('sends waitlists and newsletter sign-ups to a list, and says nobody on it is emailed', () => {
+    const md = renderSetupMd(site);
+    expect(md).toContain('<form action="https://sendm8.com/l/OWNER_EMAIL" method="POST">');
+    expect(md).toContain('name="_consent"');
+    expect(md).toContain('sendm8 never emails anyone on a list');
+    expect(md).toContain('"Confirm the list", then "Yes, it\'s mine"');
+    const txt = renderLlmsTxt(site, sections);
+    expect(txt).toContain('`POST https://sendm8.com/l/{listId}`');
+    expect(txt).toContain('never emails anyone on a list');
+  });
+
   it('links setup.md first in the llms.txt docs list', () => {
     const txt = renderLlmsTxt(site, sections);
     const docs = txt.slice(txt.indexOf('## Docs'));
