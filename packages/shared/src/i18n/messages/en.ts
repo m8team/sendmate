@@ -39,6 +39,8 @@ export const en = {
       report: "Report abuse",
       /** A delivered message's link to the page that moves it to spam (routes/verdict.ts). */
       markSpam: "Mark as spam",
+      /** A no-account form's link to turn off that one form's emails (page.formEmails). */
+      stopForm: "Stop emails for this form",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirm form submissions on ${v.site}` : "Confirm form submissions"),
@@ -194,6 +196,22 @@ export const en = {
       stuckBody: "It's held for review, or it's no longer in the inbox or in spam. Sign in to see it.",
       expired: "Links to mark a message last a month. Sign in to move it from your dashboard.",
       signIn: "Sign in",
+    },
+    /** A "Stop emails for this form" link's page: one no-account form's emails, off and back on (routes/unsubscribe.ts). */
+    formEmails: {
+      title: "Emails for this form",
+      stopHeading: (v: { form: string }) => `Stop emails for ${v.form}?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 will stop emailing ${v.email} the messages ${v.form} receives. Messages are still kept, your other forms keep emailing you, and this same link turns the emails back on.`,
+      stop: "Stop emails for this form",
+      offHeading: (v: { form: string }) => `Emails for ${v.form} are off.`,
+      offBody: (v: { email: string }) => `New messages are still kept, just not emailed. Sign in with ${v.email} to read them. Changed your mind? Turn the emails back on here, any time, from this same link.`,
+      resume: "Turn emails back on",
+      onHeading: (v: { form: string }) => `Emails for ${v.form} are back on.`,
+      onBody: (v: { email: string }) => `New messages will be emailed to ${v.email} again. Any that came in while emails were off weren't emailed: sign in with this address to read them.`,
+      signIn: "Sign in to read messages",
+      claimedHeading: "This form is in an account now.",
+      claimedBody: "Turn its emails on or off in the form's notification settings, once you've signed in.",
+      settings: "Open notification settings",
     },
     confirmed: {
       title: "Confirmed",

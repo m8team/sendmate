@@ -32,6 +32,7 @@ export const fr: Messages = {
       settings: "Paramètres de notification",
       report: "Signaler un abus",
       markSpam: "Marquer comme spam",
+      stopForm: "Arrêter les e-mails de ce formulaire",
     },
     confirm: {
       subject: (v: { site: string | null }) =>
@@ -221,6 +222,21 @@ export const fr: Messages = {
       stuckBody: "Il est en attente de vérification, ou il n’est plus ni dans la boîte de réception ni dans les spams. Connectez-vous pour le voir.",
       expired: "Les liens pour marquer un message sont valables un mois. Connectez-vous pour le déplacer depuis votre tableau de bord.",
       signIn: "Se connecter",
+    },
+    formEmails: {
+      title: "E-mails de ce formulaire",
+      stopHeading: (v: { form: string }) => `Arrêter les e-mails de ${v.form}\u{202f}?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 n’enverra plus à ${v.email} les messages que reçoit ${v.form}. Les messages restent conservés, vos autres formulaires continuent de vous écrire, et ce même lien réactive les e-mails.`,
+      stop: "Arrêter les e-mails de ce formulaire",
+      offHeading: (v: { form: string }) => `Les e-mails de ${v.form} sont coupés.`,
+      offBody: (v: { email: string }) => `Les nouveaux messages restent conservés, ils ne sont simplement plus envoyés par e-mail. Connectez-vous avec ${v.email} pour les lire. Vous avez changé d’avis\u{202f}? Réactivez-les ici, à tout moment, avec ce même lien.`,
+      resume: "Réactiver les e-mails",
+      onHeading: (v: { form: string }) => `Les e-mails de ${v.form} sont réactivés.`,
+      onBody: (v: { email: string }) => `Les nouveaux messages seront de nouveau envoyés à ${v.email}. Ceux arrivés pendant la coupure n’ont pas été envoyés\u{202f}: connectez-vous avec cette adresse pour les lire.`,
+      signIn: "Se connecter pour lire les messages",
+      claimedHeading: "Ce formulaire fait maintenant partie d’un compte.",
+      claimedBody: "Activez ou coupez ses e-mails dans les paramètres de notification du formulaire, une fois connecté.",
+      settings: "Ouvrir les paramètres de notification",
     },
     confirmed: {
       title: "Confirmé",

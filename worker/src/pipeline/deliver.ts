@@ -13,6 +13,7 @@ import { claimSystemEmail } from "../email/budget";
 import { byokUsable, sendByokEmail, sendSystemEmail, type OutgoingEmail } from "../email/sender";
 import { notificationEmail } from "../email/templates";
 import { decryptJson } from "../lib/secrets";
+import { formEmailsUrl } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
 import { verdictUrl } from "../lib/verdict-link";
 import { captureError } from "../ops/errors";
@@ -68,6 +69,8 @@ export function buildNotification(
     accountLocale?: Locale | null;
     /** The page that moves the message to spam, for a real (not test) notification. */
     spamUrl?: string;
+    /** For a form with no account: the page that turns its emails off and back on. */
+    stopFormUrl?: string;
   } = {},
 ): OutgoingEmail {
   const replyTo = submission.meta.special._replyto ?? (typeof submission.data.email === "string" ? submission.data.email : undefined);
@@ -88,6 +91,7 @@ export function buildNotification(
     locale,
     languageUrl: extra.languagePage,
     spamUrl: extra.spamUrl,
+    stopFormUrl: extra.stopFormUrl,
   });
   return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
 }
@@ -121,7 +125,7 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
 
   const spamUrl = await verdictUrl(env, "spam", submission.id, now);
   const message: OutgoingEmail = {
-    ...buildNotification(env, form, submission, false, input.files, form.userId ? { accountLocale: settings?.locale, spamUrl } : { languagePage: await languageUrl(env, recipient.email), spamUrl }),
+    ...buildNotification(env, form, submission, false, input.files, form.userId ? { accountLocale: settings?.locale, spamUrl } : { languagePage: await languageUrl(env, recipient.email), spamUrl, stopFormUrl: await formEmailsUrl(env, channel.id) }),
     to: [recipient.email],
     ...(cc.length && { cc }),
     idempotencyKey: `notify:${submission.id}:${channel.id}`,

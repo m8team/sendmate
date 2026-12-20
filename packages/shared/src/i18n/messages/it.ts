@@ -33,6 +33,7 @@ export const it: Messages = {
       settings: "Impostazioni notifiche",
       report: "Segnala un abuso",
       markSpam: "Segna come spam",
+      stopForm: "Blocca le email di questo modulo",
     },
     confirm: {
       subject: (v: { site: string | null }) =>
@@ -221,6 +222,21 @@ export const it: Messages = {
       stuckBody: "È in attesa di revisione, oppure non è più né nella posta in arrivo né nello spam. Accedi per vederlo.",
       expired: "I link per segnare un messaggio durano un mese. Accedi per spostarlo dalla dashboard.",
       signIn: "Accedi",
+    },
+    formEmails: {
+      title: "Email di questo modulo",
+      stopHeading: (v: { form: string }) => `Bloccare le email di ${v.form}?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 smetterà di inviare a ${v.email} i messaggi che riceve ${v.form}. I messaggi restano salvati, gli altri tuoi moduli continuano a scriverti e questo stesso link riattiva le email.`,
+      stop: "Blocca le email di questo modulo",
+      offHeading: (v: { form: string }) => `Le email di ${v.form} sono disattivate.`,
+      offBody: (v: { email: string }) => `I nuovi messaggi restano salvati, solo non vengono inviati per email. Accedi con ${v.email} per leggerli. Hai cambiato idea? Riattivale qui quando vuoi, con questo stesso link.`,
+      resume: "Riattiva le email",
+      onHeading: (v: { form: string }) => `Le email di ${v.form} sono di nuovo attive.`,
+      onBody: (v: { email: string }) => `I nuovi messaggi verranno di nuovo inviati a ${v.email}. Quelli arrivati mentre le email erano disattivate non sono stati inviati: accedi con questo indirizzo per leggerli.`,
+      signIn: "Accedi per leggere i messaggi",
+      claimedHeading: "Questo modulo ora fa parte di un account.",
+      claimedBody: "Attiva o disattiva le sue email nelle impostazioni notifiche del modulo, dopo aver effettuato l’accesso.",
+      settings: "Apri le impostazioni notifiche",
     },
     confirmed: {
       title: "Confermato",
