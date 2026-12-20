@@ -65,6 +65,27 @@ describe("POST /f/:formId", () => {
     expect(row?.meta.special).toEqual({ _subject: "New lead", _replyto: "a@b.co" });
   });
 
+  it("reads reply_to and replyTo as _replyto, but never `to`", async () => {
+    const form = await createForm();
+    await postJson(form.id, { message: "Order 1042 shipped", reply_to: "buyer@shop.co", to: "someone-else@else.co" });
+    await postJson(form.id, { message: "Shift report", replyTo: "lead@cafe.co" });
+    await postJson(form.id, { message: "Both", _replyto: "first@cafe.co", reply_to: "second@cafe.co" });
+    const rows = (await listSubmissions(form.id)).sort((a, b) => a.id.localeCompare(b.id));
+
+    expect(rows[0]?.meta.special._replyto).toBe("buyer@shop.co");
+    // `to` is only a field of the message: delivery goes to the form's owner.
+    expect(rows[0]?.data).toEqual({ message: "Order 1042 shipped", to: "someone-else@else.co" });
+    expect(rows[1]?.meta.special._replyto).toBe("lead@cafe.co");
+    expect(rows[1]?.data).toEqual({ message: "Shift report" });
+    // `_replyto` itself wins, and the alias stays an ordinary field.
+    expect(rows[2]?.meta.special._replyto).toBe("first@cafe.co");
+    expect(rows[2]?.data).toEqual({ message: "Both", reply_to: "second@cafe.co" });
+
+    const bad = await postJson(form.id, { message: "x", replyTo: "not an address" });
+    expect(bad.status).toBe(422);
+    expect(await bad.json()).toMatchObject({ ok: false, errors: [{ field: "replyTo", code: "invalid_email" }] });
+  });
+
   it("refuses _next redirects to other sites (no open redirect)", async () => {
     const form = await createForm();
     const res = await postForm(form.id, { email: "a@b.co", _next: "https://evil.example/phish" }, { origin: "https://mysite.com" });
