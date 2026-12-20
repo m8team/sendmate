@@ -2,9 +2,9 @@
  * View models the dashboard components render. The API DTOs (@sendm8/shared) are mapped into
  * these by adapters.ts, so components don't have to know about wire formats.
  */
-import type { ChannelTestResult, ChannelType, FieldValue, FolderCounts, FormStatus, SubmissionStatus } from '@sendm8/shared';
+import type { ChannelTestResult, ChannelType, FieldValue, FolderCounts, FormKind, FormStatus, SubmissionStatus } from '@sendm8/shared';
 
-export type { ChannelTestResult, ChannelType, FolderCounts, FormStatus, SubmissionStatus };
+export type { ChannelTestResult, ChannelType, FolderCounts, FormKind, FormStatus, SubmissionStatus };
 
 export type NotifyMode = 'instant' | 'digest' | 'off';
 export type ChallengeMode = 'off' | 'suspicious' | 'always';
@@ -14,6 +14,8 @@ export type TurnstileMode = 'off' | 'challenge' | 'always' | 'byo';
 export interface Form {
   id: string;
   name: string;
+  /** 'list' for a sign-up list (`/l/`): no inbox or channels, just the people who signed up. */
+  kind: FormKind;
   status: FormStatus;
   createdAt: number;
   /** Full endpoint URL, e.g. https://sendm8.com/f/k3x9q2m7ab */
@@ -42,6 +44,8 @@ export interface Form {
   flag: string | null;
   /** Folder counts. Only `GET /api/forms/:id` sends them, so null for forms from the list. */
   counts: FolderCounts | null;
+  /** How many people are on a list. Always 0 for a form. */
+  subscriberCount: number;
 }
 
 export interface Channel {
@@ -115,4 +119,19 @@ export interface Submission {
   deliveries: Delivery[];
   /** When failed deliveries will next be retried automatically, if any. */
   retryAt: number | null;
+}
+
+/** One person on a list, ready to show. */
+export interface Subscriber {
+  id: string;
+  email: string;
+  name: string | null;
+  createdAt: number;
+  /** The page they signed up on, as "example.com/waitlist", and in full for its link (http and https only). */
+  source: string | null;
+  sourceUrl: string | null;
+  /** What the page said they agreed to, if it said. */
+  consent: string | null;
+  /** Other fields the sign-up form sent, in the order it sent them. */
+  fields: [name: string, value: string][];
 }

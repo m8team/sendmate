@@ -16,6 +16,7 @@ import {
   toDelivery,
   toForm,
   toSubmission,
+  toSubscriber,
   trackingNo,
   turnstileMode,
   type SettingsDraft,
@@ -188,6 +189,47 @@ describe('forms', () => {
     expect(turnstileMode({ turnstileConfigured: false, settings: {} })).toBe('challenge');
     expect(challengeFor('challenge')).toBe('suspicious');
     expect(challengeFor('always')).toBe('always');
+  });
+
+  it('reads a form as a form, and a list with its count and no challenge page', () => {
+    expect(toForm(formDto())).toMatchObject({ kind: 'form', subscriberCount: 0 });
+    const list = toForm(formDto({ kind: 'list', endpoint: 'https://sendm8.com/l/k3x9q2m7ab', subscriberCount: 42, settings: { challenge: 'always' } }));
+    expect(list).toMatchObject({ kind: 'list', subscriberCount: 42, endpointBase: 'sendm8.com/l/', challenge: 'off', turnstile: 'off' });
+    expect(turnstileMode({ kind: 'list', turnstileConfigured: true, settings: {} })).toBe('byo');
+  });
+});
+
+describe('subscribers', () => {
+  const dto = {
+    id: 's1',
+    email: 'ana@example.com',
+    name: 'Ana',
+    fields: { company: 'Acme', role: 'CTO' },
+    position: 3,
+    createdAt: 1_700_000_000_000,
+    consent: 'Send me product news',
+    source: 'https://www.example.com/waitlist?ref=x',
+  };
+
+  it('maps a SubscriberDto for the table', () => {
+    expect(toSubscriber(dto)).toEqual({
+      id: 's1',
+      email: 'ana@example.com',
+      name: 'Ana',
+      createdAt: 1_700_000_000_000,
+      source: 'example.com/waitlist',
+      sourceUrl: 'https://www.example.com/waitlist?ref=x',
+      consent: 'Send me product news',
+      fields: [
+        ['company', 'Acme'],
+        ['role', 'CTO'],
+      ],
+    });
+  });
+
+  it('only links a source that is a web address', () => {
+    expect(toSubscriber({ ...dto, source: 'javascript:alert(1)' })).toMatchObject({ sourceUrl: null });
+    expect(toSubscriber({ ...dto, source: null })).toMatchObject({ source: null, sourceUrl: null });
   });
 });
 

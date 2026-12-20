@@ -6,7 +6,7 @@ import { honeypotSnippet, riskyFields as findRisky } from './settingsHelpers';
 import { useFormSettings } from './useFormSettings';
 import { t } from '../../../i18n';
 
-const { current, draft, errors, fieldNames, limits } = useFormSettings();
+const { current, draft, errors, fieldNames, limits, isList } = useFormSettings();
 
 const snippet = computed(() => honeypotSnippet(draft.honeypotField));
 const riskyFields = computed(() => findRisky(fieldNames.value));
@@ -16,7 +16,7 @@ const riskyFields = computed(() => findRisky(fieldNames.value));
   <section id="fs-panel-spam" role="tabpanel" aria-labelledby="fs-tab-spam" tabindex="0" class="panel">
     <header class="panel-head">
       <h2 class="h3">{{ t.settings.spam.title }}</h2>
-      <p class="muted">{{ t.settings.spam.sub({ days: limits.spamRetentionDays }) }}</p>
+      <p class="muted">{{ isList ? t.lists.spamSub : t.settings.spam.sub({ days: limits.spamRetentionDays }) }}</p>
     </header>
 
     <div class="row">
@@ -69,40 +69,43 @@ const riskyFields = computed(() => findRisky(fieldNames.value));
 
     <TurnstileRow />
 
-    <div class="row">
-      <div class="row-text">
-        <label class="row-title" for="fs-ai">{{ t.settings.spam.ai }}</label>
-        <p class="row-desc">{{ t.settings.spam.aiDesc }}</p>
+    <!-- A sign-up has no message to read or risky fields to hold, so a list only has the checks above. -->
+    <template v-if="!isList">
+      <div class="row">
+        <div class="row-text">
+          <label class="row-title" for="fs-ai">{{ t.settings.spam.ai }}</label>
+          <p class="row-desc">{{ t.settings.spam.aiDesc }}</p>
+        </div>
+        <div class="row-control switchrow">
+          <input id="fs-ai" v-model="draft.aiSpamScoring" type="checkbox" class="switch" />
+          <span>{{ draft.aiSpamScoring ? t.settings.spam.on : t.settings.spam.off }}</span>
+        </div>
       </div>
-      <div class="row-control switchrow">
-        <input id="fs-ai" v-model="draft.aiSpamScoring" type="checkbox" class="switch" />
-        <span>{{ draft.aiSpamScoring ? t.settings.spam.on : t.settings.spam.off }}</span>
-      </div>
-    </div>
 
-    <div class="row">
-      <div class="row-text">
-        <p class="row-title">{{ t.settings.spam.phishing }} <span class="tag tag-ok">{{ t.settings.spam.alwaysOn }}</span></p>
-        <p class="row-desc" v-html="t.settings.spam.phishingDesc"></p>
+      <div class="row">
+        <div class="row-text">
+          <p class="row-title">{{ t.settings.spam.phishing }} <span class="tag tag-ok">{{ t.settings.spam.alwaysOn }}</span></p>
+          <p class="row-desc" v-html="t.settings.spam.phishingDesc"></p>
+        </div>
+        <div class="row-control">
+          <p v-if="fieldNames === null || !fieldNames.length" class="hint-line muted">{{ t.settings.spam.checkedLater }}</p>
+          <p v-else-if="!riskyFields.length" class="hint-line"><span class="tag tag-ok">{{ t.settings.spam.allClear }}</span> {{ t.settings.spam.noRisky }}</p>
+          <p v-else class="hint-line"><span class="tag tag-signal">{{ t.settings.spam.held }}</span> {{ t.settings.spam.riskyFields }} <span class="mono">{{ riskyFields.join(', ') }}</span></p>
+        </div>
       </div>
-      <div class="row-control">
-        <p v-if="fieldNames === null || !fieldNames.length" class="hint-line muted">{{ t.settings.spam.checkedLater }}</p>
-        <p v-else-if="!riskyFields.length" class="hint-line"><span class="tag tag-ok">{{ t.settings.spam.allClear }}</span> {{ t.settings.spam.noRisky }}</p>
-        <p v-else class="hint-line"><span class="tag tag-signal">{{ t.settings.spam.held }}</span> {{ t.settings.spam.riskyFields }} <span class="mono">{{ riskyFields.join(', ') }}</span></p>
-      </div>
-    </div>
 
-    <div class="row">
-      <div class="row-text">
-        <p class="row-title">{{ t.settings.spam.alwaysOn }}</p>
+      <div class="row">
+        <div class="row-text">
+          <p class="row-title">{{ t.settings.spam.alwaysOn }}</p>
+        </div>
+        <div class="row-control">
+          <ul class="facts" role="list">
+            <li>{{ t.settings.spam.rateLimit({ perVisitor: limits.ratePerIpPerMinute, perForm: limits.ratePerFormPerMinute }) }}</li>
+            <li>{{ t.settings.spam.otherChecks }}</li>
+          </ul>
+        </div>
       </div>
-      <div class="row-control">
-        <ul class="facts" role="list">
-          <li>{{ t.settings.spam.rateLimit({ perVisitor: limits.ratePerIpPerMinute, perForm: limits.ratePerFormPerMinute }) }}</li>
-          <li>{{ t.settings.spam.otherChecks }}</li>
-        </ul>
-      </div>
-    </div>
+    </template>
   </section>
 </template>
 

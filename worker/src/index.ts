@@ -7,7 +7,7 @@ import { securityHeaders, withSecurityHeaders } from "./lib/security-headers";
 import { captureError, scrubPath } from "./ops/errors";
 import { renderPage, stamp } from "./pages/layout";
 import { apiRoutes } from "./routes/api";
-import { appShellRoutes } from "./routes/app-shell";
+import { appShellRoutes, listShellRoutes } from "./routes/app-shell";
 import { challengeRoutes } from "./routes/challenge";
 import { clientErrorRoutes } from "./routes/client-errors";
 import { confirmRoutes } from "./routes/confirm";
@@ -63,6 +63,7 @@ app.route("/language", languageRoutes);
 app.route("/files", fileRoutes);
 app.route("/report", reportRoutes);
 app.route("/app/forms", appShellRoutes);
+app.route("/app/lists", listShellRoutes);
 app.get("/app/sign-in", signInPage);
 app.get("/app/sign-in/", signInPage);
 // Home and docs answer Accept: text/markdown with the Markdown docs (routes/markdown.ts).

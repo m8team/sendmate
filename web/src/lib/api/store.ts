@@ -240,10 +240,13 @@ export function announceUnread(formId: string, count: number, more = false) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(UNREAD_CHANGED, { detail: { formId, count, more } }));
 }
 
-/** How many unread submissions sit in a form's inbox. Uses the cached count unless something new arrived. */
-export async function unreadFor(form: Pick<FormDto, 'id' | 'lastSubmissionAt'>, limit = 100): Promise<UnreadCache> {
+/**
+ * How many unread submissions sit in a form's inbox. Uses the cached count unless something new arrived.
+ * A list has no inbox, so it's always 0 without asking.
+ */
+export async function unreadFor(form: Pick<FormDto, 'id' | 'lastSubmissionAt' | 'kind'>, limit = 100): Promise<UnreadCache> {
   const hit = getUnreadCache(form.id);
-  if (form.lastSubmissionAt === null) return { last: null, count: 0, more: false };
+  if (form.kind === 'list' || form.lastSubmissionAt === null) return { last: null, count: 0, more: false };
   if (hit && hit.last === form.lastSubmissionAt) return hit;
   return cached(`unread:${form.id}:${form.lastSubmissionAt}`, async () => {
     const page = await api.listSubmissions(form.id, { filter: 'inbox', limit });
