@@ -1,6 +1,8 @@
+import { DELIVERY_TIMEOUT_MS, DELIVERY_USER_AGENT } from "@sendm8/shared";
+
 export type ChannelResult = { ok: true } | { ok: false; error: string; retryable: boolean };
 
-export const USER_AGENT = "sendm8/1.0 (+https://sendm8.com)";
+export const USER_AGENT = DELIVERY_USER_AGENT;
 
 interface PostOptions {
   headers?: Record<string, string>;
@@ -11,7 +13,7 @@ interface PostOptions {
  * POSTs JSON and classifies the outcome for the retry logic. Redirects are never followed,
  * so a destination can't bounce us somewhere else.
  */
-export async function postJson(url: string, body: string, { headers = {}, timeoutMs = 5_000 }: PostOptions = {}): Promise<ChannelResult> {
+export async function postJson(url: string, body: string, { headers = {}, timeoutMs = DELIVERY_TIMEOUT_MS }: PostOptions = {}): Promise<ChannelResult> {
   let res: Response;
   try {
     res = await fetch(url, {

@@ -1,5 +1,5 @@
 import type { Locale } from "@sendm8/shared/i18n";
-import type { Delivery, Limits } from "@sendm8/shared";
+import { retryDelayMinutes, type Delivery, type Limits } from "@sendm8/shared";
 import { languageUrl } from "../lib/language-link";
 import { and, eq, isNull } from "drizzle-orm";
 import { getLimits } from "../config";
@@ -26,9 +26,6 @@ export interface EmailChannelConfig {
 
 const EMAIL_PATTERN = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
 export const isEmail = (value: string | undefined): value is string => Boolean(value && value.length <= 254 && EMAIL_PATTERN.test(value));
-
-/** Retry delays after attempt 1, 2, 3, 4 (minutes). */
-const BACKOFF_MINUTES = [1, 5, 30, 120, 720];
 
 export function nextDigestAt(now: number, limits: Limits): number {
   const d = new Date(now);
@@ -211,7 +208,7 @@ export async function deliverSubmission(env: Env, submissionId: string, now = Da
   const deliveries = [...results, ...submission.deliveries.filter((d) => !current.has(d.channelId))];
 
   const failed = results.filter((d) => d.status === "failed");
-  const retryAt = failed.length ? now + BACKOFF_MINUTES[Math.min(Math.max(...failed.map((d) => d.attempts)) - 1, BACKOFF_MINUTES.length - 1)]! * 60_000 : null;
+  const retryAt = failed.length ? now + retryDelayMinutes(Math.max(...failed.map((d) => d.attempts))) * 60_000 : null;
   const wantsDigest = results.some((d) => d.status === "digest");
   const digestAt = wantsDigest ? (submission.digestAt ?? nextDigestAt(now, limits)) : null;
 

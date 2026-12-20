@@ -1,3 +1,4 @@
+import { DELIVERY_TIMEOUT_MS, retryDelaysMinutes } from '@sendm8/shared';
 import { LIMITS } from './limits';
 
 /**
@@ -33,6 +34,9 @@ export const site = {
 } as const;
 
 const MB = 1024 * 1024;
+
+/** 90 → "90m", 120 → "2h". */
+const shortMinutes = (m: number) => (m >= 60 && m % 60 === 0 ? `${m / 60}h` : `${m}m`);
 
 /**
  * Marketing copy quotes these, so they come straight from the limits the Worker enforces
@@ -71,12 +75,12 @@ export const limits = {
   unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
   /** Time the daily digest goes out (24h, UTC). */
   digestHourUtc: LIMITS.digestHourUtc,
-  /** Webhook request timeout, seconds (worker/src/channels/http.ts). */
-  webhookTimeoutSeconds: 5,
+  /** Webhook request timeout, seconds (packages/shared/src/delivery.ts). */
+  webhookTimeoutSeconds: DELIVERY_TIMEOUT_MS / 1000,
   /** Resend's own free plan, quoted on BYOK copy. Theirs, not ours: check it now and then. */
   resendFreeEmailsPerMonth: 3000,
-  /** Delivery retry schedule (worker/src/pipeline/deliver.ts). */
-  retrySchedule: ['1m', '5m', '30m', '2h', '12h'],
+  /** The wait before each automatic retry of a failed delivery, like "1m" or "2h" (packages/shared/src/delivery.ts). */
+  retrySchedule: retryDelaysMinutes(LIMITS.maxDeliveryAttempts).map(shortMinutes),
 } as const;
 
 export const fmt = {
