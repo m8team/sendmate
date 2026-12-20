@@ -127,6 +127,9 @@ export const SUBMISSION_STATUS_LABELS: Record<string, string> = { ok: 'Delivered
 export const KIND_LABELS: Record<FormKind, string> = { form: 'Form', list: 'List' };
 /** "form" or "list", for running text: "Open list", "Disable form". */
 export const kindWord = (kind: FormKind | undefined) => (kind === 'list' ? 'list' : 'form');
+/** The breadcrumb's last two steps on one form's or list's page. A list's go back to the lists, not to every form. */
+export const kindCrumbs = (kind: FormKind | undefined): [{ label: string; href: string }, { label: string }] =>
+  kind === 'list' ? [{ label: 'Lists', href: '/app/admin/forms?kind=list' }, { label: 'List' }] : [{ label: 'Forms', href: '/app/admin/forms' }, { label: 'Form' }];
 
 export const FORM_STATUS_LABELS: Record<string, string> = { active: 'Live', pending_confirmation: 'Unconfirmed', paused: 'Paused', disabled: 'Disabled' };
 export const submissionStatusTag: Record<string, string> = { ok: 'tag-ok', spam: 'tag-signal', held: 'tag-warn', pending_challenge: '' };

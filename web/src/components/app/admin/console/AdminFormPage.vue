@@ -12,7 +12,7 @@ import type { AdminFormDetailDto, AdminSubmissionItem } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
-import { setTitle } from '../../../../lib/page';
+import { setCrumb, setTitle } from '../../../../lib/page';
 import { ago, longDay, shortDay } from '../pulse';
 import Columns from '../charts/Columns.vue';
 import BarList from '../charts/BarList.vue';
@@ -24,7 +24,7 @@ import RequestMeta from './RequestMeta.vue';
 import SubmissionContents from './SubmissionContents.vue';
 import { singleFlight } from './singleFlight';
 import { loadBlocks } from './blocks';
-import { bigProvider, domainOf, exactAddressBlockable, FORM_STATUS_LABELS, KIND_LABELS, kindWord, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
+import { bigProvider, domainOf, exactAddressBlockable, FORM_STATUS_LABELS, KIND_LABELS, kindCrumbs, kindWord, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
 
 const id = ref('');
 const detail = ref<AdminFormDetailDto | null>(null);
@@ -58,6 +58,9 @@ async function load() {
     subs.value = page.data;
     cursor.value = page.nextCursor;
     setTitle(`${d.form.owner ?? d.form.name} · Admin`);
+    const [section, here] = kindCrumbs(d.form.kind);
+    setCrumb(1, section.label, section.href);
+    setCrumb(2, here.label);
   } catch (err) {
     error.value = friendlyError(err);
   }
