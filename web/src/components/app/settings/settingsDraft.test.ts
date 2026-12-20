@@ -106,7 +106,7 @@ describe('domainError', () => {
   });
 
   it('rejects duplicates', () => {
-    expect(domainError('example.com', ['example.com'])).toBe('example.com is already on the list.');
+    expect(domainError('example.com', ['example.com'])).toBe('example.com is already an allowed domain.');
   });
 
   it('stops at ten domains', () => {

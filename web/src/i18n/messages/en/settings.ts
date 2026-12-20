@@ -303,7 +303,7 @@ export const settings = {
     turnstileInvalid: 'Turnstile secret keys start with 0x and are about 35 characters long. Check you copied the secret, not the site key.',
     domainEmpty: 'Type a domain first, like example.com.',
     domainInvalid: (v: { domain: string }) => `“${v.domain}” doesn’t look like a domain. Just the hostname, e.g. example.com.`,
-    domainDuplicate: (v: { domain: string }) => `${v.domain} is already on the list.`,
+    domainDuplicate: (v: { domain: string }) => `${v.domain} is already an allowed domain.`,
     domainMax: 'That’s ten already, the most a form can have.',
     redirectInvalid: 'That doesn’t look like a full URL. Start it with https://',
     redirectHttp: 'Use https:// so visitors don’t get a browser warning on the way back.',
