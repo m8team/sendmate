@@ -147,6 +147,19 @@ describe("signing up to a list in an account", () => {
     expect(await db().select().from(forms).where(eq(forms.ownerEmail, "owner@newstudio.dev")).all()).toHaveLength(0);
   });
 
+  it("tells a test sign-up the place a real one would get once someone has been removed", async () => {
+    const list = await createList();
+    await signUp(list.id, { email: "jo@studio.dev" });
+    await signUp(list.id, { email: "lee@studio.dev" });
+    await db().delete(subscribers).where(and(eq(subscribers.listId, list.id), eq(subscribers.email, "jo@studio.dev")));
+    await db().update(forms).set({ subscriberCount: 1 }).where(eq(forms.id, list.id));
+
+    const test = await signUp(list.id, { email: "max@studio.dev", _test: 1 });
+    expect(await test.json()).toMatchObject({ test: true, position: 3, count: 1 });
+    const real = await signUp(list.id, { email: "max@studio.dev" });
+    expect(await real.json()).toMatchObject({ position: 3, count: 2 });
+  });
+
   it("asks for an address someone keeps, by field", async () => {
     const list = await createList();
     const cases: [unknown, string][] = [

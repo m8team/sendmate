@@ -277,10 +277,19 @@ listRoutes.post("/:listId", async (c) => {
     // A test sign-up (`_test`, or the X-Sendm8-Test header, as on a form) passes every check above and adds
     // nobody: it answers, always as JSON, with the place a real one would get. It never creates a list.
     if (isTestFlag(parsed.special._test) || isTestFlag(c.req.header(TEST_HEADER))) {
+      // A real sign-up takes the place after the highest one given out, which is past the count once
+      // someone has been removed. The test says the same number.
+      const last = existing
+        ? null
+        : await db
+            .select({ position: sql<number>`coalesce(max(${subscribers.position}), 0)` })
+            .from(subscribers)
+            .where(eq(subscribers.listId, list.id))
+            .get();
       const body: ListSignUpSuccess = {
         ok: true,
         test: true,
-        position: existing?.position ?? list.subscriberCount + 1,
+        position: existing?.position ?? (last?.position ?? 0) + 1,
         count: list.subscriberCount,
         message: newList
           ? "Test received, nobody was added. This list doesn't exist yet: its first real sign-up creates it and emails the owner a confirmation link."
