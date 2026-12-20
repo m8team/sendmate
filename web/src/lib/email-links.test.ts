@@ -61,6 +61,7 @@ describe('links in emails', () => {
     expect(routes.some((r) => r.test('/app/account/email'))).toBe(true);
     expect(routes.some((r) => r.test('/confirm/abc'))).toBe(true);
     expect(routes.some((r) => r.test('/app/settings/email'))).toBe(false);
+    expect(routes.some((r) => r.test('/app/lists'))).toBe(true);
   });
 
   it.each(builders)('%s lands on a page or a Worker route', (_, build) => {

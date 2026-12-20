@@ -438,6 +438,9 @@ describe("the daily summary", () => {
     expect(email.subject).toBe("Your sendm8 lists: 3 new sign-ups");
     expect(email.text).toContain("Launch waitlist: 3 new, 3 in all");
     expect(email.text).toContain("sendm8 never emails the people on your list");
+    // Its link opens the Lists page, not the forms.
+    expect(email.text).toContain(`${env.APP_URL}/app/lists`);
+    expect(email.html).toContain(`href="${env.APP_URL}/app/lists"`);
   });
 
   it("goes to a confirmed no-account owner, and not when the owner turned it off", async () => {
