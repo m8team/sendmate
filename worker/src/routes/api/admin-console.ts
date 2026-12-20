@@ -35,6 +35,8 @@ import { newEndpointsPause, setNewEndpointsPause } from "../../lib/switches";
 import { dayKey, hourKey, monthStartKey } from "../../lib/time";
 import { LOAD_SHED_SCOPE } from "../../lib/usage";
 import { refusedCounts } from "../../pipeline/refusals";
+import { REFUSED_FIELD_SCOPE } from "../../pipeline/list-watch";
+import { watchFieldName } from "../../pipeline/spam";
 import { and, eq, isNull } from "drizzle-orm";
 
 /**
@@ -67,7 +69,7 @@ adminConsoleRoutes.get("/now", async (c) => {
   type Row = Record<string, number | null>;
   const limits = getLimits(c.env);
   const hourStart = Math.floor(now / HOUR) * HOUR;
-  const [formsRow, subsRow, emailRows, confRow, shedRow, openRow, hourRow, inboxRows] = (
+  const [formsRow, subsRow, emailRows, confRow, shedRow, openRow, hourRow, inboxRows, signUpsRow] = (
     await db.batch([
       db
         .prepare(
@@ -101,13 +103,16 @@ adminConsoleRoutes.get("/now", async (c) => {
       db.prepare(`SELECT emails AS opened FROM usage_daily WHERE scope = 'zero_signup_hour' AND scope_id = 'all' AND day = ?1`).bind(hourKey(now)),
       // One row per inbox sent a confirmation today: a few dozen at most, since system email is capped per day.
       db.prepare(`SELECT scope_id AS inbox, emails AS sent FROM usage_daily WHERE scope = 'confirm_inbox' AND day = ?1 AND emails > 0 ORDER BY emails DESC, scope_id LIMIT 5`).bind(today),
+      // Sign-ups to every list, by their time-ordered ids, like submissions: a list being filled shows here first.
+      db.prepare(`SELECT sum(id >= ?1) AS h, sum(id >= ?2) AS d, sum(id < ?2) AS b FROM subscribers WHERE id >= ?3`).bind(ulidFloor(hour), ulidFloor(day), ulidFloor(base)),
     ])
-  ).map((r) => r.results as Row[]) as [Row[], Row[], Row[], Row[], Row[], Row[], Row[], Row[]];
+  ).map((r) => r.results as Row[]) as [Row[], Row[], Row[], Row[], Row[], Row[], Row[], Row[], Row[]];
   const n = (v: number | null | undefined) => Number(v) || 0;
   const per = (total: number, unit: "hour" | "day") => Math.round((total / (unit === "hour" ? 7 * 24 : 7)) * 10) / 10;
   const f = formsRow[0] ?? {};
   const s = subsRow[0] ?? {};
   const cf = confRow[0] ?? {};
+  const su = signUpsRow[0] ?? {};
   const emailsToday = n(emailRows.find((r) => String(r.day) === today)?.emails);
   const emailsBefore = emailRows.filter((r) => String(r.day) !== today).reduce((t, r) => t + n(r.emails), 0);
 
@@ -117,6 +122,7 @@ adminConsoleRoutes.get("/now", async (c) => {
     { key: "formsNoAccount", label: "New no-account forms and lists", hour: n(f.hn), day: n(f.dn), hourNormal: per(n(f.bn), "hour"), dayNormal: per(n(f.bn), "day") },
     { key: "submissions", label: "Submissions stored", hour: n(s.h), day: n(s.d), hourNormal: per(n(s.b), "hour"), dayNormal: per(n(s.b), "day") },
     { key: "spam", label: "Spam stored", hour: n(s.hs), day: n(s.ds), hourNormal: per(n(s.bs), "hour"), dayNormal: per(n(s.bs), "day") },
+    { key: "signUps", label: "List sign-ups", hour: n(su.h), day: n(su.d), hourNormal: per(n(su.b), "hour"), dayNormal: per(n(su.b), "day") },
     { key: "confirmations", label: "Addresses sent a confirmation", hour: n(cf.h), day: n(cf.d), hourNormal: per(n(cf.b), "hour"), dayNormal: per(n(cf.b), "day") },
     { key: "emails", label: "System emails", hour: null, day: emailsToday, hourNormal: null, dayNormal: per(emailsBefore, "day"), dayLabel: "today so far (UTC)" },
   ];
@@ -460,7 +466,7 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
   const owner = form.owner;
   const isList = form.kind === "list";
   const listStart = Math.floor(now / DAY) * DAY - (LIST_DAYS - 1) * DAY;
-  const [addressRows, blockRows, listTotals, listDaily, listSites] = await db.batch([
+  const [addressRows, blockRows, listTotals, listDaily, listSites, listFields, listRefused] = await db.batch([
     db
       .prepare(`SELECT email, verified_at AS confirmedAt, token_sent_at AS confirmationSentAt, reminded_at AS remindedAt FROM email_addresses WHERE user_id IS NULL AND email = ?1`)
       .bind(form.user_id ? "" : (form.owner_email ?? "")),
@@ -479,6 +485,22 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
     db
       .prepare(`SELECT ${hostSql("source")} AS site, count(*) AS n FROM subscribers WHERE list_id = ?1 GROUP BY 1 HAVING site IS NOT NULL ORDER BY n DESC, site LIMIT 5`)
       .bind(isList ? id : ""),
+    // Which fields its form sends: the names (JSON keys) among its newest sign-ups, never a value.
+    db
+      .prepare(
+        `SELECT j.key AS name, count(*) AS n
+         FROM (SELECT fields FROM subscribers WHERE list_id = ?1 ORDER BY position DESC LIMIT ${LIST_FIELD_SAMPLE}) s, json_each(s.fields) j
+         GROUP BY j.key ORDER BY n DESC, name LIMIT 30`,
+      )
+      .bind(isList ? id : ""),
+    // Password-like fields its form sent, which are refused: counted as they arrive (pipeline/list-watch.ts).
+    db
+      .prepare(
+        `SELECT substr(scope_id, ?4) AS name, sum(emails) AS n FROM usage_daily
+         WHERE scope = ?1 AND scope_id >= ?2 AND scope_id < ?3 AND day >= ?5 GROUP BY 1 ORDER BY n DESC, name LIMIT 20`,
+      )
+      // ";" is the character after ":", so the range is exactly this list's `<id>:<name>` rows.
+      .bind(REFUSED_FIELD_SCOPE, `${isList ? id : "-"}:`, `${isList ? id : "-"};`, id.length + 2, dayKey(now - 30 * DAY)),
   ]);
   const counts = Object.fromEntries((countRows!.results as { status: string; n: number }[]).map((r) => [r.status, r.n]));
   const blocked = (blockRows!.results as { type: string }[]).map((r) => r.type);
@@ -495,7 +517,7 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
     address: (addressRows!.results[0] as AdminFormDetailDto["address"]) ?? null,
     channels: (channelRows!.results as (Omit<Channel, "enabled"> & { enabled: number })[]).map((ch) => ({ ...ch, enabled: Boolean(ch.enabled) })),
     counts: { ok: counts.ok ?? 0, spam: counts.spam ?? 0, held: counts.held ?? 0, pending_challenge: counts.pending_challenge ?? 0, month: Number((monthRows!.results[0] as { n: number }).n) },
-    list: isList ? listActivity(c.env, form, now, listStart, listTotals!.results, listDaily!.results, listSites!.results) : null,
+    list: isList ? listActivity(c.env, form, now, listStart, listTotals!.results, listDaily!.results, listSites!.results, listFields!.results, listRefused!.results) : null,
     reports: (reportRows!.results as Omit<AdminReportDto, "form">[]).map((r) => ({
       ...r,
       form: { id: form.id, name: form.name, kind: formRef(form).kind, status: form.status, flaggedReason: form.flagged_reason, ownerEmail: owner },
@@ -507,6 +529,8 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
 
 /** Days of sign-ups a list's page charts. */
 const LIST_DAYS = 14;
+/** How many of a list's newest sign-ups are read for the names of the fields its form sends. */
+const LIST_FIELD_SAMPLE = 500;
 
 function listActivity(
   env: Env,
@@ -516,6 +540,8 @@ function listActivity(
   totals: unknown[],
   daily: unknown[],
   sites: unknown[],
+  fields: unknown[],
+  refused: unknown[],
 ): AdminListActivity {
   const limits = getLimits(env);
   const t = (totals[0] ?? {}) as { d1: number | null; d7: number | null; last: number | null };
@@ -531,6 +557,8 @@ function listActivity(
     lastSignUpAt: t.last ?? null,
     daily: days,
     sites: (sites as { site: string; n: number }[]).map((r) => ({ site: r.site, signUps: Number(r.n) })),
+    fields: (fields as { name: string; n: number }[]).map((r) => ({ name: r.name, signUps: Number(r.n), watch: watchFieldName(r.name) })),
+    refusedFields: (refused as { name: string; n: number }[]).map((r) => ({ name: r.name, signUps: Number(r.n) })),
   };
 }
 

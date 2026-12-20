@@ -87,6 +87,8 @@ const FLOORS: Record<NowMetric['key'], { hour: number; day: number }> = {
   formsNoAccount: { hour: 10, day: 40 },
   submissions: { hour: 50, day: 300 },
   spam: { hour: 30, day: 200 },
+  // A launch day on one list can pass this: it's flagged all the same, to be looked at once.
+  signUps: { hour: 50, day: 300 },
   confirmations: { hour: 10, day: 40 },
   emails: { hour: 50, day: 300 },
 };

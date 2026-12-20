@@ -16,6 +16,7 @@ const LIVE: Record<string, string> = {
   formsNoAccount: '/app/admin/live?view=forms&account=no',
   submissions: '/app/admin/live',
   spam: '/app/admin/live?status=spam',
+  signUps: '/app/admin/forms?kind=list',
   confirmations: '/app/admin/live?view=forms&account=no',
   emails: '/app/admin/live?view=forms',
 };
@@ -125,6 +126,10 @@ onMounted(() => void loadNow());
   border-inline-start: 1px solid var(--line);
   border-top: 1px solid var(--line);
   margin: -1px 0 0 -1px;
+}
+/* A tile left alone on the last row takes the whole row, so the grid has no empty cells. */
+.ns-tile:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
 }
 .ns-tile.is-spike {
   background: var(--signal-wash);
@@ -274,6 +279,12 @@ onMounted(() => void loadNow());
 @media (max-width: 900px) {
   .ns-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ns-tile:last-child:nth-child(3n + 1) {
+    grid-column: auto;
+  }
+  .ns-tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 420px) {

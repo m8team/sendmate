@@ -699,7 +699,7 @@ export interface AdminOffendersDto {
 
 /** One "is something wrong right now?" figure: the last hour and day against their usual level. */
 export interface NowMetric {
-  key: "forms" | "formsNoAccount" | "submissions" | "spam" | "emails" | "confirmations";
+  key: "forms" | "formsNoAccount" | "submissions" | "spam" | "signUps" | "emails" | "confirmations";
   label: string;
   hour: number | null;
   day: number;
@@ -758,6 +758,17 @@ export interface AdminListActivity {
   daily: { day: string; signUps: number }[];
   /** Sites sign-ups came from (the page's hostname), busiest first. */
   sites: { site: string; signUps: number }[];
+  /**
+   * The fields its sign-up form sends besides email and name, by name, among the newest sign-ups, most used
+   * first: names only, never what anyone typed. `watch` marks a name a waitlist has little reason to ask
+   * for (a one-time code, a security answer, identity or bank details).
+   */
+  fields: { name: string; signUps: number; watch: boolean }[];
+  /**
+   * Password-like fields its form sent in the last 30 days, which sendm8 refuses and never keeps, with how
+   * many sign-ups sent each. Any at all is a strong sign of a phishing page.
+   */
+  refusedFields: { name: string; signUps: number }[];
 }
 
 export interface AdminFormDetailDto {

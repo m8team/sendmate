@@ -16,6 +16,7 @@ import type {
   NewEndpointsPause,
   SubmissionMeta,
 } from "@sendm8/shared";
+import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -604,6 +605,47 @@ describe("lists in the console", () => {
     expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${pending}`)).body.data.list!.cap).toBe(getLimits(env).subscribersPerUnconfirmedList);
     expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${accountList}`)).body.data.list!.cap).toBe(getLimits(env).subscribersPerList);
     expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${form}`)).body.data.list).toBeNull();
+  });
+
+  it("shows which fields a list's form asks for, by name only, and counts sign-ups in Right now", async () => {
+    mockFetch();
+    // A list of its own, so the counts the other tests here rely on stay as seeded.
+    const fieldsList = (await createForm({ kind: "list", name: "Fields waitlist", userId: (await createUser({ email: "fields@lists-console.dev" })).id })).id;
+    const post = async (body: Record<string, string>) => {
+      const res = await SELF.fetch(`https://sendm8.test/l/${fieldsList}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": `198.51.100.${Math.floor(Math.random() * 250) + 1}` },
+        body: JSON.stringify(body),
+      });
+      expect(res.status).toBe(200);
+    };
+    await post({ email: "ana@fields-console.dev", plan: "pro-plan-value", otp_code: "481516" });
+    await post({ email: "lee@fields-console.dev", plan: "free-plan-value", Password: "hunter2-secret" });
+
+    // The refused field is counted after the response: wait for it.
+    let list: AdminFormDetailDto["list"] = null;
+    let body = "";
+    for (let i = 0; i < 30 && !list?.refusedFields.length; i++) {
+      const res = await get<Data<AdminFormDetailDto>>(`/admin/forms/${fieldsList}`);
+      list = res.body.data.list;
+      body = JSON.stringify(res.body);
+      if (!list?.refusedFields.length) await new Promise((r) => setTimeout(r, 50));
+    }
+    expect(list!.fields).toEqual([
+      { name: "plan", signUps: 2, watch: false },
+      { name: "otp_code", signUps: 1, watch: true },
+    ]);
+    expect(list!.refusedFields).toEqual([{ name: "password", signUps: 1 }]);
+    // Names only: nothing anyone typed, and nobody's address.
+    for (const typed of ["pro-plan-value", "481516", "hunter2", "ana@fields-console.dev"]) expect(body).not.toContain(typed);
+    // Another list's refused fields don't leak into this one's, and a form has none.
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${noAccountList}`)).body.data.list).toMatchObject({ fields: [], refusedFields: [] });
+
+    const now = await get<Data<AdminNowDto>>("/admin/now");
+    const signUps = now.body.data.metrics.find((m) => m.key === "signUps")!;
+    expect(signUps.label).toBe("List sign-ups");
+    expect(signUps.hour).toBeGreaterThanOrEqual(2);
+    expect(signUps.day).toBeGreaterThanOrEqual(signUps.hour!);
   });
 
   it("puts new lists in the new-forms feed, tagged, with the first sign-up's page and IP hash only", async () => {
