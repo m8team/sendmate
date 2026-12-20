@@ -271,6 +271,7 @@ const QUERIES_PER_REMINDER = 7;
 export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(), budget = withQueryBudget(outerEnv, getLimits(outerEnv).queriesPerInvocation)): Promise<number> {
   if (!budget.has(1 + QUERIES_PER_REMINDER)) return 0;
   const env = budget.env;
+  const ownSite = `%://${new URL(env.APP_URL).hostname}%`;
   const { results } = await env.DB.prepare(
     `SELECT a.id, a.email, a.token_hash AS tokenHash, a.token_sent_at AS sentAt,
             count(s.id) AS waiting,
@@ -390,6 +391,11 @@ export interface SubmissionOrigin {
   userAgent: string | null;
   /** The `_site` it named, already checked with statedSite(). */
   site?: string | null;
+  /**
+   * Whether a script set it up, when that's known some other way than from `userAgent`. A list's sign-ups
+   * keep no user agent, so a fresh link for a list says what is known and no more (resendConfirmation).
+   */
+  scripted?: boolean;
 }
 
 export const originOf = (meta: Pick<SubmissionMeta, "referrer" | "userAgent" | "special">): SubmissionOrigin => ({
@@ -458,7 +464,7 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
     email: address.email,
     site: claimedSite ? null : (parseHttpUrl(origin?.referrer)?.hostname ?? null),
     claimedSite,
-    scripted: fromScript(origin),
+    scripted: origin?.scripted ?? fromScript(origin),
     // None when a test submission (`_test`), which isn't stored, set a form up. A list always has its first sign-up.
     waiting: list ? Math.max(waiting?.n ?? 0, 1) : (waiting?.n ?? 0),
     confirmUrl: urls.confirmForm(env.APP_URL, token),
@@ -508,7 +514,9 @@ export async function resendConfirmation(env: Env, form: FormRow, now = Date.now
       .orderBy(asc(subscribers.position))
       .limit(1)
       .get();
-    return sendOwnerConfirmation(env, form, first ? { referrer: first.source, userAgent: null } : null, now);
+    // A sign-up keeps no user agent, so whether a script set the list up is only known when it named no page
+    // at all (a browser always sends one). With a page, the email doesn't claim a script did it.
+    return sendOwnerConfirmation(env, form, first ? { referrer: first.source, userAgent: null, scripted: !first.source } : null, now);
   }
   const first = await getDb(env)
     .select({ meta: submissions.meta })
@@ -660,13 +668,15 @@ export async function declineZeroSignup(env: Env, token: string, now = Date.now(
 }
 
 /**
- * "Not me" for a no-account address: its forms are disabled for good, and what waited for it is deleted.
- * Only for an address nobody has confirmed or claimed; callers check.
+ * "Not me" for a no-account address: its forms and lists are disabled for good, and what waited for it is
+ * deleted. Only for an address nobody has confirmed or claimed; callers check. Says how many were lists, so
+ * the page can say what stopped.
  */
 export async function declineAddress(env: Env, address: { id: string; email: string }) {
   const db = getDb(env);
   const owned = and(isNull(forms.userId), eq(forms.ownerEmail, address.email));
-  const formIds = (await db.select({ id: forms.id }).from(forms).where(owned).all()).map((f) => f.id);
+  const stopped = await db.select({ id: forms.id, kind: forms.kind }).from(forms).where(owned).all();
+  const formIds = stopped.map((f) => f.id);
   const withFiles = await submissionsWithFiles(db, formIds);
   await runBatch(db, [
     db.update(emailAddresses).set({ tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
@@ -680,7 +690,23 @@ export async function declineAddress(env: Env, address: { id: string; email: str
       : []),
   ]);
   await deleteSubmissionFiles(env, withFiles);
-  return { email: address.email, formIds };
+  return { email: address.email, formIds, lists: stopped.filter((f) => f.kind === "list").length };
+}
+
+/** What a page says stopped: only forms (or nothing known), only lists, or both. */
+export type StoppedKinds = "forms" | "lists" | "mixed";
+
+export const stoppedKinds = (total: number, lists: number): StoppedKinds => (lists === 0 ? "forms" : lists === total ? "lists" : "mixed");
+
+/**
+ * Whether the no-account forms and lists for this address are lists only, forms only or both, so a page
+ * about them can say which. Only rows still outside an account count. "forms" when there are none.
+ */
+export async function addressKinds(env: Env, email: string): Promise<StoppedKinds> {
+  const row = await env.DB.prepare("SELECT count(*) AS n, coalesce(sum(kind = 'list'), 0) AS lists FROM forms WHERE owner_email = ?1 AND user_id IS NULL")
+    .bind(email)
+    .first<{ n: number; lists: number }>();
+  return stoppedKinds(row?.n ?? 0, row?.lists ?? 0);
 }
 
 const PENDING_PURGE_BATCH = 10;

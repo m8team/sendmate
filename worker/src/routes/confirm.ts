@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, messagesFor, type Locale } from "@sendm8/shared/i18n";
+import { DEFAULT_LOCALE, messagesFor, type Locale, type Messages } from "@sendm8/shared/i18n";
 import { createRouter } from "../app";
 import { getDb } from "../db/client";
 import { findByToken } from "../email/verification";
@@ -7,12 +7,31 @@ import { clientIp, escapeHtml } from "../lib/http";
 import { askedLocale, requestLocale, rich, strong } from "../lib/i18n";
 import { urls } from "../lib/urls";
 import { pageButton, pageLink, renderPage } from "../pages/layout";
-import { addressLocale, confirmZeroSignup, declineZeroSignup, deliverBacklog, formForExpiredLink, onlyListsWaiting, resendConfirmation, setAddressLocale } from "../pipeline/zero-signup";
+import { findTokenAddress } from "../email/verification";
+import {
+  addressKinds,
+  addressLocale,
+  confirmZeroSignup,
+  declineZeroSignup,
+  deliverBacklog,
+  formForExpiredLink,
+  onlyListsWaiting,
+  resendConfirmation,
+  setAddressLocale,
+  stoppedKinds,
+  type StoppedKinds,
+} from "../pipeline/zero-signup";
 import { captureError } from "../ops/errors";
 
 export const confirmRoutes = createRouter();
 
 const confirmPath = (token: string) => `/confirm/${encodeURIComponent(token)}`;
+
+/** The "Not me" result's sentence, for what stopped: a form's, a list's, or one about both. */
+export function declinedBody(page: Messages["page"], kinds: StoppedKinds, email: string): string {
+  const message = kinds === "lists" ? page.declinedList.body : kinds === "mixed" ? page.declinedList.mixedBody : page.declined.body;
+  return rich(message, { email }, { email: strong(email) });
+}
 
 /**
  * A link that no longer works. When it was the latest link for a form that still waits, the page offers to
@@ -22,13 +41,16 @@ async function expired(env: Env, token: string, chosen: Locale | null) {
   const form = await formForExpiredLink(env, token);
   const locale = chosen ?? form?.settings.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).page.expired;
+  // A fresh link comes with the next submission, or for a list with the next sign-up.
+  const address = form ? null : await findTokenAddress(getDb(env), token);
+  const list = form ? form.kind === "list" : address && !address.userId ? (await addressKinds(env, address.email)) === "lists" : false;
   const body = form
     ? `<p>${escapeHtml(t.resendBody)}</p>
 <form method="POST" action="${escapeHtml(`${confirmPath(token)}/resend`)}" class="actions">
 <input type="hidden" name="lang" value="${locale}">
 ${pageButton(t.resend, "", true)}
 </form>`
-    : `<p>${escapeHtml(t.body)}</p>`;
+    : `<p>${escapeHtml(list ? t.listBody : t.body)}</p>`;
   return renderPage({ status: 400, locale, title: t.title, heading: t.heading, body });
 }
 
@@ -75,7 +97,7 @@ confirmRoutes.post("/:token", async (c) => {
       locale,
       title: t.declined.title,
       heading: t.declined.heading,
-      body: `<p>${rich(t.declined.body, { email: declined.email }, { email: strong(declined.email) })}</p>`,
+      body: `<p>${declinedBody(t, stoppedKinds(declined.formIds.length, declined.lists), declined.email)}</p>`,
     });
   }
 
@@ -118,12 +140,13 @@ confirmRoutes.post("/:token/resend", async (c) => {
   const locale = chosen ?? form.settings.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).page;
   if (!(await resendConfirmation(c.env, form))) {
+    const list = form.kind === "list";
     return renderPage({
       locale,
       title: t.resend.failedTitle,
       heading: t.resend.failedHeading,
-      body: `<p>${escapeHtml(t.resend.failedBody)}</p>
-<div class="actions">${pageLink(t.confirmed.signIn, urls.signIn(c.env.APP_URL), true)}</div>`,
+      body: `<p>${escapeHtml(list ? t.resend.failedBodyList : t.resend.failedBody)}</p>
+<div class="actions">${pageLink(list ? t.confirmedList.signIn : t.confirmed.signIn, urls.signIn(c.env.APP_URL), true)}</div>`,
     });
   }
   return renderPage({ locale, title: t.resend.title, heading: t.resend.heading, body: `<p>${escapeHtml(t.resend.body)}</p>` });
