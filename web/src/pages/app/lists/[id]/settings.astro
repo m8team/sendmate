@@ -1,0 +1,29 @@
+---
+import App from '../../../../layouts/App.astro';
+import Icon from '../../../../components/ui/Icon.astro';
+import SettingsPage from '../../../../components/app/SettingsPage.vue';
+import { en } from '../../../../i18n/messages/en';
+
+/**
+ * A list's settings: the form settings page, which leaves out what a list doesn't have. One static
+ * shell for every list, served by the Worker for /app/lists/<id>/settings.
+ */
+export function getStaticPaths() {
+  return [{ params: { id: '_' } }];
+}
+---
+
+<App
+  title={en.settings.title}
+  titleKey="settings.title"
+  active="form"
+  crumbs={[
+    { label: en.settings.crumbForms, t: 'settings.crumbForms', href: '/app' },
+    { label: en.common.loading, href: '/app' },
+    { label: en.settings.title, t: 'settings.title' },
+  ]}
+>
+  <a slot="actions" class="btn btn-outline btn-sm" href="/app" data-form-href=""><Icon name="list" size={16} /> <span data-t="lists.page.title">{en.lists.page.title}</span></a>
+
+  <SettingsPage client:load />
+</App>

@@ -39,6 +39,27 @@ const newMessages = (n: number) =>
     other: `${n} رسالة جديدة`,
   });
 
+/** "N people have signed up", verb first. */
+const signedUp = (n: number) =>
+  pl(n, {
+    zero: "لم يسجّل أحد",
+    one: "سجّل شخص واحد",
+    two: "سجّل شخصان",
+    few: `سجّل ${n} أشخاص`,
+    many: `سجّل ${n} شخصًا`,
+    other: `سجّل ${n} شخص`,
+  });
+
+const newSignUps = (n: number) =>
+  pl(n, {
+    zero: "لا تسجيلات جديدة",
+    one: "تسجيل جديد واحد",
+    two: "تسجيلان جديدان",
+    few: `${n} تسجيلات جديدة`,
+    many: `${n} تسجيلًا جديدًا`,
+    other: `${n} تسجيل جديد`,
+  });
+
 const on = (site: string | null) => (site ? ` على ${site}` : "");
 
 export const ar: Messages = {
@@ -89,6 +110,35 @@ export const ar: Messages = {
       tip: (v: { endpoint: string }) => `نصيحة: لإخفاء عنوانك من مصدر الصفحة، استخدم ${v.endpoint} في خاصية action للنموذج بدلًا منه.`,
       footer: "تصلك هذه الرسالة مرة واحدة فقط، لأن رسالة أُرسلت عبر أحد النماذج حدّدت هذا العنوان مستلمًا. تنتهي صلاحية الرابط خلال 24 ساعة.",
       linkLabel: "التأكيد (أو إخبارنا بأن الأمر لا يعنيك)",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `تأكيد قائمة التسجيل على ${v.site}` : "تأكيد قائمة التسجيل"),
+      preheader: (v: { waiting: number }) => `${signedUp(v.waiting)} حتى الآن. أكّد أن القائمة لك.`,
+      tag: "بانتظارك",
+      heading: "هناك من يسجّل في قائمتك.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `يحتفظ sendm8 بقائمة نموذج تسجيل${on(v.site)} من أجل ${v.email}. ${signedUp(v.waiting)} حتى الآن.`,
+      scriptedHeading: "أُعِدّت قائمة تسجيل من أجلك.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `أعدّ مساعد ذكاء اصطناعي أو سكربت إعداد قائمة تسجيل${on(v.site)} من أجلك، مثل قائمة انتظار أو خانة اشتراك في نشرة بريدية، وسجّل فيها عنوانًا تجريبيًا. يحتفظ sendm8 بالقائمة من أجل ${v.email} لتصديرها.`,
+      claimedSite: (v: { site: string }) => `يقول من أعدّ القائمة إنها مخصّصة لـ ${v.site}. لم نتحقق من ذلك.`,
+      button: "تأكيد القائمة",
+      notExpecting: (v: { notMe: string }) =>
+        `لم تكن تتوقع هذه الرسالة؟ افتح الرابط واختر «${v.notMe}». سنوقف القائمة ونحذف التسجيلات فيها، ولن نراسلك بشأنها مرة أخرى.`,
+      noEmail: "لا يرسل sendm8 أي رسائل إلى المسجّلين في قائمتك. سجّل الدخول بهذا العنوان لترى من سجّل، وصدّر القائمة إلى أداة البريد الإلكتروني الخاصة بك.",
+      footer: "تصلك هذه الرسالة مرة واحدة فقط، لأن نموذج تسجيل حدّد هذا العنوان مالكًا له. تنتهي صلاحية الرابط خلال 24 ساعة.",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `قوائمك على sendm8: ${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `${newSignUps(v.total)} خلال آخر 24 ساعة.`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}.`,
+      intro: "إليك كيف نمت قوائمك خلال آخر 24 ساعة.",
+      growth: (v: { added: string; total: string }) => `جديدة: ${v.added}، الإجمالي: ${v.total}`,
+      open: "فتح قوائمك",
+      unclaimed: (v: { email: string }) => `سجّل الدخول باستخدام ${v.email} لترى من سجّل وتصدّر القائمة. الخدمة مجانية.`,
+      signIn: "تسجيل الدخول لعرض قائمتك",
+      noEmail: "لا يرسل sendm8 أي رسائل إلى المسجّلين في قائمتك: صدّرها وراسلهم من أداة البريد الإلكتروني الخاصة بك.",
+      footer: "رسالة واحدة في اليوم، وفقط في الأيام التي يسجّل فيها أحد.",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `ما زالت بانتظارك: ${messages(v.waiting)}${on(v.site)}`,
@@ -249,6 +299,20 @@ export const ar: Messages = {
       yes: "نعم، أرسلوها إليّ",
       no: "لستُ أنا، أوقفوه",
     },
+    confirmList: {
+      title: "تأكيد قائمة التسجيل",
+      heading: "هل هذه القائمة لك؟",
+      lead: (v: { email: string }) => `يحتفظ نموذج تسجيل على أحد المواقع بقائمة المسجّلين فيه من أجل ${v.email}.`,
+      yes: "نعم، إنها لي",
+    },
+    confirmedList: {
+      heading: "تمام. قائمتك تعمل الآن.",
+      body: (v: { email: string }) =>
+        `أصبحت القائمة تابعة لـ ${v.email}. سيصلك ملخص قصير في الأيام التي يسجّل فيها أحد. ولا يرسل sendm8 أي رسائل إلى المسجّلين فيها.`,
+      pitch:
+        "سجّل الدخول بهذا البريد لترى من سجّل، وتحذف من يطلب ذلك، وتصدّر القائمة بصيغة CSV إلى أداة البريد الإلكتروني الخاصة بك. الخدمة مجانية، ويكفي نقرة واحدة عبر Google أو GitHub.",
+      signIn: "تسجيل الدخول لعرض قائمتك",
+    },
     declined: {
       title: "تم الإيقاف",
       heading: "تم. أُوقف النموذج.",
@@ -356,6 +420,12 @@ export const ar: Messages = {
     inbox_declined: "طلب صاحب عنوان البريد الإلكتروني هذا ألا نرسل إليه رسائل النماذج. إن كنت أنت، فسجّل الدخول إلى sendm8 بهذا العنوان لإعداد النماذج.",
     internal_error: "حدث خطأ من جهتنا. يُرجى المحاولة مرة أخرى.",
     invalid_email: "يُرجى إدخال عنوان بريد إلكتروني صالح.",
+    list_not_found: "قائمة التسجيل هذه غير موجودة. يُرجى التحقق من عنوان action للنموذج.",
+    list_paused: "لا تستقبل هذه القائمة تسجيلات حاليًا.",
+    list_full: "هذه القائمة ممتلئة ولا تستقبل تسجيلات جديدة.",
+    list_waiting: "هذه القائمة جديدة، ولا يمكنها استقبال مزيد من التسجيلات حتى يؤكدها صاحبها. يُرجى المحاولة لاحقًا.",
+    email_required: "يُرجى إدخال عنوان بريدك الإلكتروني.",
+    disposable_email: (v: { domain: string }) => `يُرجى استخدام عنوان دائم: عناوين ${v.domain} مؤقتة.`,
     payload_too_large: (v: { size: string }) => `الحد الأقصى لحجم الرسالة ${v.size}.`,
     field_too_large: (v: { field: string; size: string }) => `الحقل «${v.field}» طويل جدًا (الحد الأقصى ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `الملف «${v.file}» كبير جدًا. الحد الأقصى لحجم الملف ${v.size}.`,
@@ -380,6 +450,11 @@ export const ar: Messages = {
     body: "وصلت إلى القائمين على الموقع. وإذا لزم التواصل معك، فستُستخدم البيانات التي قدّمتها.",
     bodyNamed: "وصلت إلى {name}. وإذا لزم التواصل معك، فستُستخدم البيانات التي قدّمتها.",
     pending: "رسالتك محفوظة بأمان. هذا النموذج جديد، لذا ستُسلَّم فور أن يؤكد القائم على الموقع عنوان بريده الإلكتروني.",
+    listSent: "تم التسجيل",
+    listHeading: "أنت الآن في القائمة.",
+    listBody: "شكرًا على تسجيلك.",
+    listBodyNamed: "شكرًا على تسجيلك لدى {name}.",
+    listPosition: "ترتيبك في القائمة: {n}.",
     back: "رجوع",
     backTo: "العودة إلى {host}",
     received: "وقت الاستلام: {time}",

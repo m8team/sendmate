@@ -50,6 +50,7 @@ describe("MCP: transport", () => {
     expect(body.result.serverInfo.name).toBe("sendm8");
     expect(body.result.capabilities.tools).toBeDefined();
     expect(body.result.instructions).toContain("get_form_snippet");
+    expect(body.result.instructions).toContain("get_list_snippet");
   });
 
   it.each(["2025-03-26", "2025-11-25"])("accepts protocol version %s", async (version) => {
@@ -187,10 +188,10 @@ describe("MCP: JSON-RPC errors", () => {
 });
 
 describe("MCP: tools", () => {
-  it("lists three read-only tools with titles and annotations", async () => {
+  it("lists four read-only tools with titles and annotations", async () => {
     const { body } = await rpc("tools/list");
     const tools = body.result.tools as { name: string; title: string; inputSchema: { type: string }; annotations: Record<string, unknown> }[];
-    expect(tools.map((t) => t.name)).toEqual(["get_form_snippet", "get_docs", "get_limits"]);
+    expect(tools.map((t) => t.name)).toEqual(["get_form_snippet", "get_list_snippet", "get_docs", "get_limits"]);
     for (const tool of tools) {
       expect(tool.title).toBeTruthy();
       expect(tool.inputSchema.type).toBe("object");
@@ -292,6 +293,44 @@ describe("MCP: tools", () => {
     expect(textOf((await callTool("get_form_snippet", { email: "me@mailinator.com" })).body)).toContain("anyone can read those inboxes");
   });
 
+  it("returns a sign-up list form that shows the person's place, and says nobody on the list is emailed", async () => {
+    const { body } = await callTool("get_list_snippet", { email: "owner@mysite.dev" });
+    const text = textOf(body);
+    expect(body.result.isError).toBeUndefined();
+    expect(text).toContain('<form id="signup-form" action="https://sendm8.test/l/owner@mysite.dev" method="POST">');
+    expect(text).toContain('<input name="email" type="email" required>');
+    expect(text).toContain('name="_gotcha"');
+    expect(text).toContain('headers: { Accept: "application/json" }');
+    expect(text).toContain("You're number ${result.position.toLocaleString()} on the list.");
+    expect(text).not.toContain('name="_consent"');
+    expect(text).toContain("sendm8 never emails anyone on a list");
+    expect(text).toContain('"Confirm the list", then "Yes, it\'s mine"');
+    expect(text).toContain("GET https://sendm8.test/l/owner@mysite.dev/count");
+    expect(text).toContain("https://sendm8.test/docs/lists.md");
+  });
+
+  it("adds a required consent checkbox, escaped, and has no confirmation step for a dashboard list", async () => {
+    const consent = 'Send me "Studio" news & offers. I can unsubscribe <any time>.';
+    const text = textOf((await callTool("get_list_snippet", { listId: "W8T4N6P2CD", consent })).body);
+    expect(text).toContain('action="https://sendm8.test/l/w8t4n6p2cd"');
+    expect(text).toContain('<input type="checkbox" name="_consent" value="Send me &quot;Studio&quot; news &amp; offers. I can unsubscribe &lt;any time&gt;." required>');
+    expect(text).toContain("no confirmation step");
+    expect(text).not.toContain("Confirm the list");
+  });
+
+  it.each([
+    [{ email: "a@b.co", listId: "w8t4n6p2cd" }, "not both"],
+    [{ listId: "short" }, "list id"],
+    [{ email: "not an email" }, "doesn't look like an email"],
+    [{ consent: "" }, "consent must be"],
+    [{ consent: "line one\nline two" }, "consent must be"],
+    [{ consent: "x".repeat(1_001) }, "consent must be"],
+  ])("refuses bad list input %j as a tool error", async (args, message) => {
+    const { body } = await callTool("get_list_snippet", args);
+    expect(body.result.isError).toBe(true);
+    expect(textOf(body)).toContain(message);
+  });
+
   it("returns the free plan limits", async () => {
     const { body } = await callTool("get_limits");
     const text = textOf(body);
@@ -303,6 +342,7 @@ describe("MCP: tools", () => {
     expect(text).toContain("Confirmation emails per inbox per day: 3");
     expect(text).toContain("across all of sendm8 per hour: 100");
     expect(text).toContain("tor_not_allowed");
+    expect(text).toContain("People per list in an account: 10,000, and 25,000 across all of an account's lists.");
   });
 
   it("returns a docs section, or a link when the built docs aren't there", async () => {
@@ -358,7 +398,7 @@ describe("MCP: 2026-07-28 (stateless) requests", () => {
     const list = await modern("tools/list");
     expect(list.body.result.resultType).toBe("complete");
     expect(list.body.result.ttlMs).toBeGreaterThan(0);
-    expect(list.body.result.tools).toHaveLength(3);
+    expect(list.body.result.tools).toHaveLength(4);
     const call = await modern("tools/call", { name: "get_form_snippet", arguments: { email: "owner@mysite.dev", framework: "react" } });
     expect(call.body.result.resultType).toBe("complete");
     expect(textOf(call.body)).toContain("const ENDPOINT");

@@ -1,24 +1,41 @@
-import type { FormDto, SubmissionDto } from "@sendm8/shared";
-import type { FormRow, SubmissionRow } from "../db/client";
+import type { FormDto, SubmissionDto, SubscriberDto } from "@sendm8/shared";
+import type { FormRow, SubmissionRow, SubscriberRow } from "../db/client";
 
 export function toFormDto(
   form: FormRow,
   appUrl: string,
   extra: Pick<FormDto, "submissionsThisMonth" | "monthlyLimit" | "lastSubmissionAt">,
 ): FormDto {
+  const path = form.kind === "list" ? "l" : "f";
   return {
     id: form.id,
     name: form.name,
+    kind: form.kind,
     status: form.status,
-    endpoint: `${appUrl}/f/${form.id}`,
+    endpoint: `${appUrl}/${path}/${form.id}`,
     allowedOrigins: form.allowedOrigins,
     redirectUrl: form.redirectUrl,
     settings: form.settings,
     flaggedReason: form.flaggedReason,
     turnstileConfigured: form.turnstileSecretEnc !== null,
-    emailEndpoint: form.ownerEmail ? `${appUrl}/f/${form.ownerEmail}` : null,
+    emailEndpoint: form.ownerEmail ? `${appUrl}/${path}/${form.ownerEmail}` : null,
     createdAt: form.createdAt,
+    ...(form.kind === "list" ? { subscriberCount: form.subscriberCount } : {}),
     ...extra,
+  };
+}
+
+/** Everything the owner needs for an erasure request or an export, and nothing more: never the IP hash. */
+export function toSubscriberDto(row: SubscriberRow): SubscriberDto {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    fields: row.fields,
+    position: row.position,
+    createdAt: row.createdAt,
+    consent: row.consent,
+    source: row.source,
   };
 }
 

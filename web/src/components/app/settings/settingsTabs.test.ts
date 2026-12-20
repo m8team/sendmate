@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextTabIndex, tabFromHash, tabs } from './settingsTabs';
+import { nextTabIndex, tabFromHash, tabs, tabsFor } from './settingsTabs';
 
 describe('nextTabIndex', () => {
   const n = tabs.length;
@@ -36,5 +36,17 @@ describe('tabFromHash', () => {
     expect(tabFromHash('')).toBeNull();
     expect(tabFromHash('#')).toBeNull();
     expect(tabFromHash('#billing')).toBeNull();
+  });
+
+  it('only finds tabs the page has', () => {
+    expect(tabFromHash('#channels', tabsFor('list'))).toBeNull();
+    expect(tabFromHash('#spam', tabsFor('list'))).toBe('spam');
+  });
+});
+
+describe('tabsFor', () => {
+  it('leaves Channels out for a list', () => {
+    expect(tabsFor('form').map((tab) => tab.id)).toEqual(['general', 'notifications', 'channels', 'spam', 'danger']);
+    expect(tabsFor('list').map((tab) => tab.id)).toEqual(['general', 'notifications', 'spam', 'danger']);
   });
 });

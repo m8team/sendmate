@@ -1,4 +1,6 @@
 /** Small DOM helpers so client-side islands can update the static Astro shell around them. */
+import type { FormKind } from '@sendm8/shared';
+import { formPath } from './api/session';
 
 /** Replace a breadcrumb's text (and link, if it has one) by its position. */
 export function setCrumb(index: number, label: string, href?: string) {
@@ -20,10 +22,10 @@ export function hydrateEndpoint(endpoint: string) {
   });
 }
 
-/** Links marked `data-form-href="/settings"` become `/app/forms/<id>/settings`. */
-export function hydrateFormLinks(formId: string) {
+/** Links marked `data-form-href="/settings"` become `/app/forms/<id>/settings` (`/app/lists/…` for a list). */
+export function hydrateFormLinks(formId: string, kind: FormKind = 'form') {
   document.querySelectorAll<HTMLAnchorElement>('a[data-form-href]').forEach((a) => {
-    a.href = `/app/forms/${formId}${a.dataset.formHref ?? ''}`;
+    a.href = `${formPath({ id: formId, kind })}${a.dataset.formHref ?? ''}`;
     a.removeAttribute('aria-disabled');
   });
 }

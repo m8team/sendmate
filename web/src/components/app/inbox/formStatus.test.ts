@@ -22,6 +22,7 @@ describe('usagePct', () => {
 describe('emailAddressOf', () => {
   it('takes the address from an email endpoint', () => {
     expect(emailAddressOf('https://sendm8.com/f/you@example.com')).toBe('you@example.com');
+    expect(emailAddressOf('https://sendm8.com/l/you@example.com')).toBe('you@example.com');
     expect(emailAddressOf(null)).toBeUndefined();
   });
 });

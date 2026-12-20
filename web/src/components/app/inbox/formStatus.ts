@@ -19,5 +19,5 @@ export function formStatusTag(status: FormStatus): { text: string; cls: string }
 /** Whole-number percentage of the monthly limit used, capped at 100. */
 export const usagePct = (count: number, limit: number) => Math.min(100, Math.round((count / Math.max(1, limit)) * 100));
 
-/** The address part of a `/f/you@example.com` endpoint. */
-export const emailAddressOf = (emailEndpoint: string | null | undefined) => emailEndpoint?.split('/f/')[1];
+/** The address part of a `/f/you@example.com` endpoint (`/l/` for a list). */
+export const emailAddressOf = (emailEndpoint: string | null | undefined) => emailEndpoint?.split(/\/[fl]\//)[1];

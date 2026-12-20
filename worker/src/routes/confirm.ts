@@ -7,7 +7,7 @@ import { clientIp, escapeHtml } from "../lib/http";
 import { askedLocale, requestLocale, rich, strong } from "../lib/i18n";
 import { urls } from "../lib/urls";
 import { pageButton, pageLink, renderPage } from "../pages/layout";
-import { addressLocale, confirmZeroSignup, declineZeroSignup, deliverBacklog, formForExpiredLink, resendConfirmation, setAddressLocale } from "../pipeline/zero-signup";
+import { addressLocale, confirmZeroSignup, declineZeroSignup, deliverBacklog, formForExpiredLink, onlyListsWaiting, resendConfirmation, setAddressLocale } from "../pipeline/zero-signup";
 import { captureError } from "../ops/errors";
 
 export const confirmRoutes = createRouter();
@@ -43,7 +43,9 @@ confirmRoutes.get("/:token", async (c) => {
   if (!address || address.userId !== null) return expired(c.env, token, asked ?? requestLocale(c.req.raw));
   if (asked) await setAddressLocale(c.env, address.email, asked);
   const locale = asked ?? requestLocale(c.req.raw) ?? (await addressLocale(c.env, address.email)) ?? DEFAULT_LOCALE;
-  const t = messagesFor(locale).page.confirm;
+  const page = messagesFor(locale).page;
+  // A list delivers nothing, so when only lists wait the page asks whether the list is theirs.
+  const t = (await onlyListsWaiting(c.env, address.email)) ? { ...page.confirm, ...page.confirmList } : page.confirm;
   const path = confirmPath(token);
   // Like /verify, this needs a click (POST) so link scanners can't confirm or decline on someone's behalf.
   return renderPage({
@@ -80,13 +82,15 @@ confirmRoutes.post("/:token", async (c) => {
   const confirmed = await confirmZeroSignup(c.env, token);
   if (!confirmed) return expired(c.env, token, chosen);
   c.executionCtx.waitUntil(deliverBacklog(c.env, confirmed.formIds).catch((error) => captureError(c.env, error, { where: "backlog delivery" })));
+  // Only lists were waiting: nothing is on its way, the list is live.
+  const done = confirmed.lists > 0 && confirmed.lists === confirmed.formIds.length ? { ...t.confirmed, ...t.confirmedList } : t.confirmed;
   return renderPage({
     locale,
-    title: t.confirmed.title,
-    heading: t.confirmed.heading,
-    body: `<p>${rich(t.confirmed.body, { email: confirmed.email }, { email: strong(confirmed.email) })}</p>
-<p class="muted">${escapeHtml(t.confirmed.pitch)}</p>
-<div class="actions">${pageLink(t.confirmed.signIn, urls.signIn(c.env.APP_URL), true)}</div>`,
+    title: done.title,
+    heading: done.heading,
+    body: `<p>${rich(done.body, { email: confirmed.email }, { email: strong(confirmed.email) })}</p>
+<p class="muted">${escapeHtml(done.pitch)}</p>
+<div class="actions">${pageLink(done.signIn, urls.signIn(c.env.APP_URL), true)}</div>`,
   });
 });
 

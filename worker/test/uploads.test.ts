@@ -247,6 +247,12 @@ describe("dashboard shell and dev login", () => {
     expect([200, 404]).toContain(res.status);
   });
 
+  it("serves the list shell only for valid ids", async () => {
+    expect((await SELF.fetch("https://sendm8.test/app/lists/NOT-VALID")).status).toBe(404);
+    expect((await SELF.fetch("https://sendm8.test/app/lists/NOT-VALID/settings")).status).toBe(404);
+    expect([200, 404]).toContain((await SELF.fetch("https://sendm8.test/app/lists/abc1234567")).status);
+  });
+
   it("keeps dev login disabled outside localhost", async () => {
     const res = await SELF.fetch("https://sendm8.test/api/dev/login", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     expect(res.status).toBe(404);

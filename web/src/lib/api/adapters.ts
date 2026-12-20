@@ -1,8 +1,8 @@
 /** Maps API DTOs to the view models in types.ts, and view drafts back to API payloads. */
-import type { ChannelDto, DailyStat, Delivery as DeliveryDto, EmailAddressDto, FieldValue, FormDto, SubmissionDto } from '@sendm8/shared';
+import type { ChannelDto, DailyStat, Delivery as DeliveryDto, EmailAddressDto, FieldValue, FormDto, SubmissionDto, SubscriberDto } from '@sendm8/shared';
 import { intlLocale, t } from '../../i18n';
 import type { UpdateFormInput } from './endpoints';
-import type { ChallengeMode, Channel, Delivery, DeliveryState, Form, NotifyMode, Submission, TurnstileMode } from './types';
+import type { ChallengeMode, Channel, Delivery, DeliveryState, Form, NotifyMode, Submission, Subscriber, TurnstileMode } from './types';
 
 // ── Small formatters ────────────────────────────────────────────────────────
 
@@ -111,8 +111,10 @@ export function fileSize(bytes: number) {
 
 // ── Forms ───────────────────────────────────────────────────────────────────
 
-export function turnstileMode(dto: Pick<FormDto, 'turnstileConfigured' | 'settings'>): TurnstileMode {
+export function turnstileMode(dto: Pick<FormDto, 'turnstileConfigured' | 'settings' | 'kind'>): TurnstileMode {
   if (dto.turnstileConfigured) return 'byo';
+  // A list only checks its own widget: sendm8's challenge page is for form submissions.
+  if (dto.kind === 'list') return 'off';
   const c = dto.settings.challenge ?? 'suspicious';
   return c === 'off' ? 'off' : c === 'always' ? 'always' : 'challenge';
 }
@@ -126,9 +128,11 @@ export function endpointBase(endpoint: string, id: string) {
 
 export function toForm(dto: FormDto, stats?: DailyStat[] | number[]): Form {
   const daily = (stats ?? []).map((s) => (typeof s === 'number' ? s : s.submissions));
+  const kind = dto.kind ?? 'form';
   return {
     id: dto.id,
     name: dto.name,
+    kind,
     status: dto.status,
     createdAt: dto.createdAt,
     endpoint: dto.endpoint,
@@ -137,7 +141,8 @@ export function toForm(dto: FormDto, stats?: DailyStat[] | number[]): Form {
     allowedOrigins: [...dto.allowedOrigins],
     redirectUrl: dto.redirectUrl,
     notify: (dto.settings.notifyMode ?? 'instant') as NotifyMode,
-    challenge: dto.settings.challenge ?? 'suspicious',
+    // Off for a list, so saving its settings never sends a challenge mode it doesn't use.
+    challenge: kind === 'list' ? 'off' : (dto.settings.challenge ?? 'suspicious'),
     turnstile: turnstileMode(dto),
     turnstileConfigured: dto.turnstileConfigured,
     honeypotField: dto.settings.honeypotField ?? '',
@@ -150,6 +155,7 @@ export function toForm(dto: FormDto, stats?: DailyStat[] | number[]): Form {
     lastReceivedAt: dto.lastSubmissionAt,
     flag: dto.flaggedReason,
     counts: dto.counts ? { ...dto.counts } : null,
+    subscriberCount: dto.subscriberCount ?? 0,
   };
 }
 
@@ -270,6 +276,20 @@ export function fieldNamesFrom(subs: Pick<SubmissionDto, 'data'>[]) {
   subs.forEach((s) => Object.keys(s.data).forEach((k) => !k.startsWith('_') && names.add(k)));
   return [...names];
 }
+
+// ── Lists ───────────────────────────────────────────────────────────────────
+
+export const toSubscriber = (dto: SubscriberDto): Subscriber => ({
+  id: dto.id,
+  email: dto.email,
+  name: dto.name,
+  createdAt: dto.createdAt,
+  source: referrerLabel(dto.source),
+  // Sent by whoever signed up, so only a web address becomes a link.
+  sourceUrl: dto.source && /^https?:\/\//i.test(dto.source) ? dto.source : null,
+  consent: dto.consent,
+  fields: Object.entries(dto.fields),
+});
 
 // ── Email addresses & Resend sender ─────────────────────────────────────────
 

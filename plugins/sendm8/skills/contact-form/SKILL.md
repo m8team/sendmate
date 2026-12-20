@@ -1,11 +1,13 @@
 ---
 name: contact-form
-description: Add a working contact form (or any HTML form that should email its owner) to a website using sendm8, a free form backend that needs no server code, account or API key. Use when the user asks for a contact form, an enquiry or quote form, a waitlist or sign-up form on a static or frontend-only site, or when an existing form's submit handler doesn't actually send anything.
+description: Add a working contact form (or any HTML form that should email its owner) to a website using sendm8, a free form backend that needs no server code, account or API key. Use when the user asks for a contact form, an enquiry or quote form, a waitlist or newsletter sign-up on a static or frontend-only site, or when an existing form's submit handler doesn't actually send anything.
 ---
 
 # Add a contact form with sendm8
 
 sendm8 receives form posts and emails them to the site owner. The form posts straight from the browser to `https://sendm8.com/f/OWNER_EMAIL`, so there's nothing to deploy and no secret to store.
+
+For a waitlist or a newsletter sign-up, follow "Waitlists and newsletter sign-ups" at the end instead.
 
 ## Before writing code
 
@@ -73,3 +75,30 @@ Also tell the user:
 - Limits are at https://sendm8.com/pricing/.
 
 For anything else (file uploads, redirects, webhooks), the `sendm8` MCP server's `get_docs` tool or https://sendm8.com/llms.txt has the details.
+
+## Waitlists and newsletter sign-ups
+
+A sign-up list stores the addresses people give it. Post to `https://sendm8.com/l/OWNER_EMAIL` instead of `/f/`. OWNER_EMAIL is the site owner's own address, as for a form: it owns the list and is the only address sendm8 emails about it. sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Never tell the user it will. The owner exports the list as CSV and writes to people with their own email tool, which also handles unsubscribes.
+
+```html
+<form action="https://sendm8.com/l/OWNER_EMAIL" method="POST">
+  <label>Email <input name="email" type="email" required></label>
+  <label>
+    <input type="checkbox" name="_consent" value="Send me product news. I can unsubscribe at any time." required>
+    Send me product news. I can unsubscribe at any time.
+  </label>
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button type="submit">Join the waitlist</button>
+</form>
+```
+
+- `email` is the only required field. `name` and up to 10 other fields are kept too.
+- `_consent` is the text the person agreed to. sendm8 keeps it with the time and the page as the consent record. Keep it for a newsletter; a waitlist can drop it.
+- With `fetch` and `Accept: application/json`, success is `{ "ok": true, "position": 1204, "count": 1204 }`, so the page can say "You're number 1,204". `GET https://sendm8.com/l/OWNER_EMAIL/count` returns `{ "ok": true, "count": 1204 }` once the owner has confirmed the list.
+- The `sendm8` MCP server's `get_list_snippet` tool returns this form with the fetch handling already written.
+
+After the code, send one test sign-up with `Accept: application/json`, the owner's address in `email` and the site's domain in `_site`. Then end your reply with this step:
+
+> Check OWNER_EMAIL for an email from sendm8 titled "Confirm your sign-up list" (look in spam too). Click "Confirm the list", then "Yes, it's mine". To see, remove or export the people on your list, sign in at https://sendm8.com/app with the same address.
+
+There's no public "remove me" link. People who want to be removed ask the owner, who removes them in the dashboard. Details: https://sendm8.com/docs/lists.md

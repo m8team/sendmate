@@ -36,9 +36,9 @@ export const submitRoutes = createRouter();
 type Ctx = Context<AppEnv>;
 
 /** What Cloudflare puts in `cf.country` for requests from Tor exit nodes. */
-const TOR_COUNTRY = "T1";
+export const TOR_COUNTRY = "T1";
 
-function corsHeaders(c: Ctx, form?: Pick<FormRow, "allowedOrigins"> | null): Record<string, string> {
+export function corsHeaders(c: Ctx, form?: Pick<FormRow, "allowedOrigins"> | null): Record<string, string> {
   const origin = c.req.header("origin");
   const headers: Record<string, string> = { vary: "Origin" };
   if (!origin) return headers;
@@ -79,7 +79,7 @@ submitRoutes.get("/:formId", (c) => {
   });
 });
 
-function safeDecode(value: string): string {
+export function safeDecode(value: string): string {
   try {
     return decodeURIComponent(value);
   } catch {
@@ -183,7 +183,7 @@ submitRoutes.post("/:formId", async (c) => {
     let formId = endpoint;
     let newZeroSignup: FormRow | undefined;
     if (zeroSignupEmail) {
-      const existing = await db.select().from(forms).where(eq(forms.ownerEmail, zeroSignupEmail)).get();
+      const existing = await db.select().from(forms).where(and(eq(forms.ownerEmail, zeroSignupEmail), eq(forms.kind, "form"))).get();
       newZeroSignup = existing ? undefined : newZeroSignupForm(zeroSignupEmail, now);
       formId = existing?.id ?? newZeroSignup!.id;
     }
@@ -227,6 +227,8 @@ submitRoutes.post("/:formId", async (c) => {
 
     form = formRows[0] ?? newZeroSignup;
     if (!form) throw new SubmitError(404, "form_not_found", "This form doesn't exist. Check the form's action URL.");
+    // A list takes sign-ups at /l/ (routes/lists.ts), never messages.
+    if (form.kind === "list") throw new SubmitError(404, "form_not_found", `That's a sign-up list. Send sign-ups to ${env.APP_URL}/l/${form.id}.`);
     if (form.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
     if (form.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
     // The same rule for an existing endpoint posted to by its form ID: an unclaimed form whose owner is a
@@ -433,7 +435,7 @@ submitRoutes.post("/:formId", async (c) => {
           // Two first submissions to a new email endpoint (a double-click, a retry) race to create its form,
           // and the owner address is unique, so the loser's insert fails. Its submission belongs in the
           // winner's form: store it there instead of failing the visitor.
-          const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(eq(forms.ownerEmail, newZeroSignup.ownerEmail!)).get() : undefined;
+          const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(and(eq(forms.ownerEmail, newZeroSignup.ownerEmail!), eq(forms.kind, "form"))).get() : undefined;
           if (!winner || uploads.files.length) throw error;
           if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
           if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
@@ -504,7 +506,7 @@ export function viaLabel(value: string | undefined): string | null {
  * `_next` may only point at an allowed origin, or (when unrestricted) back to the site that
  * submitted, so sendm8 can't be abused as an open redirect. The owner-configured URL is trusted.
  */
-function resolveRedirect(next: string | undefined, form: FormRow, submittingHost: string | null): string | undefined {
+export function resolveRedirect(next: string | undefined, form: FormRow, submittingHost: string | null): string | undefined {
   const url = parseHttpUrl(next);
   if (url) {
     const host = url.hostname.toLowerCase();
@@ -551,7 +553,7 @@ async function setUpFromTest(
       created = true;
     } catch (error) {
       // As with a real submission, a request at the same moment may have opened this endpoint first.
-      const winner = isOwnerConflict(error) ? await db.select().from(forms).where(eq(forms.ownerEmail, form.ownerEmail!)).get() : undefined;
+      const winner = isOwnerConflict(error) ? await db.select().from(forms).where(and(eq(forms.ownerEmail, form.ownerEmail!), eq(forms.kind, "form"))).get() : undefined;
       if (!winner) throw error;
       if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
       if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
@@ -592,7 +594,7 @@ function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pe
   return c.redirect(thanks.toString(), 303);
 }
 
-function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError): Response {
+export function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError): Response {
   // Visitors' browsers say which language they read; scripts and agents send no Accept-Language and get English.
   const locale = requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
   const fields = error.fields.map((f) => ({ ...f, message: visitorMessage(locale, f.code, error.params, f.message) }));
@@ -621,7 +623,7 @@ ${back ? `<div class="actions">${pageLink(t.goBack, back.toString())}</div>` : "
 const retryAfter = (error: SubmitError): Record<string, string> => (error.retryAfter ? { "retry-after": String(error.retryAfter) } : {});
 
 /** The insert lost a race for an email endpoint: another request created the form for that owner address first. */
-function isOwnerConflict(error: unknown): boolean {
+export function isOwnerConflict(error: unknown): boolean {
   const text = (e: unknown): string => (e instanceof Error ? `${e.message} ${text(e.cause)}` : "");
   return /UNIQUE constraint failed: forms\.owner_email/.test(text(error));
 }

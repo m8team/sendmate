@@ -7,7 +7,7 @@ import { getLimits } from "../config";
 import { undeliverableDomain } from "../lib/email-address";
 import { FORM_ID_PATTERN } from "../lib/ids";
 import { disposableDomain } from "../pipeline/spam";
-import { buildSnippet, FRAMEWORKS, PLACEHOLDER_EMAIL, type Framework } from "./snippets";
+import { buildListSnippet, buildSnippet, FRAMEWORKS, PLACEHOLDER_EMAIL, type Framework } from "./snippets";
 
 /**
  * The docs sections published as /docs/<id>.md by the web build. Keep in step with
@@ -22,6 +22,7 @@ export const DOCS_TOPICS = [
   { id: "redirects", title: "Redirects & thank-you page" },
   { id: "spam", title: "Spam protection" },
   { id: "uploads", title: "File uploads" },
+  { id: "lists", title: "Sign-up lists" },
   { id: "discord", title: "Connect Discord" },
   { id: "byok", title: "Connect Resend (BYOK)" },
   { id: "webhooks", title: "Webhooks" },
@@ -34,6 +35,8 @@ const MAX_FIELDS = 20;
 const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_.-]{0,49}$/;
 /** Loose on purpose: the endpoint does the real checks. This only keeps the value safe to paste into code. */
 const EMAIL = /^[^\s@"'`<>\\/?#{}$]+@[^\s@"'`<>\\/?#{}$]+\.[A-Za-z0-9-]{2,}$/;
+/** The longest `_consent` text a list keeps (pipeline/sign-up.ts MAX_CONSENT_LENGTH). */
+const MAX_CONSENT = 1_000;
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
@@ -66,9 +69,33 @@ export const TOOLS = [
     annotations: { title: "Get contact form code", ...READ_ONLY },
   },
   {
+    name: "get_list_snippet",
+    title: "Get sign-up list code",
+    description:
+      "Returns a waitlist or newsletter sign-up form (HTML, with a fetch script that shows the person's place on the list) that posts to a sendm8 sign-up list. sendm8 stores each sign-up and never emails anyone on the list: no welcome email and no double opt-in. The owner exports the list as CSV and writes to people with their own email tool. Use this when the user wants a waitlist, early-access or newsletter sign-up. Pass the owner's own email address (or a list id from the dashboard), and optionally the consent wording.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        email: {
+          type: "string",
+          description: `The site owner's own email address: it owns the list and gets one confirmation email. Never a subscriber's. Defaults to ${PLACEHOLDER_EMAIL} as a placeholder.`,
+          maxLength: 254,
+        },
+        listId: { type: "string", description: "A sendm8 list id from the dashboard (10 characters, e.g. w8t4n6p2cd). Use instead of email.", pattern: "^[0-9a-zA-Z]{10}$" },
+        consent: {
+          type: "string",
+          description: "What the person agrees to, like \"Send me the Studio newsletter. I can unsubscribe at any time.\" Adds a required checkbox that sends it as _consent, which sendm8 keeps as the consent record.",
+          maxLength: MAX_CONSENT,
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: { title: "Get sign-up list code", ...READ_ONLY },
+  },
+  {
     name: "get_docs",
     title: "Read sendm8 docs",
-    description: "Returns one section of the sendm8 docs as Markdown: special fields, AJAX responses, test submissions and status codes, redirects, spam protection, uploads, webhooks, Discord, Resend BYOK, moving from Formspree, or posting from a server or app.",
+    description: "Returns one section of the sendm8 docs as Markdown: special fields, AJAX responses, test submissions and status codes, redirects, spam protection, uploads, sign-up lists, webhooks, Discord, Resend BYOK, moving from Formspree, or posting from a server or app.",
     inputSchema: {
       type: "object",
       properties: {
@@ -108,6 +135,8 @@ export async function callTool(name: ToolName, args: Record<string, unknown>, ct
   switch (name) {
     case "get_form_snippet":
       return formSnippet(args, ctx);
+    case "get_list_snippet":
+      return listSnippet(args, ctx);
     case "get_docs":
       return docs(args, ctx);
     case "get_limits":
@@ -158,6 +187,35 @@ function formSnippet(args: Record<string, unknown>, ctx: ToolContext): ToolResul
   return text(snippet.markdown);
 }
 
+function listSnippet(args: Record<string, unknown>, ctx: ToolContext): ToolResult {
+  const { email, listId, consent } = args;
+  if (email !== undefined && typeof email !== "string") return text("email must be a string.", true);
+  if (listId !== undefined && typeof listId !== "string") return text("listId must be a string.", true);
+  if (email && listId) return text("Pass either email or listId, not both.", true);
+  if (consent !== undefined && (typeof consent !== "string" || !consent.trim() || consent.length > MAX_CONSENT || /[\u0000-\u001f\u007f]/.test(consent))) {
+    return text(`consent must be one line of text, up to ${MAX_CONSENT} characters.`, true);
+  }
+
+  let target: string;
+  let warning: string | undefined;
+  if (listId) {
+    target = listId.trim().toLowerCase();
+    if (!FORM_ID_PATTERN.test(target)) return text("That doesn't look like a sendm8 list id: it's 10 letters and digits, like w8t4n6p2cd.", true);
+  } else {
+    target = (email ?? "").trim() || PLACEHOLDER_EMAIL;
+    if (target.length > 254 || !EMAIL.test(target)) return text("That doesn't look like an email address. Pass the site owner's own address, like you@yourdomain.com.", true);
+    if (target !== PLACEHOLDER_EMAIL) {
+      const reserved = undeliverableDomain(target);
+      const throwaway = disposableDomain(target);
+      if (reserved) warning = `${reserved} can't receive mail, so this endpoint will refuse sign-ups. Use the owner's real address.`;
+      else if (throwaway) warning = `Endpoints on ${throwaway} are refused because anyone can read those inboxes. Use the owner's real address.`;
+    }
+  }
+
+  const snippet = buildListSnippet({ target, isEmail: !listId, consent: typeof consent === "string" ? consent.trim() : undefined }, ctx.origin, getLimits(ctx.env), warning);
+  return text(snippet.markdown);
+}
+
 /** Reads a built Markdown file from the static assets. */
 async function readAsset(env: Env, origin: string, path: string): Promise<string | null> {
   if (!env.ASSETS) return null;
@@ -204,6 +262,12 @@ Size
 Rate limits (approximate, per Cloudflare location)
 - ${n(limits.burstPerIpPerFormPerMinute)} submissions per minute per IP per form.
 - ${n(limits.burstPerFormPerMinute)} submissions per minute per form.
+
+Sign-up lists (/l/), which store sign-ups and never email them
+- People per list in an account: ${n(limits.subscribersPerList)}, and ${n(limits.subscribersPerUser)} across all of an account's lists.
+- People per no-account list (/l/you@example.com) once confirmed: ${n(limits.subscribersPerUnclaimedList)}. Signing in with the same address lifts it to the per-list limit.
+- Sign-ups a no-account list keeps while it waits for confirmation: ${n(limits.subscribersPerUnconfirmedList)} (then 429 list_waiting).
+- Lists count towards the forms per account.
 
 Submissions sent through Tor are refused (403 tor_not_allowed).
 Spam is kept for ${n(limits.spamRetentionDays)} days before it's deleted.

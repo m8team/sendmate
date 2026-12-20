@@ -80,6 +80,8 @@ channelRoutes.post("/forms/:formId/channels", async (c) => {
   const db = getDb(c.env);
   const user = c.get("user");
   const form = await loadOwnedForm(db, user.id, c.req.param("formId"));
+  // A list never sends anything on a sign-up, so it has nowhere to send it.
+  if (form.kind === "list") throw new ApiError(409, "list_has_no_channels", "Lists don't send sign-ups anywhere. Export the list instead.");
 
   const existing = await db.select().from(channels).where(eq(channels.formId, form.id)).all();
   if (existing.length >= getLimits(c.env).maxChannelsPerForm) {

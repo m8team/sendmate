@@ -79,6 +79,16 @@ export const limits = {
   unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
   /** Time the daily digest goes out (24h, UTC). */
   digestHourUtc: LIMITS.digestHourUtc,
+  /** Lists (/l/): people on one list in an account. */
+  subscribersPerList: LIMITS.subscribersPerList,
+  /** Lists: people on a no-account list its owner has confirmed. Signing in lifts it to subscribersPerList. */
+  subscribersPerUnclaimedList: LIMITS.subscribersPerUnclaimedList,
+  /** Lists: sign-ups a no-account list keeps while it waits for its owner to confirm. */
+  subscribersPerUnconfirmedList: LIMITS.subscribersPerUnconfirmedList,
+  /** Lists: people across all of one account's lists. */
+  subscribersPerUser: LIMITS.subscribersPerUser,
+  /** Days a no-account form or list nobody confirms is kept before it's deleted. */
+  pendingFormRetentionDays: LIMITS.pendingFormRetentionDays,
   /** Webhook request timeout, seconds (packages/shared/src/delivery.ts). */
   webhookTimeoutSeconds: DELIVERY_TIMEOUT_MS / 1000,
   /** Resend's own free plan, quoted on BYOK copy. Theirs, not ours: check it now and then. */

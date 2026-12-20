@@ -3,6 +3,8 @@ import { plural } from "../locales";
 const pl = plural("en");
 const messages = (n: number) => pl(n, { one: "1 message", other: `${n} messages` });
 const isAre = (n: number) => `${messages(n)} ${n === 1 ? "is" : "are"}`;
+const signedUp = (n: number) => pl(n, { one: "1 person has signed up", other: `${n} people have signed up` });
+const newSignUps = (n: number) => pl(n, { one: "1 new sign-up", other: `${n} new sign-ups` });
 
 /**
  * The English wording, and the shape every other language follows: `Messages` is this object's type,
@@ -67,6 +69,38 @@ export const en = {
       footer: "You're receiving this once because a form submission named this address. The link expires in 24 hours.",
       /** Plain-text version, before the link. */
       linkLabel: "Confirm (or say it's not you)",
+    },
+    /** The one-off confirmation email for a no-account list (`/l/you@example.com`), to the owner only. */
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `Confirm your sign-up list on ${v.site}` : "Confirm your sign-up list"),
+      preheader: (v: { waiting: number }) => `${signedUp(v.waiting)} so far. Confirm the list is yours.`,
+      tag: "Waiting for you",
+      heading: "People are signing up to your list.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `A sign-up form${v.site ? ` on ${v.site}` : ""} keeps its list with sendm8, for ${v.email}. ${signedUp(v.waiting)} so far.`,
+      /** Instead of heading and lead when the list was set up by a script (an AI assistant, curl), not from a page in a browser. */
+      scriptedHeading: "A sign-up list was set up for you.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `An AI assistant or a setup script has set up a sign-up list${v.site ? ` on ${v.site}` : ""} for you, such as a waitlist or a newsletter box, and signed up a test address. sendm8 keeps the list for ${v.email} to export.`,
+      claimedSite: (v: { site: string }) => `Whoever set it up says the list is for ${v.site}. We haven't checked that.`,
+      button: "Confirm the list",
+      notExpecting: (v: { notMe: string }) => `Not expecting this? Open the link and choose ${v.notMe}. We'll stop the list, delete its sign-ups and never email you about it again.`,
+      noEmail: "sendm8 never emails the people on your list. Sign in with this address to see who signed up and export the list for your own email tool.",
+      footer: "You're receiving this once because a sign-up form named this address as its owner. The link expires in 24 hours.",
+    },
+    /** Once a day, only on days with sign-ups: how the owner's lists grew. To the owner only. */
+    listSummary: {
+      subject: (v: { total: number }) => `Your sendm8 lists: ${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `${newSignUps(v.total)} in the last 24 hours.`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}.`,
+      intro: "Here's how your lists grew in the last 24 hours.",
+      /** One line per list, after its name. The numbers come formatted for the language. */
+      growth: (v: { added: string; total: string }) => `${v.added} new, ${v.total} in all`,
+      open: "Open your lists",
+      unclaimed: (v: { email: string }) => `Sign in with ${v.email} to see who signed up and export the list. It's free.`,
+      signIn: "Sign in to see your list",
+      noEmail: "sendm8 never emails the people on your list: export it and write to them from your own email tool.",
+      footer: "One email a day, and only on days someone signs up.",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `Still waiting: ${messages(v.waiting)}${v.site ? ` on ${v.site}` : ""}`,
@@ -199,6 +233,19 @@ export const en = {
       yes: "Yes, deliver them",
       no: "Not me, stop it",
     },
+    /** The confirm page when everything waiting for the address is a list. */
+    confirmList: {
+      title: "Confirm your sign-up list",
+      heading: "Is this list yours?",
+      lead: (v: { email: string }) => `A website's sign-up form keeps its list of sign-ups for ${v.email}.`,
+      yes: "Yes, it's mine",
+    },
+    confirmedList: {
+      heading: "Sorted. Your list is live.",
+      body: (v: { email: string }) => `The list belongs to ${v.email} now. You'll get a short summary on days people sign up. sendm8 never emails the people on it.`,
+      pitch: "Sign in with this email to see who signed up, remove anyone who asks, and export the list as a CSV for your own email tool. It's free, and it's one click with Google or GitHub.",
+      signIn: "Sign in to see your list",
+    },
     declined: {
       title: "Stopped",
       heading: "Done. It's stopped.",
@@ -310,6 +357,12 @@ export const en = {
     inbox_declined: "The owner of this email address has asked us not to send it form submissions. If that's you, sign in to sendm8 with this address to set up forms.",
     internal_error: "Something went wrong on our end. Please try again.",
     invalid_email: "Enter a valid email address.",
+    list_not_found: "This sign-up list doesn't exist. Check the form's action URL.",
+    list_paused: "This list isn't taking sign-ups right now.",
+    list_full: "This list is full and isn't taking new sign-ups.",
+    list_waiting: "This list is new and can't take more sign-ups until its owner confirms it. Please try again later.",
+    email_required: "Enter your email address.",
+    disposable_email: (v: { domain: string }) => `Please use an address you'll keep: ${v.domain} addresses are temporary.`,
     payload_too_large: (v: { size: string }) => `Submissions are limited to ${v.size}.`,
     field_too_large: (v: { field: string; size: string }) => `The field "${v.field}" is too long (max ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `"${v.file}" is too big. Files are limited to ${v.size}.`,
@@ -327,6 +380,13 @@ export const en = {
     body: "It’s been passed on to whoever runs the site. If they need to get back to you, they’ll use the details you gave.",
     bodyNamed: "It’s been passed on to {name}. If they need to get back to you, they’ll use the details you gave.",
     pending: "It’s saved safely. This form is new, so it’ll be passed on as soon as whoever runs the site confirms their email address.",
+    /** After a sign-up to a list (`?list=1`), instead of the message wording. */
+    listSent: "Signed up",
+    listHeading: "You’re on the list.",
+    listBody: "Thanks for signing up.",
+    listBodyNamed: "Thanks for signing up with {name}.",
+    /** With `&n=`, the sign-up's place on the list. */
+    listPosition: "You’re number {n}.",
     back: "Back",
     backTo: "Back to {host}",
     received: "Received {time}",

@@ -32,6 +32,7 @@ export const docsSectionFiles: Record<string, string> = {
   redirects: 'Redirects.astro',
   spam: 'SpamProtection.astro',
   uploads: 'FileUploads.astro',
+  lists: 'Lists.astro',
   discord: 'ConnectDiscord.astro',
   byok: 'ConnectResend.astro',
   webhooks: 'Webhooks.astro',

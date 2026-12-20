@@ -1,11 +1,11 @@
 /**
- * Fills the rail's form list (RailPigeonholes.astro) from the API: one link per form,
- * each with an unread badge, kept in step with `sendm8:forms-changed` and `sendm8:unread-changed`.
+ * Fills the rail's form list (RailPigeonholes.astro) from the API: one link per form (or list),
+ * each form with an unread badge, kept in step with `sendm8:forms-changed` and `sendm8:unread-changed`.
  * The rail survives client-side navigation, so `syncActive()` moves the open form along with the URL.
  */
 import type { FormDto } from '@sendm8/shared';
 import { friendlyError } from '../../../lib/api/errors';
-import { formIdFromPath } from '../../../lib/api/session';
+import { formIdFromPath, formPath } from '../../../lib/api/session';
 import { DATA_REFRESHED, FORMS_CHANGED, UNREAD_CHANGED, invalidate, loadForms, prefetchForm, unreadFor } from '../../../lib/api/store';
 import { unreadBadge } from './railFormat';
 
@@ -23,7 +23,10 @@ export function mountPigeonholes() {
     el.setAttribute('aria-label', badge.label);
   }
 
-  /** The form you're in shows its Inbox and Settings underneath, with the current one marked. */
+  /**
+   * The form you're in shows its Inbox and Settings underneath, with the current one marked.
+   * A list has no inbox: its page links to its settings.
+   */
   function setOpen(li: HTMLLIElement, open: boolean) {
     const id = li.dataset.hole!;
     const a = li.querySelector<HTMLAnchorElement>('.hole')!;
@@ -31,7 +34,7 @@ export function mountPigeonholes() {
     const inbox = pages.querySelector<HTMLAnchorElement>('[data-hole-inbox]')!;
     const settings = pages.querySelector<HTMLAnchorElement>('[data-hole-settings]')!;
     a.classList.toggle('is-open', open);
-    pages.hidden = !open;
+    pages.hidden = !open || li.dataset.kind === 'list';
     inbox.removeAttribute('aria-current');
     settings.removeAttribute('aria-current');
     if (!open) return;
@@ -58,8 +61,9 @@ export function mountPigeonholes() {
     for (const f of forms) {
       const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
       li.dataset.hole = f.id;
+      li.dataset.kind = f.kind ?? 'form';
       const a = li.querySelector<HTMLAnchorElement>('a')!;
-      a.href = `/app/forms/${f.id}`;
+      a.href = formPath(f);
       li.querySelector('.hole-dot')!.classList.add(`s-${f.status}`);
       li.querySelector('.hole-name')!.textContent = f.name;
       if ((seen.get(f.name) ?? 0) > 1) {
@@ -115,7 +119,7 @@ export function mountPigeonholes() {
   // Start loading a form's inbox while the pointer is on its link, so the click lands on data.
   holes.addEventListener('pointerover', (e) => {
     const li = (e.target as HTMLElement).closest<HTMLLIElement>('[data-hole]');
-    if (li?.dataset.hole) prefetchForm(li.dataset.hole);
+    if (li?.dataset.hole && li.dataset.kind !== 'list') prefetchForm(li.dataset.hole);
   });
   window.addEventListener(UNREAD_CHANGED, (e) => {
     const { formId, count, more } = (e as CustomEvent<{ formId: string; count: number; more: boolean }>).detail;

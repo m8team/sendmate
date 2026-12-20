@@ -14,6 +14,7 @@ import { useChannels } from './useChannels';
 import { useEmailBudget } from './useEmailBudget';
 import { useSettingsDraft } from './useSettingsDraft';
 import { useSettingsTabs } from './useSettingsTabs';
+import { emailAddressOf } from '../inbox/formStatus';
 
 export interface SettingsLimits {
   digestHourUtc: number;
@@ -33,7 +34,9 @@ export interface FormSettingsProps {
 
 function createContext(props: FormSettingsProps, onFormUpdated: (form: Form) => void) {
   const limits = computed(() => props.limits);
-  const tabs = useSettingsTabs();
+  /** A list shares this page, without channels, the instant/digest choice or the AI check. */
+  const isList = props.form.kind === 'list';
+  const tabs = useSettingsTabs(props.form.kind);
   const draft = useSettingsDraft({ form: props.form, selectTab: tabs.selectTab, onSaved: onFormUpdated });
 
   /* Supporting data: email usage, addresses, field names */
@@ -65,6 +68,8 @@ function createContext(props: FormSettingsProps, onFormUpdated: (form: Form) => 
       .then((emails) => (addresses.value = emails))
       .catch(() => {})
       .finally(() => (addressesLoaded.value = true));
+    // Field names drive the reply-to and phishing hints, which a list doesn't show.
+    if (isList) return;
     api
       .listSubmissions(draft.current.value.id, { filter: 'all', limit: 25 })
       .then((recent) => (fieldNames.value = fieldNamesFrom(recent.data.filter((s) => s.status !== 'held'))))
@@ -94,6 +99,7 @@ function createContext(props: FormSettingsProps, onFormUpdated: (form: Form) => 
 
   return {
     onFormUpdated,
+    isList,
     limits,
     ...tabs,
     ...draft,
@@ -106,7 +112,7 @@ function createContext(props: FormSettingsProps, onFormUpdated: (form: Form) => 
     deleted,
     status: computed(() => draft.current.value.status),
     /** The address part of a zero-signup form's `/f/you@example.com` endpoint. */
-    zeroSignupAddress: computed(() => draft.current.value.emailEndpoint?.split('/f/')[1] ?? null),
+    zeroSignupAddress: computed(() => emailAddressOf(draft.current.value.emailEndpoint) ?? null),
   };
 }
 

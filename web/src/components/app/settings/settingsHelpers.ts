@@ -1,5 +1,5 @@
 /** Small pure helpers for the settings panels: snippets, usage maths and status copy. */
-import type { FormStatus } from '../../../lib/api/types';
+import type { FormKind, FormStatus, NotifyMode } from '../../../lib/api/types';
 import { intlLocale, t } from '../../../i18n';
 
 /** Escapes user data before it goes into a catalogue string rendered as HTML. */
@@ -36,17 +36,27 @@ export function submissionsLabel(total: number | undefined) {
   return t.settings.submissions({ n: total, count: formatCount(total) });
 }
 
+/** The Danger zone's wording for a form, or for a list where it differs. */
+export const dangerWords = (kind: FormKind) => (kind === 'list' ? t.lists.danger : t.settings.danger);
+
 /** The tag next to "Pause form" / "Resume form". */
-export function statusTag(status: FormStatus): { cls: string; text: string } {
+export function statusTag(status: FormStatus, kind: FormKind = 'form'): { cls: string; text: string } {
   if (status === 'paused') return { cls: 'tag tag-warn', text: t.settings.danger.tagPaused };
-  if (status === 'active') return { cls: 'tag tag-ok', text: t.settings.danger.tagActive };
+  if (status === 'active') return { cls: 'tag tag-ok', text: dangerWords(kind).tagActive };
   return { cls: 'tag tag-plain', text: status === 'disabled' ? t.settings.danger.tagDisabled : t.settings.danger.tagPending };
 }
 
 /** Pending and disabled forms can't be paused or resumed from settings. */
 export const statusLocked = (status: FormStatus) => status === 'pending_confirmation' || status === 'disabled';
 
-export function pauseDescription(status: FormStatus) {
-  if (statusLocked(status)) return t.settings.danger.locked;
-  return status === 'paused' ? t.settings.danger.pausedDesc : t.settings.danger.activeDesc;
+export function pauseDescription(status: FormStatus, kind: FormKind = 'form') {
+  const words = dangerWords(kind);
+  if (statusLocked(status)) return words.locked;
+  return status === 'paused' ? words.pausedDesc : words.activeDesc;
 }
+
+/**
+ * A list's "Daily summary email" switch as a notify mode. A list sends its summary for any mode but
+ * "off", so switching it back on restores the saved mode, or "digest" when that was "off" too.
+ */
+export const listSummaryMode = (on: boolean, saved: NotifyMode): NotifyMode => (!on ? 'off' : saved === 'off' ? 'digest' : saved);

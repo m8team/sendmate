@@ -41,6 +41,7 @@ import type {
   SubmissionFilter,
   SubmitFailure,
   SubmitSuccess,
+  SubscriberDto,
 } from '@sendm8/shared';
 import { ApiRequestError, apiFetch, request, requestPage } from './client';
 
@@ -66,6 +67,16 @@ export type CreateChannelInput =
   | { type: 'slack'; webhookUrl: string }
   | { type: 'telegram'; botToken: string; chatId: string }
   | { type: 'webhook'; url: string };
+
+export interface ListSubscribersQuery {
+  /** Only people whose address contains this. */
+  q?: string;
+  cursor?: string | null;
+  limit?: number;
+}
+
+/** A page of people on a list, newest first, with how many are on it in all. */
+export type SubscriberPage = Page<SubscriberDto> & { total: number };
 
 export interface ListSubmissionsQuery {
   filter?: SubmissionFilter;
@@ -128,6 +139,18 @@ export const api = {
   setTurnstile: (id: string, secretKey: string) =>
     request<{ turnstileConfigured: boolean }>(`/api/forms/${enc(id)}/turnstile`, { method: 'PUT', body: { secretKey } }),
   deleteTurnstile: (id: string) => request<void>(`/api/forms/${enc(id)}/turnstile`, { method: 'DELETE' }),
+
+  // ── Lists (a list is a form with kind "list": the calls above read, change and delete it) ──
+  createList: (name: string) => request<FormDto>('/api/forms', { method: 'POST', body: { name: name.trim(), kind: 'list' } }),
+  listSubscribers: (listId: string, q: ListSubscribersQuery = {}) =>
+    apiFetch(`/api/lists/${enc(listId)}/subscribers`, { query: { q: q.q?.trim(), cursor: q.cursor, limit: q.limit } }).then(
+      (res) => res.json() as Promise<SubscriberPage>,
+    ),
+  deleteSubscriber: (listId: string, subscriberId: string) => request<void>(`/api/lists/${enc(listId)}/subscribers/${enc(subscriberId)}`, { method: 'DELETE' }),
+  /** Removes whoever signed up with this address, however they spelled it. */
+  removeAddress: (listId: string, email: string) => request<{ removed: number }>(`/api/lists/${enc(listId)}/remove`, { method: 'POST', body: { email: email.trim() } }),
+  /** The whole list as a CSV download: a plain link, so the browser saves it with the server's file name. */
+  listExportUrl: (listId: string) => `/api/lists/${enc(listId)}/export`,
 
   // ── Submissions ─────────────────────────────────────────────────────────
   listSubmissions: (formId: string, q: ListSubmissionsQuery = {}) =>
