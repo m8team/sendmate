@@ -24,6 +24,17 @@ export interface ChangelogEntry {
 // Newest first. Entries sharing a date are ordered newest-first within that day too.
 export const changelog: ChangelogEntry[] = [
   {
+    slug: 'sign-up-lists',
+    date: '2026-12-20',
+    title: 'Sign-up lists for waitlists and newsletters',
+    tags: ['Feature'],
+    summary: 'Point a waitlist or newsletter box at /l/ and sendm8 keeps who signed up, with their place on the list and a consent record. It never emails them: you export the list and write to people with your own tool.',
+    body: [
+      'A sign-up list collects email addresses instead of messages. Post a form to <code>/l/</code> with your list’s id, or with your own email address to start one without an account, the same way <code>/f/</code> works. Each person gets a place on the list, which a JSON response returns so your page can say “You’re number 1,204”, and <code>/l/&lt;id&gt;/count</code> gives any page the running total.',
+      'sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. A sign-up form accepts any address, so a list that wrote to it could be used to send email to strangers. Export the list as CSV, with each person’s consent record, and send from the tool you already use. You get a daily count of sign-ups, and you remove anyone who asks from the dashboard. <a href="/docs/lists/">Read the docs</a>.',
+    ],
+  },
+  {
     slug: 'fifty-instant-emails',
     date: '2026-11-23',
     title: '50 instant emails a day, up from 10',
