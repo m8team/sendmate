@@ -128,9 +128,21 @@ const utcTime = (ms: number) => `${new Date(ms).toISOString().slice(11, 16)} UTC
  */
 export async function pendingConfirmationNote(env: Env, form: FormRow, now = Date.now()): Promise<string | null> {
   if (form.status !== "pending_confirmation" || !form.ownerEmail) return null;
-  const address = await unclaimedAddress(getDb(env), form.ownerEmail);
+  const confirmation = await env.DB.prepare(
+    `SELECT a.token_sent_at AS sentAt, ${CONFIRMATION_BOUNCED} AS bounced
+     FROM forms f JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
+     WHERE f.id = ?1`,
+  )
+    .bind(form.id)
+    .first<{ sentAt: number | null; bounced: number }>();
   const to = maskEmail(form.ownerEmail);
-  const sentAt = address?.tokenSentAt ?? null;
+  if (confirmation?.bounced) {
+    return (
+      `Stored, but the confirmation email to ${to} bounced: that address can't receive mail, so nothing will be delivered to it. ` +
+      `Check the address with the site's owner, and if it's wrong, post to the endpoint for the right one.`
+    );
+  }
+  const sentAt = confirmation?.sentAt ?? null;
   if (sentAt === null || sentAt < now - CONFIRM_COOLDOWN_MS) {
     // Due another link, unless today's confirmation emails are used up: then say none went.
     const blocked = await confirmationEmailBlocked(env.DB, getLimits(env), formInbox(form)!, now);
@@ -151,6 +163,15 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
   );
 }
 
+/**
+ * SQL, true when this form's own confirmation email hard-bounced: the owner address (`a`, unclaimed) was
+ * last sent a link on or after the form (`f`) was made, and a bounce for it was recorded after that. Not a
+ * complaint, and not a bounce from before the link went, since then no confirmation was sent for this form:
+ * so it tells whoever posts no more than that the link they were told about didn't arrive.
+ */
+const CONFIRMATION_BOUNCED = `EXISTS (SELECT 1 FROM email_suppressions z WHERE z.email = a.email AND z.reason = 'bounce'
+  AND a.token_sent_at IS NOT NULL AND a.token_sent_at >= f.created_at AND z.created_at >= a.token_sent_at)`;
+
 export type ConfirmationStatus = "pending" | "active" | "paused" | "declined" | "disabled" | "deleted";
 
 /** What a form's status link answers (routes/status.ts). Nothing about the form or its owner beyond this. */
@@ -160,6 +181,8 @@ export interface StatusReport {
   confirmation_sent_at: string | null;
   /** While the form waits: when a new submission, or the owner on an expired link's page, can send a fresh link. */
   can_resend_at: string | null;
+  /** The confirmation email to the owner's address bounced, so the address is likely mistyped. */
+  confirmation_bounced: boolean;
 }
 
 const isoOrNull = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
@@ -167,19 +190,21 @@ const isoOrNull = (ms: number | null) => (ms === null ? null : new Date(ms).toIS
 /** Where a form's confirmation stands, in one query. A form that no longer exists is "deleted". */
 export async function confirmationStatus(env: Env, formId: string, now = Date.now()): Promise<StatusReport> {
   const row = await env.DB.prepare(
-    `SELECT f.status, f.flagged_reason AS flaggedReason, a.token_sent_at AS sentAt
+    `SELECT f.status, f.flagged_reason AS flaggedReason, a.token_sent_at AS sentAt, ${CONFIRMATION_BOUNCED} AS bounced
      FROM forms f LEFT JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
      WHERE f.id = ?1`,
   )
     .bind(formId)
-    .first<{ status: FormRow["status"]; flaggedReason: string | null; sentAt: number | null }>();
-  if (!row) return { status: "deleted", confirmation_sent_at: null, can_resend_at: null };
+    .first<{ status: FormRow["status"]; flaggedReason: string | null; sentAt: number | null; bounced: number }>();
+  const settled = { confirmation_sent_at: null, can_resend_at: null, confirmation_bounced: false };
+  if (!row) return { status: "deleted", ...settled };
   if (row.status === "pending_confirmation") {
-    const resendAt = row.sentAt === null ? now : Math.max(now, row.sentAt + CONFIRM_COOLDOWN_MS);
-    return { status: "pending", confirmation_sent_at: isoOrNull(row.sentAt), can_resend_at: isoOrNull(resendAt) };
+    // Nothing more is ever sent to an address that bounced.
+    const resendAt = row.bounced ? null : row.sentAt === null ? now : Math.max(now, row.sentAt + CONFIRM_COOLDOWN_MS);
+    return { status: "pending", confirmation_sent_at: isoOrNull(row.sentAt), can_resend_at: isoOrNull(resendAt), confirmation_bounced: Boolean(row.bounced) };
   }
   const status = row.status === "disabled" ? (row.flaggedReason === DECLINED_REASON ? "declined" : "disabled") : row.status;
-  return { status, confirmation_sent_at: null, can_resend_at: null };
+  return { status, ...settled };
 }
 
 /**

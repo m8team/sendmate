@@ -661,6 +661,7 @@ describe("the status link", () => {
       status: "pending",
       confirmation_sent_at: new Date(sentAt).toISOString(),
       can_resend_at: new Date(sentAt + 24 * hour).toISOString(),
+      confirmation_bounced: false,
     });
     // Nothing about the owner: not the address, masked or whole.
     expect(text).not.toContain("@");
@@ -668,7 +669,7 @@ describe("the status link", () => {
     // Confirmed: active, and nothing pending to send.
     const { token } = await confirmationToken(http, email);
     await postConfirm(token, "confirm");
-    expect(await (await check(first.status_url!)).json()).toEqual({ status: "active", confirmation_sent_at: null, can_resend_at: null });
+    expect(await (await check(first.status_url!)).json()).toEqual({ status: "active", confirmation_sent_at: null, can_resend_at: null, confirmation_bounced: false });
     // A live form's JSON response has no status link; nor does a browser's post, which gets a redirect.
     expect((await (await postJson(email, { message: "live" })).json<Pending>()).status_url).toBeUndefined();
     await waitFor(async () => http.emails().find((e) => e.text?.includes("live")));
@@ -680,10 +681,10 @@ describe("the status link", () => {
     const { status_url } = await (await postJson(email, { message: "unwanted" })).json<Pending>();
     const { token } = await confirmationToken(http, email);
     await postConfirm(token, "decline");
-    expect(await (await check(status_url!)).json()).toEqual({ status: "declined", confirmation_sent_at: null, can_resend_at: null });
+    expect(await (await check(status_url!)).json()).toEqual({ status: "declined", confirmation_sent_at: null, can_resend_at: null, confirmation_bounced: false });
 
     await db().delete(forms).where(eq(forms.ownerEmail, email));
-    expect(await (await check(status_url!)).json()).toEqual({ status: "deleted", confirmation_sent_at: null, can_resend_at: null });
+    expect(await (await check(status_url!)).json()).toEqual({ status: "deleted", confirmation_sent_at: null, can_resend_at: null, confirmation_bounced: false });
   });
 
   it("works for its own form only, never by email address, and expires after a week", async () => {
@@ -705,6 +706,37 @@ describe("the status link", () => {
     expect(expired.status).toBe(410);
     expect((await expired.json<{ error: { code: string } }>()).error.code).toBe("status_link_expired");
     expect((await check(await statusUrl(env, form.id, Date.now() - 6 * 24 * hour))).status).toBe(200);
+  });
+
+  it("says when the form's own confirmation bounced, so the assistant can ask for the right address", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const { status_url } = await (await postJson(email, { message: "Setup test" })).json<Pending>();
+    await confirmationToken(http, email);
+    await suppress(db(), email, "bounce", "mailbox does not exist");
+
+    const later = await (await postJson(email, { message: "again" })).json<Pending>();
+    expect(later.message).toContain(`the confirmation email to ${email[0]}…@zero-signup.dev bounced`);
+    expect(later.message).toContain("if it's wrong, post to the endpoint for the right one");
+    expect(later.message).not.toContain(email);
+    expect(await (await check(status_url!)).json()).toMatchObject({ status: "pending", can_resend_at: null, confirmation_bounced: true });
+  });
+
+  it("says nothing of a complaint, or of a bounce from before the form's confirmation went", async () => {
+    const http = mockFetch();
+    const complained = uniqueEmail();
+    const first = await (await postJson(complained, { message: "hi" })).json<Pending>();
+    await confirmationToken(http, complained);
+    await suppress(db(), complained, "complaint", "spam complaint");
+    expect((await (await postJson(complained, { message: "again" })).json<Pending>()).message).not.toContain("bounced");
+    expect(await (await check(first.status_url!)).json()).toMatchObject({ confirmation_bounced: false });
+
+    // Suppressed before this endpoint existed: no confirmation went for it, so there's none to report.
+    const earlier = uniqueEmail();
+    await suppress(db(), earlier, "bounce", "mailbox does not exist", Date.now() - 1000);
+    const res = await (await postJson(earlier, { message: "hi" })).json<Pending>();
+    expect(res.message).not.toContain("bounced");
+    expect(await (await check(res.status_url!)).json()).toMatchObject({ confirmation_bounced: false });
   });
 
   it("is rate-limited per IP like other public actions", async () => {
