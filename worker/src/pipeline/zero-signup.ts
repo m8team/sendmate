@@ -379,9 +379,10 @@ export const originOf = (meta: Pick<SubmissionMeta, "referrer" | "userAgent" | "
 });
 
 /**
- * Posted by a script rather than from a page in a browser: no browser user agent, or no Referer. Over half
- * of new email endpoints start this way, an AI assistant setting the form up for someone, so their owner
- * may never have heard of sendm8.
+ * Posted by a script rather than from a page in a browser: no browser user agent, or no page address (the
+ * submit route passes the Referer, or failing that the Origin a browser sends with a cross-site post). Over
+ * half of new email endpoints start this way, an AI assistant setting the form up for someone, so their
+ * owner may never have heard of sendm8.
  */
 export const fromScript = (origin: SubmissionOrigin | null) => !fromBrowser(origin?.userAgent) || !origin?.referrer;
 

@@ -168,6 +168,16 @@ describe("first submission to an email endpoint", () => {
     }
   });
 
+  it("keeps the usual wording for a browser on a page that sends no Referer, going by its Origin", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    await postJson(email, { message: "A real enquiry" }, { origin: "https://adas-site.dev", "user-agent": BROWSER_UA });
+    const { email: sent } = await confirmationToken(http, email);
+    expect(sent.text).toContain("You've got mail waiting.");
+    expect(sent.text).toContain("A form on adas-site.dev is set up to send its submissions");
+    expect(sent.text).not.toContain("A form was set up for you.");
+  });
+
   it("names the site given in _site when no page sent the post, as what whoever set it up said", async () => {
     const http = mockFetch();
     const email = uniqueEmail();

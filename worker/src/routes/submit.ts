@@ -421,7 +421,10 @@ submitRoutes.post("/:formId", async (c) => {
       // Read before dispatch runs, since dispatch may send the confirmation and move its timestamp.
       if (status === "ok") pending = await pendingConfirmationNote(env, form, now);
       if (status === "ok") {
-        c.executionCtx.waitUntil(dispatchStored(env, form, id, { referrer: c.req.header("referer") ?? null, userAgent: c.req.header("user-agent") ?? null, site: stated }).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
+        // A page with `Referrer-Policy: no-referrer` sends no Referer, but a browser still sends Origin with a
+        // cross-site post: that is a page too, not a script, and it names the site just as well.
+        const pageAddress = c.req.header("referer") ?? c.req.header("origin") ?? null;
+        c.executionCtx.waitUntil(dispatchStored(env, form, id, { referrer: pageAddress, userAgent: c.req.header("user-agent") ?? null, site: stated }).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
       }
       if (newZeroSignup) alertFormCreated(env, newZeroSignup, { ownerEmail: newZeroSignup.ownerEmail, endpoint: "email", site: submittingHost });
       if (status === "held") alertSubmissionHeld(env, form, reasons);
