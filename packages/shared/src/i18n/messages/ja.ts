@@ -100,6 +100,34 @@ export const ja: Messages = {
       notSpam: "スパムではない",
       notSpamHint: "判定がきわどかったものを下に載せています。本物のメッセージが混ざっていたら、「スパムではない」リンクで受信箱に戻り、あなたに届きます。",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form}が月間上限に近づいています`,
+      preheader: "上限に達すると、翌月1日まで新しい送信は受け付けられません。",
+      tag: "上限間近",
+      heading: "フォームが月間上限に近づいています。",
+      lead: (v: { limit: string }) => `各フォームが受け付けられる送信は、暦月（UTC）あたり${v.limit}件です。今月のこれまでの件数：`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}：${v.used} / ${v.limit}件`,
+      atCap: "上限に達すると、新しい送信は保留されずに拒否されます。訪問者には、フォームが月間上限に達したというエラーが表示されます。件数は毎月1日にリセットされます。",
+      fix: "スパムも件数に含まれます。ボットがフォームに送信している場合はスパムフォルダで分かります。フォーム設定のハニーポット項目、CAPTCHA、許可するサイトの一覧で止められます。本物のメッセージでさらに必要なら、sendm8は上限なしでセルフホストできます。",
+      button: "スパムフォルダを確認",
+      footer: "このメールは月に1回までお送りします。",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `sendm8のファイル保存容量：${v.limit}中${v.used}を使用`,
+      tag: "保存容量",
+      heading: "ファイルの保存容量が残り少なくなっています。",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `フォームからアップロードされたファイルが、アカウントの容量${v.limit}のうち${v.used}を使っています。`
+          : `フォームからアップロードされたファイルが、アカウントのないフォームの容量${v.limit}のうち${v.used}を使っています。`,
+      atCap: "容量がいっぱいになっても、メッセージは引き続き届きますが、添付ファイルは保存されません。",
+      fixAccount: "不要になったメッセージを削除すると、そのファイルも削除され、容量が空きます。",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `${v.email}で無料でログインすると、新しいファイルはアカウントの容量${v.accountLimit}に数えられます。古いメッセージを削除して、そのファイルの容量を空けることもできます。`,
+      buttonAccount: "フォームを開く",
+      buttonUnclaimed: "ログイン",
+      footer: "このメールは、保存容量が80%を超えている間、月に1回までお送りします。",
+    },
     digest: {
       subject: (v: { total: number }) => `sendm8ダイジェスト：新しい送信${pl(v.total, { other: `${v.total}件` })}`,
       preheader: (v: { total: number }) => `今日は新しい送信が${pl(v.total, { other: `${v.total}件` })}ありました。`,

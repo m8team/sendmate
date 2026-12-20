@@ -108,6 +108,34 @@ export const tr: Messages = {
       notSpam: "Spam değil",
       notSpamHint: "Kıl payı spam sayılanlar aşağıda. Aralarında gerçek bir mesaj mı var? “Spam değil” bağlantısı onu gelen kutunuza taşır ve size iletir.",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} aylık sınırına yaklaştı`,
+      preheader: "Sınıra ulaşıldığında yeni gönderimler ayın 1'ine kadar reddedilir.",
+      tag: "Sınıra yakın",
+      heading: "Bir form aylık sınırına yaklaştı.",
+      lead: (v: { limit: string }) => `Her form takvim ayı başına (UTC) ${v.limit} gönderim kabul eder. Bu ay şimdiye kadar:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} / ${v.limit}`,
+      atCap: "Sınıra ulaşıldığında yeni gönderimler sıraya alınmaz, reddedilir: ziyaretçiler formun aylık sınırına ulaştığını söyleyen bir hata görür. Sayaç ayın 1'inde sıfırlanır.",
+      fix: "Spam da sayılır. Bir formu bir bot dolduruyorsa bunu formun spam klasöründe görürsünüz; form ayarlarındaki bir honeypot alanı, bir captcha ya da izin verilen siteler listesi onu durdurur. Mesajlar gerçekse ve daha fazlasına ihtiyacınız varsa, sendm8'i sınır olmadan kendiniz barındırabilirsiniz.",
+      button: "Spam klasörünü kontrol et",
+      footer: "Bunu ayda en fazla bir kez gönderiyoruz.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `sendm8 dosya alanınız: ${v.limit} alanın ${v.used} kadarı dolu`,
+      tag: "Depolama",
+      heading: "Dosya alanınız doluyor.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Formlarınız üzerinden yüklenen dosyalar, hesabınızın ${v.limit} alanının ${v.used} kadarını kaplıyor.`
+          : `Formunuz üzerinden yüklenen dosyalar, hesabı olmayan bir formun ${v.limit} alanının ${v.used} kadarını kaplıyor.`,
+      atCap: "Alan dolduğunda mesajlar gelmeye devam eder, ancak onlarla gönderilen dosyalar saklanmaz.",
+      fixAccount: "Artık ihtiyacınız olmayan mesajları silerseniz dosyaları da silinir ve yer açılır.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `${v.email} ile ücretsiz giriş yapın; yeni dosyalar bir hesabın ${v.accountLimit} alanından sayılır. Orada eski mesajları silerek dosyalarının kapladığı yeri de açabilirsiniz.`,
+      buttonAccount: "Formlarınızı açın",
+      buttonUnclaimed: "Giriş yap",
+      footer: "Bunu, alan %80'in üzerinde dolu kaldığı sürece ayda en fazla bir kez gönderiyoruz.",
+    },
     digest: {
       subject: (v: { total: number }) => `sendm8 özetiniz: ${newSubmissions(v.total)}`,
       preheader: (v: { total: number }) => `Bugün ${newSubmissions(v.total)} var.`,

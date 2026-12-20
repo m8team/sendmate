@@ -112,6 +112,36 @@ export const en = {
       notSpam: "Not spam",
       notSpamHint: "The closest calls are listed below. Something real among them? Its Not spam link moves it to your inbox and sends it on to you.",
     },
+    /** To an account when its forms pass 80% of the monthly cap (pipeline/limit-warnings.ts). */
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} is close to its monthly limit`,
+      preheader: "At the limit, new submissions are turned away until the 1st.",
+      tag: "Near the limit",
+      heading: "A form is close to its monthly limit.",
+      lead: (v: { limit: string }) => `Each form keeps ${v.limit} submissions a calendar month (UTC). So far this month:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} of ${v.limit}`,
+      atCap: "At the limit, new submissions are turned away, not queued: visitors see an error saying the form has reached its monthly limit. The count starts again on the 1st.",
+      fix: "Spam counts too. If a bot is filling a form in, its spam folder will show it, and a honeypot field, a captcha or a list of allowed websites in the form's settings will stop it. If the messages are real and you need more, sendm8 can be self-hosted without the limit.",
+      button: "Check its spam folder",
+      footer: "We send this at most once a month.",
+    },
+    /** When file storage (an account's, or a no-account form's) passes 80% of its cap. */
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Your sendm8 file storage: ${v.used} of ${v.limit} used`,
+      tag: "Storage",
+      heading: "Your file storage is filling up.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Files uploaded through your forms take up ${v.used} of the ${v.limit} your account has.`
+          : `Files uploaded through your form take up ${v.used} of the ${v.limit} a form without an account has.`,
+      atCap: "Once it's full, messages still arrive, but the files sent with them aren't kept.",
+      fixAccount: "Deleting messages you no longer need deletes their files too, and frees the space.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Sign in with ${v.email}, free, and new files count toward an account's ${v.accountLimit} instead. You can delete old messages there too, which frees their files' space.`,
+      buttonAccount: "Open your forms",
+      buttonUnclaimed: "Sign in",
+      footer: "We send this at most once a month, while storage is over 80% full.",
+    },
     digest: {
       subject: (v: { total: number }) => `Your sendm8 digest: ${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })}`,
       preheader: (v: { total: number }) => `${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })} today.`,

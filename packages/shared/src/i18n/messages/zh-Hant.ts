@@ -100,6 +100,34 @@ export const zhHant: Messages = {
       notSpam: "不是垃圾訊息",
       notSpamHint: "下面列出了最難判斷的幾則。其中有真正的訊息嗎？點它的「不是垃圾訊息」連結，它就會移回收件匣並寄給您。",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} 即將達到每月上限`,
+      preheader: "達到上限後，新的提交會被拒絕，直到下個月 1 日。",
+      tag: "接近上限",
+      heading: "有表單即將達到每月上限。",
+      lead: (v: { limit: string }) => `每個表單每個日曆月（UTC）最多接收 ${v.limit} 則提交。本月到目前為止：`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}：${v.used} / ${v.limit}`,
+      atCap: "達到上限後，新的提交會直接被拒絕，不會排隊：訪客會看到表單已達每月上限的錯誤訊息。計數在每月 1 日重新開始。",
+      fix: "垃圾訊息也會計入。如果有機器人在填寫表單，它的垃圾訊息匣會顯示出來；在表單設定中加入蜜罐欄位、驗證碼或允許的網站清單就能擋下它。如果訊息都是真的而您需要更多，可以自行架設 sendm8，沒有這個上限。",
+      button: "查看它的垃圾訊息匣",
+      footer: "這封郵件每月最多寄送一次。",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `您的 sendm8 檔案儲存空間：已用 ${v.used}，共 ${v.limit}`,
+      tag: "儲存空間",
+      heading: "您的檔案儲存空間快滿了。",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `透過您的表單上傳的檔案占用了帳戶 ${v.limit} 空間中的 ${v.used}。`
+          : `透過您的表單上傳的檔案占用了無帳戶表單 ${v.limit} 空間中的 ${v.used}。`,
+      atCap: "存滿後，訊息仍會照常送達，但隨附的檔案不會保存。",
+      fixAccount: "刪除不再需要的訊息，其檔案也會一併刪除，進而釋出空間。",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `用 ${v.email} 免費登入後，新檔案將計入帳戶的 ${v.accountLimit} 空間。您也可以在那裡刪除舊訊息，釋出其檔案占用的空間。`,
+      buttonAccount: "開啟您的表單",
+      buttonUnclaimed: "登入",
+      footer: "儲存空間使用超過 80% 期間，這封郵件每月最多寄送一次。",
+    },
     digest: {
       subject: (v: { total: number }) => `您的 sendm8 摘要：${responses(v.total)}`,
       preheader: (v: { total: number }) => `今天有 ${responses(v.total)}。`,

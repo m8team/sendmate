@@ -133,6 +133,34 @@ export const de: Messages = {
       notSpam: "Kein Spam",
       notSpamHint: "Die knappsten Fälle stehen unten. Ist etwas Echtes dabei? Über „Kein Spam“ kommt es in Ihren Posteingang und wird Ihnen zugestellt.",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} nähert sich seinem Monatslimit`,
+      preheader: "Am Limit werden neue Einsendungen bis zum 1. abgewiesen.",
+      tag: "Fast am Limit",
+      heading: "Ein Formular ist fast an seinem Monatslimit.",
+      lead: (v: { limit: string }) => `Jedes Formular nimmt ${v.limit} Einsendungen pro Kalendermonat (UTC) an. Bisher in diesem Monat:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} von ${v.limit}`,
+      atCap: "Am Limit werden neue Einsendungen abgewiesen, nicht zurückgestellt: Besucher sehen eine Fehlermeldung, dass das Formular sein Monatslimit erreicht hat. Am 1. beginnt die Zählung neu.",
+      fix: "Spam zählt mit. Füllt ein Bot ein Formular aus, sehen Sie das in seinem Spam-Ordner, und ein Honeypot-Feld, ein Captcha oder eine Liste erlaubter Websites in den Einstellungen des Formulars stoppen ihn. Sind die Nachrichten echt und brauchen Sie mehr, können Sie sendm8 ohne Limit selbst hosten.",
+      button: "Spam-Ordner prüfen",
+      footer: "Wir schicken das höchstens einmal im Monat.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Ihr sendm8-Dateispeicher: ${v.used} von ${v.limit} belegt`,
+      tag: "Speicher",
+      heading: "Ihr Dateispeicher wird voll.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Über Ihre Formulare hochgeladene Dateien belegen ${v.used} der ${v.limit}, die Ihr Konto hat.`
+          : `Über Ihr Formular hochgeladene Dateien belegen ${v.used} der ${v.limit}, die ein Formular ohne Konto hat.`,
+      atCap: "Ist er voll, kommen Nachrichten weiter an, aber die mitgeschickten Dateien werden nicht gespeichert.",
+      fixAccount: "Wenn Sie Nachrichten löschen, die Sie nicht mehr brauchen, werden auch ihre Dateien gelöscht und der Platz wird frei.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Melden Sie sich kostenlos mit ${v.email} an, dann zählen neue Dateien zu den ${v.accountLimit} eines Kontos. Dort können Sie auch alte Nachrichten löschen und so den Platz ihrer Dateien freigeben.`,
+      buttonAccount: "Zu Ihren Formularen",
+      buttonUnclaimed: "Anmelden",
+      footer: "Wir schicken das höchstens einmal im Monat, solange der Speicher zu über 80 % belegt ist.",
+    },
     digest: {
       subject: (v: { total: number }) => `Ihre sendm8-Zusammenfassung: ${newSubmissions(v.total)}`,
       preheader: (v: { total: number }) => `Heute: ${newSubmissions(v.total)}.`,

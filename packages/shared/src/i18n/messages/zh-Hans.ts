@@ -100,6 +100,34 @@ export const zhHans: Messages = {
       notSpam: "不是垃圾信息",
       notSpamHint: "下面列出了最拿不准的几条。其中有真实留言吗？点它的“不是垃圾信息”链接，它就会移回收件箱并发送给您。",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} 即将达到每月上限`,
+      preheader: "达到上限后，新提交会被拒绝，直到下月 1 日。",
+      tag: "接近上限",
+      heading: "有表单即将达到每月上限。",
+      lead: (v: { limit: string }) => `每个表单每个自然月（UTC）最多接收 ${v.limit} 条提交。本月到目前为止：`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}：${v.used} / ${v.limit}`,
+      atCap: "达到上限后，新提交会被直接拒绝，不会排队：访客会看到表单已达到每月上限的错误提示。计数在每月 1 日重新开始。",
+      fix: "垃圾信息也会计入。如果有机器人在填写表单，它的垃圾信息文件夹会显示出来；在表单设置中添加蜜罐字段、验证码或允许的网站列表可以拦住它。如果留言都是真实的并且您需要更多，可以自行部署 sendm8，没有这个上限。",
+      button: "查看它的垃圾信息",
+      footer: "这封邮件每月最多发送一次。",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `您的 sendm8 文件存储：已用 ${v.used}，共 ${v.limit}`,
+      tag: "存储",
+      heading: "您的文件存储快满了。",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `通过您的表单上传的文件占用了账户 ${v.limit} 空间中的 ${v.used}。`
+          : `通过您的表单上传的文件占用了无账户表单 ${v.limit} 空间中的 ${v.used}。`,
+      atCap: "存满后，留言仍会照常送达，但随附的文件不会保存。",
+      fixAccount: "删除不再需要的留言，其文件也会一并删除，从而释放空间。",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `用 ${v.email} 免费登录后，新文件将计入账户的 ${v.accountLimit} 空间。您还可以在那里删除旧留言，释放其文件占用的空间。`,
+      buttonAccount: "打开您的表单",
+      buttonUnclaimed: "登录",
+      footer: "存储占用超过 80% 期间，这封邮件每月最多发送一次。",
+    },
     digest: {
       subject: (v: { total: number }) => `您的 sendm8 摘要：${submissions(v.total)}`,
       preheader: (v: { total: number }) => `今天有 ${submissions(v.total)}。`,

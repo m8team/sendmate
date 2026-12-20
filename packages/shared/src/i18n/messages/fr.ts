@@ -140,6 +140,34 @@ export const fr: Messages = {
       notSpam: "Pas du spam",
       notSpamHint: "Les cas les plus serrés sont listés ci-dessous. Un vrai message parmi eux\u{202f}? Son lien «\u{202f}Pas du spam\u{202f}» le remet dans votre boîte de réception et vous le transmet.",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} approche de sa limite mensuelle`,
+      preheader: "À la limite, les nouveaux envois sont refusés jusqu’au 1er du mois.",
+      tag: "Presque à la limite",
+      heading: "Un formulaire approche de sa limite mensuelle.",
+      lead: (v: { limit: string }) => `Chaque formulaire accepte ${v.limit} envois par mois civil (UTC). Ce mois-ci, pour l’instant\u{202f}:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}\u{202f}: ${v.used} sur ${v.limit}`,
+      atCap: "À la limite, les nouveaux envois sont refusés, pas mis en attente\u{202f}: les visiteurs voient une erreur indiquant que le formulaire a atteint sa limite mensuelle. Le compteur repart à zéro le 1er.",
+      fix: "Le spam compte aussi. Si un robot remplit un formulaire, son dossier spam le montrera, et un champ pot de miel, un captcha ou une liste de sites autorisés dans les réglages du formulaire l’arrêteront. Si les messages sont réels et qu’il vous en faut plus, sendm8 peut être auto-hébergé sans limite.",
+      button: "Voir son dossier spam",
+      footer: "Nous envoyons ce message au plus une fois par mois.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Votre stockage de fichiers sendm8\u{202f}: ${v.used} sur ${v.limit} utilisés`,
+      tag: "Stockage",
+      heading: "Votre stockage de fichiers se remplit.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Les fichiers envoyés via vos formulaires occupent ${v.used} des ${v.limit} de votre compte.`
+          : `Les fichiers envoyés via votre formulaire occupent ${v.used} des ${v.limit} dont dispose un formulaire sans compte.`,
+      atCap: "Une fois plein, les messages continuent d’arriver, mais les fichiers joints ne sont pas conservés.",
+      fixAccount: "Supprimer les messages dont vous n’avez plus besoin supprime aussi leurs fichiers et libère la place.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Connectez-vous gratuitement avec ${v.email}, et les nouveaux fichiers compteront dans les ${v.accountLimit} d’un compte. Vous pourrez aussi y supprimer d’anciens messages, ce qui libère la place de leurs fichiers.`,
+      buttonAccount: "Ouvrir vos formulaires",
+      buttonUnclaimed: "Se connecter",
+      footer: "Nous envoyons ce message au plus une fois par mois, tant que le stockage est plein à plus de 80\u{202f}%.",
+    },
     digest: {
       subject: (v: { total: number }) => `Votre récapitulatif sendm8\u{202f}: ${newMessages(v.total)}`,
       preheader: (v: { total: number }) => `${newMessages(v.total)} aujourd’hui.`,

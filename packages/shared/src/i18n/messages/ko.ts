@@ -102,6 +102,34 @@ export const ko: Messages = {
       notSpam: "스팸 아님",
       notSpamHint: "판정이 애매했던 메시지를 아래에 모았어요. 진짜 메시지가 있나요? ‘스팸 아님’ 링크를 누르면 받은편지함으로 옮겨지고 바로 전달돼요.",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} 폼이 월 한도에 가까워졌어요`,
+      preheader: "한도에 도달하면 다음 달 1일까지 새 제출은 거절돼요.",
+      tag: "한도 임박",
+      heading: "폼이 월 한도에 가까워졌어요.",
+      lead: (v: { limit: string }) => `폼마다 달력 기준 한 달(UTC)에 ${v.limit}건의 제출을 받을 수 있어요. 이번 달 지금까지:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} / ${v.limit}건`,
+      atCap: "한도에 도달하면 새 제출은 대기열에 쌓이지 않고 거절돼요. 방문자에게는 폼이 월 한도에 도달했다는 오류가 표시돼요. 횟수는 매월 1일에 다시 시작돼요.",
+      fix: "스팸도 횟수에 포함돼요. 봇이 폼을 채우고 있다면 스팸함에서 확인할 수 있고, 폼 설정의 허니팟 필드, 캡차, 허용 사이트 목록으로 막을 수 있어요. 진짜 메시지이고 더 필요하다면 sendm8을 한도 없이 직접 호스팅할 수 있어요.",
+      button: "스팸함 확인하기",
+      footer: "이 메일은 한 달에 한 번까지만 보내요.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `sendm8 파일 저장 공간: ${v.limit} 중 ${v.used} 사용`,
+      tag: "저장 공간",
+      heading: "파일 저장 공간이 차고 있어요.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `폼으로 업로드된 파일이 계정 저장 공간 ${v.limit} 중 ${v.used}만큼 사용하고 있어요.`
+          : `폼으로 업로드된 파일이 계정 없는 폼의 저장 공간 ${v.limit} 중 ${v.used}만큼 사용하고 있어요.`,
+      atCap: "공간이 가득 차도 메시지는 계속 들어오지만, 함께 보낸 파일은 저장되지 않아요.",
+      fixAccount: "더 이상 필요 없는 메시지를 삭제하면 파일도 함께 삭제되어 공간이 확보돼요.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `${v.email} 주소로 무료로 로그인하면 새 파일은 계정 저장 공간 ${v.accountLimit}에 포함돼요. 거기서 오래된 메시지를 삭제해 파일 공간을 확보할 수도 있어요.`,
+      buttonAccount: "내 폼 열기",
+      buttonUnclaimed: "로그인",
+      footer: "저장 공간이 80% 넘게 차 있는 동안 한 달에 한 번까지만 보내요.",
+    },
     digest: {
       subject: (v: { total: number }) => `sendm8 다이제스트: ${submissions(v.total)}`,
       preheader: (v: { total: number }) => `오늘 ${submissions(v.total)}이 들어왔어요.`,

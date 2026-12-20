@@ -15,7 +15,7 @@ import { purgeOldErrors } from "./ops/errors";
 import { alertReportsWaiting } from "./ops/events";
 import { sendDueDigests } from "./pipeline/digest";
 import { sendSpamSummaries } from "./pipeline/spam-summary";
-import { sendLimitWarnings } from "./pipeline/limit-warnings";
+import { sendAccountLimitWarnings, sendLimitWarnings, sendStorageWarnings } from "./pipeline/limit-warnings";
 import { deleteExpiredPendingForms, sendConfirmationReminders } from "./pipeline/zero-signup";
 
 export const RETRY_CRON = "* * * * *";
@@ -103,5 +103,8 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
     await sendConfirmationReminders(env, now, budget);
     // And a warning to no-account forms nearing their monthly cap, so campaigns aren't cut off unannounced.
     await sendLimitWarnings(env, now, budget);
+    // Then accounts nearing their forms' monthly cap, and anyone whose file storage is filling up.
+    await sendAccountLimitWarnings(env, now, budget);
+    await sendStorageWarnings(env, now, budget);
   }
 }

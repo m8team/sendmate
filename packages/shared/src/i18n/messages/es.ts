@@ -118,6 +118,34 @@ export const es: Messages = {
       notSpam: "No es spam",
       notSpamHint: "Abajo están los casos más dudosos. ¿Hay algo real entre ellos? Su enlace «No es spam» lo pasa a tu bandeja de entrada y te lo envía.",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} está cerca de su límite mensual`,
+      preheader: "Al llegar al límite, los envíos nuevos se rechazan hasta el día 1.",
+      tag: "Cerca del límite",
+      heading: "Un formulario está cerca de su límite mensual.",
+      lead: (v: { limit: string }) => `Cada formulario guarda ${v.limit} envíos por mes natural (UTC). En lo que va de mes:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} de ${v.limit}`,
+      atCap: "Al llegar al límite, los envíos nuevos se rechazan, no se ponen en cola: los visitantes ven un error que dice que el formulario ha alcanzado su límite mensual. El contador vuelve a empezar el día 1.",
+      fix: "El spam también cuenta. Si un bot está rellenando un formulario, su carpeta de spam lo mostrará, y un campo trampa (honeypot), un captcha o una lista de sitios permitidos en los ajustes del formulario lo frenarán. Si los mensajes son reales y necesitas más, puedes alojar sendm8 tú mismo sin el límite.",
+      button: "Revisar su carpeta de spam",
+      footer: "Te enviamos esto como mucho una vez al mes.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Tu almacenamiento de archivos en sendm8: ${v.used} de ${v.limit} usados`,
+      tag: "Almacenamiento",
+      heading: "Tu almacenamiento de archivos se está llenando.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Los archivos subidos con tus formularios ocupan ${v.used} de los ${v.limit} que tiene tu cuenta.`
+          : `Los archivos subidos con tu formulario ocupan ${v.used} de los ${v.limit} que tiene un formulario sin cuenta.`,
+      atCap: "Cuando se llene, los mensajes seguirán llegando, pero sus archivos no se guardarán.",
+      fixAccount: "Al borrar los mensajes que ya no necesitas, se borran también sus archivos y se libera el espacio.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Inicia sesión gratis con ${v.email} y los archivos nuevos contarán para los ${v.accountLimit} de una cuenta. Allí también puedes borrar mensajes antiguos, lo que libera el espacio de sus archivos.`,
+      buttonAccount: "Abrir tus formularios",
+      buttonUnclaimed: "Iniciar sesión",
+      footer: "Te enviamos esto como mucho una vez al mes, mientras el almacenamiento esté lleno en más de un 80 %.",
+    },
     digest: {
       subject: (v: { total: number }) => `Tu resumen de sendm8: ${newSubmissions(v.total)}`,
       preheader: (v: { total: number }) => `${pl(v.total, { one: "1 envío nuevo", other: `${v.total} envíos nuevos` })} hoy.`,

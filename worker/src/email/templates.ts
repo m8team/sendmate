@@ -162,6 +162,8 @@ const ENGLISH = {
   limit: "In English: your form is near or at its monthly limit. Signing in, which is free, lifts it.",
   spam: "In English: some messages to your form went to spam this week. Worth a quick look.",
   digest: "In English: here are the messages your forms got since the last digest.",
+  accountLimit: "In English: a form in your sendm8 account is close to its monthly submission limit.",
+  storage: "In English: your sendm8 file storage is over 80% full.",
 };
 
 function fieldsText(data: Record<string, FieldValue>): string {
@@ -325,6 +327,71 @@ ${note(escapeHtml(t.otherAddress), "0")}`,
       languageUrl: opts.languageUrl,
     }),
     text: `${t.heading({ full })}\n\n${t.lead(v)}\n\n${t.fix(fix)}\n${t.button}: ${opts.signInUrl}\n\n${instant}\n\n${t.otherAddress}\n${locale === "en" ? "" : `\n${ENGLISH.limit}\n`}${languageText(locale, opts.languageUrl)}`,
+  };
+}
+
+/** Tells an account that one or more of its forms passed 80% of the monthly cap, what happens at it, and what to do. */
+export function accountLimitWarningEmail(opts: { forms: { name: string; used: number }[]; limit: number; spamUrl: string; locale?: Locale }): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.accountLimit;
+  const n = (value: number) => value.toLocaleString(intlTag(locale));
+  const lead = t.lead({ limit: n(opts.limit) });
+  const rows = opts.forms.map((f) => t.row({ form: f.name, used: n(f.used), limit: n(opts.limit) }));
+  return {
+    subject: t.subject({ form: opts.forms[0]!.name }),
+    html: layout({
+      locale,
+      preheader: t.preheader,
+      tag: { label: t.tag, tone: "warn" },
+      heading: t.heading,
+      body: `<p style="margin:0 0 8px;">${escapeHtml(lead)}</p>
+${rows.map((row) => `<p style="margin:0 0 4px;"><b>${escapeHtml(row)}</b></p>`).join("\n")}
+<p style="margin:16px 0 16px;">${escapeHtml(t.atCap)}</p>
+${note(escapeHtml(t.fix), "0 0 24px")}
+<p style="margin:0;">${button(opts.spamUrl, t.button)}</p>`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.accountLimit,
+    }),
+    text: `${t.heading}\n\n${lead}\n${rows.map((row) => `- ${row}`).join("\n")}\n\n${t.atCap}\n\n${t.fix}\n\n${t.button}: ${opts.spamUrl}\n${locale === "en" ? "" : `\n${ENGLISH.accountLimit}\n`}`,
+  };
+}
+
+/** Tells an owner their file storage (an account's, or a no-account form's) passed 80%, what happens when it's full, and what to do. */
+export function storageWarningEmail(opts: {
+  email: string;
+  account: boolean;
+  used: number;
+  limit: number;
+  accountLimit: number;
+  /** The dashboard for an account; the sign-in page for a form without one. */
+  url: string;
+  locale?: Locale;
+  languageUrl?: string;
+}): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.storage;
+  const mb = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString(intlTag(locale), { maximumFractionDigits: 1 })} MB`;
+  const v = { used: mb(opts.used), limit: mb(opts.limit), account: opts.account };
+  const fixValues = { email: opts.email, accountLimit: mb(opts.accountLimit) };
+  const fixText = opts.account ? t.fixAccount : t.fixUnclaimed(fixValues);
+  const fixHtml = opts.account ? escapeHtml(t.fixAccount) : rich(t.fixUnclaimed, fixValues, { email: strong(opts.email) });
+  const action = opts.account ? t.buttonAccount : t.buttonUnclaimed;
+  return {
+    subject: t.subject(v),
+    html: layout({
+      locale,
+      preheader: t.atCap,
+      tag: { label: t.tag, tone: "warn" },
+      heading: t.heading,
+      body: `<p style="margin:0 0 16px;">${escapeHtml(t.lead(v))}</p>
+<p style="margin:0 0 16px;">${escapeHtml(t.atCap)}</p>
+<p style="margin:0 0 24px;">${fixHtml}</p>
+<p style="margin:0;">${button(opts.url, action)}</p>`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.storage,
+      languageUrl: opts.languageUrl,
+    }),
+    text: `${t.heading}\n\n${t.lead(v)}\n\n${t.atCap}\n\n${fixText}\n${action}: ${opts.url}\n${locale === "en" ? "" : `\n${ENGLISH.storage}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 

@@ -140,6 +140,34 @@ export const it: Messages = {
       notSpam: "Non è spam",
       notSpamHint: "Qui sotto trovi i casi più incerti. C’è qualcosa di vero? Il suo link «Non è spam» lo sposta nella posta in arrivo e te lo inoltra.",
     },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} è vicino al suo limite mensile`,
+      preheader: "Al limite, i nuovi invii vengono rifiutati fino al 1° del mese.",
+      tag: "Vicino al limite",
+      heading: "Un modulo è vicino al suo limite mensile.",
+      lead: (v: { limit: string }) => `Ogni modulo accetta ${v.limit} invii per mese solare (UTC). Finora questo mese:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} su ${v.limit}`,
+      atCap: "Al limite, i nuovi invii vengono rifiutati, non messi in coda: i visitatori vedono un errore che dice che il modulo ha raggiunto il limite mensile. Il conteggio riparte il 1° del mese.",
+      fix: "Anche lo spam conta. Se un bot sta compilando un modulo, la sua cartella spam lo mostrerà, e un campo honeypot, un captcha o un elenco di siti consentiti nelle impostazioni del modulo lo fermeranno. Se i messaggi sono veri e te ne servono di più, puoi ospitare sendm8 in proprio senza limite.",
+      button: "Controlla la sua cartella spam",
+      footer: "Ti mandiamo questa email al massimo una volta al mese.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Il tuo spazio file su sendm8: ${v.used} su ${v.limit} usati`,
+      tag: "Spazio",
+      heading: "Il tuo spazio per i file si sta riempiendo.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `I file caricati tramite i tuoi moduli occupano ${v.used} dei ${v.limit} del tuo account.`
+          : `I file caricati tramite il tuo modulo occupano ${v.used} dei ${v.limit} a disposizione di un modulo senza account.`,
+      atCap: "Quando è pieno, i messaggi continuano ad arrivare, ma i file inviati con loro non vengono salvati.",
+      fixAccount: "Eliminando i messaggi che non ti servono più elimini anche i loro file e liberi spazio.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Accedi gratis con ${v.email} e i nuovi file conteranno sui ${v.accountLimit} di un account. Lì puoi anche eliminare i vecchi messaggi, liberando lo spazio dei loro file.`,
+      buttonAccount: "Apri i tuoi moduli",
+      buttonUnclaimed: "Accedi",
+      footer: "Ti mandiamo questa email al massimo una volta al mese, finché lo spazio è pieno oltre l’80%.",
+    },
     digest: {
       subject: (v: { total: number }) => `Il tuo riepilogo sendm8: ${newMessages(v.total)}`,
       preheader: (v: { total: number }) => `Oggi: ${newMessages(v.total)}.`,
