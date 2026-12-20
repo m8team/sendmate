@@ -24,6 +24,11 @@ describe('marketing limits match the Worker', () => {
       digestHourUtc: LIMITS.digestHourUtc,
       confirmationsPerInboxPerDay: LIMITS.confirmationEmailsPerInboxPerDay,
       unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
+      subscribersPerList: LIMITS.subscribersPerList,
+      subscribersPerUnclaimedList: LIMITS.subscribersPerUnclaimedList,
+      subscribersPerUnconfirmedList: LIMITS.subscribersPerUnconfirmedList,
+      subscribersPerUser: LIMITS.subscribersPerUser,
+      pendingFormRetentionDays: LIMITS.pendingFormRetentionDays,
     });
   });
 
@@ -66,6 +71,7 @@ describe('README limits', () => {
       `**${n(LIMITS.submissionsPerFormPerMonth)} per form**`,
       `**Up to ${n(LIMITS.maxFormsPerUser)}**`,
       `**${LIMITS.maxFileBytes / 1024 / 1024} MB a file**`,
+      `${n(LIMITS.subscribersPerList)} / list`,
     ]) {
       expect(readme, quote).toContain(quote);
     }
