@@ -92,6 +92,29 @@ describe("POST /f/:formId", () => {
     expect(await res.text()).toContain("doesn&#39;t exist");
   });
 
+  it("answers JSON to a caller that doesn't ask for HTML, as curl and server code don't", async () => {
+    const form = await createForm();
+    for (const accept of ["*/*", ""]) {
+      const res = await postForm(form.id, { message: "From curl" }, { accept, "user-agent": "curl/8.7.1" });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+      expect(await res.json()).toMatchObject({ ok: true, id: expect.any(String) });
+    }
+    // `_next` comes back as a field to follow, not a redirect.
+    const next = await postForm(form.id, { message: "hi", _next: "https://mysite.com/thanks" }, { accept: "*/*", origin: "https://mysite.com" });
+    expect(await next.json()).toMatchObject({ ok: true, next: "https://mysite.com/thanks" });
+
+    const missing = await postForm("zzzzzzzzzz", { a: "b" }, { accept: "*/*" });
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({ ok: false, error: { code: "form_not_found" } });
+  });
+
+  it("tells a curl post to a waiting email endpoint that it waits, with a status link", async () => {
+    const res = await postForm("curl-owner@gmail.com", { message: "Test from the assistant" }, { accept: "*/*", "user-agent": "curl/8.7.1" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, pending: "confirmation", status_url: expect.stringContaining("/f/status/") });
+  });
+
   it("rejects disabled and paused forms", async () => {
     const disabled = await createForm({ status: "disabled" });
     const paused = await createForm({ status: "paused" });

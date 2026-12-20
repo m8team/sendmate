@@ -10,7 +10,7 @@ import { deleteSubmissionFiles, storeUploads, type StoreResult } from "../files/
 import { LOAD_SHED_SCOPE } from "../lib/usage";
 import { hashIp } from "../lib/crypto";
 import { inboxKey, ownDomain, plusBase, undeliverableDomain } from "../lib/email-address";
-import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
+import { asksForJson, clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
 import { hostAndParents, siteBlockKeys } from "../lib/site-block";
@@ -85,10 +85,14 @@ function safeDecode(value: string): string {
   }
 }
 
-/** The submitter's email, from `_replyto` or an `email` field, for blocklist checks. */
-function needsChallenge(env: Env, form: FormRow, json: boolean, status: SubmissionStatus, score: number): boolean {
-  // AJAX callers can't follow a redirect to a challenge page; they should use their own Turnstile widget.
-  if (json || status !== "ok" || form.turnstileSecretEnc || !turnstileEnabled(env)) return false;
+/**
+ * Whether this submission goes through sendm8's challenge page first. AJAX callers that ask for JSON can't
+ * follow a redirect to it; they should use their own Turnstile widget. Callers that merely don't ask for
+ * HTML still get the redirect, as they always have: otherwise any bot could skip a form's "always
+ * challenge" setting by leaving out its Accept header.
+ */
+function needsChallenge(env: Env, form: FormRow, request: Request, status: SubmissionStatus, score: number): boolean {
+  if (asksForJson(request) || status !== "ok" || form.turnstileSecretEnc || !turnstileEnabled(env)) return false;
   const mode = form.settings.challenge ?? "suspicious";
   return mode === "always" || (mode === "suspicious" && score >= SUSPICIOUS_SCORE);
 }
@@ -269,7 +273,7 @@ submitRoutes.post("/:formId", async (c) => {
 
     const id = newId();
     const next = resolveRedirect(parsed.special._next ?? parsed.special._redirect, form, submittingHost);
-    const challenge = needsChallenge(env, form, json, status, verdict.score);
+    const challenge = needsChallenge(env, form, c.req.raw, status, verdict.score);
     if (challenge) status = "pending_challenge";
     let pending: string | null = null;
 
