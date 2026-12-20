@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'l’indirizzo è stato rimosso dal tuo account',
+    channel_disabled: 'il canale è stato disattivato prima dell’invio del riepilogo',
     recipient_unverified: 'l’indirizzo non è ancora verificato',
     byok_key_rejected: 'Resend ha rifiutato la tua chiave API, quindi aspetta il riepilogo',
     instant_limit_reached: 'le email immediate di oggi sono esaurite, quindi aspetta il riepilogo',

@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'la dirección se quitó de tu cuenta',
+    channel_disabled: 'el canal se desactivó antes de enviar el resumen',
     recipient_unverified: 'la dirección aún no está verificada',
     byok_key_rejected: 'Resend rechazó tu clave de API, así que espera al resumen',
     instant_limit_reached: 'se agotaron los correos instantáneos de hoy, así que espera al resumen',

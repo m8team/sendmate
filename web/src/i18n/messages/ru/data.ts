@@ -36,6 +36,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'адрес удалён из вашего аккаунта',
+    channel_disabled: 'канал отключили до отправки сводки',
     recipient_unverified: 'адрес ещё не подтверждён',
     byok_key_rejected: 'Resend отклонил ваш ключ API, поэтому заявка ждёт сводки',
     instant_limit_reached: 'мгновенные письма на сегодня закончились, поэтому заявка ждёт сводки',

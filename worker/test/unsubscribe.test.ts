@@ -131,6 +131,17 @@ describe("digest emails", () => {
     const digest = http.emails().find((e) => e.to[0] === address.email);
     expect(unsubscribeLink(digest)).toBe(await unsubscribeUrl(env, "notifications", address.id));
   });
+
+  it("stop one already queued for the digest too", async () => {
+    const http = mockFetch();
+    const { form, address, channel } = await setup({ notifyMode: "digest" });
+    const row = await submitAndSettle(form.id);
+    expect((await oneClick(await unsubscribeUrl(env, "notifications", address.id))).status).toBe(200);
+
+    await sendDueDigests(env, row.digestAt! + 1);
+    expect(http.emails().filter((e) => e.to[0] === address.email)).toHaveLength(0);
+    expect((await getSubmission(row.id))?.deliveries.find((d) => d.channelId === channel.id)).toMatchObject({ status: "skipped", error: "channel_disabled" });
+  });
 });
 
 describe("confirmation emails", () => {

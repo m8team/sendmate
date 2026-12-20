@@ -56,8 +56,10 @@ export async function sendDueDigests(
   ]);
 
   const recipientByChannel = new Map<string, string>();
+  // Turned off after these were queued (in the dashboard, or by an unsubscribe link): nothing more goes out.
+  const turnedOff = new Set(channelRows.filter((c) => !c.enabled).map((c) => c.id));
   for (const channel of channelRows) {
-    if (channel.type !== "email") continue;
+    if (channel.type !== "email" || !channel.enabled) continue;
     recipientByChannel.set(channel.id, (await decryptJson<EmailChannelConfig>(env, channel.configEnc)).emailAddressId);
   }
   // Load recipients by id so unclaimed zero-signup forms (no user) work too.
@@ -84,7 +86,8 @@ export async function sendDueDigests(
       const address = addressById.get(recipientByChannel.get(delivery.channelId) ?? "");
       // A form disabled after these were queued (e.g. suspended for abuse) sends nothing more.
       if (!address?.verifiedAt || submission.status !== "ok" || form.status === "disabled" || !(form.userId || form.ownerEmail)) {
-        setStatus(submission.id, delivery.channelId, { status: "skipped", error: address ? "not_deliverable" : "recipient_removed" });
+        const error = turnedOff.has(delivery.channelId) ? "channel_disabled" : address ? "not_deliverable" : "recipient_removed";
+        setStatus(submission.id, delivery.channelId, { status: "skipped", error });
         continue;
       }
       const items = groups.get(address.id) ?? [];

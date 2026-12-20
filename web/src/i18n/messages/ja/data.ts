@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'アドレスがアカウントから削除されました',
+    channel_disabled: 'ダイジェストの送信前にチャンネルがオフになりました',
     recipient_unverified: 'アドレスがまだ確認されていません',
     byok_key_rejected: 'ResendがAPIキーを拒否したため、ダイジェストでお届けします',
     instant_limit_reached: '今日の即時メールの上限に達したため、ダイジェストでお届けします',

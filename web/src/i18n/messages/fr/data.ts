@@ -26,6 +26,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'l’adresse a été retirée de votre compte',
+    channel_disabled: 'le canal a été désactivé avant l’envoi du récapitulatif',
     recipient_unverified: 'l’adresse n’est pas encore vérifiée',
     byok_key_rejected: 'Resend a refusé votre clé API, il attend donc le récapitulatif',
     instant_limit_reached: 'les e-mails instantanés du jour sont épuisés, il attend donc le récapitulatif',
