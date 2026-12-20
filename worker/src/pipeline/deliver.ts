@@ -15,6 +15,7 @@ import { notificationEmail } from "../email/templates";
 import { decryptJson } from "../lib/secrets";
 import { urls } from "../lib/urls";
 import { captureError } from "../ops/errors";
+import { applyAiSpamCheck } from "./ai-spam";
 
 export type ChannelRow = typeof channels.$inferSelect;
 type AddressRow = typeof emailAddresses.$inferSelect;
@@ -156,10 +157,25 @@ async function deliverToChannel(input: DeliveryInput, channel: ChannelRow, attem
 }
 
 /**
+ * Whether a message reached delivery without the AI check its first dispatch runs: that dispatch was cut
+ * off, or the confirmation backlog ran out of queries before reaching it. Not once anything was attempted
+ * (a retry), the model has scored it, or the owner has said what it is.
+ */
+export function missedAiCheck(env: Pick<Env, "AI">, submission: Pick<SubmissionRow, "deliveries" | "meta">, form: Pick<FormRow, "settings">): boolean {
+  return (
+    Boolean(env.AI && form.settings.aiSpamScoring) &&
+    submission.deliveries.length === 0 &&
+    !submission.meta.ownerVerdict &&
+    !submission.meta.spamReasons.some((reason) => reason.startsWith("ai:"))
+  );
+}
+
+/**
  * Fans a stored submission out to its form's channels, then records the outcome in one write.
  * Safe to call repeatedly (retries): channels already sent/digested/skipped are left alone.
+ * With `screen`, a message that missed its AI check (missedAiCheck) gets it first, and isn't delivered if it's spam.
  */
-export async function deliverSubmission(env: Env, submissionId: string, now = Date.now()): Promise<void> {
+export async function deliverSubmission(env: Env, submissionId: string, now = Date.now(), { screen = false } = {}): Promise<void> {
   const db = getDb(env);
   const limits = getLimits(env);
 
@@ -178,6 +194,8 @@ export async function deliverSubmission(env: Env, submissionId: string, now = Da
     if (submission.retryAt !== null) await db.update(submissions).set({ retryAt: null }).where(eq(submissions.id, submission.id));
     return;
   }
+  // Binning it also takes it off the retry queue.
+  if (screen && missedAiCheck(env, submission, form) && (await applyAiSpamCheck(env, submission, form))) return;
 
   const [channelRows, addresses, settingsRows] = await db.batch([
     db.select().from(channels).where(and(eq(channels.formId, form.id), eq(channels.enabled, true))),

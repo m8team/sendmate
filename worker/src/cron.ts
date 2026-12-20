@@ -8,6 +8,7 @@ import { ulidFloor } from "./lib/ids";
 import { withQueryBudget, type QueryBudget } from "./lib/query-budget";
 import { dayKey } from "./lib/time";
 import { checkUsage } from "./lib/usage";
+import { AI_CHECK_QUERIES } from "./pipeline/ai-spam";
 import { deliverSubmission } from "./pipeline/deliver";
 import { QUERIES_PER_DELIVERY } from "./pipeline/deliver-many";
 import { purgeOldErrors } from "./ops/errors";
@@ -44,9 +45,10 @@ export async function retryDueDeliveries(env: Env, now: number, budget: QueryBud
 
   let delivered = 0;
   for (const { id } of due) {
-    // Stop before the invocation's query cap; the rest stay due for the next run.
-    if (!budget.has(QUERIES_PER_DELIVERY)) break;
-    await deliverSubmission(budget.env, id, now);
+    // Stop before the invocation's query cap; the rest stay due for the next run. Room for an AI check
+    // too, for a message whose first dispatch never got to it.
+    if (!budget.has(QUERIES_PER_DELIVERY + AI_CHECK_QUERIES)) break;
+    await deliverSubmission(budget.env, id, now, { screen: true });
     delivered++;
   }
   return delivered;
