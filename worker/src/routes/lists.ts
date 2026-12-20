@@ -21,6 +21,7 @@ import { captureError } from "../ops/errors";
 import { alertFormCreated, alertNewFormsPaused, alertNewFormsSurge } from "../ops/events";
 import { renderPage, stamp } from "../pages/layout";
 import { isEmail } from "../pipeline/deliver";
+import { listCapLevel, sendListCapWarning } from "../pipeline/limit-warnings";
 import { SubmitError } from "../pipeline/errors";
 import { parseSubmission } from "../pipeline/parse";
 import { MAX_SOURCE_LENGTH, readSignUp, signUpEmail, type SignUp } from "../pipeline/sign-up";
@@ -475,6 +476,9 @@ async function addSubscriber(c: Ctx, input: NewSubscriber): Promise<{ position: 
     return { ...(await write(winner, undefined)), list: winner };
   }
   if (newList) alertFormCreated(env, newList, { ownerEmail: newList.ownerEmail, endpoint: "email", site: requestHost(c.req.raw) });
+  // The sign-up that took a confirmed list to 80% of its cap, or to the cap, warns its owner (once a month).
+  const level = waiting ? null : listCapLevel(stored.count, cap);
+  if (level) c.executionCtx.waitUntil(sendListCapWarning(env, list.id, level, now).catch((error) => captureError(env, error, { where: "list cap warning", listId: list.id })));
   return stored;
 }
 
