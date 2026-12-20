@@ -1,8 +1,9 @@
 <script setup lang="ts">
-/** /app/admin: what's happening right now, the emergency switch, then the long-run picture. */
+/**
+ * /app/admin: the long-run picture, Pulse first. What's happening this minute and the emergency
+ * switch are on the Live page; the frame still shows a banner on every page when the switch is off.
+ */
 import AdminFrame from './AdminFrame.vue';
-import NowStrip from './NowStrip.vue';
-import EmergencySwitch from './EmergencySwitch.vue';
 import AdminPulse from '../AdminPulse.vue';
 import AdminGrowth from '../AdminGrowth.vue';
 import AdminUsage from '../AdminUsage.vue';
@@ -11,10 +12,8 @@ import AdminRefused from '../AdminRefused.vue';
 </script>
 
 <template>
-  <AdminFrame page="overview" title="Admin" sub="What’s happening now, and how sendm8 is growing. Actions here affect every account.">
+  <AdminFrame page="overview" title="Admin" sub="How sendm8 is growing and what it’s using. For what’s happening right now, and the emergency switch, see Live.">
     <div class="console-stack">
-      <NowStrip />
-      <EmergencySwitch />
       <AdminPulse />
       <AdminUsage />
       <AdminRefused />
@@ -29,11 +28,5 @@ import AdminRefused from '../AdminRefused.vue';
   margin-top: var(--s-6);
   padding-top: var(--s-5);
   border-top: 1px solid var(--line);
-}
-.console-stack > :deep(.es) {
-  margin-top: var(--s-5);
-}
-.console-stack > :deep(.es + .office-section) {
-  margin-top: var(--s-6);
 }
 </style>
