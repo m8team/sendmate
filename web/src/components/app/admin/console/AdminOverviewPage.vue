@@ -7,6 +7,7 @@ import AdminPulse from '../AdminPulse.vue';
 import AdminGrowth from '../AdminGrowth.vue';
 import AdminUsage from '../AdminUsage.vue';
 import AdminHosts from '../AdminHosts.vue';
+import AdminRefused from '../AdminRefused.vue';
 </script>
 
 <template>
@@ -16,6 +17,7 @@ import AdminHosts from '../AdminHosts.vue';
       <EmergencySwitch />
       <AdminPulse />
       <AdminUsage />
+      <AdminRefused />
       <AdminGrowth />
       <AdminHosts />
     </div>
