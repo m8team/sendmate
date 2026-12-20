@@ -31,6 +31,11 @@ export const fr: Messages = {
       open: "Ouvrir dans sendm8",
       settings: "Paramètres de notification",
       report: "Signaler un abus",
+      markSpam: "Marquer comme spam",
+      stopForm: "Arrêter les e-mails de ce formulaire",
+      inviteHeading: "On dirait que des visiteurs ont trouvé votre formulaire.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Connectez-vous gratuitement avec ${v.email} (une minute, avec Google ou GitHub) et le formulaire rejoint un compte\u{202f}: ${v.accountLimit} messages par mois au lieu de ${v.limit}, une boîte de réception avec recherche et export CSV, un dossier spam que vous pouvez consulter, et des webhooks ou des alertes sur Discord, Slack ou Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) =>
@@ -135,6 +140,36 @@ export const fr: Messages = {
       signInButton: "Se connecter pour vérifier",
       footer: (v: { days: number }) =>
         `Vous recevez cet e-mail au plus une fois par semaine, et seulement quand quelque chose atterrit en spam. Les spams sont conservés ${pl(v.days, { one: `${v.days} jour`, other: `${v.days} jours` })}, puis supprimés.`,
+      notSpam: "Pas du spam",
+      notSpamHint: "Les cas les plus serrés sont listés ci-dessous. Un vrai message parmi eux\u{202f}? Son lien «\u{202f}Pas du spam\u{202f}» le remet dans votre boîte de réception et vous le transmet.",
+    },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} approche de sa limite mensuelle`,
+      preheader: "À la limite, les nouveaux envois sont refusés jusqu’au 1er du mois.",
+      tag: "Presque à la limite",
+      heading: "Un formulaire approche de sa limite mensuelle.",
+      lead: (v: { limit: string }) => `Chaque formulaire accepte ${v.limit} envois par mois civil (UTC). Ce mois-ci, pour l’instant\u{202f}:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}\u{202f}: ${v.used} sur ${v.limit}`,
+      atCap: "À la limite, les nouveaux envois sont refusés, pas mis en attente\u{202f}: les visiteurs voient une erreur indiquant que le formulaire a atteint sa limite mensuelle. Le compteur repart à zéro le 1er.",
+      fix: "Le spam compte aussi. Si un robot remplit un formulaire, son dossier spam le montrera, et un champ pot de miel, un captcha ou une liste de sites autorisés dans les réglages du formulaire l’arrêteront. Si les messages sont réels et qu’il vous en faut plus, sendm8 peut être auto-hébergé sans limite.",
+      button: "Voir son dossier spam",
+      footer: "Nous envoyons ce message au plus une fois par mois.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Votre stockage de fichiers sendm8\u{202f}: ${v.used} sur ${v.limit} utilisés`,
+      tag: "Stockage",
+      heading: "Votre stockage de fichiers se remplit.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Les fichiers envoyés via vos formulaires occupent ${v.used} des ${v.limit} de votre compte.`
+          : `Les fichiers envoyés via votre formulaire occupent ${v.used} des ${v.limit} dont dispose un formulaire sans compte.`,
+      atCap: "Une fois plein, les messages continuent d’arriver, mais les fichiers joints ne sont pas conservés.",
+      fixAccount: "Supprimer les messages dont vous n’avez plus besoin supprime aussi leurs fichiers et libère la place.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Connectez-vous gratuitement avec ${v.email}, et les nouveaux fichiers compteront dans les ${v.accountLimit} d’un compte. Vous pourrez aussi y supprimer d’anciens messages, ce qui libère la place de leurs fichiers.`,
+      buttonAccount: "Ouvrir vos formulaires",
+      buttonUnclaimed: "Se connecter",
+      footer: "Nous envoyons ce message au plus une fois par mois, tant que le stockage est plein à plus de 80\u{202f}%.",
     },
     digest: {
       subject: (v: { total: number }) => `Votre récapitulatif sendm8\u{202f}: ${newMessages(v.total)}`,
@@ -146,6 +181,10 @@ export const fr: Messages = {
       noFields: "(aucun champ)",
       footer: "Vous les voulez en temps réel\u{202f}? Ajoutez votre propre clé Resend pour des e-mails instantanés illimités.",
       settings: "Paramètres e-mail",
+      instantCap: (v: { perDay: number }) =>
+        `Pourquoi un récapitulatif\u{202f}? Vous avez atteint ${v.perDay} e-mails instantanés en une journée, la limite quotidienne de l’expéditeur partagé de sendm8, alors les autres ont attendu cet e-mail.`,
+      instantCapFix: "Votre propre clé Resend lève la limite (dans «\u{202f}Email & BYOK\u{202f}» du tableau de bord). Discord, Slack, Telegram et les webhooks ne sont jamais limités.",
+      instantCapFixUnclaimed: "Connectez-vous gratuitement pour ajouter votre propre clé Resend, qui lève la limite, ou pour recevoir chaque message dans Discord, Slack, Telegram ou par webhook, jamais limités.",
     },
   },
 
@@ -199,6 +238,40 @@ export const fr: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 n’enverra plus les messages des formulaires à ${v.email}. Ils restent conservés\u{202f}: connectez-vous avec cette adresse pour les lire ou réactiver les e-mails.`,
       stopForm: "Arrêter ce formulaire\u{202f}?",
+    },
+    verdict: {
+      title: "Spam ou pas",
+      spamHeading: "Marquer ce message comme spam\u{202f}?",
+      spamLead: (v: { form: string }) => `Il passe dans le dossier spam de ${v.form}, et le prochain message du même expéditeur à ce formulaire a plus de chances d’y atterrir aussi.`,
+      spam: "Marquer comme spam",
+      notSpamHeading: "Déplacer ce message dans votre boîte de réception\u{202f}?",
+      notSpamLead: (v: { form: string }) => `Il sort du dossier spam de ${v.form}, et le prochain message du même expéditeur a moins de chances d’être intercepté.`,
+      notSpam: "Pas du spam",
+      spamDone: "Marqué comme spam.",
+      spamDoneBody: (v: { form: string }) => `Il est maintenant dans le dossier spam de ${v.form}.`,
+      notSpamDone: "Déplacé dans votre boîte de réception.",
+      notSpamDoneBody: (v: { form: string }) => `Il est maintenant dans la boîte de réception de ${v.form}.`,
+      delivering: "Il vous est envoyé maintenant, comme il aurait dû l’être.",
+      undo: "Annuler",
+      stuckHeading: "Ce message ne peut pas être déplacé d’ici.",
+      stuckBody: "Il est en attente de vérification, ou il n’est plus ni dans la boîte de réception ni dans les spams. Connectez-vous pour le voir.",
+      expired: "Les liens pour marquer un message sont valables un mois. Connectez-vous pour le déplacer depuis votre tableau de bord.",
+      signIn: "Se connecter",
+    },
+    formEmails: {
+      title: "E-mails de ce formulaire",
+      stopHeading: (v: { form: string }) => `Arrêter les e-mails de ${v.form}\u{202f}?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 n’enverra plus à ${v.email} les messages que reçoit ${v.form}. Les messages restent conservés, vos autres formulaires continuent de vous écrire, et ce même lien réactive les e-mails.`,
+      stop: "Arrêter les e-mails de ce formulaire",
+      offHeading: (v: { form: string }) => `Les e-mails de ${v.form} sont coupés.`,
+      offBody: (v: { email: string }) => `Les nouveaux messages restent conservés, ils ne sont simplement plus envoyés par e-mail. Connectez-vous avec ${v.email} pour les lire. Vous avez changé d’avis\u{202f}? Réactivez-les ici, à tout moment, avec ce même lien.`,
+      resume: "Réactiver les e-mails",
+      onHeading: (v: { form: string }) => `Les e-mails de ${v.form} sont réactivés.`,
+      onBody: (v: { email: string }) => `Les nouveaux messages seront de nouveau envoyés à ${v.email}. Ceux arrivés pendant la coupure n’ont pas été envoyés\u{202f}: connectez-vous avec cette adresse pour les lire.`,
+      signIn: "Se connecter pour lire les messages",
+      claimedHeading: "Ce formulaire fait maintenant partie d’un compte.",
+      claimedBody: "Activez ou coupez ses e-mails dans les paramètres de notification du formulaire, une fois connecté.",
+      settings: "Ouvrir les paramètres de notification",
     },
     confirmed: {
       title: "Confirmé",

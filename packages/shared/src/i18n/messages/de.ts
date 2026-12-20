@@ -30,6 +30,11 @@ export const de: Messages = {
       open: "In sendm8 öffnen",
       settings: "Benachrichtigungseinstellungen",
       report: "Missbrauch melden",
+      markSpam: "Als Spam markieren",
+      stopForm: "E-Mails für dieses Formular stoppen",
+      inviteHeading: "Sieht aus, als hätten Besucher Ihr Formular gefunden.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Melden Sie sich kostenlos mit ${v.email} an (in einer Minute, mit Google oder GitHub), dann zieht das Formular in ein Konto um: ${v.accountLimit} Einsendungen pro Monat statt ${v.limit}, ein Posteingang mit Suche und CSV-Export, ein Spam-Ordner zum Nachsehen sowie Webhooks oder Benachrichtigungen in Discord, Slack oder Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Formulareinsendungen auf ${v.site} bestätigen` : "Formulareinsendungen bestätigen"),
@@ -128,6 +133,36 @@ export const de: Messages = {
       signInButton: "Anmelden und prüfen",
       footer: (v: { days: number }) =>
         `Sie erhalten diese E-Mail höchstens einmal pro Woche und nur, wenn etwas im Spam landet. Spam wird ${pl(v.days, { one: `${v.days} Tag`, other: `${v.days} Tage` })} aufbewahrt und dann gelöscht.`,
+      notSpam: "Kein Spam",
+      notSpamHint: "Die knappsten Fälle stehen unten. Ist etwas Echtes dabei? Über „Kein Spam“ kommt es in Ihren Posteingang und wird Ihnen zugestellt.",
+    },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} nähert sich seinem Monatslimit`,
+      preheader: "Am Limit werden neue Einsendungen bis zum 1. abgewiesen.",
+      tag: "Fast am Limit",
+      heading: "Ein Formular ist fast an seinem Monatslimit.",
+      lead: (v: { limit: string }) => `Jedes Formular nimmt ${v.limit} Einsendungen pro Kalendermonat (UTC) an. Bisher in diesem Monat:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} von ${v.limit}`,
+      atCap: "Am Limit werden neue Einsendungen abgewiesen, nicht zurückgestellt: Besucher sehen eine Fehlermeldung, dass das Formular sein Monatslimit erreicht hat. Am 1. beginnt die Zählung neu.",
+      fix: "Spam zählt mit. Füllt ein Bot ein Formular aus, sehen Sie das in seinem Spam-Ordner, und ein Honeypot-Feld, ein Captcha oder eine Liste erlaubter Websites in den Einstellungen des Formulars stoppen ihn. Sind die Nachrichten echt und brauchen Sie mehr, können Sie sendm8 ohne Limit selbst hosten.",
+      button: "Spam-Ordner prüfen",
+      footer: "Wir schicken das höchstens einmal im Monat.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Ihr sendm8-Dateispeicher: ${v.used} von ${v.limit} belegt`,
+      tag: "Speicher",
+      heading: "Ihr Dateispeicher wird voll.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Über Ihre Formulare hochgeladene Dateien belegen ${v.used} der ${v.limit}, die Ihr Konto hat.`
+          : `Über Ihr Formular hochgeladene Dateien belegen ${v.used} der ${v.limit}, die ein Formular ohne Konto hat.`,
+      atCap: "Ist er voll, kommen Nachrichten weiter an, aber die mitgeschickten Dateien werden nicht gespeichert.",
+      fixAccount: "Wenn Sie Nachrichten löschen, die Sie nicht mehr brauchen, werden auch ihre Dateien gelöscht und der Platz wird frei.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Melden Sie sich kostenlos mit ${v.email} an, dann zählen neue Dateien zu den ${v.accountLimit} eines Kontos. Dort können Sie auch alte Nachrichten löschen und so den Platz ihrer Dateien freigeben.`,
+      buttonAccount: "Zu Ihren Formularen",
+      buttonUnclaimed: "Anmelden",
+      footer: "Wir schicken das höchstens einmal im Monat, solange der Speicher zu über 80 % belegt ist.",
     },
     digest: {
       subject: (v: { total: number }) => `Ihre sendm8-Zusammenfassung: ${newSubmissions(v.total)}`,
@@ -138,6 +173,10 @@ export const de: Messages = {
       noFields: "(keine Felder)",
       footer: "Lieber sofort? Hinterlegen Sie Ihren eigenen Resend-Schlüssel für unbegrenzt viele Sofort-E-Mails.",
       settings: "E-Mail-Einstellungen",
+      instantCap: (v: { perDay: number }) =>
+        `Warum eine Zusammenfassung? An einem Tag wurde das Tageslimit von ${v.perDay} Sofort-E-Mails des gemeinsamen sendm8-Absenders erreicht, also haben die übrigen Nachrichten auf diese E-Mail gewartet.`,
+      instantCapFix: "Ihr eigener Resend-Schlüssel hebt das Limit auf (unter „Email & BYOK“ im Dashboard). Discord, Slack, Telegram und Webhooks sind nie begrenzt.",
+      instantCapFixUnclaimed: "Melden Sie sich kostenlos an, dann können Sie einen eigenen Resend-Schlüssel hinterlegen, der das Limit aufhebt, oder jede Nachricht in Discord, Slack, Telegram oder per Webhook erhalten – die sind nie begrenzt.",
     },
   },
 
@@ -191,6 +230,40 @@ export const de: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 schickt keine Einsendungen mehr an ${v.email}. Sie bleiben gespeichert: Melden Sie sich mit dieser Adresse an, um sie zu lesen oder die E-Mails wieder einzuschalten.`,
       stopForm: "Dieses Formular stoppen?",
+    },
+    verdict: {
+      title: "Spam oder nicht",
+      spamHeading: "Diese Nachricht als Spam markieren?",
+      spamLead: (v: { form: string }) => `Sie wandert in den Spam-Ordner von ${v.form}, und die nächste Nachricht desselben Absenders an dieses Formular landet eher auch dort.`,
+      spam: "Als Spam markieren",
+      notSpamHeading: "Diese Nachricht in den Posteingang verschieben?",
+      notSpamLead: (v: { form: string }) => `Sie kommt aus dem Spam-Ordner von ${v.form} heraus, und die nächste Nachricht desselben Absenders wird seltener aussortiert.`,
+      notSpam: "Kein Spam",
+      spamDone: "Als Spam markiert.",
+      spamDoneBody: (v: { form: string }) => `Sie liegt jetzt im Spam-Ordner von ${v.form}.`,
+      notSpamDone: "In den Posteingang verschoben.",
+      notSpamDoneBody: (v: { form: string }) => `Sie liegt jetzt im Posteingang von ${v.form}.`,
+      delivering: "Sie wird Ihnen jetzt zugestellt, wie es von Anfang an hätte sein sollen.",
+      undo: "Rückgängig",
+      stuckHeading: "Diese Nachricht lässt sich hier nicht verschieben.",
+      stuckBody: "Sie wird gerade geprüft oder liegt weder im Posteingang noch im Spam. Melden Sie sich an, um sie zu sehen.",
+      expired: "Links zum Markieren einer Nachricht gelten einen Monat. Melden Sie sich an, um sie im Dashboard zu verschieben.",
+      signIn: "Anmelden",
+    },
+    formEmails: {
+      title: "E-Mails für dieses Formular",
+      stopHeading: (v: { form: string }) => `E-Mails für ${v.form} stoppen?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 schickt die Nachrichten, die ${v.form} erhält, dann nicht mehr an ${v.email}. Die Nachrichten bleiben gespeichert, Ihre anderen Formulare mailen Ihnen weiter, und über denselben Link schalten Sie die E-Mails wieder ein.`,
+      stop: "E-Mails für dieses Formular stoppen",
+      offHeading: (v: { form: string }) => `Die E-Mails für ${v.form} sind aus.`,
+      offBody: (v: { email: string }) => `Neue Nachrichten werden weiter gespeichert, nur nicht mehr gemailt. Melden Sie sich mit ${v.email} an, um sie zu lesen. Doch anders entschieden? Über denselben Link schalten Sie sie hier jederzeit wieder ein.`,
+      resume: "E-Mails wieder einschalten",
+      onHeading: (v: { form: string }) => `Die E-Mails für ${v.form} sind wieder an.`,
+      onBody: (v: { email: string }) => `Neue Nachrichten gehen wieder an ${v.email}. Was in der Zwischenzeit kam, wurde nicht gemailt: Melden Sie sich mit dieser Adresse an, um es zu lesen.`,
+      signIn: "Anmelden und Nachrichten lesen",
+      claimedHeading: "Dieses Formular gehört jetzt zu einem Konto.",
+      claimedBody: "Schalten Sie seine E-Mails nach der Anmeldung in den Benachrichtigungseinstellungen des Formulars ein oder aus.",
+      settings: "Benachrichtigungseinstellungen öffnen",
     },
     confirmed: {
       title: "Bestätigt",

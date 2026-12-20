@@ -147,7 +147,7 @@ function fieldsTable(data: Record<string, FieldValue>, t: Messages["email"]["not
 }
 
 /** Dates and times in the reader's language, always in UTC so every recipient sees the same moment. */
-const dateTime = (locale: Locale, ms: number) =>
+export const dateTime = (locale: Locale, ms: number) =>
   `${new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(ms)} UTC`;
 const longDate = (locale: Locale, ms: number) => new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", timeZone: "UTC" }).format(ms);
 const hourUtc = (locale: Locale, hour: number) =>
@@ -162,6 +162,8 @@ const ENGLISH = {
   limit: "In English: your form is near or at its monthly limit. Signing in, which is free, lifts it.",
   spam: "In English: some messages to your form went to spam this week. Worth a quick look.",
   digest: "In English: here are the messages your forms got since the last digest.",
+  accountLimit: "In English: a form in your sendm8 account is close to its monthly submission limit.",
+  storage: "In English: your sendm8 file storage is over 80% full.",
 };
 
 function fieldsText(data: Record<string, FieldValue>): string {
@@ -189,12 +191,25 @@ export function notificationEmail(opts: {
   locale?: Locale;
   /** Where an owner without an account picks the language of their emails. */
   languageUrl?: string;
+  /** The page that moves this message to spam (lib/verdict-link.ts). Not for test emails. */
+  spamUrl?: string;
+  /** For a form with no account: the page that turns this form's emails off, and back on. */
+  stopFormUrl?: string;
+  /** With unclaimedEmail, once per form: what signing in adds, in place of the usual line (pipeline/claim-invite.ts). */
+  claimInvite?: { limit: number; accountLimit: number };
 }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.notification;
   const subject = oneLine(opts.subject || t.subject({ form: opts.formName }));
-  const claimText = opts.unclaimedEmail ? t.claim({ email: opts.unclaimedEmail }) : "";
-  const claimHtml = opts.unclaimedEmail ? rich(t.claim, { email: opts.unclaimedEmail }) : "";
+  const invite = opts.unclaimedEmail && opts.claimInvite
+    ? { email: opts.unclaimedEmail, limit: opts.claimInvite.limit.toLocaleString(intlTag(locale)), accountLimit: opts.claimInvite.accountLimit.toLocaleString(intlTag(locale)) }
+    : null;
+  const claimText = invite ? `${t.inviteHeading} ${t.invite(invite)}` : opts.unclaimedEmail ? t.claim({ email: opts.unclaimedEmail }) : "";
+  const claimHtml = invite
+    ? `<strong>${escapeHtml(t.inviteHeading)}</strong><br>${rich(t.invite, invite)}`
+    : opts.unclaimedEmail
+      ? rich(t.claim, { email: opts.unclaimedEmail })
+      : "";
   const received = t.received({ when: dateTime(locale, opts.submittedAt), site: opts.referrer });
   const files = opts.files ?? [];
   const side = textDirection(locale) === "rtl" ? "right" : "left";
@@ -218,11 +233,11 @@ export function notificationEmail(opts: {
 ${filesHtml}
 ${claimHtml ? `<p class="e-sunk" style="margin:20px 0 0;padding:12px 14px;border-${side}:3px solid ${MARK};border-radius:4px;background:${BG};font-size:14px;line-height:1.5;">${claimHtml}</p>` : ""}
 <p style="margin:24px 0 0;">${button(opts.submissionUrl, action)}</p>`,
-      footer: `${link(opts.settingsUrl, t.settings)} · ${link(opts.reportUrl, t.report)}`,
+      footer: `${opts.spamUrl ? `${link(opts.spamUrl, t.markSpam)} · ` : ""}${opts.stopFormUrl ? `${link(opts.stopFormUrl, t.stopForm)} · ` : ""}${link(opts.settingsUrl, t.settings)} · ${link(opts.reportUrl, t.report)}`,
       english: ENGLISH.notification,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${opts.spamUrl ? `${t.markSpam}: ${opts.spamUrl}\n` : ""}${opts.stopFormUrl ? `${t.stopForm}: ${opts.stopFormUrl}\n` : ""}${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
@@ -324,6 +339,71 @@ ${note(escapeHtml(t.otherAddress), "0")}`,
   };
 }
 
+/** Tells an account that one or more of its forms passed 80% of the monthly cap, what happens at it, and what to do. */
+export function accountLimitWarningEmail(opts: { forms: { name: string; used: number }[]; limit: number; spamUrl: string; locale?: Locale }): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.accountLimit;
+  const n = (value: number) => value.toLocaleString(intlTag(locale));
+  const lead = t.lead({ limit: n(opts.limit) });
+  const rows = opts.forms.map((f) => t.row({ form: f.name, used: n(f.used), limit: n(opts.limit) }));
+  return {
+    subject: t.subject({ form: opts.forms[0]!.name }),
+    html: layout({
+      locale,
+      preheader: t.preheader,
+      tag: { label: t.tag, tone: "warn" },
+      heading: t.heading,
+      body: `<p style="margin:0 0 8px;">${escapeHtml(lead)}</p>
+${rows.map((row) => `<p style="margin:0 0 4px;"><b>${escapeHtml(row)}</b></p>`).join("\n")}
+<p style="margin:16px 0 16px;">${escapeHtml(t.atCap)}</p>
+${note(escapeHtml(t.fix), "0 0 24px")}
+<p style="margin:0;">${button(opts.spamUrl, t.button)}</p>`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.accountLimit,
+    }),
+    text: `${t.heading}\n\n${lead}\n${rows.map((row) => `- ${row}`).join("\n")}\n\n${t.atCap}\n\n${t.fix}\n\n${t.button}: ${opts.spamUrl}\n${locale === "en" ? "" : `\n${ENGLISH.accountLimit}\n`}`,
+  };
+}
+
+/** Tells an owner their file storage (an account's, or a no-account form's) passed 80%, what happens when it's full, and what to do. */
+export function storageWarningEmail(opts: {
+  email: string;
+  account: boolean;
+  used: number;
+  limit: number;
+  accountLimit: number;
+  /** The dashboard for an account; the sign-in page for a form without one. */
+  url: string;
+  locale?: Locale;
+  languageUrl?: string;
+}): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.storage;
+  const mb = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString(intlTag(locale), { maximumFractionDigits: 1 })} MB`;
+  const v = { used: mb(opts.used), limit: mb(opts.limit), account: opts.account };
+  const fixValues = { email: opts.email, accountLimit: mb(opts.accountLimit) };
+  const fixText = opts.account ? t.fixAccount : t.fixUnclaimed(fixValues);
+  const fixHtml = opts.account ? escapeHtml(t.fixAccount) : rich(t.fixUnclaimed, fixValues, { email: strong(opts.email) });
+  const action = opts.account ? t.buttonAccount : t.buttonUnclaimed;
+  return {
+    subject: t.subject(v),
+    html: layout({
+      locale,
+      preheader: t.atCap,
+      tag: { label: t.tag, tone: "warn" },
+      heading: t.heading,
+      body: `<p style="margin:0 0 16px;">${escapeHtml(t.lead(v))}</p>
+<p style="margin:0 0 16px;">${escapeHtml(t.atCap)}</p>
+<p style="margin:0 0 24px;">${fixHtml}</p>
+<p style="margin:0;">${button(opts.url, action)}</p>`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.storage,
+      languageUrl: opts.languageUrl,
+    }),
+    text: `${t.heading}\n\n${t.lead(v)}\n\n${t.atCap}\n\n${fixText}\n${action}: ${opts.url}\n${locale === "en" ? "" : `\n${ENGLISH.storage}\n`}${languageText(locale, opts.languageUrl)}`,
+  };
+}
+
 /** The one reminder for an email endpoint whose confirmation went unanswered while messages wait. */
 export function zeroSignupReminderEmail(opts: { email: string; site: string | null; waiting: number; confirmUrl: string; firstSentAt: number; locale?: Locale; languageUrl?: string }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
@@ -372,6 +452,8 @@ export interface SpamSummaryForm {
   /** Binned, but with a score low enough to be worth a second look. */
   borderline: number;
   url: string;
+  /** The closest calls, each with its "Not spam" link (lib/verdict-link.ts). */
+  listed?: { data: Record<string, FieldValue>; submittedAt: number; notSpamUrl: string }[];
 }
 
 /**
@@ -385,12 +467,21 @@ export function spamSummaryEmail(opts: { forms: SpamSummaryForm[]; claimed: bool
   const borderline = opts.forms.reduce((sum, f) => sum + f.borderline, 0);
   const headline = t.headline({ total });
   const check = t.check({ total, borderline });
+  const noFields = messagesFor(locale).email.digest.noFields;
+  const anyListed = opts.forms.some((f) => f.listed?.length);
+
+  const listedHtml = (f: SpamSummaryForm) =>
+    (f.listed ?? [])
+      .map(
+        (m) => `<p style="margin:8px 0 0;font:13px/1.5 ${FONT};"><span class="e-muted" style="color:${MUTED};">${escapeHtml(digestSummary(m.data, noFields))} · ${escapeHtml(dateTime(locale, m.submittedAt))}</span> · ${link(m.notSpamUrl, t.notSpam)}</p>`,
+      )
+      .join("");
 
   const rows = opts.forms
     .map(
       (f) => `<tr><td class="e-rule" style="padding:12px 0;border-top:1px solid ${RULE};font:15px/1.5 ${FONT};">
 <b>${escapeHtml(f.name)}</b>: ${escapeHtml(t.inSpam({ n: f.spam }))}${f.borderline ? ` <span style="color:${SIGNAL_TEXT};">(${escapeHtml(t.closeCalls({ n: f.borderline }))})</span>` : ""}
-${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</div>` : ""}
+${listedHtml(f)}${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</div>` : ""}
 </td></tr>`,
     )
     .join("");
@@ -400,7 +491,12 @@ ${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</d
     : `<p style="margin:20px 0 0;">${escapeHtml(t.unclaimed({ total }))}</p><p style="margin:16px 0 0;">${button(opts.signInUrl, t.signInButton)}</p>`;
 
   const textRows = opts.forms
-    .map((f) => `- ${f.name}: ${t.inSpam({ n: f.spam })}${f.borderline ? ` (${t.closeCalls({ n: f.borderline })})` : ""}${opts.claimed ? `\n  ${f.url}` : ""}`)
+    .map(
+      (f) =>
+        `- ${f.name}: ${t.inSpam({ n: f.spam })}${f.borderline ? ` (${t.closeCalls({ n: f.borderline })})` : ""}${(f.listed ?? [])
+          .map((m) => `\n  - ${digestSummary(m.data, noFields)} · ${dateTime(locale, m.submittedAt)}\n    ${t.notSpam}: ${m.notSpamUrl}`)
+          .join("")}${opts.claimed ? `\n  ${f.url}` : ""}`,
+    )
     .join("\n");
 
   return {
@@ -410,13 +506,19 @@ ${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</d
       preheader: `${headline} ${check}`,
       heading: headline,
       body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.keptOut({ total }))} ${escapeHtml(check)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>${action}`,
+${anyListed ? `<p class="e-muted" style="margin:10px 0 0;color:${MUTED};">${escapeHtml(t.notSpamHint)}</p>\n` : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>${action}`,
       footer: escapeHtml(t.footer({ days: opts.retentionDays })),
       english: ENGLISH.spam,
       languageUrl: opts.languageUrl,
     }),
-    text: `${headline}\n${check}\n\n${textRows}\n\n${opts.claimed ? "" : `${t.signInButton}: ${opts.signInUrl}\n`}${locale === "en" ? "" : `\n${ENGLISH.spam}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${headline}\n${check}\n${anyListed ? `${t.notSpamHint}\n` : ""}\n${textRows}\n\n${opts.claimed ? "" : `${t.signInButton}: ${opts.signInUrl}\n`}${locale === "en" ? "" : `\n${ENGLISH.spam}\n`}${languageText(locale, opts.languageUrl)}`,
   };
+}
+
+/** A message in one line, as a digest lists it: its first three fields, each cut short. */
+export function digestSummary(data: Record<string, FieldValue>, noFields: string): string {
+  const entries = Object.entries(data).slice(0, 3);
+  return entries.map(([k, v]) => `${k}: ${oneLine(valueText(v), 80)}`).join(" · ") || noFields;
 }
 
 export interface DigestGroup {
@@ -425,15 +527,20 @@ export interface DigestGroup {
   submissions: { data: Record<string, FieldValue>; submittedAt: number; url: string }[];
 }
 
-export function digestEmail(opts: { groups: DigestGroup[]; settingsUrl: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
+export function digestEmail(opts: {
+  groups: DigestGroup[];
+  settingsUrl: string;
+  locale?: Locale;
+  languageUrl?: string;
+  /** Some of these are here because the instant-email cap was reached: say so, and what lifts it. */
+  instantCap?: { perDay: number; claimed: boolean };
+}): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.digest;
   const total = opts.groups.reduce((sum, g) => sum + g.total, 0);
+  const capped = opts.instantCap ? `${t.instantCap({ perDay: opts.instantCap.perDay })} ${opts.instantCap.claimed ? t.instantCapFix : t.instantCapFixUnclaimed}` : "";
 
-  const summary = (data: Record<string, FieldValue>) => {
-    const entries = Object.entries(data).slice(0, 3);
-    return entries.map(([k, v]) => `${k}: ${oneLine(valueText(v), 80)}`).join(" · ") || t.noFields;
-  };
+  const summary = (data: Record<string, FieldValue>) => digestSummary(data, t.noFields);
 
   const html = opts.groups
     .map((group) => {
@@ -462,11 +569,11 @@ ${more > 0 ? note(escapeHtml(t.more({ n: more })), "8px 0 0") : ""}`;
       locale,
       preheader: t.preheader({ total }),
       heading: t.heading({ total }),
-      body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>${html}`,
+      body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>${capped ? note(escapeHtml(capped), "10px 0 0") : ""}${html}`,
       footer: `${escapeHtml(t.footer)} ${link(opts.settingsUrl, t.settings)}`,
       english: ENGLISH.digest,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ total })}\n\n${text}\n\n${t.settings}: ${opts.settingsUrl}\n${locale === "en" ? "" : `\n${ENGLISH.digest}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${t.heading({ total })}\n\n${capped ? `${capped}\n\n` : ""}${text}\n\n${t.settings}: ${opts.settingsUrl}\n${locale === "en" ? "" : `\n${ENGLISH.digest}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }

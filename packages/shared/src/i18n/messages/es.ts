@@ -32,6 +32,11 @@ export const es: Messages = {
       open: "Abrir en sendm8",
       settings: "Ajustes de notificaciones",
       report: "Denunciar abuso",
+      markSpam: "Marcar como spam",
+      stopForm: "Dejar de recibir correos de este formulario",
+      inviteHeading: "Parece que los visitantes han encontrado tu formulario.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Inicia sesión gratis con ${v.email} (en un minuto, con Google o GitHub) y el formulario pasa a una cuenta: ${v.accountLimit} mensajes al mes en lugar de ${v.limit}, una bandeja de entrada con búsqueda y exportación a CSV, una carpeta de spam que puedes revisar, y webhooks o avisos en Discord, Slack o Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirma los envíos del formulario de ${v.site}` : "Confirma los envíos del formulario"),
@@ -113,6 +118,36 @@ export const es: Messages = {
       signInButton: "Iniciar sesión para revisar",
       footer: (v: { days: number }) =>
         `Recibes este correo como máximo una vez por semana, y solo si algo acaba en spam. El spam se guarda ${pl(v.days, { one: "1 día", other: `${v.days} días` })} y luego se elimina.`,
+      notSpam: "No es spam",
+      notSpamHint: "Abajo están los casos más dudosos. ¿Hay algo real entre ellos? Su enlace «No es spam» lo pasa a tu bandeja de entrada y te lo envía.",
+    },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} está cerca de su límite mensual`,
+      preheader: "Al llegar al límite, los envíos nuevos se rechazan hasta el día 1.",
+      tag: "Cerca del límite",
+      heading: "Un formulario está cerca de su límite mensual.",
+      lead: (v: { limit: string }) => `Cada formulario guarda ${v.limit} envíos por mes natural (UTC). En lo que va de mes:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} de ${v.limit}`,
+      atCap: "Al llegar al límite, los envíos nuevos se rechazan, no se ponen en cola: los visitantes ven un error que dice que el formulario ha alcanzado su límite mensual. El contador vuelve a empezar el día 1.",
+      fix: "El spam también cuenta. Si un bot está rellenando un formulario, su carpeta de spam lo mostrará, y un campo trampa (honeypot), un captcha o una lista de sitios permitidos en los ajustes del formulario lo frenarán. Si los mensajes son reales y necesitas más, puedes alojar sendm8 tú mismo sin el límite.",
+      button: "Revisar su carpeta de spam",
+      footer: "Te enviamos esto como mucho una vez al mes.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Tu almacenamiento de archivos en sendm8: ${v.used} de ${v.limit} usados`,
+      tag: "Almacenamiento",
+      heading: "Tu almacenamiento de archivos se está llenando.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Los archivos subidos con tus formularios ocupan ${v.used} de los ${v.limit} que tiene tu cuenta.`
+          : `Los archivos subidos con tu formulario ocupan ${v.used} de los ${v.limit} que tiene un formulario sin cuenta.`,
+      atCap: "Cuando se llene, los mensajes seguirán llegando, pero sus archivos no se guardarán.",
+      fixAccount: "Al borrar los mensajes que ya no necesitas, se borran también sus archivos y se libera el espacio.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Inicia sesión gratis con ${v.email} y los archivos nuevos contarán para los ${v.accountLimit} de una cuenta. Allí también puedes borrar mensajes antiguos, lo que libera el espacio de sus archivos.`,
+      buttonAccount: "Abrir tus formularios",
+      buttonUnclaimed: "Iniciar sesión",
+      footer: "Te enviamos esto como mucho una vez al mes, mientras el almacenamiento esté lleno en más de un 80 %.",
     },
     digest: {
       subject: (v: { total: number }) => `Tu resumen de sendm8: ${newSubmissions(v.total)}`,
@@ -123,6 +158,10 @@ export const es: Messages = {
       noFields: "(sin campos)",
       footer: "¿Los quieres al instante? Añade tu propia clave de Resend para tener correos instantáneos ilimitados.",
       settings: "Ajustes de correo",
+      instantCap: (v: { perDay: number }) =>
+        `¿Por qué un resumen? Llegaste a ${v.perDay} correos instantáneos en un día, el límite diario del remitente compartido de sendm8, así que el resto esperó a este correo.`,
+      instantCapFix: "Tu propia clave de Resend quita el límite (en «Email & BYOK» del panel). Discord, Slack, Telegram y los webhooks nunca tienen límite.",
+      instantCapFixUnclaimed: "Inicia sesión gratis para añadir tu propia clave de Resend, que quita el límite, o para recibir cada mensaje en Discord, Slack, Telegram o un webhook, que nunca tienen límite.",
     },
   },
 
@@ -176,6 +215,40 @@ export const es: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 ya no enviará los mensajes de los formularios a ${v.email}. Se siguen guardando: inicia sesión con esta dirección para leerlos o volver a activar los correos.`,
       stopForm: "¿Detener este formulario?",
+    },
+    verdict: {
+      title: "Spam o no",
+      spamHeading: "¿Marcar este mensaje como spam?",
+      spamLead: (v: { form: string }) => `Pasa a la carpeta de spam de ${v.form}, y el próximo mensaje del mismo remitente a este formulario tendrá más probabilidades de acabar ahí también.`,
+      spam: "Marcar como spam",
+      notSpamHeading: "¿Mover este mensaje a tu bandeja de entrada?",
+      notSpamLead: (v: { form: string }) => `Sale de la carpeta de spam de ${v.form}, y el próximo mensaje del mismo remitente tendrá menos probabilidades de quedar atrapado.`,
+      notSpam: "No es spam",
+      spamDone: "Marcado como spam.",
+      spamDoneBody: (v: { form: string }) => `Ahora está en la carpeta de spam de ${v.form}.`,
+      notSpamDone: "Movido a tu bandeja de entrada.",
+      notSpamDoneBody: (v: { form: string }) => `Ahora está en la bandeja de entrada de ${v.form}.`,
+      delivering: "Te lo estamos entregando ahora, como debería haber llegado.",
+      undo: "Deshacer",
+      stuckHeading: "Este mensaje no se puede mover desde aquí.",
+      stuckBody: "Está retenido para revisión, o ya no está ni en la bandeja de entrada ni en spam. Inicia sesión para verlo.",
+      expired: "Los enlaces para marcar un mensaje duran un mes. Inicia sesión para moverlo desde tu panel.",
+      signIn: "Iniciar sesión",
+    },
+    formEmails: {
+      title: "Correos de este formulario",
+      stopHeading: (v: { form: string }) => `¿Dejar de recibir correos de ${v.form}?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 dejará de enviar a ${v.email} los mensajes que recibe ${v.form}. Los mensajes se siguen guardando, tus otros formularios te siguen escribiendo y este mismo enlace vuelve a activar los correos.`,
+      stop: "Dejar de recibir correos de este formulario",
+      offHeading: (v: { form: string }) => `Los correos de ${v.form} están desactivados.`,
+      offBody: (v: { email: string }) => `Los mensajes nuevos se siguen guardando, solo que no se envían por correo. Inicia sesión con ${v.email} para leerlos. ¿Cambiaste de idea? Vuelve a activarlos aquí cuando quieras, con este mismo enlace.`,
+      resume: "Volver a activar los correos",
+      onHeading: (v: { form: string }) => `Los correos de ${v.form} vuelven a estar activados.`,
+      onBody: (v: { email: string }) => `Los mensajes nuevos se volverán a enviar a ${v.email}. Los que llegaron mientras estaban desactivados no se enviaron: inicia sesión con esta dirección para leerlos.`,
+      signIn: "Inicia sesión para leer los mensajes",
+      claimedHeading: "Este formulario ya está en una cuenta.",
+      claimedBody: "Activa o desactiva sus correos en los ajustes de notificaciones del formulario cuando inicies sesión.",
+      settings: "Abrir ajustes de notificaciones",
     },
     confirmed: {
       title: "Confirmado",

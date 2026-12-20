@@ -4,6 +4,7 @@ import { submissions } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
 import { withQueryBudget } from "../src/lib/query-budget";
 import { sendSpamSummaries } from "../src/pipeline/spam-summary";
+import { readVerdictToken } from "../src/lib/verdict-link";
 import { createForm, createUser, db, mockFetch } from "./helpers";
 
 afterEach(() => {
@@ -18,9 +19,9 @@ let clock = Date.UTC(2093, 0, 5, 9);
 const freshWeek = () => (clock += 30 * DAY);
 
 async function spam(formId: string, now: number, scores: number[], ageMs = 3_600_000) {
-  await db()
-    .insert(submissions)
-    .values(scores.map((spamScore) => ({ id: newId(), formId, data: { message: "buy now" }, meta, status: "spam" as const, spamScore, createdAt: now - ageMs })));
+  const rows = scores.map((spamScore) => ({ id: newId(), formId, data: { message: `buy now ${spamScore}` }, meta, status: "spam" as const, spamScore, createdAt: now - ageMs }));
+  await db().insert(submissions).values(rows);
+  return rows.map((r) => r.id);
 }
 
 type Email = { to: string[]; subject: string; html: string; text: string };
@@ -52,6 +53,24 @@ describe("weekly spam summary", () => {
     // Once a week at most.
     expect(await sendSpamSummaries(env, now + 3_600_000)).toBe(0);
     expect(summariesTo(http, owner.email)).toHaveLength(1);
+  });
+
+  it("lists the closest calls, each with a Not spam link for that message, and only counts the rest", async () => {
+    const http = mockFetch();
+    const now = freshWeek();
+    const address = `listed-${crypto.randomUUID().slice(0, 8)}@example.com`;
+    const form = await createForm({ userId: null, ownerEmail: address, name: "Bookings", status: "active" });
+    const [closest] = await spam(form.id, now, [0.81, 0.99, 0.97, 1, 0.9, 0.98]);
+
+    await sendSpamSummaries(env, now);
+    const [email] = summariesTo(http, address);
+    expect(email!.text).toContain("Something real among them?");
+    const links = [...email!.text.matchAll(/Not spam: (\S+)/g)].map((m) => m[1]!);
+    expect(links).toHaveLength(5);
+    expect(await readVerdictToken(env, links[0]!.split("/verdict/")[1]!)).toEqual({ action: "not_spam", submissionId: closest });
+    expect(email!.text).toContain("message: buy now 0.81");
+    expect(email!.text).not.toContain("message: buy now 1 ");
+    expect(email!.html).toContain(">Not spam</a>");
   });
 
   it("asks unclaimed email-endpoint owners to sign in instead of linking a dashboard they don't have", async () => {

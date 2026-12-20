@@ -33,6 +33,11 @@ export const tr: Messages = {
       open: "sendm8'de aç",
       settings: "Bildirim ayarları",
       report: "Kötüye kullanımı bildir",
+      markSpam: "Spam olarak işaretle",
+      stopForm: "Bu formun e-postalarını durdur",
+      inviteHeading: "Görünüşe göre ziyaretçiler formunuzu buldu.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `${v.email} adresiyle ücretsiz giriş yapın (bir dakika sürer, Google ya da GitHub ile), form bir hesaba taşınsın: ${v.limit} yerine ayda ${v.accountLimit} mesaj, arama ve CSV dışa aktarma içeren bir gelen kutusu, kontrol edebileceğiniz bir spam klasörü ve webhook'lar ya da Discord, Slack veya Telegram bildirimleri.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site} sitesindeki form gönderimlerini onaylayın` : "Form gönderimlerini onaylayın"),
@@ -103,6 +108,36 @@ export const tr: Messages = {
       signInButton: "Giriş yap ve incele",
       footer: (v: { days: number }) =>
         `Bu e-postayı haftada en fazla bir kez ve yalnızca spam klasörüne bir şey düştüğünde alırsınız. Spam ${v.days} gün saklanır, ardından silinir.`,
+      notSpam: "Spam değil",
+      notSpamHint: "Kıl payı spam sayılanlar aşağıda. Aralarında gerçek bir mesaj mı var? “Spam değil” bağlantısı onu gelen kutunuza taşır ve size iletir.",
+    },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} aylık sınırına yaklaştı`,
+      preheader: "Sınıra ulaşıldığında yeni gönderimler ayın 1'ine kadar reddedilir.",
+      tag: "Sınıra yakın",
+      heading: "Bir form aylık sınırına yaklaştı.",
+      lead: (v: { limit: string }) => `Her form takvim ayı başına (UTC) ${v.limit} gönderim kabul eder. Bu ay şimdiye kadar:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} / ${v.limit}`,
+      atCap: "Sınıra ulaşıldığında yeni gönderimler sıraya alınmaz, reddedilir: ziyaretçiler formun aylık sınırına ulaştığını söyleyen bir hata görür. Sayaç ayın 1'inde sıfırlanır.",
+      fix: "Spam da sayılır. Bir formu bir bot dolduruyorsa bunu formun spam klasöründe görürsünüz; form ayarlarındaki bir honeypot alanı, bir captcha ya da izin verilen siteler listesi onu durdurur. Mesajlar gerçekse ve daha fazlasına ihtiyacınız varsa, sendm8'i sınır olmadan kendiniz barındırabilirsiniz.",
+      button: "Spam klasörünü kontrol et",
+      footer: "Bunu ayda en fazla bir kez gönderiyoruz.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `sendm8 dosya alanınız: ${v.limit} alanın ${v.used} kadarı dolu`,
+      tag: "Depolama",
+      heading: "Dosya alanınız doluyor.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Formlarınız üzerinden yüklenen dosyalar, hesabınızın ${v.limit} alanının ${v.used} kadarını kaplıyor.`
+          : `Formunuz üzerinden yüklenen dosyalar, hesabı olmayan bir formun ${v.limit} alanının ${v.used} kadarını kaplıyor.`,
+      atCap: "Alan dolduğunda mesajlar gelmeye devam eder, ancak onlarla gönderilen dosyalar saklanmaz.",
+      fixAccount: "Artık ihtiyacınız olmayan mesajları silerseniz dosyaları da silinir ve yer açılır.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `${v.email} ile ücretsiz giriş yapın; yeni dosyalar bir hesabın ${v.accountLimit} alanından sayılır. Orada eski mesajları silerek dosyalarının kapladığı yeri de açabilirsiniz.`,
+      buttonAccount: "Formlarınızı açın",
+      buttonUnclaimed: "Giriş yap",
+      footer: "Bunu, alan %80'in üzerinde dolu kaldığı sürece ayda en fazla bir kez gönderiyoruz.",
     },
     digest: {
       subject: (v: { total: number }) => `sendm8 özetiniz: ${newSubmissions(v.total)}`,
@@ -113,6 +148,10 @@ export const tr: Messages = {
       noFields: "(alan yok)",
       footer: "Bunları anında mı almak istersiniz? Sınırsız anlık e-posta için kendi Resend anahtarınızı ekleyin.",
       settings: "E-posta ayarları",
+      instantCap: (v: { perDay: number }) =>
+        `Neden özet? Bir günde ${v.perDay} anlık e-postaya ulaştınız; bu, sendm8'in ortak göndericisinin günlük sınırı. Bu yüzden kalanlar bu e-postayı bekledi.`,
+      instantCapFix: "Kendi Resend anahtarınız sınırı kaldırır (panelde “Email & BYOK” altında). Discord, Slack, Telegram ve webhook'lar hiçbir zaman sınırlı değildir.",
+      instantCapFixUnclaimed: "Ücretsiz giriş yapın: sınırı kaldıran kendi Resend anahtarınızı ekleyebilir ya da her mesajı hiçbir zaman sınırlı olmayan Discord, Slack, Telegram veya bir webhook üzerinden alabilirsiniz.",
     },
   },
 
@@ -166,6 +205,40 @@ export const tr: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 artık form gönderimlerini ${v.email} adresine göndermeyecek. Gönderimler saklanmaya devam eder: okumak ya da e-postaları yeniden açmak için bu adresle giriş yapın.`,
       stopForm: "Bu form durdurulsun mu?",
+    },
+    verdict: {
+      title: "Spam mı, değil mi",
+      spamHeading: "Bu mesaj spam olarak işaretlensin mi?",
+      spamLead: (v: { form: string }) => `Mesaj ${v.form} formunun spam klasörüne taşınır ve aynı göndericiden bu forma gelecek bir sonraki mesajın da oraya düşme olasılığı artar.`,
+      spam: "Spam olarak işaretle",
+      notSpamHeading: "Bu mesaj gelen kutusuna taşınsın mı?",
+      notSpamLead: (v: { form: string }) => `Mesaj ${v.form} formunun spam klasöründen çıkar ve aynı göndericiden gelecek bir sonraki mesajın yakalanma olasılığı azalır.`,
+      notSpam: "Spam değil",
+      spamDone: "Spam olarak işaretlendi.",
+      spamDoneBody: (v: { form: string }) => `Mesaj artık ${v.form} formunun spam klasöründe.`,
+      notSpamDone: "Gelen kutusuna taşındı.",
+      notSpamDoneBody: (v: { form: string }) => `Mesaj artık ${v.form} formunun gelen kutusunda.`,
+      delivering: "Mesaj, en baştan olması gerektiği gibi şimdi size iletiliyor.",
+      undo: "Geri al",
+      stuckHeading: "Bu mesaj buradan taşınamaz.",
+      stuckBody: "Mesaj inceleme için bekletiliyor ya da artık ne gelen kutusunda ne de spam klasöründe. Görmek için giriş yapın.",
+      expired: "Mesaj işaretleme bağlantıları bir ay geçerlidir. Mesajı panelinizden taşımak için giriş yapın.",
+      signIn: "Giriş yap",
+    },
+    formEmails: {
+      title: "Bu formun e-postaları",
+      stopHeading: (v: { form: string }) => `${v.form} formunun e-postaları durdurulsun mu?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8, ${v.form} formuna gelen mesajları artık ${v.email} adresine göndermeyecek. Mesajlar saklanmaya devam eder, diğer formlarınız size yazmayı sürdürür ve bu bağlantı e-postaları yeniden açar.`,
+      stop: "Bu formun e-postalarını durdur",
+      offHeading: (v: { form: string }) => `${v.form} formunun e-postaları kapalı.`,
+      offBody: (v: { email: string }) => `Yeni mesajlar saklanmaya devam eder, yalnızca e-postayla gönderilmez. Okumak için ${v.email} ile giriş yapın. Fikrinizi mi değiştirdiniz? E-postaları istediğiniz zaman bu bağlantıyla buradan yeniden açabilirsiniz.`,
+      resume: "E-postaları yeniden aç",
+      onHeading: (v: { form: string }) => `${v.form} formunun e-postaları yeniden açık.`,
+      onBody: (v: { email: string }) => `Yeni mesajlar yeniden ${v.email} adresine gönderilecek. E-postalar kapalıyken gelenler gönderilmedi: okumak için bu adresle giriş yapın.`,
+      signIn: "Mesajları okumak için giriş yapın",
+      claimedHeading: "Bu form artık bir hesapta.",
+      claimedBody: "Giriş yaptıktan sonra e-postalarını formun bildirim ayarlarından açıp kapatabilirsiniz.",
+      settings: "Bildirim ayarlarını aç",
     },
     confirmed: {
       title: "Onaylandı",

@@ -37,6 +37,14 @@ export const en = {
       open: "Open in sendm8",
       settings: "Notification settings",
       report: "Report abuse",
+      /** A delivered message's link to the page that moves it to spam (routes/verdict.ts). */
+      markSpam: "Mark as spam",
+      /** A no-account form's link to turn off that one form's emails (page.formEmails). */
+      stopForm: "Stop emails for this form",
+      /** Instead of claim, once per no-account form: the first message that looks like it came from someone other than whoever set it up. */
+      inviteHeading: "Looks like visitors have found your form.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Sign in with ${v.email}, free, in a minute with Google or GitHub, and the form moves into an account: ${v.accountLimit} messages a month instead of ${v.limit}, an inbox with search and CSV export, a spam folder you can check, and webhooks or alerts in Discord, Slack or Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirm form submissions on ${v.site}` : "Confirm form submissions"),
@@ -104,6 +112,39 @@ export const en = {
       unclaimed: (v: { total: number }) => `Sign in with this email address to see ${v.total === 1 ? "it" : "them"} and move anything real back to your inbox.`,
       signInButton: "Sign in to review",
       footer: (v: { days: number }) => `You get this at most once a week, and only when something lands in spam. Spam is kept for ${v.days} days, then deleted.`,
+      /** A listed close call's link to the page that moves it to the inbox (routes/verdict.ts). */
+      notSpam: "Not spam",
+      notSpamHint: "The closest calls are listed below. Something real among them? Its Not spam link moves it to your inbox and sends it on to you.",
+    },
+    /** To an account when its forms pass 80% of the monthly cap (pipeline/limit-warnings.ts). */
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} is close to its monthly limit`,
+      preheader: "At the limit, new submissions are turned away until the 1st.",
+      tag: "Near the limit",
+      heading: "A form is close to its monthly limit.",
+      lead: (v: { limit: string }) => `Each form keeps ${v.limit} submissions a calendar month (UTC). So far this month:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} of ${v.limit}`,
+      atCap: "At the limit, new submissions are turned away, not queued: visitors see an error saying the form has reached its monthly limit. The count starts again on the 1st.",
+      fix: "Spam counts too. If a bot is filling a form in, its spam folder will show it, and a honeypot field, a captcha or a list of allowed websites in the form's settings will stop it. If the messages are real and you need more, sendm8 can be self-hosted without the limit.",
+      button: "Check its spam folder",
+      footer: "We send this at most once a month.",
+    },
+    /** When file storage (an account's, or a no-account form's) passes 80% of its cap. */
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Your sendm8 file storage: ${v.used} of ${v.limit} used`,
+      tag: "Storage",
+      heading: "Your file storage is filling up.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Files uploaded through your forms take up ${v.used} of the ${v.limit} your account has.`
+          : `Files uploaded through your form take up ${v.used} of the ${v.limit} a form without an account has.`,
+      atCap: "Once it's full, messages still arrive, but the files sent with them aren't kept.",
+      fixAccount: "Deleting messages you no longer need deletes their files too, and frees the space.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Sign in with ${v.email}, free, and new files count toward an account's ${v.accountLimit} instead. You can delete old messages there too, which frees their files' space.`,
+      buttonAccount: "Open your forms",
+      buttonUnclaimed: "Sign in",
+      footer: "We send this at most once a month, while storage is over 80% full.",
     },
     digest: {
       subject: (v: { total: number }) => `Your sendm8 digest: ${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })}`,
@@ -114,6 +155,11 @@ export const en = {
       noFields: "(no fields)",
       footer: "Want these instantly? Add your own Resend key for unlimited instant emails.",
       settings: "Email settings",
+      /** In a digest carrying messages past the day's instant-email cap: why they came this way, and what lifts it. */
+      instantCap: (v: { perDay: number }) =>
+        `Why a digest? You reached ${v.perDay} instant emails in a day, the daily limit on sendm8's shared sender, so the rest waited for this email.`,
+      instantCapFix: "Your own Resend key lifts the limit (Email & BYOK in the dashboard). Discord, Slack, Telegram and webhooks are never limited.",
+      instantCapFixUnclaimed: "Sign in, free, to add your own Resend key, which lifts it, or to get every message in Discord, Slack, Telegram or a webhook, which are never limited.",
     },
   },
 
@@ -169,6 +215,42 @@ export const en = {
         `sendm8 won't email form submissions to ${v.email} any more. They're still kept: sign in with this address to read them or to turn the emails back on.`,
       /** Heading of the page a confirmation email's unsubscribe link opens, above the confirm page's lead and its "Not me" button. */
       stopForm: "Stop this form?",
+    },
+    /** Where an email's "Mark as spam" and "Not spam" links land: one message, moved only by the page's button. */
+    verdict: {
+      title: "Spam or not",
+      spamHeading: "Mark this message as spam?",
+      spamLead: (v: { form: string }) => `It moves to the spam folder of ${v.form}, and the next message from the same sender to this form is more likely to land there too.`,
+      spam: "Mark as spam",
+      notSpamHeading: "Move this message to your inbox?",
+      notSpamLead: (v: { form: string }) => `It moves out of the spam folder of ${v.form}, and the next message from the same sender is less likely to be caught.`,
+      notSpam: "Not spam",
+      spamDone: "Marked as spam.",
+      spamDoneBody: (v: { form: string }) => `It's in the spam folder of ${v.form} now.`,
+      notSpamDone: "Moved to your inbox.",
+      notSpamDoneBody: (v: { form: string }) => `It's in the inbox of ${v.form} now.`,
+      delivering: "It's being delivered to you now, as it would have been.",
+      undo: "Undo",
+      stuckHeading: "This message can't be moved from here.",
+      stuckBody: "It's held for review, or it's no longer in the inbox or in spam. Sign in to see it.",
+      expired: "Links to mark a message last a month. Sign in to move it from your dashboard.",
+      signIn: "Sign in",
+    },
+    /** A "Stop emails for this form" link's page: one no-account form's emails, off and back on (routes/unsubscribe.ts). */
+    formEmails: {
+      title: "Emails for this form",
+      stopHeading: (v: { form: string }) => `Stop emails for ${v.form}?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 will stop emailing ${v.email} the messages ${v.form} receives. Messages are still kept, your other forms keep emailing you, and this same link turns the emails back on.`,
+      stop: "Stop emails for this form",
+      offHeading: (v: { form: string }) => `Emails for ${v.form} are off.`,
+      offBody: (v: { email: string }) => `New messages are still kept, just not emailed. Sign in with ${v.email} to read them. Changed your mind? Turn the emails back on here, any time, from this same link.`,
+      resume: "Turn emails back on",
+      onHeading: (v: { form: string }) => `Emails for ${v.form} are back on.`,
+      onBody: (v: { email: string }) => `New messages will be emailed to ${v.email} again. Any that came in while emails were off weren't emailed: sign in with this address to read them.`,
+      signIn: "Sign in to read messages",
+      claimedHeading: "This form is in an account now.",
+      claimedBody: "Turn its emails on or off in the form's notification settings, once you've signed in.",
+      settings: "Open notification settings",
     },
     confirmed: {
       title: "Confirmed",

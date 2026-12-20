@@ -6,8 +6,9 @@ import { emailAddresses } from "../db/schema";
 import { escapeHtml } from "../lib/http";
 import { requestLocale, rich, strong } from "../lib/i18n";
 import { readUnsubscribeToken } from "../lib/unsubscribe-link";
-import { pageButton, renderPage } from "../pages/layout";
-import { unsubscribe, unsubscribeAction } from "../pipeline/unsubscribe";
+import { urls } from "../lib/urls";
+import { pageButton, pageLink, renderPage } from "../pages/layout";
+import { formEmails, unsubscribe, unsubscribeAction, type FormEmails } from "../pipeline/unsubscribe";
 import { addressLocale } from "../pipeline/zero-signup";
 
 export const unsubscribeRoutes = createRouter();
@@ -23,12 +24,53 @@ async function pageLocale(c: { req: { raw: Request }; env: Env }, email: string 
 }
 
 /**
+ * A "Stop emails for this form" link's page: the question and its button while the form's emails are on,
+ * then what happened and a button to turn them back on (the same link, so a mistake is undone without an
+ * account), and the other way round. `changed` once the reader has pressed a button.
+ */
+function formEmailsPage(c: { req: { raw: Request; param: (name: "token") => string }; env: Env }, state: FormEmails, changed: boolean) {
+  const locale = requestLocale(c.req.raw) ?? state.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).page.formEmails;
+  const values = { form: state.formName, email: state.email ?? "" };
+  const markup = { form: strong(state.formName), email: strong(state.email ?? "") };
+  if (state.claimed) {
+    return renderPage({
+      locale,
+      title: t.title,
+      heading: t.claimedHeading,
+      body: `<p>${escapeHtml(t.claimedBody)}</p>\n<div class="actions">${pageLink(t.settings, urls.formNotifications(c.env.APP_URL, state.formId), true)}</div>`,
+    });
+  }
+  const path = escapeHtml(`/unsubscribe/${encodeURIComponent(c.req.param("token"))}`);
+  const signIn = pageLink(t.signIn, urls.signIn(c.env.APP_URL));
+  if (!state.enabled) {
+    return renderPage({
+      locale,
+      title: t.title,
+      heading: t.offHeading(values),
+      body: `<p>${rich(t.offBody, values, markup)}</p>\n<form method="POST" action="${path}" class="actions">${pageButton(t.resume, 'name="emails" value="on"', true)}${signIn}</form>`,
+    });
+  }
+  const [heading, body] = changed ? [t.onHeading(values), rich(t.onBody, values, markup)] : [t.stopHeading(values), rich(t.stopLead, values, markup)];
+  return renderPage({
+    locale,
+    title: t.title,
+    heading,
+    body: `<p>${body}</p>\n<form method="POST" action="${path}" class="actions">${pageButton(t.stop, 'name="emails" value="off"', !changed)}${changed ? signIn : ""}</form>`,
+  });
+}
+
+/**
  * Where a mail client that can't do one-click unsubscribe sends the reader. Nothing changes until they
  * press the button, so a link scanner opening it does nothing.
  */
 unsubscribeRoutes.get("/:token", async (c) => {
   const link = await readUnsubscribeToken(c.env, c.req.param("token"));
   if (!link) return invalid(requestLocale(c.req.raw) ?? DEFAULT_LOCALE);
+  if (link.kind === "form") {
+    const state = await formEmails(c.env, link.channelId);
+    return state ? formEmailsPage(c, state, false) : invalid(requestLocale(c.req.raw) ?? DEFAULT_LOCALE);
+  }
   const address = await getDb(c.env)
     .select({ email: emailAddresses.email, userId: emailAddresses.userId, verifiedAt: emailAddresses.verifiedAt })
     .from(emailAddresses)
@@ -59,6 +101,12 @@ unsubscribeRoutes.get("/:token", async (c) => {
 unsubscribeRoutes.post("/:token", async (c) => {
   const link = await readUnsubscribeToken(c.env, c.req.param("token"));
   if (!link) return invalid(requestLocale(c.req.raw) ?? DEFAULT_LOCALE);
+  if (link.kind === "form") {
+    // The page's buttons say which way; anything else (a bare POST) only ever turns the emails off.
+    const body = await c.req.parseBody();
+    const state = await formEmails(c.env, link.channelId, body.emails === "on");
+    return state ? formEmailsPage(c, state, true) : invalid(requestLocale(c.req.raw) ?? DEFAULT_LOCALE);
+  }
   const done = await unsubscribe(c.env, link.kind, link.addressId);
   const locale = await pageLocale(c, done?.email);
   if (!done) return invalid(locale);

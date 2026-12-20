@@ -117,7 +117,16 @@ export async function sendDueDigests(
     const message: OutgoingEmail = {
       to: [address.email],
       // Recipients without an account get their form's language; account holders, the dashboard's.
-      ...digestEmail({ groups: [...byForm.values()], settingsUrl: urls.emailSettings(env.APP_URL), locale: userId ? (settingsByUser.get(userId)?.locale ?? undefined) : items[0]!.form.settings.locale, languageUrl: userId ? undefined : await languageUrl(env, address.email) }),
+      ...digestEmail({
+        groups: [...byForm.values()],
+        settingsUrl: urls.emailSettings(env.APP_URL),
+        locale: userId ? (settingsByUser.get(userId)?.locale ?? undefined) : items[0]!.form.settings.locale,
+        languageUrl: userId ? undefined : await languageUrl(env, address.email),
+        // Overflow from the day's instant emails, not a digest the owner chose: tell them why.
+        instantCap: items.some((i) => i.submission.deliveries.some((d) => d.channelId === i.channelId && d.error === "instant_limit_reached"))
+          ? { perDay: limits.instantEmailsPerUserPerDay, claimed: Boolean(userId) }
+          : undefined,
+      }),
       idempotencyKey: `digest:${addressId}:${items[0]!.submission.id}:${items.length}`,
     };
 

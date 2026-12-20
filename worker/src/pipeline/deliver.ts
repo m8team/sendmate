@@ -13,9 +13,12 @@ import { claimSystemEmail } from "../email/budget";
 import { byokUsable, sendByokEmail, sendSystemEmail, type OutgoingEmail } from "../email/sender";
 import { notificationEmail } from "../email/templates";
 import { decryptJson } from "../lib/secrets";
+import { formEmailsUrl } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
+import { verdictUrl } from "../lib/verdict-link";
 import { captureError } from "../ops/errors";
 import { applyAiSpamCheck } from "./ai-spam";
+import { claimInviteDue } from "./claim-invite";
 
 export type ChannelRow = typeof channels.$inferSelect;
 type AddressRow = typeof emailAddresses.$inferSelect;
@@ -65,6 +68,12 @@ export function buildNotification(
     languagePage?: string;
     /** The language an account holder picked in the dashboard. */
     accountLocale?: Locale | null;
+    /** The page that moves the message to spam, for a real (not test) notification. */
+    spamUrl?: string;
+    /** For a form with no account: the page that turns its emails off and back on. */
+    stopFormUrl?: string;
+    /** For a form with no account, once: what signing in adds (pipeline/claim-invite.ts). */
+    claimInvite?: { limit: number; accountLimit: number };
   } = {},
 ): OutgoingEmail {
   const replyTo = submission.meta.special._replyto ?? (typeof submission.data.email === "string" ? submission.data.email : undefined);
@@ -84,6 +93,9 @@ export function buildNotification(
     unclaimedEmail: form.userId ? undefined : (form.ownerEmail ?? undefined),
     locale,
     languageUrl: extra.languagePage,
+    spamUrl: extra.spamUrl,
+    stopFormUrl: extra.stopFormUrl,
+    claimInvite: extra.claimInvite,
   });
   return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
 }
@@ -115,12 +127,17 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e && e !== recipient.email && verified.has(e));
 
-  const message: OutgoingEmail = {
-    ...buildNotification(env, form, submission, false, input.files, form.userId ? { accountLocale: settings?.locale } : { languagePage: await languageUrl(env, recipient.email) }),
+  const spamUrl = await verdictUrl(env, "spam", submission.id, now);
+  const extra = form.userId
+    ? { accountLocale: settings?.locale, spamUrl }
+    : { languagePage: await languageUrl(env, recipient.email), spamUrl, stopFormUrl: await formEmailsUrl(env, channel.id) };
+  const compose = (claimInvite?: { limit: number; accountLimit: number }): OutgoingEmail => ({
+    ...buildNotification(env, form, submission, false, input.files, { ...extra, claimInvite }),
     to: [recipient.email],
     ...(cc.length && { cc }),
     idempotencyKey: `notify:${submission.id}:${channel.id}`,
-  };
+  });
+  const message = compose();
 
   if (byokUsable(settings)) {
     const result = await sendByokEmail(env, settings, message);
@@ -135,7 +152,9 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
   if (!(await claimSystemEmail(env.DB, limits, "instant", form.userId ?? `form:${form.id}`, now))) {
     return { channelId: channel.id, status: "digest", attempts, error: "instant_limit_reached", at: now };
   }
-  return fromChannelResult(channel.id, await sendSystemEmail(env, message), attempts, limits, now);
+  const invite = await claimInviteDue(env, form, submission, now);
+  const outgoing = invite ? compose({ limit: limits.submissionsPerUnclaimedFormPerMonth, accountLimit: limits.submissionsPerFormPerMonth }) : message;
+  return fromChannelResult(channel.id, await sendSystemEmail(env, outgoing), attempts, limits, now);
 }
 
 async function deliverToChannel(input: DeliveryInput, channel: ChannelRow, attempts: number): Promise<Delivery> {

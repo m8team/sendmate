@@ -32,6 +32,11 @@ export const it: Messages = {
       open: "Apri in sendm8",
       settings: "Impostazioni notifiche",
       report: "Segnala un abuso",
+      markSpam: "Segna come spam",
+      stopForm: "Blocca le email di questo modulo",
+      inviteHeading: "Sembra che i visitatori abbiano trovato il tuo modulo.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Accedi gratis con ${v.email} (in un minuto, con Google o GitHub) e il modulo passa in un account: ${v.accountLimit} messaggi al mese invece di ${v.limit}, una posta in arrivo con ricerca ed esportazione CSV, una cartella spam da controllare e webhook o avvisi su Discord, Slack o Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) =>
@@ -135,6 +140,36 @@ export const it: Messages = {
       signInButton: "Accedi per controllare",
       footer: (v: { days: number }) =>
         `Ricevi questa email al massimo una volta a settimana, e solo quando qualcosa finisce nello spam. Lo spam viene conservato per ${pl(v.days, { one: `${v.days} giorno`, other: `${v.days} giorni` })}, poi eliminato.`,
+      notSpam: "Non è spam",
+      notSpamHint: "Qui sotto trovi i casi più incerti. C’è qualcosa di vero? Il suo link «Non è spam» lo sposta nella posta in arrivo e te lo inoltra.",
+    },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} è vicino al suo limite mensile`,
+      preheader: "Al limite, i nuovi invii vengono rifiutati fino al 1° del mese.",
+      tag: "Vicino al limite",
+      heading: "Un modulo è vicino al suo limite mensile.",
+      lead: (v: { limit: string }) => `Ogni modulo accetta ${v.limit} invii per mese solare (UTC). Finora questo mese:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} su ${v.limit}`,
+      atCap: "Al limite, i nuovi invii vengono rifiutati, non messi in coda: i visitatori vedono un errore che dice che il modulo ha raggiunto il limite mensile. Il conteggio riparte il 1° del mese.",
+      fix: "Anche lo spam conta. Se un bot sta compilando un modulo, la sua cartella spam lo mostrerà, e un campo honeypot, un captcha o un elenco di siti consentiti nelle impostazioni del modulo lo fermeranno. Se i messaggi sono veri e te ne servono di più, puoi ospitare sendm8 in proprio senza limite.",
+      button: "Controlla la sua cartella spam",
+      footer: "Ti mandiamo questa email al massimo una volta al mese.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Il tuo spazio file su sendm8: ${v.used} su ${v.limit} usati`,
+      tag: "Spazio",
+      heading: "Il tuo spazio per i file si sta riempiendo.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `I file caricati tramite i tuoi moduli occupano ${v.used} dei ${v.limit} del tuo account.`
+          : `I file caricati tramite il tuo modulo occupano ${v.used} dei ${v.limit} a disposizione di un modulo senza account.`,
+      atCap: "Quando è pieno, i messaggi continuano ad arrivare, ma i file inviati con loro non vengono salvati.",
+      fixAccount: "Eliminando i messaggi che non ti servono più elimini anche i loro file e liberi spazio.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Accedi gratis con ${v.email} e i nuovi file conteranno sui ${v.accountLimit} di un account. Lì puoi anche eliminare i vecchi messaggi, liberando lo spazio dei loro file.`,
+      buttonAccount: "Apri i tuoi moduli",
+      buttonUnclaimed: "Accedi",
+      footer: "Ti mandiamo questa email al massimo una volta al mese, finché lo spazio è pieno oltre l’80%.",
     },
     digest: {
       subject: (v: { total: number }) => `Il tuo riepilogo sendm8: ${newMessages(v.total)}`,
@@ -146,6 +181,10 @@ export const it: Messages = {
       noFields: "(nessun campo)",
       footer: "Li vuoi subito? Aggiungi la tua chiave Resend per avere email immediate senza limiti.",
       settings: "Impostazioni email",
+      instantCap: (v: { perDay: number }) =>
+        `Perché un riepilogo? Hai raggiunto ${v.perDay} email immediate in un giorno, il limite giornaliero del mittente condiviso di sendm8, quindi le altre hanno aspettato questa email.`,
+      instantCapFix: "La tua chiave Resend elimina il limite (in «Email & BYOK» nella dashboard). Discord, Slack, Telegram e i webhook non hanno mai limiti.",
+      instantCapFixUnclaimed: "Accedi gratis per aggiungere la tua chiave Resend, che elimina il limite, o per ricevere ogni messaggio su Discord, Slack, Telegram o tramite webhook, che non hanno mai limiti.",
     },
   },
 
@@ -199,6 +238,40 @@ export const it: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 non invierà più i messaggi dei moduli a ${v.email}. Restano salvati: accedi con questo indirizzo per leggerli o per riattivare le email.`,
       stopForm: "Bloccare questo modulo?",
+    },
+    verdict: {
+      title: "Spam o no",
+      spamHeading: "Segnare questo messaggio come spam?",
+      spamLead: (v: { form: string }) => `Finisce nella cartella spam di ${v.form}, e il prossimo messaggio dello stesso mittente a questo modulo avrà più probabilità di finirci anche lui.`,
+      spam: "Segna come spam",
+      notSpamHeading: "Spostare questo messaggio nella posta in arrivo?",
+      notSpamLead: (v: { form: string }) => `Esce dalla cartella spam di ${v.form}, e il prossimo messaggio dello stesso mittente avrà meno probabilità di essere bloccato.`,
+      notSpam: "Non è spam",
+      spamDone: "Segnato come spam.",
+      spamDoneBody: (v: { form: string }) => `Ora è nella cartella spam di ${v.form}.`,
+      notSpamDone: "Spostato nella posta in arrivo.",
+      notSpamDoneBody: (v: { form: string }) => `Ora è nella posta in arrivo di ${v.form}.`,
+      delivering: "Te lo stiamo consegnando ora, come sarebbe dovuto arrivare.",
+      undo: "Annulla",
+      stuckHeading: "Questo messaggio non si può spostare da qui.",
+      stuckBody: "È in attesa di revisione, oppure non è più né nella posta in arrivo né nello spam. Accedi per vederlo.",
+      expired: "I link per segnare un messaggio durano un mese. Accedi per spostarlo dalla dashboard.",
+      signIn: "Accedi",
+    },
+    formEmails: {
+      title: "Email di questo modulo",
+      stopHeading: (v: { form: string }) => `Bloccare le email di ${v.form}?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 smetterà di inviare a ${v.email} i messaggi che riceve ${v.form}. I messaggi restano salvati, gli altri tuoi moduli continuano a scriverti e questo stesso link riattiva le email.`,
+      stop: "Blocca le email di questo modulo",
+      offHeading: (v: { form: string }) => `Le email di ${v.form} sono disattivate.`,
+      offBody: (v: { email: string }) => `I nuovi messaggi restano salvati, solo non vengono inviati per email. Accedi con ${v.email} per leggerli. Hai cambiato idea? Riattivale qui quando vuoi, con questo stesso link.`,
+      resume: "Riattiva le email",
+      onHeading: (v: { form: string }) => `Le email di ${v.form} sono di nuovo attive.`,
+      onBody: (v: { email: string }) => `I nuovi messaggi verranno di nuovo inviati a ${v.email}. Quelli arrivati mentre le email erano disattivate non sono stati inviati: accedi con questo indirizzo per leggerli.`,
+      signIn: "Accedi per leggere i messaggi",
+      claimedHeading: "Questo modulo ora fa parte di un account.",
+      claimedBody: "Attiva o disattiva le sue email nelle impostazioni notifiche del modulo, dopo aver effettuato l’accesso.",
+      settings: "Apri le impostazioni notifiche",
     },
     confirmed: {
       title: "Confermato",
