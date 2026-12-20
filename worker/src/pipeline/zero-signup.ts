@@ -1,3 +1,4 @@
+import type { SubmissionStatus } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
@@ -21,7 +22,7 @@ import { urls } from "../lib/urls";
 import { withQueryBudget } from "../lib/query-budget";
 import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
 import { disposableDomain } from "./spam";
-import { deliverSubmission, type EmailChannelConfig } from "./deliver";
+import { DELIVERY_LEASE_MS, deliverSubmission, type EmailChannelConfig } from "./deliver";
 import { deliverMany, QUERIES_PER_DELIVERY } from "./deliver-many";
 
 /**
@@ -338,6 +339,16 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
     idempotencyKey: `confirm:${tokenHash}`,
   });
   return result.ok;
+}
+
+/**
+ * What to store as the retry time of a submission dispatchStored is about to deliver: queued for the cron
+ * a lease ahead, in the same write that stores it, so a dispatch cut off partway is still delivered.
+ * Delivering clears it, and so does binning it as spam. Nothing for a form waiting for confirmation (its
+ * messages wait for the owner) or with notifications off.
+ */
+export function dispatchRetryAt(form: Pick<FormRow, "status" | "settings">, status: SubmissionStatus, now: number): number | null {
+  return status === "ok" && form.status === "active" && form.settings.notifyMode !== "off" ? now + DELIVERY_LEASE_MS : null;
 }
 
 /** What happens after an `ok` submission is stored: deliver it, or ask the owner to confirm first. */

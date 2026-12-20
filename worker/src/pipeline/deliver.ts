@@ -28,6 +28,14 @@ export interface EmailChannelConfig {
 const EMAIL_PATTERN = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
 export const isEmail = (value: string | undefined): value is string => Boolean(value && value.length <= 254 && EMAIL_PATTERN.test(value));
 
+/**
+ * How far ahead a delivery is queued for the retry cron when someone is about to attempt it themselves. By
+ * then they've finished, which clears it, or been stopped: work a request hands to waitUntil gets 30
+ * seconds after the response, and a cron run 15 minutes. So the cron never delivers alongside them, and
+ * still delivers what they didn't.
+ */
+export const DELIVERY_LEASE_MS = 15 * 60_000;
+
 /** Retry delays after attempt 1, 2, 3, 4 (minutes). */
 const BACKOFF_MINUTES = [1, 5, 30, 120, 720];
 

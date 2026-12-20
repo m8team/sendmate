@@ -26,7 +26,7 @@ import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
-import { claimZeroSignupHour, claimZeroSignupSlot, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, zeroSignupInserts } from "../pipeline/zero-signup";
+import { claimZeroSignupHour, claimZeroSignupSlot, dispatchRetryAt, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, zeroSignupInserts } from "../pipeline/zero-signup";
 
 export const submitRoutes = createRouter();
 
@@ -381,6 +381,8 @@ submitRoutes.post("/:formId", async (c) => {
             },
             spamScore: verdict.score,
             status,
+            // Queued for the retry cron now, in case the dispatch below is cut off (dispatchRetryAt).
+            retryAt: dispatchRetryAt(form!, status, now),
             createdAt: now,
           }),
           db
