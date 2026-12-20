@@ -1,4 +1,4 @@
-import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminRequestMeta, type FormStatus, type OffenderGroup, type SubmissionMeta } from "@sendm8/shared";
+import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminRequestMeta, type FormKind, type FormStatus, type OffenderGroup, type SubmissionMeta } from "@sendm8/shared";
 import { z } from "zod";
 import { ApiError } from "../lib/api-error";
 import { FORM_ID_PATTERN, ulidFloor } from "../lib/ids";
@@ -42,6 +42,7 @@ export const filtersSchema = z.object({
   owner: text(254).transform((v) => v?.toLowerCase().replace(/^@/, "")),
   account: z.enum(["yes", "no"]).optional(),
   form: text(20).refine((v) => !v || FORM_ID_PATTERN.test(v), "form: a form id"),
+  kind: z.enum(["form", "list"]).optional(),
 });
 
 export function parseFilters(query: Record<string, string>): ActivityFilters {
@@ -86,8 +87,8 @@ class Where {
   }
 }
 
-/** Conditions on the request details in a meta JSON column, plus the owner/account/form ones. */
-function addFilters(where: Where, f: ActivityFilters, meta: string, owner: string, userId: string, formId: string) {
+/** Conditions on the request details in a meta JSON column, plus the owner/account/form/kind ones. */
+function addFilters(where: Where, f: ActivityFilters, meta: string, owner: string, userId: string, formId: string, kind = "f.kind") {
   if (f.country) where.add(`json_extract(${meta}, '$.country') = ?`, f.country);
   if (f.ip) {
     if (f.ip.length === 32) where.add(`json_extract(${meta}, '$.ipHash') = ?`, f.ip);
@@ -115,6 +116,7 @@ function addFilters(where: Where, f: ActivityFilters, meta: string, owner: strin
   if (f.account === "yes") where.add(`${userId} IS NOT NULL`);
   if (f.account === "no") where.add(`${userId} IS NULL`);
   if (f.form) where.add(`${formId} = ?`, f.form);
+  if (f.kind) where.add(`${kind} = ?`, f.kind);
 }
 
 // ── Rows ───────────────────────────────────────────────────────────────────
@@ -122,6 +124,8 @@ function addFilters(where: Where, f: ActivityFilters, meta: string, owner: strin
 export interface FormRowRaw {
   id: string;
   name: string;
+  /** Rows read before lists existed, or by a query that doesn't select it, are forms. */
+  kind?: FormKind | null;
   status: FormStatus;
   user_id: string | null;
   flagged_reason: string | null;
@@ -133,6 +137,7 @@ export interface FormRowRaw {
 export const formRef = (r: FormRowRaw): AdminFormRef => ({
   id: r.id,
   name: r.name,
+  kind: r.kind ?? "form",
   status: r.status,
   owner: r.owner,
   // Stored for no-account forms (migration 0011); an account's email is keyed the same way here.
@@ -162,7 +167,7 @@ export function requestMeta(json: string | null): AdminRequestMeta | null {
 }
 
 const OWNER = "lower(coalesce(u.email, f.owner_email))";
-const FORM_COLUMNS = `f.id, f.name, f.status, f.user_id, f.flagged_reason, f.created_at, ${OWNER} AS owner, f.owner_inbox AS inbox`;
+const FORM_COLUMNS = `f.id, f.name, f.kind, f.status, f.user_id, f.flagged_reason, f.created_at, ${OWNER} AS owner, f.owner_inbox AS inbox`;
 
 // ── Submissions ────────────────────────────────────────────────────────────
 
@@ -202,9 +207,11 @@ export function submissionsQuery(db: D1Database, f: ActivityFilters, opts: { cur
 export const FORM_COUNT_CAP = 100;
 
 /**
- * Forms created in the window, newest first, each with the request that created it (its first
- * submission, read through the form's index). `cursor` is `createdAt.id` of the last row.
- * `guard` restricts to what the bulk action may touch: no-account forms still waiting for confirmation.
+ * Forms and lists created in the window, newest first, each with the request that created it (its first
+ * submission, read through the form's index). A list has no submissions: its first sign-up stands in, with
+ * the page it came from and its IP hash only (never the address), so site and IP filters and the offender
+ * groups cover new lists too. `cursor` is `createdAt.id` of the last row.
+ * `guard` restricts to what the bulk action may touch: no-account forms and lists still waiting for confirmation.
  */
 export function formsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: string; limit: number; now: number; guard?: boolean; columns?: "feed" | "groups" }) {
   const inner = new Where();
@@ -219,18 +226,21 @@ export function formsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: 
     inner.add("f.status = ?", f.status);
   }
   if (opts.guard) inner.add("f.user_id IS NULL AND f.status = 'pending_confirmation'");
-  // Owner, account and form filters don't need the first submission, so they narrow the CTE itself.
-  addFilters(inner, { owner: f.owner, account: f.account, form: f.form }, "NULL", OWNER, "f.user_id", "f.id");
+  // Owner, account, form and kind filters don't need the first submission, so they narrow the CTE itself.
+  addFilters(inner, { owner: f.owner, account: f.account, form: f.form, kind: f.kind }, "NULL", OWNER, "f.user_id", "f.id");
   const outer = new Where();
   addFilters(outer, { country: f.country, ip: f.ip, site: f.site }, "first", "owner", "user_id", "id");
   const columns =
     opts.columns === "groups"
-      ? "id, status, user_id, owner, inbox, json_extract(first, '$.ipHash') AS ip, json_extract(first, '$.country') AS country, json_extract(first, '$.referrer') AS referrer"
+      ? "id, kind, status, user_id, owner, inbox, json_extract(first, '$.ipHash') AS ip, json_extract(first, '$.country') AS country, json_extract(first, '$.referrer') AS referrer"
       : `*, (SELECT count(*) FROM (SELECT 1 FROM submissions s WHERE s.form_id = c.id LIMIT ${FORM_COUNT_CAP})) AS submissions`;
   return db
     .prepare(
       `WITH c AS MATERIALIZED (
-         SELECT ${FORM_COLUMNS}, (SELECT s.meta FROM submissions s WHERE s.form_id = f.id ORDER BY s.id LIMIT 1) AS first
+         SELECT ${FORM_COLUMNS}, f.subscriber_count AS people,
+                CASE WHEN f.kind = 'list'
+                  THEN (SELECT json_object('referrer', p.source, 'ipHash', p.ip_hash) FROM subscribers p WHERE p.list_id = f.id ORDER BY p.position LIMIT 1)
+                  ELSE (SELECT s.meta FROM submissions s WHERE s.form_id = f.id ORDER BY s.id LIMIT 1) END AS first
          FROM forms f LEFT JOIN user u ON u.id = f.user_id WHERE ${inner}
        )
        SELECT ${columns} FROM c WHERE ${outer} ORDER BY created_at DESC, id DESC LIMIT ?`,

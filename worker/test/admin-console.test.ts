@@ -1,9 +1,12 @@
 import type {
   AdminFormDetailDto,
   AdminFormListItem,
+  AdminGrowthDto,
   AdminNewFormItem,
   AdminNowDto,
   AdminOffendersDto,
+  AdminPulseDto,
+  AdminReportDto,
   AdminSubmissionContents,
   AdminSubmissionItem,
   AdminUserDetailDto,
@@ -19,7 +22,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { formsQuery, hostSql, parseFilters, siteOf, submissionsQuery } from "../src/admin/activity";
 import { deleteUnclaimedForm } from "../src/routes/api/admin-console";
 import { inboxKey } from "../src/lib/email-address";
-import { abuseReports, emailAddresses, forms, submissions } from "../src/db/schema";
+import { abuseReports, emailAddresses, forms, submissions, subscribers } from "../src/db/schema";
 import { newFormId, newId } from "../src/lib/ids";
 import { getLimits } from "../src/config";
 import { claimSystemEmail } from "../src/email/budget";
@@ -466,7 +469,7 @@ describe("domain blocks on big mail providers", () => {
     await seed({ owner: "someone+1@outlook.com" });
     await seed({ owner: "someone.else@outlook.com" });
     const impact = await get<Data<{ domain: string; bigProvider: boolean; forms: number }>>("/admin/blocklist/impact?domain=@Outlook.com.");
-    expect(impact.body.data).toEqual({ domain: "outlook.com", bigProvider: true, forms: 2 });
+    expect(impact.body.data).toEqual({ domain: "outlook.com", bigProvider: true, forms: 2, lists: 0 });
 
     const refused = await api<Err>("/admin/blocklist", { method: "POST", body: { type: "email_domain", value: "outlook.com" }, headers });
     expect(refused.status).toBe(422);
@@ -490,7 +493,7 @@ describe("site blocks on shared hosting suffixes", () => {
     await seed({ owner: "pages-a@shared.dev", referrer: "https://alice.github.io/contact" });
     await seed({ owner: "pages-b@shared.dev", referrer: "https://bob.github.io/" });
     const impact = await get<Data<{ site: string; sharedSuffix: boolean; forms: number }>>("/admin/blocklist/impact?site=GitHub.io");
-    expect(impact.body.data).toEqual({ site: "github.io", sharedSuffix: true, forms: 2 });
+    expect(impact.body.data).toEqual({ site: "github.io", sharedSuffix: true, forms: 2, lists: 0 });
 
     const refused = await api<Err>("/admin/blocklist", { method: "POST", body: { type: "site", value: "https://github.io/" }, headers });
     expect([refused.status, refused.body.error.code]).toEqual([422, "confirm_required"]);
@@ -523,5 +526,144 @@ describe("the hourly cap", () => {
     expect(full.opened).toBe(cap);
     expect(full.pausedUntil).toBe(full.hourStart + HOUR);
     expect(new Date(full.hourStart).toISOString().slice(0, 13)).toBe(hourKey(Date.now()));
+  });
+});
+
+describe("lists in the console", () => {
+  /** A list as if made `ago` ms ago, with `people` sign-ups spread over the last few days. */
+  async function seedList(s: { owner?: string; userId?: string | null; status?: "active" | "pending_confirmation"; ago?: number; people?: number; source?: string; ipHash?: string }) {
+    const createdAt = Date.now() - (s.ago ?? 10 * MIN);
+    const id = newFormId();
+    const people = s.people ?? 0;
+    await db()
+      .insert(forms)
+      .values({
+        id,
+        kind: "list",
+        userId: s.userId ?? null,
+        name: `List for ${s.owner ?? "x"}`,
+        ownerEmail: s.userId ? null : (s.owner ?? null),
+        ownerInbox: s.userId || !s.owner ? null : inboxKey(s.owner),
+        status: s.status ?? "active",
+        subscriberCount: people,
+        createdAt,
+      });
+    for (let i = 0; i < people; i++) {
+      // Spread evenly from just after the list was made to just now.
+      const at = people === 1 ? createdAt + 1000 : Math.round(createdAt + 1000 + (i * (Date.now() - createdAt - 2000)) / (people - 1));
+      await db()
+        .insert(subscribers)
+        .values({ id: ulid(at).toLowerCase(), listId: id, email: `person${i}@signed-up.example`, inbox: `person${i}@signed-up.example`, position: i + 1, source: s.source ?? null, ipHash: s.ipHash ?? null, createdAt: at });
+    }
+    return id;
+  }
+
+  let noAccountList: string;
+  let accountList: string;
+  let form: string;
+  let owner: { id: string };
+  beforeAll(async () => {
+    noAccountList = await seedList({ owner: "waitlist@lists-console.dev", ago: 3 * 86_400_000, people: 30, source: "https://launch.lists-console.dev/join", ipHash: ip(900) });
+    owner = await createUser({ email: "maker@lists-console.dev" });
+    accountList = await seedList({ userId: owner.id, ago: 20 * MIN, people: 2, source: "https://maker.lists-console.dev/" });
+    form = await seed({ owner: "contact@lists-console.dev", ago: 15 * MIN, referrer: "https://launch.lists-console.dev/contact" });
+  });
+
+  it("tags every row with its kind and filters the forms page by it", async () => {
+    const lists = await get<Page<AdminFormListItem>>("/admin/forms?q=lists-console.dev&kind=list");
+    expect(lists.body.data.map((f) => f.id).sort()).toEqual([noAccountList, accountList].sort());
+    const waitlist = lists.body.data.find((f) => f.id === noAccountList)!;
+    expect(waitlist).toMatchObject({ kind: "list", people: 30, submissionsMonth: 0, lastSubmissionAt: null });
+    expect(waitlist.lastSignUpAt).toBeGreaterThan(Date.now() - 2 * HOUR);
+
+    const formsOnly = await get<Page<AdminFormListItem>>("/admin/forms?q=lists-console.dev&kind=form");
+    expect(formsOnly.body.data.map((f) => f.id)).toEqual([form]);
+    expect(formsOnly.body.data[0]).toMatchObject({ kind: "form", people: null, lastSignUpAt: null });
+
+    expect((await get<Err>("/admin/forms?kind=newsletter")).status).toBe(422);
+  });
+
+  it("finds a list by the site people signed up from", async () => {
+    const found = await get<Page<AdminFormListItem>>("/admin/forms?q=launch.lists-console.dev");
+    expect(found.body.data.map((f) => f.id).sort()).toEqual([noAccountList, form].sort());
+  });
+
+  it("shows a list's sign-up activity in place of submissions, and never who signed up", async () => {
+    const res = await get<Data<AdminFormDetailDto>>(`/admin/forms/${noAccountList}`);
+    const { form: ref, list } = res.body.data;
+    expect(ref.kind).toBe("list");
+    expect(list).toMatchObject({ people: 30, cap: getLimits(env).subscribersPerUnclaimedList, sites: [{ site: "launch.lists-console.dev", signUps: 30 }] });
+    expect(list!.daily).toHaveLength(14);
+    expect(list!.daily.reduce((n, d) => n + d.signUps, 0)).toBe(30);
+    expect(list!.last24h).toBeGreaterThan(0);
+    expect(list!.last24h).toBeLessThanOrEqual(list!.last7d);
+    expect(list!.last7d).toBe(30);
+    expect(JSON.stringify(res.body)).not.toContain("signed-up.example");
+
+    const pending = await seedList({ owner: "new@lists-console.dev", status: "pending_confirmation", people: 1 });
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${pending}`)).body.data.list!.cap).toBe(getLimits(env).subscribersPerUnconfirmedList);
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${accountList}`)).body.data.list!.cap).toBe(getLimits(env).subscribersPerList);
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${form}`)).body.data.list).toBeNull();
+  });
+
+  it("puts new lists in the new-forms feed, tagged, with the first sign-up's page and IP hash only", async () => {
+    const feed = await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=7d&kind=list&owner=waitlist@lists-console.dev`);
+    expect(feed.body.data).toHaveLength(1);
+    expect(feed.body.data[0]).toMatchObject({ form: { id: noAccountList, kind: "list" }, submissions: 0, people: 30 });
+    expect(feed.body.data[0]!.first).toMatchObject({ referrer: "https://launch.lists-console.dev/join", site: "launch.lists-console.dev", ipHash: ip(900), country: null, userAgent: null });
+    expect(JSON.stringify(feed.body)).not.toContain("signed-up.example");
+
+    // The site and IP filters reach lists through their first sign-up.
+    const bySite = await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=7d&site=launch.lists-console.dev`);
+    expect(bySite.body.data.map((r) => `${r.form.kind}:${r.form.id}`).sort()).toEqual([`form:${form}`, `list:${noAccountList}`].sort());
+    const formsOnly = await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=7d&site=launch.lists-console.dev&kind=form`);
+    expect(formsOnly.body.data.map((r) => r.form.id)).toEqual([form]);
+    expect(formsOnly.body.data[0]!.people).toBeNull();
+  });
+
+  it("counts unconfirmed lists apart in the bulk preview", async () => {
+    await seedList({ owner: "bulk+1@lists-bulk.dev", status: "pending_confirmation", people: 1 });
+    await seed({ owner: "bulk+2@lists-bulk.dev" });
+    const preview = await get<Data<BulkDisablePreviewDto>>("/admin/bulk/preview?owner=lists-bulk.dev");
+    expect(preview.body.data).toMatchObject({ matching: 2, matchingLists: 1 });
+  });
+
+  it("counts lists apart from forms in the pulse, growth, users and block impact", async () => {
+    const pulse = (await get<Data<AdminPulseDto>>("/admin/pulse?days=7")).body.data;
+    const lists = await env.DB.prepare("SELECT count(*) AS n, sum(subscriber_count) AS people FROM forms WHERE kind = 'list'").first<{ n: number; people: number }>();
+    const formRows = await env.DB.prepare("SELECT count(*) AS n FROM forms WHERE kind = 'form'").first<{ n: number }>();
+    expect(pulse.allTime).toMatchObject({ lists: lists!.n, people: lists!.people, forms: formRows!.n });
+    // The 30 sign-ups of the waitlist, the account list's 2 and the pending list's 1 all fall in the last 7 days.
+    expect(pulse.current.signUps).toBeGreaterThanOrEqual(33);
+    expect(pulse.current.lists).toBeGreaterThanOrEqual(3);
+    expect(pulse.daily.reduce((n, d) => n + d.lists, 0)).toBe(pulse.current.lists);
+    const recent = pulse.recentForms.find((f) => f.id === accountList);
+    if (recent) expect(recent).toMatchObject({ kind: "list", people: 2, submissions: 0 });
+    // The funnel follows forms only: a list never gets a submission.
+    const createdForms = await env.DB.prepare("SELECT count(*) AS n FROM forms WHERE kind = 'form' AND created_at >= ?1")
+      .bind(Math.floor(Date.now() / 86_400_000) * 86_400_000 - 6 * 86_400_000)
+      .first<{ n: number }>();
+    expect(pulse.funnel.created).toBe(createdForms!.n);
+
+    const growth = (await get<Data<AdminGrowthDto>>("/admin/growth")).body.data;
+    expect(growth).toMatchObject({ lists: lists!.n, forms: formRows!.n });
+
+    const users = await get<Page<AdminUserListItem>>("/admin/users?q=maker@lists-console.dev");
+    expect(users.body.data[0]).toMatchObject({ forms: 0, lists: 1 });
+    const user = await get<Data<AdminUserDetailDto>>(`/admin/users/${owner.id}`);
+    expect(user.body.data.forms).toEqual([expect.objectContaining({ id: accountList, kind: "list", people: 2, channels: 0 })]);
+
+    const impact = await get<Data<{ forms: number; lists: number }>>("/admin/blocklist/impact?domain=lists-console.dev");
+    expect(impact.body.data).toMatchObject({ forms: 1, lists: 2 });
+    const site = await get<Data<{ forms: number; lists: number }>>("/admin/blocklist/impact?site=lists-console.dev");
+    expect(site.body.data).toMatchObject({ forms: 1, lists: 2 });
+  });
+
+  it("says when a report is about a list", async () => {
+    await db().insert(abuseReports).values({ id: newId(), formId: noAccountList, reason: "spam", details: null, reporterEmail: null, ipHash: null, createdAt: Date.now() });
+    const reports = await get<Data<AdminReportDto[]>>("/admin/reports");
+    expect(reports.body.data.find((r) => r.form?.id === noAccountList)!.form).toMatchObject({ kind: "list" });
+    const detail = await get<Data<AdminFormDetailDto>>(`/admin/forms/${noAccountList}`);
+    expect(detail.body.data.reports[0]!.form).toMatchObject({ kind: "list" });
   });
 });

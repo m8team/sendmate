@@ -395,15 +395,18 @@ export interface AdminReportDto {
   reporterEmail: string | null;
   createdAt: number;
   resolvedAt: number | null;
-  form: { id: string; name: string; status: FormStatus; flaggedReason: string | null; ownerEmail: string | null } | null;
+  form: { id: string; name: string; kind: FormKind; status: FormStatus; flaggedReason: string | null; ownerEmail: string | null } | null;
 }
 
 /** Who's using the instance, and whether their forms receive real traffic. */
 export interface AdminGrowthDto {
   users: number;
   usersLast7d: number;
+  /** Forms only: lists are counted apart below. */
   forms: number;
   formsLast7d: number;
+  lists: number;
+  listsLast7d: number;
   /** Forms with a submission from a public website, not from the owner's own address, in the window. */
   liveForms30d: number;
   liveForms7d: number;
@@ -427,8 +430,13 @@ export type PulseRange = (typeof PULSE_RANGES)[number];
 export interface PulseTotals {
   delivered: number;
   spam: number;
+  /** New forms (lists are counted apart, in `lists`). */
   forms: number;
   formsNoAccount: number;
+  /** New sign-up lists. */
+  lists: number;
+  /** People who signed up to any list. */
+  signUps: number;
   accounts: number;
   /** Forms with at least one delivered submission. */
   activeForms: number;
@@ -444,25 +452,27 @@ export interface PulseTotals {
 export interface AdminPulseDto {
   days: PulseRange;
   /** Everything ever, for scale. */
-  allTime: { accounts: number; forms: number; submissions: number };
+  allTime: { accounts: number; forms: number; submissions: number; lists: number; people: number };
   current: PulseTotals;
   previous: PulseTotals;
   /** One row per UTC day in the current period, oldest first, with zeros filled in. */
-  daily: { day: string; delivered: number; spam: number; forms: number; formsNoAccount: number; accounts: number; emails: number; bounces: number }[];
+  daily: { day: string; delivered: number; spam: number; forms: number; formsNoAccount: number; lists: number; signUps: number; accounts: number; emails: number; bounces: number }[];
   /** Forms with a delivered submission, per week (Monday, UTC), the last 12 weeks, oldest first. */
   weeklyActive: { week: string; forms: number }[];
-  /** Forms created in the period, and how far each got. */
+  /** Forms created in the period, and how far each got. Lists are left out: they never get a submission. */
   funnel: { created: number; confirmed: number; submitted: number; live: number; claimed: number };
   /** Where delivered submissions came from in the period (ISO country code), busiest first. */
   countries: { country: string; submissions: number }[];
-  /** Language of forms created in the period: the account's for account forms, the detected one otherwise. */
+  /** Language of forms and lists created in the period: the account's for account ones, the detected one otherwise. */
   languages: { locale: string; forms: number }[];
   recentAccounts: {
     id: string;
     name: string;
     email: string;
     createdAt: number;
+    /** Forms only; lists apart. */
     forms: number;
+    lists: number;
     channels: number;
     heardFrom: string | null;
     heardFromDetail: string | null;
@@ -470,11 +480,15 @@ export interface AdminPulseDto {
   }[];
   recentForms: {
     id: string;
+    kind: FormKind;
     owner: string | null;
     account: boolean;
     status: FormStatus;
     createdAt: number;
+    /** Delivered submissions; always 0 for a list. */
     submissions: number;
+    /** People on a list; null for a form. */
+    people: number | null;
     /** The first public site it was posted from, if any. */
     site: string | null;
     country: string | null;
@@ -583,6 +597,8 @@ export interface ActivityFilters {
   owner?: string;
   account?: "yes" | "no";
   form?: string;
+  /** Forms or sign-up lists only. */
+  kind?: FormKind;
 }
 
 /** What a request told us, as stored on a submission. Raw IPs are never stored, only their hash. */
@@ -600,6 +616,8 @@ export interface AdminRequestMeta {
 export interface AdminFormRef {
   id: string;
   name: string;
+  /** A form (`/f/`) or a sign-up list (`/l/`). The console tags every row with it. */
+  kind: FormKind;
   status: FormStatus;
   /** The account's email for account forms, the endpoint address for no-account ones. */
   owner: string | null;
@@ -651,9 +669,14 @@ export interface AdminSubmissionItem {
 
 export interface AdminNewFormItem {
   form: AdminFormRef;
-  /** Stored submissions, counted up to 100. */
+  /** Stored submissions, counted up to 100. Always 0 for a list. */
   submissions: number;
-  /** The request that created a no-account form (its first submission); null for forms made in the dashboard. */
+  /** People on a list; null for a form. */
+  people: number | null;
+  /**
+   * The request that created a no-account form (its first submission); null for forms made in the dashboard.
+   * For a list, its first sign-up's page and IP hash only: sign-ups keep no country or user agent.
+   */
   first: AdminRequestMeta | null;
 }
 
@@ -714,9 +737,27 @@ export interface AdminNowDto {
 }
 
 export interface AdminFormListItem extends AdminFormRef {
-  /** Submissions stored this month (UTC), from the usage counters. */
+  /** Submissions stored this month (UTC), from the usage counters. Always 0 for a list. */
   submissionsMonth: number;
   lastSubmissionAt: number | null;
+  /** People on a list; null for a form. */
+  people: number | null;
+  /** A list's newest sign-up; null for a form. */
+  lastSignUpAt: number | null;
+}
+
+/** A list's sign-up activity for the console: counts and times only, never who signed up. */
+export interface AdminListActivity {
+  people: number;
+  /** The cap the list is under now: an account list's, a confirmed no-account one's, or an unconfirmed one's. */
+  cap: number;
+  last24h: number;
+  last7d: number;
+  lastSignUpAt: number | null;
+  /** Sign-ups per UTC day, the last 14 days, oldest first, zeros filled in. */
+  daily: { day: string; signUps: number }[];
+  /** Sites sign-ups came from (the page's hostname), busiest first. */
+  sites: { site: string; signUps: number }[];
 }
 
 export interface AdminFormDetailDto {
@@ -727,6 +768,8 @@ export interface AdminFormDetailDto {
   /** Labels only. Channel secrets never leave the Worker. */
   channels: { id: string; type: string; label: string; enabled: boolean; createdAt: number }[];
   counts: { ok: number; spam: number; held: number; pending_challenge: number; month: number };
+  /** For a list: its sign-up activity, in place of submissions, deliveries and channels it never has. Null for a form. */
+  list: AdminListActivity | null;
   reports: AdminReportDto[];
   /** Whether the owner email or its domain is already blocked. */
   blocked: { email: boolean; domain: boolean };
@@ -737,7 +780,9 @@ export interface AdminUserListItem {
   name: string;
   email: string;
   createdAt: number;
+  /** Forms only; lists apart. */
   forms: number;
+  lists: number;
   lastSeenAt: number | null;
   suspended: boolean;
   heardFrom: string | null;
@@ -754,12 +799,15 @@ export interface AdminUserDetailDto {
   /** Latest sessions: when, and from which browser. Session IPs aren't shown. */
   sessions: { createdAt: number; updatedAt: number; expiresAt: number; userAgent: string | null }[];
   addresses: { email: string; verifiedAt: number | null }[];
-  forms: (AdminFormRef & { submissionsMonth: number; submissions30d: number; lastSubmissionAt: number | null; channels: number })[];
+  /** Forms and lists, each tagged by `kind`. A list has no submissions or channels: `people` and `lastSignUpAt` instead. */
+  forms: (AdminFormRef & { submissionsMonth: number; submissions30d: number; lastSubmissionAt: number | null; channels: number; people: number | null; lastSignUpAt: number | null })[];
 }
 
 export interface BulkDisablePreviewDto {
-  /** No-account, unconfirmed forms that match: what the action would disable (counted up to the cap). */
+  /** No-account, unconfirmed forms and lists that match: what the action would disable (counted up to the cap). */
   matching: number;
+  /** How many of `matching` are lists. */
+  matchingLists: number;
   capped: boolean;
   /** Matches the action leaves alone: in an account, confirmed (live or paused), or already disabled. */
   skipped: number;
