@@ -17,7 +17,9 @@ export const shell: AppMessages['shell'] = {
     ownKey: 'Votre clé · ∞',
     signOut: 'Se déconnecter',
     noForms: 'Aucun formulaire pour l’instant.',
+    noLists: 'Aucune liste pour l’instant.',
     loadFailed: 'Impossible de charger les formulaires.',
+    listsLoadFailed: 'Impossible de charger les listes.',
     inbox: 'Boîte de réception',
     formSettings: 'Paramètres',
     unread: (v: { n: number; more: boolean }) =>

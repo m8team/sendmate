@@ -3,24 +3,33 @@ import { plural } from '@sendm8/shared/i18n';
 const pl = plural('en');
 
 /**
- * Sign-up lists (a waitlist, a newsletter box): their section of the forms page, the list's own page
+ * Sign-up lists (a waitlist, a newsletter box): the Lists page (/app/lists), the list's own page
  * (/app/lists/<id>), and what changes on the settings page for a list. sendm8 keeps the people who sign
  * up and never emails them: the owner exports the list and writes to them from their own email tool.
  * Keep that meaning exact wherever it comes up.
  */
 export const lists = {
-  /** Button in the forms page header, next to "New form". */
+  /** Button on the Lists page, and the name of the + next to Lists in the sidebar. */
   newList: 'New list',
 
-  /** The section of the forms page under the forms. */
+  /** The Lists page (/app/lists). */
   rack: {
+    /** Page title, heading, and the section's name in the sidebar and breadcrumbs. */
     title: 'Lists',
+    /** A note above the table of lists. */
     sub: 'Waitlist and newsletter sign-ups. sendm8 keeps them and never emails the people on them.',
     /** Screen-reader name for the table. */
     label: 'Your lists',
     /** Column headings. */
     colList: 'List',
     colPeople: 'People',
+    /** Under the Lists page heading: how many lists, and how many people on them in all. `count` is `people` formatted. */
+    count: (v: { n: number; people: number; count: string }) => `${pl(v.n, { one: '1 list', other: `${v.n} lists` })} · ${pl(v.people, { one: '1 person', other: `${v.count} people` })}`,
+    /** Heading of the error notice when the lists won't load. */
+    loadFailed: 'Couldn’t load your lists',
+    /** The Lists page with no lists: a heading, then lists.create.sub, then a button and this link to the docs. */
+    emptyTitle: 'No lists yet',
+    howItWorks: 'How lists work',
   },
 
   /** The small dialog "New list" opens. */
@@ -149,5 +158,34 @@ export const lists = {
       pl(v.n, { one: 'Deletes the list and the 1 person on it. This can’t be undone.', other: `Deletes the list and the ${v.count} people on it. This can’t be undone.` }),
     /** Button. */
     deleteForm: 'Delete list',
+  },
+
+  /** A list's page or settings when the list can't be shown. */
+  loader: {
+    /** Screen-reader label on the loading placeholder. */
+    loading: 'Loading list',
+    notFoundTitle: 'List not found',
+    notFoundBody: 'It doesn’t exist, or it belongs to another account. Check the link, or pick one of your lists.',
+    /** Button back to the Lists page. */
+    allLists: 'All lists',
+    errorTitle: 'Couldn’t open this list',
+  },
+
+  /** The settings page's wording that differs for a list. Everything else there reads the same for a form and a list. */
+  settings: {
+    /** Screen-reader name for the list of tabs. */
+    tabsLabel: 'List settings',
+    nameLabel: 'List name',
+    /** HTML. */
+    endpointDesc: 'Use it as your sign-up form’s <code>action</code>.',
+    redirectLabel: 'Redirect after sign-up',
+    redirectDesc: 'Where people go after signing up. Leave empty for our thank-you page.',
+    /** Under Allowed domains when there are none. */
+    domainsEmpty: 'Any website can post to this list until you add a domain.',
+    /** Field errors. */
+    nameError: 'A list needs a name, even a silly one.',
+    domainMax: 'That’s ten already, the most a list can have.',
+    /** After deleting the list, on the way back to the Lists page. */
+    deleted: 'Deleted. Taking you back to your lists…',
   },
 };

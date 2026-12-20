@@ -32,6 +32,8 @@ export const rack = {
     colEndpoint: 'Endpoint',
     emptyTitle: 'No forms yet',
     emptyBody: 'Create a form to get an endpoint, then point your site’s form at it.',
+    /** Link under the empty forms table, for someone who has lists but no forms. "Lists" is the name of that section. */
+    listsElsewhere: 'Your lists are under Lists',
   },
 
   row: {

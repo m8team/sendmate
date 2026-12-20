@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: 'הרשימות שלך',
     colList: 'רשימה',
     colPeople: 'אנשים',
+    count: (v: { n: number; people: number; count: string }) => `${pl(v.n, { one: 'רשימה אחת', two: 'שתי רשימות', other: `${v.n} רשימות` })} · ${pl(v.people, { one: 'אדם אחד', two: 'שני אנשים', other: `${v.count} אנשים` })}`,
+    loadFailed: 'לא הצלחנו לטעון את הרשימות שלך',
+    emptyTitle: 'עדיין אין רשימות',
+    howItWorks: 'איך רשימות עובדות',
   },
 
   create: {
@@ -124,5 +128,25 @@ export const lists: AppMessages['lists'] = {
         other: `הפעולה מוחקת את הרשימה ואת כל ${v.count} האנשים שבה. אי אפשר לבטל אותה.`,
       }),
     deleteForm: 'למחוק את הרשימה',
+  },
+
+  loader: {
+    loading: 'טעינת הרשימה',
+    notFoundTitle: 'הרשימה לא נמצאה',
+    notFoundBody: 'היא לא קיימת, או שהיא שייכת לחשבון אחר. כדאי לבדוק את הקישור, או לבחור אחת מהרשימות שלך.',
+    allLists: 'כל הרשימות',
+    errorTitle: 'לא הצלחנו לפתוח את הרשימה הזו',
+  },
+
+  settings: {
+    tabsLabel: 'הגדרות הרשימה',
+    nameLabel: 'שם הרשימה',
+    endpointDesc: 'אפשר להשתמש בה כ־<code>action</code> של טופס ההרשמה.',
+    redirectLabel: 'הפניה אחרי הרשמה',
+    redirectDesc: 'לאן מגיעים אחרי ההרשמה. אם משאירים ריק, יוצג דף התודה שלנו.',
+    domainsEmpty: 'כל אתר יכול לשלוח לרשימה הזו עד שיתווסף דומיין.',
+    nameError: 'לרשימה צריך שם, אפילו שם מטופש.',
+    domainMax: 'יש כבר עשרה, המקסימום לרשימה.',
+    deleted: 'נמחקה. חוזרים לרשימות שלך…',
   },
 };

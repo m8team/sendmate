@@ -20,6 +20,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'Эндпоинт',
     emptyTitle: 'Форм пока нет',
     emptyBody: 'Создайте форму, чтобы получить эндпоинт, и направьте на него форму на своём сайте.',
+    listsElsewhere: 'Ваши списки в разделе «Списки»',
   },
 
   row: {

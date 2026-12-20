@@ -19,6 +19,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'エンドポイント',
     emptyTitle: 'フォームはまだありません',
     emptyBody: 'フォームを作成してエンドポイントを取得し、サイトのフォームの送信先に指定してください。',
+    listsElsewhere: 'リストは「リスト」にあります',
   },
 
   row: {

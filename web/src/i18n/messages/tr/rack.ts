@@ -19,6 +19,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'Uç nokta',
     emptyTitle: 'Henüz form yok',
     emptyBody: 'Bir uç nokta almak için form oluşturun, ardından sitenizdeki formu ona yönlendirin.',
+    listsElsewhere: 'Listeleriniz Listeler bölümünde',
   },
 
   row: {

@@ -24,6 +24,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'Endpoint',
     emptyTitle: 'Aún no hay formularios',
     emptyBody: 'Crea un formulario para obtener un endpoint y apunta a él el formulario de tu sitio.',
+    listsElsewhere: 'Tus listas están en Listas',
   },
 
   row: {

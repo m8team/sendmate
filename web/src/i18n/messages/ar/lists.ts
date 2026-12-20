@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: 'قوائمك',
     colList: 'القائمة',
     colPeople: 'المسجّلون',
+    count: (v: { n: number; people: number; count: string }) => `${pl(v.n, { zero: 'لا قوائم', one: 'قائمة واحدة', two: 'قائمتان', few: `${v.n} قوائم`, many: `${v.n} قائمة`, other: `${v.n} قائمة` })} · ${pl(v.people, { zero: 'لا أحد', one: 'شخص واحد', two: 'شخصان', few: `${v.count} أشخاص`, many: `${v.count} شخصًا`, other: `${v.count} شخص` })}`,
+    loadFailed: 'تعذّر تحميل قوائمك',
+    emptyTitle: 'لا توجد قوائم بعد',
+    howItWorks: 'كيف تعمل القوائم',
   },
 
   create: {
@@ -134,5 +138,25 @@ export const lists: AppMessages['lists'] = {
         other: `يحذف القائمة مع كل المسجّلين فيها (${v.count}). لا يمكن التراجع عن ذلك.`,
       }),
     deleteForm: 'حذف القائمة',
+  },
+
+  loader: {
+    loading: 'جارٍ تحميل القائمة',
+    notFoundTitle: 'القائمة غير موجودة',
+    notFoundBody: 'إما أنها غير موجودة أو تتبع حسابًا آخر. تحقق من الرابط، أو اختر إحدى قوائمك.',
+    allLists: 'كل القوائم',
+    errorTitle: 'تعذّر فتح هذه القائمة',
+  },
+
+  settings: {
+    tabsLabel: 'إعدادات القائمة',
+    nameLabel: 'اسم القائمة',
+    endpointDesc: 'استخدمها قيمةً لخاصية <code>action</code> في نموذج التسجيل.',
+    redirectLabel: 'إعادة التوجيه بعد التسجيل',
+    redirectDesc: 'الصفحة التي ينتقل إليها الناس بعد التسجيل. اتركه فارغًا لاستخدام صفحة الشكر الخاصة بنا.',
+    domainsEmpty: 'يمكن لأي موقع الإرسال إلى هذه القائمة حتى تضيف نطاقًا.',
+    nameError: 'تحتاج القائمة إلى اسم، ولو كان طريفًا.',
+    domainMax: 'لديك عشرة نطاقات، وهذا أقصى ما يمكن للقائمة.',
+    deleted: 'تم الحذف. نعيدك إلى قوائمك…',
   },
 };
