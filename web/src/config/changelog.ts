@@ -24,6 +24,17 @@ export interface ChangelogEntry {
 // Newest first. Entries sharing a date are ordered newest-first within that day too.
 export const changelog: ChangelogEntry[] = [
   {
+    slug: 'lists-docs',
+    date: '2026-12-20',
+    title: 'Sign-up lists get their own docs, page and setup file',
+    tags: ['Docs'],
+    summary: 'The docs now come in two parts, Forms and Lists, and lists have five pages of their own, a landing page, and a setup file for AI assistants.',
+    body: [
+      'A form and a sign-up list do different jobs: a form sends you what people write, a list keeps the addresses people sign up with and never emails them. The docs now say so up front and come in two parts. <a href="/docs/lists/">Lists</a> has five pages: adding a waitlist, the JSON responses and every error code, what a list keeps and which spam checks it runs, exporting and removing people, and limits.',
+      'There’s a page about lists at <a href="/waitlist-form/">/waitlist-form/</a>, linked from the header, and a section on the home page. For AI assistants, <a href="/llms.txt">llms.txt</a> explains the difference first, <a href="/setup-waitlist.md">setup-waitlist.md</a> walks through adding a waitlist, and the Claude Code plugin has a waitlist skill next to the contact-form one.',
+    ],
+  },
+  {
     slug: 'sign-up-lists',
     date: '2026-12-20',
     title: 'Sign-up lists for waitlists and newsletters',
