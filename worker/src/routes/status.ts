@@ -23,11 +23,14 @@ statusRoutes.get("/:token", async (c) => {
 
   const formId = await readStatusToken(env, c.req.param("token"));
   if (formId === "expired") {
-    return c.json(
-      { error: { code: "status_link_expired", message: "This status link has expired. While the form waits for confirmation, each JSON response from it carries a new one." } },
-      410,
-      NO_STORE,
-    );
+    // The token still names its form or list (it's genuine, only old), so the message can say which.
+    const id = c.req.param("token").split(".")[0]!;
+    const row = await env.DB.prepare("SELECT kind FROM forms WHERE id = ?1").bind(id).first<{ kind: string }>();
+    const message =
+      row?.kind === "list"
+        ? "This status link has expired. While the list waits for confirmation, each JSON response to a sign-up carries a new one."
+        : "This status link has expired. While the form waits for confirmation, each JSON response from it carries a new one.";
+    return c.json({ error: { code: "status_link_expired", message } }, 410, NO_STORE);
   }
   if (!formId) return c.json({ error: { code: "not_found", message: "No such status link." } }, 404, NO_STORE);
   return c.json(await confirmationStatus(env, formId), 200, NO_STORE);

@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import type { ListSignUpSuccess } from "@sendm8/shared";
-import { DEFAULT_LOCALE, detectLocale } from "@sendm8/shared/i18n";
+import { DEFAULT_LOCALE, detectLocale, messagesFor } from "@sendm8/shared/i18n";
 import { createRouter, type AppEnv } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type FormRow } from "../db/client";
@@ -60,6 +60,11 @@ export const COUNT_MAX_AGE_SECONDS = 60;
 
 const LIST_PAUSED = "This list isn't taking sign-ups right now.";
 const LIST_WAITING = "This list is new and can't take more sign-ups until its owner confirms it. Please try again later.";
+/**
+ * The refusals a list shares with forms, in a list's words (English; failure() translates them by code).
+ * The codes stay the ones forms use, so a site's own handler can treat both alike.
+ */
+const SAYS = messagesFor("en").visitorList;
 
 /** `You@Gmail.com.` is the same endpoint as `you@gmail.com`, as on /f/. */
 const normaliseEndpoint = (raw: string) =>
@@ -155,7 +160,7 @@ listRoutes.post("/:listId", async (c) => {
   try {
     // No sign-ups through Tor, for the same reason as form submissions (routes/submit.ts).
     if (c.req.raw.cf?.country === TOR_COUNTRY) {
-      throw new SubmitError(403, "tor_not_allowed", "This form doesn't accept submissions sent through Tor. Please send it again without Tor.");
+      throw new SubmitError(403, "tor_not_allowed", SAYS.tor_not_allowed);
     }
     const env = c.env;
     const now = Date.now();
@@ -175,11 +180,17 @@ listRoutes.post("/:listId", async (c) => {
       env.RL_SUBMIT_FORM?.limit({ key: `list:${endpoint}` }),
     ]);
     if (ipBurst?.success === false || listBurst?.success === false) {
-      throw new SubmitError(429, "rate_limited", "Whoa, slow down. Too many submissions, try again in a minute.");
+      throw new SubmitError(429, "rate_limited", SAYS.rate_limited);
     }
 
     // A list keeps no files, so file inputs are dropped unread.
-    const parsed = await parseSubmission(c.req.raw, getLimits(env), { uploads: false });
+    const parsed = await parseSubmission(c.req.raw, getLimits(env), { uploads: false }).catch((error: unknown) => {
+      // The one parse refusal that names what was sent: a sign-up, not a submission.
+      if (error instanceof SubmitError && error.code === "payload_too_large") {
+        throw new SubmitError(413, error.code, SAYS.payload_too_large({ size: String(error.params.size) }), [], error.params);
+      }
+      throw error;
+    });
     const email = signUpEmail(parsed);
     const inbox = email ? inboxKey(email) : "";
 
@@ -247,10 +258,10 @@ listRoutes.post("/:listId", async (c) => {
     if (list.allowedOrigins.length > 0) {
       // Local dev servers always get through, so a sign-up form can be tested before its allowlist is relaxed.
       const allowed = submittingHost ? isLocalHost(submittingHost) || hostAllowed(submittingHost, list.allowedOrigins) : !(list.settings.strictOrigin ?? true);
-      if (!allowed) throw new SubmitError(403, "origin_not_allowed", "This form doesn't accept submissions from this website.");
+      if (!allowed) throw new SubmitError(403, "origin_not_allowed", SAYS.origin_not_allowed);
     }
-    if (blockedRows.some((row) => row.type === "site")) throw new SubmitError(403, "site_blocked", "Submissions from this website have been blocked.");
-    if (blockedRows.length > 0) throw new SubmitError(403, "blocked", "This submission has been blocked.");
+    if (blockedRows.some((row) => row.type === "site")) throw new SubmitError(403, "site_blocked", SAYS.site_blocked);
+    if (blockedRows.length > 0) throw new SubmitError(403, "blocked", SAYS.blocked);
 
     if (list.turnstileSecretEnc) {
       const result = await verifyTurnstile(await decryptSecret(env, list.turnstileSecretEnc), parsed.special["cf-turnstile-response"], { remoteIp: ip });
@@ -310,16 +321,16 @@ listRoutes.post("/:listId", async (c) => {
       // To the owner address on the list's row, at most once a day (sendOwnerConfirmation), never to the sign-up's.
       const waiting = list;
       const origin = { referrer: source, userAgent: c.req.header("user-agent") ?? null, site: stated };
-      c.executionCtx.waitUntil(sendOwnerConfirmation(env, waiting, origin).catch((error) => captureError(env, error, { where: "list confirmation", formId: waiting.id })));
+      c.executionCtx.waitUntil(sendOwnerConfirmation(env, waiting, origin).catch((error) => captureError(env, error, { where: "list confirmation", listId: waiting.id })));
     }
 
     // Whoever posts as JSON to a list that waits (in practice the assistant that set it up) can check on it.
     const statusLink = pending && json ? await statusUrl(env, list.id, now) : null;
     return success(c, list, { position: place.position, count: place.count }, next, pending, statusLink);
   } catch (error) {
-    if (error instanceof SubmitError) return failure(c, json, list, error);
-    c.executionCtx.waitUntil(captureError(c.env, error, { where: "list sign-up", formId: list?.id }));
-    return failure(c, json, list, new SubmitError(500, "internal_error", "Something went wrong on our end. Please try again."));
+    if (error instanceof SubmitError) return failure(c, json, list, error, { list: true });
+    c.executionCtx.waitUntil(captureError(c.env, error, { where: "list sign-up", listId: list?.id }));
+    return failure(c, json, list, new SubmitError(500, "internal_error", "Something went wrong on our end. Please try again."), { list: true });
   }
 });
 
@@ -352,7 +363,7 @@ async function addSubscriber(c: Ctx, input: NewSubscriber): Promise<{ position: 
   // Nobody has vouched for a list that waits for confirmation, so under load it takes nothing new.
   const waiting = list.status === "pending_confirmation";
   if (waiting && input.shedding) {
-    if (newList) throw new SubmitError(429, "too_many_new_forms", "Too many new form endpoints right now. Try again tomorrow.");
+    if (newList) throw new SubmitError(429, "too_many_new_forms", SAYS.too_many_new_forms);
     throw new SubmitError(503, "list_waiting", LIST_WAITING);
   }
   const cap = list.userId ? limits.subscribersPerList : waiting ? limits.subscribersPerUnconfirmedList : limits.subscribersPerUnclaimedList;
@@ -366,34 +377,26 @@ async function addSubscriber(c: Ctx, input: NewSubscriber): Promise<{ position: 
   // within the inbox's, the network's and the instance's allowances, in that order, so a refused request
   // uses up no shared count.
   if (newList && (await newEndpointsPause(env))) {
-    throw new SubmitError(503, "new_endpoints_paused", "New email endpoints are paused for now, so this message wasn't sent. Please try again later.");
+    throw new SubmitError(503, "new_endpoints_paused", SAYS.new_endpoints_paused);
   }
   const ownerInbox = !list.userId && waiting ? formInbox(list) : null;
   if (ownerInbox) {
     const standing = await inboxStanding(env, ownerInbox);
     if (standing.declined && newList) {
-      throw new SubmitError(410, "inbox_declined", "The owner of this email address has asked us not to send it form submissions. If that's you, sign in to sendm8 with this address to set up forms.");
+      throw new SubmitError(410, "inbox_declined", SAYS.inbox_declined);
     }
     if (standing.declined) throw new SubmitError(410, "list_paused", LIST_PAUSED);
     if (newList && standing.waiting >= limits.unconfirmedFormsPerInbox) {
-      throw new SubmitError(
-        429,
-        "unconfirmed_forms_waiting",
-        "This email address already has new forms waiting to be confirmed. Confirm them using the links in the emails we sent to it (check spam), or sign in to sendm8 with this address, then try again.",
-      );
+      throw new SubmitError(429, "unconfirmed_forms_waiting", SAYS.unconfirmed_forms_waiting);
     }
   }
   if (newList) {
-    if (!(await claimZeroSignupSlot(env, input.networkHash, now))) throw new SubmitError(429, "too_many_new_forms", "Too many new form endpoints right now. Try again tomorrow.");
+    if (!(await claimZeroSignupSlot(env, input.networkHash, now))) throw new SubmitError(429, "too_many_new_forms", SAYS.too_many_new_forms);
     const opened = await claimZeroSignupHour(env, now);
     if (opened === null) {
       await releaseZeroSignupSlot(env, input.networkHash, now);
       alertNewFormsPaused(env, limits.zeroSignupFormsPerHour, hourKey(now));
-      const paused = new SubmitError(
-        429,
-        "new_forms_paused",
-        "Too many new form endpoints were opened on sendm8 in the last hour, so new ones are paused. Try again in an hour, or sign in to sendm8 to create a form now.",
-      );
+      const paused = new SubmitError(429, "new_forms_paused", SAYS.new_forms_paused);
       paused.retryAfter = Math.ceil((Math.floor(now / 3600_000 + 1) * 3600_000 - now) / 1000);
       throw paused;
     }
