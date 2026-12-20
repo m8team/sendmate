@@ -1,12 +1,22 @@
 <script setup lang="ts">
 /**
  * /app/admin/live: "Right now" (is something spiking?) and the emergency switch first, since this is
- * the page to act from; then the feed: newest submissions or new forms, with every request detail on the row, filters that
+ * the page to act from; then the feed: newest submissions, new forms and lists, or sign-ups to lists, with every request detail on the row (for a sign-up, only its site, IP hash and field names), filters that
  * live in the URL (so a filtered view can be shared or bookmarked), the biggest groups in the window,
  * and the bulk disable for a flood of unconfirmed no-account forms.
  */
 import { computed, onMounted, reactive, ref } from 'vue';
-import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminNewFormItem, type AdminOffendersDto, type AdminSubmissionItem, type OffenderGroup } from '@sendm8/shared';
+import {
+  ACTIVITY_WINDOWS,
+  type ActivityFilters,
+  type ActivityWindow,
+  type AdminFormRef,
+  type AdminNewFormItem,
+  type AdminOffendersDto,
+  type AdminSignUpItem,
+  type AdminSubmissionItem,
+  type OffenderGroup,
+} from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
@@ -27,6 +37,7 @@ import {
   domainOf,
   exactAddressBlockable,
   FILTER_LABELS,
+  filtersForView,
   filtersFromQuery,
   filtersToQuery,
   formLink,
@@ -34,22 +45,25 @@ import {
   ipShort,
   KIND_LABELS,
   kindWord,
+  liveViewFrom,
   narrowed,
   SUBMISSION_STATUS_LABELS,
   submissionStatusTag,
   userLink,
   WINDOW_LABELS,
   type FilterKey,
+  type LiveView,
 } from './consoleRules';
 import { requestSequence } from './requestSequence';
 
-type View = 'submissions' | 'forms';
+type View = LiveView;
 const view = ref<View>('submissions');
 const filters = reactive<ActivityFilters>({});
 const draft = reactive<Record<string, string>>({});
 const showFilters = ref(false);
 const subs = ref<AdminSubmissionItem[]>([]);
 const newForms = ref<AdminNewFormItem[]>([]);
+const signUps = ref<AdminSignUpItem[]>([]);
 const cursor = ref<string | null>(null);
 const loading = ref(false);
 const loadingMore = ref(false);
@@ -62,8 +76,22 @@ const windowValue = computed<ActivityWindow>(() => filters.window ?? '24h');
 const active = computed(() => (Object.entries(filters) as [FilterKey, string][]).filter(([k, v]) => v && k !== 'window'));
 
 function syncUrl() {
-  history.replaceState(history.state, '', `${location.pathname}${filtersToQuery(filters, { view: view.value === 'forms' ? 'forms' : undefined })}`);
+  history.replaceState(history.state, '', `${location.pathname}${filtersToQuery(filters, { view: view.value === 'submissions' ? undefined : view.value })}`);
 }
+
+/** One page of the current view's feed. */
+function fetchPage(query: ActivityFilters, cursorValue?: string | null) {
+  if (view.value === 'forms') return api.activityForms(query, cursorValue);
+  if (view.value === 'signups') return api.activitySignUps(query, cursorValue);
+  return api.activitySubmissions(query, cursorValue);
+}
+/** Puts a page into the current view's rows, replacing them or after them. */
+function keep(data: unknown[], append: boolean) {
+  const target = view.value === 'forms' ? newForms : view.value === 'signups' ? signUps : subs;
+  if (append) (target.value as unknown[]).push(...data);
+  else target.value = data as never;
+}
+const feedRows = computed<unknown[]>(() => (view.value === 'forms' ? newForms.value : view.value === 'signups' ? signUps.value : subs.value));
 
 // Filters can change while a page is loading: only the newest request's answer is shown.
 const feedSeq = requestSequence();
@@ -77,12 +105,10 @@ async function load() {
   cursor.value = null;
   clock.value = Date.now();
   const query = { ...filters };
-  const forms = view.value === 'forms';
   try {
-    const page = forms ? await api.activityForms(query) : await api.activitySubmissions(query);
+    const page = await fetchPage(query);
     if (!feedSeq.isCurrent(ticket)) return;
-    if (forms) newForms.value = page.data as AdminNewFormItem[];
-    else subs.value = page.data as AdminSubmissionItem[];
+    keep(page.data, false);
     cursor.value = page.nextCursor;
   } catch (err) {
     if (feedSeq.isCurrent(ticket)) error.value = friendlyError(err);
@@ -108,13 +134,11 @@ async function more() {
   if (!cursor.value || loadingMore.value) return;
   // Not a new request: a filter change while this page loads makes it stale.
   const ticket = feedSeq.current();
-  const forms = view.value === 'forms';
   loadingMore.value = true;
   try {
-    const page = forms ? await api.activityForms({ ...filters }, cursor.value) : await api.activitySubmissions({ ...filters }, cursor.value);
+    const page = await fetchPage({ ...filters }, cursor.value);
     if (!feedSeq.isCurrent(ticket)) return;
-    if (forms) newForms.value.push(...(page.data as AdminNewFormItem[]));
-    else subs.value.push(...(page.data as AdminSubmissionItem[]));
+    keep(page.data, true);
     cursor.value = page.nextCursor;
   } catch (err) {
     if (feedSeq.isCurrent(ticket)) error.value = friendlyError(err);
@@ -132,9 +156,10 @@ function setFilter(key: FilterKey, value: string | undefined) {
 function setView(next: View) {
   if (next === view.value) return;
   view.value = next;
-  // Status values differ between the two feeds, and only the new-forms feed has lists in it.
-  delete filters.status;
-  if (next === 'submissions') delete filters.kind;
+  // Status means something different in each feed, only new forms and lists have a kind, and sign-ups keep no country.
+  const kept = filtersForView(filters, next);
+  for (const key of Object.keys(filters)) delete (filters as Record<string, string>)[key];
+  Object.assign(filters, kept);
   syncUrl();
   void load();
 }
@@ -158,7 +183,7 @@ function clearAll() {
   void load();
 }
 
-type Dim = 'inbox' | 'domain' | 'ip' | 'country' | 'site' | 'form' | 'message';
+type Dim = 'inbox' | 'domain' | 'ip' | 'country' | 'site' | 'form' | 'list' | 'message';
 const DIMS: { key: Dim; label: string }[] = [
   { key: 'inbox', label: 'Inbox' },
   { key: 'domain', label: 'Domain' },
@@ -166,11 +191,12 @@ const DIMS: { key: Dim; label: string }[] = [
   { key: 'country', label: 'Country' },
   { key: 'site', label: 'Site' },
   { key: 'form', label: 'Form' },
+  { key: 'list', label: 'List' },
   { key: 'message', label: 'Message' },
 ];
 const dim = ref<Dim>('inbox');
-const FILTER_FOR: Record<Exclude<Dim, 'form' | 'message'>, FilterKey> = { inbox: 'owner', domain: 'owner', ip: 'ip', country: 'country', site: 'site' };
-const labelFor = (d: Dim) => (g: OffenderGroup) => (d === 'ip' ? ipShort(g.key) : d === 'country' ? countryLabel(g.key) : d === 'form' ? (g.label ?? g.key) : g.key);
+const FILTER_FOR: Record<Exclude<Dim, 'form' | 'list' | 'message'>, FilterKey> = { inbox: 'owner', domain: 'owner', ip: 'ip', country: 'country', site: 'site' };
+const labelFor = (d: Dim) => (g: OffenderGroup) => (d === 'ip' ? ipShort(g.key) : d === 'country' ? countryLabel(g.key) : d === 'form' || d === 'list' ? (g.label ?? g.key) : g.key);
 const blockFor = (d: Dim) => (g: OffenderGroup) =>
   d === 'inbox' ? { type: 'email' as const, value: g.key } : d === 'ip' ? { type: 'ip_hash' as const, value: g.key } : d === 'site' ? { type: 'site' as const, value: g.key } : null;
 const pick = (key: FilterKey) => (g: OffenderGroup) => setFilter(key, g.key);
@@ -181,7 +207,13 @@ function feedNoun(n: number) {
   if (filters.kind === 'form') return n === 1 ? 'form' : 'forms';
   return n === 1 ? 'form or list' : 'forms and lists';
 }
-const statusOptions = computed(() => Object.entries(view.value === 'forms' ? FORM_STATUS_LABELS : SUBMISSION_STATUS_LABELS));
+// A sign-up's status filter is its list's.
+const statusOptions = computed(() => Object.entries(view.value === 'submissions' ? SUBMISSION_STATUS_LABELS : FORM_STATUS_LABELS));
+/** Groups by list: picking one shows its sign-ups. */
+const pickList = (g: OffenderGroup) => {
+  if (view.value !== 'signups') setView('signups');
+  setFilter('form', g.key);
+};
 
 /**
  * What can be blocked from a row: its IP hash and site, and for a no-account form the whole inbox
@@ -202,9 +234,8 @@ function targets(form: AdminFormRef, meta: { ipHash: string | null; site: string
 }
 
 onMounted(() => {
-  const params = new URLSearchParams(location.search);
   Object.assign(filters, filtersFromQuery(location.search));
-  if (params.get('view') === 'forms') view.value = 'forms';
+  view.value = liveViewFrom(location.search);
   void loadBlocks();
   void load();
 });
@@ -219,7 +250,9 @@ onMounted(() => {
     <h2 id="lv-activity" class="office-title lv-title">Activity</h2>
     <p class="lv-intro">
       Newest first. Tap a value to filter by it.
-      Only what was stored: submissions kept (including spam and held ones) and forms and lists created. Sign-ups to a list aren't shown: open the list to see how many it has had. A request that was refused, such as one through
+      Only what was stored: submissions kept (including spam and held ones), forms and lists created, and sign-ups to lists. A sign-up shows
+      when it came, its place on the list, the site and IP hash it came from and the names of its fields: who signed up is the owner’s, and
+      isn’t shown here. Sign-ups keep no country. A request that was refused, such as one through
       Tor, from a blocked IP, inbox or site, over a limit or while new forms were paused, stores nothing, so it never appears here; nor does
       honeypot spam, or spam while load shedding is on. Country, IP hash, site and domain filters look back 7 days at most.
     </p>
@@ -228,6 +261,7 @@ onMounted(() => {
         <div class="pv-range" role="radiogroup" aria-label="What to show">
           <button type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': view === 'submissions' }" :aria-checked="view === 'submissions'" @click="setView('submissions')">Submissions</button>
           <button type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': view === 'forms' }" :aria-checked="view === 'forms'" @click="setView('forms')">New forms and lists</button>
+          <button type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': view === 'signups' }" :aria-checked="view === 'signups'" @click="setView('signups')">Sign-ups</button>
         </div>
         <div class="pv-range lv-window" role="radiogroup" aria-label="Time window">
           <button
@@ -260,7 +294,7 @@ onMounted(() => {
           <label class="field-label" for="lv-ip">IP hash</label>
           <input id="lv-ip" v-model="draft.ip" class="input mono" autocomplete="off" spellcheck="false" placeholder="first 8+ characters" />
         </div>
-        <div class="field">
+        <div v-if="view !== 'signups'" class="field">
           <label class="field-label" for="lv-country">Country</label>
           <input id="lv-country" v-model="draft.country" class="input mono" autocomplete="off" maxlength="2" placeholder="GB, T1 (Tor)" />
         </div>
@@ -269,7 +303,7 @@ onMounted(() => {
           <input id="lv-site" v-model="draft.site" class="input mono" autocomplete="off" spellcheck="false" inputmode="url" placeholder="example.com" />
         </div>
         <div class="field">
-          <label class="field-label" for="lv-status">Status</label>
+          <label class="field-label" for="lv-status">{{ view === 'signups' ? 'List status' : 'Status' }}</label>
           <select id="lv-status" v-model="draft.status" class="select">
             <option value="">Any</option>
             <option v-for="[value, label] in statusOptions" :key="value" :value="value">{{ label }}</option>
@@ -312,13 +346,16 @@ onMounted(() => {
           Top in the last {{ WINDOW_LABELS[windowValue] }}
           <span v-if="offenders" class="muted lv-total">
             {{ offenders.forms.total.toLocaleString('en-GB') }}{{ offenders.forms.capped ? '+' : '' }} new {{ feedNoun(offenders.forms.total) }} ·
-            {{ offenders.submissions.total.toLocaleString('en-GB') }}{{ offenders.submissions.capped ? '+' : '' }} submission{{ offenders.submissions.total === 1 ? '' : 's' }}
+            {{ offenders.submissions.total.toLocaleString('en-GB') }}{{ offenders.submissions.capped ? '+' : '' }} submission{{ offenders.submissions.total === 1 ? '' : 's' }} ·
+            {{ offenders.signUps.total.toLocaleString('en-GB') }}{{ offenders.signUps.capped ? '+' : '' }} sign-up{{ offenders.signUps.total === 1 ? '' : 's' }}
           </span>
         </summary>
         <p v-if="offendersError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ offendersError }}</p>
         <div v-else-if="!offenders" class="skel" style="height: 8rem" aria-hidden="true"></div>
         <template v-else>
-          <p v-if="offenders.forms.capped || offenders.submissions.capped" class="lv-capped">Counted from the newest 5,000 forms and lists and 10,000 submissions in the window.</p>
+          <p v-if="offenders.forms.capped || offenders.submissions.capped || offenders.signUps.capped" class="lv-capped">
+            Counted from the newest 5,000 forms and lists, 10,000 submissions and 10,000 sign-ups in the window.
+          </p>
           <div class="pv-range lv-dims" role="radiogroup" aria-label="Group by">
             <button v-for="d in DIMS" :key="d.key" type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': dim === d.key }" :aria-checked="dim === d.key" @click="dim = d.key">
               {{ d.label }}
@@ -326,7 +363,7 @@ onMounted(() => {
           </div>
           <div class="lv-groups">
             <OffenderList
-              v-if="dim !== 'form' && dim !== 'message'"
+              v-if="dim !== 'form' && dim !== 'list' && dim !== 'message'"
               :title="`New ${feedNoun(2)} by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()}`"
               :groups="offenders.forms[dim]"
               show-unconfirmed
@@ -341,11 +378,19 @@ onMounted(() => {
               user-text
             />
             <OffenderList
-              v-else-if="dim !== 'inbox' && dim !== 'domain'"
+              v-else-if="dim !== 'inbox' && dim !== 'domain' && dim !== 'list'"
               :title="`Submissions by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()}`"
               :groups="offenders.submissions[dim]"
               :label="labelFor(dim)"
               :filter="dim === 'form' ? pickForm : pick(FILTER_FOR[dim])"
+              :block-as="blockFor(dim)"
+            />
+            <OffenderList
+              v-if="dim === 'list' || dim === 'ip' || dim === 'site'"
+              :title="filters.country ? 'Sign-ups keep no country: take that filter off to group them' : `Sign-ups by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()} (counts only, never who)`"
+              :groups="offenders.signUps[dim]"
+              :label="labelFor(dim)"
+              :filter="dim === 'list' ? pickList : pick(FILTER_FOR[dim])"
               :block-as="blockFor(dim)"
             />
           </div>
@@ -353,7 +398,7 @@ onMounted(() => {
       </details>
 
       <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
-      <div v-else-if="loading && !(view === 'forms' ? newForms : subs).length" class="skel" style="height: 12rem" aria-hidden="true"></div>
+      <div v-else-if="loading && !feedRows.length" class="skel" style="height: 12rem" aria-hidden="true"></div>
 
       <template v-else-if="view === 'submissions'">
         <p v-if="!subs.length" class="office-empty">No submissions match in the last {{ WINDOW_LABELS[windowValue] }}.</p>
@@ -375,6 +420,53 @@ onMounted(() => {
             <div class="lv-actions">
               <BlockButton :targets="targets(s.form, s.meta)" />
               <a class="btn btn-ghost btn-xs" :href="formLink(s.form.id)">Open form <Icon name="external" :size="12" /></a>
+            </div>
+          </li>
+        </ul>
+      </template>
+
+      <template v-else-if="view === 'signups'">
+        <p v-if="!signUps.length" class="office-empty">No sign-ups match in the last {{ WINDOW_LABELS[windowValue] }}.</p>
+        <ul v-else role="list" class="lv-feed" :class="{ 'is-loading': loading }">
+          <li v-for="p in signUps" :key="p.id" class="lv-item">
+            <p class="lv-top">
+              <span class="tag tag-kind-list">Sign-up</span>
+              <time class="mono muted" :datetime="new Date(p.createdAt).toISOString()" :title="new Date(p.createdAt).toISOString()">{{ ago(p.createdAt, clock) }}</time>
+              <span class="muted tabular">#{{ p.position.toLocaleString('en-GB') }} on the list</span>
+            </p>
+            <p class="lv-owner">
+              <a v-if="p.list.owner && !p.list.userId" href="#" class="mono" @click.prevent="setFilter('owner', p.list.owner!)">{{ p.list.owner }}</a>
+              <a v-else-if="p.list.userId" :href="userLink(p.list.userId)" class="mono">{{ p.list.owner }}</a>
+              <a :href="formLink(p.list.id)" class="lv-form"><span class="mono">{{ p.list.id }}</span> {{ p.list.name }}</a>
+              <span class="tag" :class="formStatusTag[p.list.status]">{{ FORM_STATUS_LABELS[p.list.status] }}</span>
+              <span class="tag tag-plain">{{ p.list.userId ? 'Account' : 'No account' }}</span>
+            </p>
+            <dl class="lv-signup">
+              <div>
+                <dt>IP hash</dt>
+                <dd>
+                  <a v-if="p.ipHash" href="#" class="mono" :title="p.ipHash" @click.prevent="setFilter('ip', p.ipHash!)">{{ ipShort(p.ipHash) }}</a>
+                  <span v-else class="muted">None</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Site</dt>
+                <dd>
+                  <a v-if="p.site" href="#" class="mono" @click.prevent="setFilter('site', p.site!)">{{ p.site }}</a>
+                  <span v-else class="muted">No page named</span>
+                </dd>
+              </div>
+              <div>
+                <dt>Fields</dt>
+                <dd>
+                  <span v-if="!p.fields.length" class="muted">Email and name only</span>
+                  <code v-else class="mono">{{ p.fields.join(', ') }}</code>
+                </dd>
+              </div>
+            </dl>
+            <div class="lv-actions">
+              <BlockButton :targets="targets(p.list, { ipHash: p.ipHash, site: p.site })" />
+              <a class="btn btn-ghost btn-xs" :href="formLink(p.list.id)">Open list <Icon name="external" :size="12" /></a>
             </div>
           </li>
         </ul>
@@ -546,6 +638,22 @@ onMounted(() => {
 }
 .lv-fields {
   font-size: var(--fs-2xs);
+}
+.lv-signup {
+  display: grid;
+  gap: 0.2rem;
+  font-size: var(--fs-xs);
+}
+.lv-signup > div {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--s-2);
+}
+.lv-signup dt {
+  color: var(--fg-muted);
+}
+.lv-signup dd {
+  overflow-wrap: anywhere;
 }
 .lv-flag {
   display: flex;

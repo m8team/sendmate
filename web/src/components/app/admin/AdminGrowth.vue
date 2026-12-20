@@ -78,7 +78,7 @@ onMounted(load);
         </div>
 
         <div>
-          <h3 class="label gr-sub">Sites sending real submissions · 30 days</h3>
+          <h3 class="label gr-sub">Sites sending real submissions to forms · 30 days</h3>
           <div class="table-wrap">
             <table class="table office-stack">
               <caption class="sr-only">
@@ -101,10 +101,12 @@ onMounted(load);
                   <td colspan="3" class="muted">
                     No live forms yet. Testing from localhost doesn’t count.
                   </td>
+
                 </tr>
               </tbody>
             </table>
           </div>
+          <p class="gr-note">Sites sending sign-ups to lists are in the Lists section above.</p>
         </div>
       </div>
 
@@ -124,7 +126,7 @@ onMounted(load);
         </div>
 
         <div>
-          <h4 class="label gr-sub">Snippet source · 90 days</h4>
+          <h4 class="label gr-sub">Form snippet source · 90 days</h4>
           <div class="table-wrap">
             <table class="table office-stack">
               <caption class="sr-only">

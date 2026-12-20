@@ -31,7 +31,7 @@ onMounted(load);
 <template>
   <section class="office-section" aria-labelledby="office-refused">
     <div class="office-bar">
-      <h2 id="office-refused" class="office-title">Refused submissions · 14 days</h2>
+      <h2 id="office-refused" class="office-title">Refused form submissions · 14 days</h2>
       <button type="button" class="btn btn-ghost btn-xs" @click="load"><Icon name="refresh" :size="14" /> Refresh</button>
     </div>
 
@@ -62,6 +62,7 @@ onMounted(load);
     <p v-if="refused" class="refused-note">
       Only requests that got past the rate limiter count, and each count stops at {{ refused.cap }} a day (shown as {{ refused.cap }}+). Rate limits,
       Tor, blocked senders and sites, and the caps on new endpoints aren’t counted here. “Script” means no browser user agent or no page address.
+      Forms only: sign-ups a list refuses aren’t counted.
     </p>
   </section>
 </template>

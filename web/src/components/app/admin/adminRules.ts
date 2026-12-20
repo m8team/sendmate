@@ -18,7 +18,8 @@ export interface UsageTile {
 
 export function usageTiles(u: AdminUsageDto): UsageTile[] {
   return [
-    { key: 'subs', label: 'Submissions today', value: u.submissions.toLocaleString('en-GB'), of: '', pct: null, note: `UTC day ${u.day}` },
+    { key: 'subs', label: 'Form submissions today', value: u.submissions.toLocaleString('en-GB'), of: '', pct: null, note: `UTC day ${u.day}` },
+    { key: 'signUps', label: 'List sign-ups today', value: u.signUps.toLocaleString('en-GB'), of: '', pct: null, note: 'Each one a row written; sendm8 never emails them.' },
     {
       key: 'writes',
       label: 'D1 writes (estimate)',
@@ -77,6 +78,20 @@ export const meterPct = (pct: number) => Math.max(pct, pct > 0 ? 2 : 0);
 
 export const reasonTag: Record<AdminReportDto['reason'], string> = { phishing: 'tag-signal', malware: 'tag-signal', spam: 'tag-warn', impersonation: 'tag-warn', other: '' };
 export const formStatusTag: Record<string, string> = { active: 'tag-ok', paused: '', pending_confirmation: 'tag-warn', disabled: 'tag-signal' };
+
+/** "3 about forms · 1 about a list": what a set of reports is about, forms and lists apart. Deleted ones say so. */
+export function reportsAbout(reports: Pick<AdminReportDto, 'form'>[]): string {
+  const forms = reports.filter((r) => r.form && r.form.kind !== 'list').length;
+  const lists = reports.filter((r) => r.form?.kind === 'list').length;
+  const gone = reports.length - forms - lists;
+  return [
+    forms && `${forms} about ${forms === 1 ? 'a form' : 'forms'}`,
+    lists && `${lists} about ${lists === 1 ? 'a list' : 'lists'}`,
+    gone && `${gone} about ${gone === 1 ? 'one' : 'ones'} since deleted`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 /** The reason box starts with the report's reason, unless it's just "other". */
 export const disableReasonFor = (r: Pick<AdminReportDto, 'reason'>) => (r.reason === 'other' ? '' : r.reason);

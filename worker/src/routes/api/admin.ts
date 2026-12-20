@@ -1,4 +1,22 @@
-import { bigMailProvider, sharedHostingSuffix, HOST_GROUPS, PULSE_RANGES, type AdminGrowthDto, type AdminPulseDto, type PulseRange, type PulseTotals, type AdminHostsDto, type AdminReportDto, type AdminUsageDto, type BlocklistEntryDto, type ErrorGroupDto } from "@sendm8/shared";
+import {
+  bigMailProvider,
+  sharedHostingSuffix,
+  HOST_GROUPS,
+  PULSE_RANGES,
+  type AdminGrowthDto,
+  type AdminListPulseDto,
+  type AdminListSummary,
+  type AdminPulseDto,
+  type Limits,
+  type ListPulseTotals,
+  type PulseRange,
+  type PulseTotals,
+  type AdminHostsDto,
+  type AdminReportDto,
+  type AdminUsageDto,
+  type BlocklistEntryDto,
+  type ErrorGroupDto,
+} from "@sendm8/shared";
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter, requireAdmin } from "../../app";
@@ -12,6 +30,8 @@ import { ulidFloor } from "../../lib/ids";
 import { inboxKey, plusBase } from "../../lib/email-address";
 import { normaliseSite } from "../../lib/site-block";
 import { hostSql } from "../../admin/activity";
+import { getLimits } from "../../config";
+import { listCapSql, NEAR_CAP } from "../../lib/list-cap";
 import { dayKey } from "../../lib/time";
 import { computeUsage } from "../../lib/usage";
 import { MCP_BOT_SCOPE, MCP_SCOPE } from "../../mcp/usage";
@@ -183,7 +203,7 @@ adminRoutes.get("/pulse", async (c) => {
     db.prepare(
       `SELECT coalesce(us.locale, json_extract(f.settings, '$.locale'), 'unknown') AS locale, count(*) AS forms
        FROM forms f LEFT JOIN user_settings us ON us.user_id = f.user_id
-       WHERE f.created_at >= ?1 GROUP BY 1 ORDER BY forms DESC`,
+       WHERE f.created_at >= ?1 AND f.kind = 'form' GROUP BY 1 ORDER BY forms DESC`,
     ).bind(start),
     db.prepare(
       `SELECT u.id, u.name, u.email, u.created_at AS createdAt,
@@ -193,9 +213,9 @@ adminRoutes.get("/pulse", async (c) => {
               us.heard_from AS heardFrom, us.heard_from_detail AS heardFromDetail, us.locale
        FROM user u LEFT JOIN user_settings us ON us.user_id = u.id ORDER BY u.created_at DESC LIMIT 12`,
     ),
+    // The newest forms; the newest lists are in the list pulse.
     db.prepare(
-      `SELECT f.id, f.kind, coalesce(u.email, f.owner_email) AS owner, f.user_id IS NOT NULL AS account, f.status, f.created_at AS createdAt,
-              CASE WHEN f.kind = 'list' THEN f.subscriber_count END AS people,
+      `SELECT f.id, coalesce(u.email, f.owner_email) AS owner, f.user_id IS NOT NULL AS account, f.status, f.created_at AS createdAt,
               (SELECT count(*) FROM submissions s WHERE s.form_id = f.id AND s.status = 'ok') AS submissions,
               (SELECT json_extract(s.meta, '$.referrer') FROM submissions s WHERE s.form_id = f.id AND s.status = 'ok'
                  AND json_extract(s.meta, '$.referrer') IS NOT NULL AND json_extract(s.meta, '$.referrer') NOT LIKE '%localhost%'
@@ -203,7 +223,7 @@ adminRoutes.get("/pulse", async (c) => {
               (SELECT json_extract(s.meta, '$.country') FROM submissions s WHERE s.form_id = f.id ORDER BY s.id LIMIT 1) AS country,
               (SELECT json_extract(s.meta, '$.special._via') FROM submissions s WHERE s.form_id = f.id
                  AND json_extract(s.meta, '$.special._via') IS NOT NULL LIMIT 1) AS via
-       FROM forms f LEFT JOIN user u ON u.id = f.user_id ORDER BY f.created_at DESC LIMIT 12`,
+       FROM forms f LEFT JOIN user u ON u.id = f.user_id WHERE f.kind = 'form' ORDER BY f.created_at DESC LIMIT 12`,
     ),
     db.prepare(
       `SELECT (SELECT count(*) FROM user) AS accounts, (SELECT count(*) FROM forms WHERE kind = 'form') AS forms, (SELECT count(*) FROM submissions WHERE status = 'ok') AS submissions,
@@ -283,12 +303,175 @@ adminRoutes.get("/pulse", async (c) => {
     countries: countries as AdminPulseDto["countries"],
     languages: languages as AdminPulseDto["languages"],
     recentAccounts: recentAccounts as AdminPulseDto["recentAccounts"],
-    recentForms: (recentForms as RecentForm[]).map(({ referrer, account, people, ...form }) => ({
+    recentForms: (recentForms as RecentForm[]).map(({ referrer, account, ...form }) => ({
       ...form,
-      people: form.kind === "list" ? Number(people) || 0 : null,
       account: Boolean(account),
       site: publicHost(referrer, appHost),
     })),
+  };
+  return c.json({ data });
+});
+
+// ── List pulse ─────────────────────────────────────────────────────────────
+
+/** People a list needs before the list funnel counts it as taking off: past its owner testing it. */
+const LIST_FUNNEL_SIZE = 10;
+
+/** SQL columns for an AdminListSummary of the list `f` (joined to its account `u`). */
+const listSummaryColumns = (limits: Limits) =>
+  `f.id, f.name, lower(coalesce(u.email, f.owner_email)) AS owner, f.user_id IS NOT NULL AS account, f.status, f.created_at AS createdAt,
+   f.subscriber_count AS people, ${listCapSql(limits)} AS cap,
+   (SELECT ${hostSql("p.source")} FROM subscribers p WHERE p.list_id = f.id ORDER BY p.position DESC LIMIT 1) AS site`;
+
+type ListSummaryRow = Omit<AdminListSummary, "account"> & { account: number };
+const toListSummary = ({ account, ...row }: ListSummaryRow): AdminListSummary => ({ ...row, account: Boolean(account), people: Number(row.people) || 0, cap: Number(row.cap) || 0 });
+
+/**
+ * The overview's figures for lists, over the same periods as /pulse (the last `days` UTC days, and the
+ * `days` before). Sign-ups are read once: a primary-key range over both periods, materialized, then counted
+ * by day, by list and by site. Lists are read from `forms` by created_at (indexed) for the period's
+ * figures, and scanned whole (forms is small) for the all-time ones. Counts, sites and owners only.
+ */
+adminRoutes.get("/pulse/lists", async (c) => {
+  const asked = Number(c.req.query("days"));
+  const days: PulseRange = (PULSE_RANGES as readonly number[]).includes(asked) ? (asked as PulseRange) : 30;
+  const now = Date.now();
+  const today = Math.floor(now / DAY) * DAY;
+  const start = today - (days - 1) * DAY;
+  const prevStart = start - days * DAY;
+  const appHost = new URL(c.env.APP_URL).hostname;
+  const limits = getLimits(c.env);
+  const cap = listCapSql(limits);
+  const db = c.env.DB;
+
+  type Part = { part: "day" | "active" | "top" | "site"; k: string; a: number; b: number };
+  const [signUpRows, listDays, funnelRows, totalRows, summaryRows, languageRows] = (await db.batch([
+    db
+      .prepare(
+        `WITH s AS MATERIALIZED (
+           SELECT list_id, id >= ?2 AS cur, date(created_at / 1000, 'unixepoch') AS day, CASE WHEN id >= ?2 THEN ${hostSql("source")} END AS site
+           FROM subscribers WHERE id >= ?1
+         ), per AS MATERIALIZED (SELECT list_id, sum(cur) AS cur, sum(NOT cur) AS prev FROM s GROUP BY list_id)
+         SELECT 'day' AS part, day AS k, count(*) AS a, 0 AS b FROM s GROUP BY day
+         UNION ALL SELECT 'active', '', coalesce(sum(cur > 0), 0), coalesce(sum(prev > 0), 0) FROM per
+         UNION ALL SELECT * FROM (SELECT 'top', list_id, cur, prev FROM per WHERE cur > 0 ORDER BY cur DESC, list_id LIMIT 10)
+         UNION ALL SELECT * FROM (SELECT 'site', site, count(*) AS n, count(DISTINCT list_id) FROM s WHERE site IS NOT NULL GROUP BY site ORDER BY n DESC, site LIMIT 25)`,
+      )
+      .bind(ulidFloor(prevStart), ulidFloor(start)),
+    db
+      .prepare(`SELECT date(created_at / 1000, 'unixepoch') AS day, count(*) AS lists, sum(user_id IS NULL) AS listsNoAccount FROM forms WHERE created_at >= ?1 AND kind = 'list' GROUP BY day`)
+      .bind(prevStart),
+    db
+      .prepare(
+        `SELECT count(*) AS created, coalesce(sum(status != 'pending_confirmation'), 0) AS confirmed, coalesce(sum(subscriber_count > 0), 0) AS signedUp,
+                coalesce(sum(subscriber_count >= ?2), 0) AS sized, coalesce(sum(user_id IS NOT NULL), 0) AS claimed
+         FROM forms WHERE created_at >= ?1 AND kind = 'list'`,
+      )
+      .bind(start, LIST_FUNNEL_SIZE),
+    db.prepare(
+      `SELECT count(*) AS lists, coalesce(sum(subscriber_count), 0) AS people, coalesce(sum(user_id IS NULL), 0) AS noAccountLists,
+              coalesce(sum(CASE WHEN user_id IS NULL THEN subscriber_count END), 0) AS noAccountPeople,
+              coalesce(sum(subscriber_count >= ${NEAR_CAP} * ${cap}), 0) AS nearCap, coalesce(sum(subscriber_count >= ${cap}), 0) AS full
+       FROM forms f WHERE kind = 'list'`,
+    ),
+    // The ids are picked first, so the newest-sign-up lookup in the summary runs for the 32 rows
+    // shown, not for every list before the sort.
+    db.prepare(
+      `WITH k AS MATERIALIZED (
+         SELECT * FROM (SELECT 'biggest' AS part, id, row_number() OVER (ORDER BY subscriber_count DESC, id) AS n FROM forms f
+                        WHERE f.kind = 'list' AND f.subscriber_count > 0 ORDER BY n LIMIT 10)
+         UNION ALL
+         SELECT * FROM (SELECT 'near', id, row_number() OVER (ORDER BY subscriber_count * 1.0 / ${cap} DESC, id) AS n FROM forms f
+                        WHERE f.kind = 'list' AND f.subscriber_count >= ${NEAR_CAP} * ${cap} ORDER BY n LIMIT 10)
+         UNION ALL
+         SELECT * FROM (SELECT 'recent', id, row_number() OVER (ORDER BY created_at DESC, id DESC) AS n FROM forms f
+                        WHERE f.kind = 'list' ORDER BY n LIMIT 12)
+       )
+       SELECT k.part, ${listSummaryColumns(limits)} FROM k JOIN forms f ON f.id = k.id LEFT JOIN user u ON u.id = f.user_id ORDER BY k.part, k.n`,
+    ),
+    db
+      .prepare(
+        `SELECT coalesce(us.locale, json_extract(f.settings, '$.locale'), 'unknown') AS locale, count(*) AS lists
+         FROM forms f LEFT JOIN user_settings us ON us.user_id = f.user_id
+         WHERE f.created_at >= ?1 AND f.kind = 'list' GROUP BY 1 ORDER BY lists DESC LIMIT 12`,
+      )
+      .bind(start),
+  ])) as D1Result[];
+
+  const parts = signUpRows!.results as Part[];
+  const signUpsByDay = new Map(parts.filter((r) => r.part === "day").map((r) => [r.k, Number(r.a) || 0]));
+  const listsByDay = new Map((listDays!.results as { day: string; lists: number; listsNoAccount: number }[]).map((r) => [r.day, r]));
+  type Day = AdminListPulseDto["daily"][number];
+  const allDays: Day[] = [];
+  for (let t = prevStart; t <= today; t += DAY) {
+    const day = dayKey(t);
+    const made = listsByDay.get(day);
+    allDays.push({ day, lists: Number(made?.lists) || 0, listsNoAccount: Number(made?.listsNoAccount) || 0, signUps: signUpsByDay.get(day) ?? 0 });
+  }
+  const startKey = dayKey(start);
+  const active = parts.find((r) => r.part === "active");
+  const totals = (rows: Day[], activeLists: number): ListPulseTotals => ({
+    lists: rows.reduce((t, d) => t + d.lists, 0),
+    listsNoAccount: rows.reduce((t, d) => t + d.listsNoAccount, 0),
+    signUps: rows.reduce((t, d) => t + d.signUps, 0),
+    activeLists,
+  });
+
+  // The fastest-growing lists' details: at most 10, by id.
+  const top = parts.filter((r) => r.part === "top");
+  const topInfo = top.length
+    ? (
+        await db
+          .prepare(`SELECT ${listSummaryColumns(limits)} FROM forms f LEFT JOIN user u ON u.id = f.user_id WHERE f.id IN (${top.map(() => "?").join(", ")})`)
+          .bind(...top.map((r) => r.k))
+          .all<ListSummaryRow>()
+      ).results
+    : [];
+  const infoById = new Map(topInfo.map((r) => [r.id, toListSummary(r)]));
+  const summaries = summaryRows!.results as (ListSummaryRow & { part: string })[];
+  const pick = (part: string) => summaries.filter((r) => r.part === part).map(({ part: _, ...row }) => toListSummary(row));
+  const funnel = (funnelRows!.results[0] ?? {}) as Record<string, number>;
+  const all = (totalRows!.results[0] ?? {}) as Record<string, number>;
+
+  const data: AdminListPulseDto = {
+    days,
+    allTime: {
+      lists: Number(all.lists) || 0,
+      people: Number(all.people) || 0,
+      noAccountLists: Number(all.noAccountLists) || 0,
+      noAccountPeople: Number(all.noAccountPeople) || 0,
+      nearCap: Number(all.nearCap) || 0,
+      full: Number(all.full) || 0,
+    },
+    current: totals(
+      allDays.filter((d) => d.day >= startKey),
+      Number(active?.a) || 0,
+    ),
+    previous: totals(
+      allDays.filter((d) => d.day < startKey),
+      Number(active?.b) || 0,
+    ),
+    daily: allDays.filter((d) => d.day >= startKey),
+    funnel: {
+      created: Number(funnel.created) || 0,
+      confirmed: Number(funnel.confirmed) || 0,
+      signedUp: Number(funnel.signedUp) || 0,
+      sized: Number(funnel.sized) || 0,
+      claimed: Number(funnel.claimed) || 0,
+    },
+    funnelSize: LIST_FUNNEL_SIZE,
+    growing: top.flatMap((r) => {
+      const info = infoById.get(r.k);
+      return info ? [{ ...info, signUps: Number(r.a) || 0 }] : [];
+    }),
+    biggest: pick("biggest"),
+    nearCap: pick("near"),
+    sites: parts
+      .filter((r) => r.part === "site" && !isLocalHost(r.k) && r.k !== appHost)
+      .slice(0, 10)
+      .map((r) => ({ site: r.k, signUps: Number(r.a) || 0, lists: Number(r.b) || 0 })),
+    languages: languageRows!.results as AdminListPulseDto["languages"],
+    recent: pick("recent"),
   };
   return c.json({ data });
 });
@@ -317,20 +500,20 @@ const hostCase = HOST_SUFFIXES.map(
 ).join("\n      ");
 
 /**
- * One statement, aggregated in D1. The hostname is what sits between "://" and the first "/", "?",
- * "#" or ":" (port); turning each of those into "/" and appending one makes it a single cut. `h` is
- * materialized so SQLite works the hostname out once per row: inlined, every reference in the CASE
- * below would repeat the whole expression and the query runs out of memory.
- * Held submissions count; spam and unsolved challenges don't.
+ * One statement, aggregated in D1, over `rows`: a select of (form_id, created_at, ref), the page address
+ * lowercased. The hostname is what sits between "://" and the first "/", "?", "#" or ":" (port); turning
+ * each of those into "/" and appending one makes it a single cut. `h` is materialized so SQLite works the
+ * hostname out once per row: inlined, every reference in the CASE below would repeat the whole expression
+ * and the query runs out of memory. ?1 is where the recent columns start.
  */
-const HOSTS_SQL = `
+const hostsSql = (rows: string) => `
 WITH h AS MATERIALIZED (
   SELECT form_id, created_at, ref,
          CASE WHEN instr(ref, '://') > 0 THEN substr(x, 1, instr(x, '/') - 1) END AS host
   FROM (
     SELECT form_id, created_at, ref,
            replace(replace(replace(substr(ref, instr(ref, '://') + 3), '?', '/'), '#', '/'), ':', '/') || '/' AS x
-    FROM (SELECT form_id, created_at, lower(trim(json_extract(meta, '$.referrer'))) AS ref FROM submissions WHERE status IN ('ok', 'held'))
+    FROM (${rows})
   )
 ), g AS (
   SELECT form_id, created_at, CASE
@@ -348,18 +531,37 @@ UNION ALL
 SELECT '*', count(*), count(DISTINCT form_id), coalesce(sum(created_at >= ?1), 0), count(DISTINCT CASE WHEN created_at >= ?1 THEN form_id END)
 FROM h`;
 
-/** Submissions and forms by where the form is hosted (AI builders, static hosts, custom domains). */
+/** Every submission ever, held ones included; spam and unsolved challenges left out. */
+const HOSTS_SQL = hostsSql(`SELECT form_id, created_at, lower(trim(json_extract(meta, '$.referrer'))) AS ref FROM submissions WHERE status IN ('ok', 'held')`);
+/** Sign-ups by the page they came from, over a primary-key range (?2): 90 days, not every sign-up ever. */
+const LIST_HOSTS_SQL = hostsSql(`SELECT list_id AS form_id, created_at, lower(trim(source)) AS ref FROM subscribers WHERE id >= ?2`);
+
+/**
+ * Submissions and forms by where the form is hosted (AI builders, static hosts, custom domains), and sign-ups
+ * and lists by where the list's form is, over the last 30 and 90 days.
+ */
 adminRoutes.get("/hosts", async (c) => {
   type Counts = AdminHostsDto["total"];
-  const { results } = await c.env.DB.prepare(HOSTS_SQL)
-    .bind(Date.now() - 30 * DAY)
-    .all<Counts & { grp: string }>();
+  type ListCounts = AdminHostsDto["lists"]["total"];
+  const now = Date.now();
+  const [formRows, listRows] = (await c.env.DB.batch([
+    c.env.DB.prepare(HOSTS_SQL).bind(now - 30 * DAY),
+    c.env.DB.prepare(LIST_HOSTS_SQL).bind(now - 30 * DAY, ulidFloor(now - 90 * DAY)),
+  ])) as [D1Result<Counts & { grp: string }>, D1Result<Counts & { grp: string }>];
   const pick = ({ submissions30d, forms30d, submissions, forms }: Counts): Counts => ({ submissions30d, forms30d, submissions, forms });
+  // The same columns, read for lists: a "submission" there is a sign-up, a "form" a list, and "all" is 90 days.
+  const pickList = (r: Counts): ListCounts => ({ signUps30d: r.submissions30d, lists30d: r.forms30d, signUps90d: r.submissions, lists90d: r.forms });
   const zero: Counts = { submissions30d: 0, forms30d: 0, submissions: 0, forms: 0 };
-  const byGroup = new Map(results.map((row) => [row.grp, pick(row)]));
+  const byGroup = new Map(formRows.results.map((row) => [row.grp, pick(row)]));
+  const listsByGroup = new Map(listRows.results.map((row) => [row.grp, pickList(row)]));
+  const listZero = pickList(zero);
   const data: AdminHostsDto = {
     groups: HOST_GROUPS.map((group) => ({ group, ...(byGroup.get(group) ?? zero) })),
     total: byGroup.get("*") ?? zero,
+    lists: {
+      groups: HOST_GROUPS.map((group) => ({ group, ...(listsByGroup.get(group) ?? listZero) })),
+      total: listsByGroup.get("*") ?? listZero,
+    },
   };
   return c.json({ data });
 });
@@ -624,6 +826,14 @@ adminRoutes.delete("/blocklist", async (c) => {
 // ── Usage (free-tier headroom) ────────────────────────────────────────────
 
 adminRoutes.get("/usage", async (c) => {
-  const data: AdminUsageDto = await computeUsage(c.env);
+  const now = Date.now();
+  // Today's sign-ups by list: a primary-key range from midnight (UTC), like the day's count in computeUsage.
+  const [usage, top] = await Promise.all([
+    computeUsage(c.env, now),
+    c.env.DB.prepare(`SELECT list_id AS listId, count(*) AS signUps FROM subscribers WHERE id >= ?1 GROUP BY list_id ORDER BY signUps DESC, list_id LIMIT 10`)
+      .bind(ulidFloor(Math.floor(now / DAY) * DAY))
+      .all<AdminUsageDto["topLists"][number]>(),
+  ]);
+  const data: AdminUsageDto = { ...usage, topLists: top.results };
   return c.json({ data });
 });

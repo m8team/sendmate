@@ -5,7 +5,10 @@ import type {
   ActivityFilters,
   AdminFormDetailDto,
   AdminFormListItem,
+  AdminListListItem,
+  AdminListPulseDto,
   AdminNewFormItem,
+  AdminSignUpItem,
   AdminNowDto,
   AdminRefusedDto,
   AdminOffendersDto,
@@ -201,6 +204,7 @@ export const api = {
   adminGrowth: () => request<AdminGrowthDto>('/api/admin/growth'),
   adminHosts: () => request<AdminHostsDto>('/api/admin/hosts'),
   adminPulse: (days: PulseRange) => request<AdminPulseDto>(`/api/admin/pulse?days=${days}`),
+  adminListPulse: (days: PulseRange) => request<AdminListPulseDto>(`/api/admin/pulse/lists?days=${days}`),
   adminErrors: (status: 'open' | 'resolved' | 'all' = 'open') => request<ErrorGroupDto[]>('/api/admin/errors', { query: { status: status === 'open' ? undefined : status } }),
   resolveError: (id: string) => request<{ ok: true }>(`/api/admin/errors/${enc(id)}/resolve`, { method: 'POST' }),
   reopenError: (id: string) => request<{ ok: true }>(`/api/admin/errors/${enc(id)}/reopen`, { method: 'POST' }),
@@ -234,12 +238,15 @@ export const api = {
   activitySubmissions: (filters: ActivityFilters, cursor?: string | null) =>
     requestPage<AdminSubmissionItem>('/api/admin/activity/submissions', { query: { ...filters, cursor, limit: 30 } }),
   activityForms: (filters: ActivityFilters, cursor?: string | null) => requestPage<AdminNewFormItem>('/api/admin/activity/forms', { query: { ...filters, cursor, limit: 30 } }),
+  activitySignUps: (filters: ActivityFilters, cursor?: string | null) => requestPage<AdminSignUpItem>('/api/admin/activity/signups', { query: { ...filters, cursor, limit: 30 } }),
   offenders: (filters: ActivityFilters) => request<AdminOffendersDto>('/api/admin/activity/offenders', { query: { ...filters } }),
   bulkPreview: (filters: ActivityFilters) => request<BulkDisablePreviewDto>('/api/admin/bulk/preview', { query: { ...filters } }),
   bulkDisable: (filters: ActivityFilters, reason: string) =>
     request<BulkDisableResultDto>('/api/admin/bulk/disable', { method: 'POST', body: { filters: Object.fromEntries(Object.entries(filters).filter(([, v]) => v)), reason: reason.trim() } }),
   adminForms: (query: { q?: string; status?: string; account?: string; kind?: string }, cursor?: string | null) =>
     requestPage<AdminFormListItem>('/api/admin/forms', { query: { ...query, cursor, limit: 30 } }),
+  adminLists: (query: { q?: string; status?: string; account?: string; sort?: string }, cursor?: string | null) =>
+    requestPage<AdminListListItem>('/api/admin/lists', { query: { ...query, cursor, limit: 30 } }),
   adminForm: (id: string) => request<AdminFormDetailDto>(`/api/admin/forms/${enc(id)}`),
   deleteUnclaimedForm: (id: string) => request<void>(`/api/admin/forms/${enc(id)}`, { method: 'DELETE' }),
   adminUsers: (q: string, cursor?: string | null) => requestPage<AdminUserListItem>('/api/admin/users', { query: { q, cursor, limit: 30 } }),

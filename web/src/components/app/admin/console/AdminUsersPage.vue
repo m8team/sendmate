@@ -8,7 +8,7 @@ import { friendlyError } from '../../../../lib/api/errors';
 import { HEARD_FROM_LABELS } from '../../../../lib/heardFrom';
 import { ago } from '../pulse';
 import AdminFrame from './AdminFrame.vue';
-import { userLink } from './consoleRules';
+import { peopleCount, userLink } from './consoleRules';
 
 const q = ref('');
 const rows = ref<AdminUserListItem[]>([]);
@@ -57,7 +57,7 @@ onMounted(() => {
           <span class="us-meta">
             <span>{{ u.name }}</span>
             <span v-if="u.suspended" class="tag tag-signal">Suspended</span>
-            <span class="muted">{{ u.forms }} form{{ u.forms === 1 ? '' : 's' }}<template v-if="u.lists"> · {{ u.lists }} list{{ u.lists === 1 ? '' : 's' }}</template></span>
+            <span class="muted">{{ u.forms }} form{{ u.forms === 1 ? '' : 's' }}<template v-if="u.lists"> · {{ u.lists }} list{{ u.lists === 1 ? '' : 's' }} with {{ peopleCount(u.people) }}</template></span>
             <span v-if="u.heardFrom" class="muted">· {{ heard(u.heardFrom) }}</span>
           </span>
           <span class="us-stats muted">joined {{ ago(u.createdAt, clock) }}<template v-if="u.lastSeenAt"> · last seen {{ ago(u.lastSeenAt, clock) }}</template></span>

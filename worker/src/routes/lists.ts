@@ -10,6 +10,7 @@ import { hashIp } from "../lib/crypto";
 import { inboxKey, ownDomain, plusBase, undeliverableDomain } from "../lib/email-address";
 import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, requestHost, wantsJson } from "../lib/http";
 import { newId } from "../lib/ids";
+import { listCap } from "../lib/list-cap";
 import { decryptSecret } from "../lib/secrets";
 import { hostAndParents, siteBlockKeys } from "../lib/site-block";
 import { statusUrl } from "../lib/status-link";
@@ -383,7 +384,7 @@ async function addSubscriber(c: Ctx, input: NewSubscriber): Promise<{ position: 
     if (newList) throw new SubmitError(429, "too_many_new_forms", SAYS.too_many_new_forms);
     throw new SubmitError(503, "list_waiting", LIST_WAITING);
   }
-  const cap = list.userId ? limits.subscribersPerList : waiting ? limits.subscribersPerUnconfirmedList : limits.subscribersPerUnclaimedList;
+  const cap = listCap(limits, list);
   if (list.subscriberCount >= cap) {
     if (waiting) throw new SubmitError(429, "list_waiting", LIST_WAITING);
     throw new SubmitError(409, "list_full", "This list is full and isn't taking new sign-ups.");

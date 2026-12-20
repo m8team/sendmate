@@ -106,8 +106,8 @@ defineExpose({ load });
         <p v-if="blockError" id="office-block-err" class="field-error"><Icon name="alert" :size="14" /> {{ blockError }}</p>
         <p v-else-if="block.type === 'ip'" id="office-block-hint" class="field-hint">Only its hash is stored, the same way submissions store IPs.</p>
         <p v-else-if="block.type === 'site'" id="office-block-hint" class="field-hint">
-          Refuses submissions whose Origin or Referer is this host or a subdomain of it. Browsers send those honestly; scripts can fake or
-          omit them, so this stops a form embedded on that site, not a determined attacker.
+          Refuses submissions to forms and sign-ups to lists whose Origin or Referer is this host or a subdomain of it. Browsers send those
+          honestly; scripts can fake or omit them, so this stops a form or list embedded on that site, not a determined attacker.
         </p>
         <p v-else-if="block.type === 'email'" id="office-block-hint" class="field-hint">
           Also covers its +tags, on any domain, though on a few mail hosts a +tag is a separate mailbox of its own. A Gmail address is stored as its inbox (kim.lee@gmail.com as kimlee@gmail.com), so it covers every dotted spelling too.
@@ -121,7 +121,7 @@ defineExpose({ load });
             <template v-if="impact">
               {{ impact.forms.toLocaleString('en-GB') }} no-account {{ impact.forms === 1 ? 'form' : 'forms' }}<template v-if="impact.lists"> and {{ impact.lists.toLocaleString('en-GB') }} no-account {{ impact.lists === 1 ? 'list' : 'lists' }}</template> on it
             </template>
-            <template v-else>every no-account form and list on it</template>, and refuses every visitor who gives a {{ confirmation.value }} address on any form. Block one
+            <template v-else>every no-account form and list on it</template>, and refuses every visitor who gives a {{ confirmation.value }} address on any form or list. Block one
             inbox, IP hash or site instead if you can.
           </p>
         </template>

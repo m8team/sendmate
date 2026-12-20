@@ -2,6 +2,11 @@ import type {
   AdminFormDetailDto,
   AdminFormListItem,
   AdminGrowthDto,
+  AdminHostsDto,
+  AdminListListItem,
+  AdminListPulseDto,
+  AdminSignUpItem,
+  AdminUsageDto,
   AdminNewFormItem,
   AdminNowDto,
   AdminOffendersDto,
@@ -20,14 +25,15 @@ import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { formsQuery, hostSql, parseFilters, siteOf, submissionsQuery } from "../src/admin/activity";
+import { formsQuery, hostSql, parseFilters, signUpsQuery, siteOf, submissionsQuery } from "../src/admin/activity";
 import { deleteUnclaimedForm } from "../src/routes/api/admin-console";
 import { inboxKey } from "../src/lib/email-address";
-import { abuseReports, emailAddresses, forms, submissions, subscribers } from "../src/db/schema";
+import { abuseReports, emailAddresses, forms, submissions, subscribers, usageDaily } from "../src/db/schema";
 import { newFormId, newId } from "../src/lib/ids";
 import { getLimits } from "../src/config";
 import { claimSystemEmail } from "../src/email/budget";
-import { hourKey } from "../src/lib/time";
+import { dayKey, hourKey } from "../src/lib/time";
+import { REFUSED_FIELD_SCOPE } from "../src/pipeline/list-watch";
 import { addChannel, api, createForm, createUser, db, DISCORD_URL, mockFetch, postJson, signIn } from "./helpers";
 import { ulid } from "ulidx";
 
@@ -89,6 +95,57 @@ async function seed(s: Seed) {
   return id;
 }
 
+/**
+ * A list as if made `ago` ms ago, with `people` sign-ups spread from then to now. Each sign-up has a made-up
+ * address and name, and `fields` if given, so tests can check none of it reaches the console.
+ */
+async function seedList(s: {
+  owner?: string;
+  userId?: string | null;
+  status?: "active" | "pending_confirmation";
+  ago?: number;
+  people?: number;
+  source?: string;
+  ipHash?: string;
+  fields?: Record<string, string>;
+}) {
+  const createdAt = Date.now() - (s.ago ?? 10 * MIN);
+  const id = newFormId();
+  const people = s.people ?? 0;
+  await db()
+    .insert(forms)
+    .values({
+      id,
+      kind: "list",
+      userId: s.userId ?? null,
+      name: `List for ${s.owner ?? "x"}`,
+      ownerEmail: s.userId ? null : (s.owner ?? null),
+      ownerInbox: s.userId || !s.owner ? null : inboxKey(s.owner),
+      status: s.status ?? "active",
+      subscriberCount: people,
+      createdAt,
+    });
+  for (let i = 0; i < people; i++) {
+    // Spread evenly from just after the list was made to just now.
+    const at = people === 1 ? createdAt + 1000 : Math.round(createdAt + 1000 + (i * (Date.now() - createdAt - 2000)) / (people - 1));
+    await db()
+      .insert(subscribers)
+      .values({
+        id: ulid(at).toLowerCase(),
+        listId: id,
+        email: `person${i}@signed-up.example`,
+        inbox: `person${i}@signed-up.example`,
+        name: `Signed Up Person ${i}`,
+        fields: s.fields ?? {},
+        position: i + 1,
+        source: s.source ?? null,
+        ipHash: s.ipHash ?? null,
+        createdAt: at,
+      });
+  }
+  return id;
+}
+
 describe("admin console access", () => {
   it("refuses every route to someone who isn't an admin", async () => {
     const regular = await signIn();
@@ -101,6 +158,9 @@ describe("admin console access", () => {
       ["GET", "/admin/bulk/preview?country=T1"],
       ["POST", "/admin/bulk/disable", { filters: { country: "T1" }, reason: "x" }],
       ["GET", "/admin/forms"],
+      ["GET", "/admin/lists"],
+      ["GET", "/admin/activity/signups"],
+      ["GET", "/admin/pulse/lists"],
       ["GET", "/admin/forms/abcdefghjk"],
       ["DELETE", "/admin/forms/abcdefghjk"],
       ["GET", "/admin/users"],
@@ -162,6 +222,15 @@ describe("query plans", () => {
     expect(subs).not.toMatch(/SCAN (s|submissions|fu|forms)\b/);
     const newForms = await plan(formsQuery(env.DB, parseFilters({ owner: "kim@example.com", window: "30d" }), { limit: 50, now: Date.now() }));
     expect(newForms).toContain("forms_owner_inbox_idx");
+  });
+
+  it("reads the sign-ups feed by a range of its ids, not a scan of every sign-up", async () => {
+    const cases: Record<string, string>[] = [{ window: "24h" }, { window: "7d", site: "example.com" }, { window: "7d", ip: "abcdef12" }];
+    for (const filters of cases) {
+      const feed = await plan(signUpsQuery(env.DB, parseFilters(filters), { limit: 50, now: Date.now() }));
+      expect(feed, JSON.stringify(filters)).toMatch(/SEARCH p USING INDEX sqlite_autoindex_subscribers_1 \(id>\?\)/);
+      expect(feed, JSON.stringify(filters)).not.toMatch(/SCAN p\b/);
+    }
   });
 });
 
@@ -531,34 +600,6 @@ describe("the hourly cap", () => {
 });
 
 describe("lists in the console", () => {
-  /** A list as if made `ago` ms ago, with `people` sign-ups spread over the last few days. */
-  async function seedList(s: { owner?: string; userId?: string | null; status?: "active" | "pending_confirmation"; ago?: number; people?: number; source?: string; ipHash?: string }) {
-    const createdAt = Date.now() - (s.ago ?? 10 * MIN);
-    const id = newFormId();
-    const people = s.people ?? 0;
-    await db()
-      .insert(forms)
-      .values({
-        id,
-        kind: "list",
-        userId: s.userId ?? null,
-        name: `List for ${s.owner ?? "x"}`,
-        ownerEmail: s.userId ? null : (s.owner ?? null),
-        ownerInbox: s.userId || !s.owner ? null : inboxKey(s.owner),
-        status: s.status ?? "active",
-        subscriberCount: people,
-        createdAt,
-      });
-    for (let i = 0; i < people; i++) {
-      // Spread evenly from just after the list was made to just now.
-      const at = people === 1 ? createdAt + 1000 : Math.round(createdAt + 1000 + (i * (Date.now() - createdAt - 2000)) / (people - 1));
-      await db()
-        .insert(subscribers)
-        .values({ id: ulid(at).toLowerCase(), listId: id, email: `person${i}@signed-up.example`, inbox: `person${i}@signed-up.example`, position: i + 1, source: s.source ?? null, ipHash: s.ipHash ?? null, createdAt: at });
-    }
-    return id;
-  }
-
   let noAccountList: string;
   let accountList: string;
   let form: string;
@@ -707,5 +748,202 @@ describe("lists in the console", () => {
     expect(reports.body.data.find((r) => r.form?.id === noAccountList)!.form).toMatchObject({ kind: "list" });
     const detail = await get<Data<AdminFormDetailDto>>(`/admin/forms/${noAccountList}`);
     expect(detail.body.data.reports[0]!.form).toMatchObject({ kind: "list" });
+  });
+});
+
+describe("lists apart from forms in the console", () => {
+  /** What a sign-up keeps about the person, and what they typed: none of it may reach an admin response. */
+  const PRIVATE = ["signed-up.example", "Signed Up Person", "secret-typed-value", "777123"];
+  const expectPrivate = (body: unknown) => {
+    const text = JSON.stringify(body);
+    for (const value of PRIVATE) expect(text, value).not.toContain(value);
+  };
+
+  let busy: string;
+  let quiet: string;
+  let accountList: string;
+  let nearFull: string;
+  let form: string;
+  let maker: { id: string };
+  beforeAll(async () => {
+    busy = await seedList({ owner: "busy@apart.dev", ago: 2 * 86_400_000, people: 12, source: "https://join.apart.dev/waitlist?ref=x", ipHash: ip(700), fields: { plan: "secret-typed-value", otp_code: "777123" } });
+    quiet = await seedList({ owner: "quiet@apart.dev", ago: 20 * 86_400_000, people: 0 });
+    maker = await createUser({ email: "maker@apart.dev" });
+    accountList = await seedList({ userId: maker.id, ago: HOUR, people: 3, source: "https://maker.apart.dev/" });
+    await createForm({ userId: maker.id, name: "Maker contact" });
+    // Unconfirmed, so its cap is subscribersPerUnconfirmedList: 90 of 100 is near its cap.
+    nearFull = newFormId();
+    await db().insert(forms).values({ id: nearFull, kind: "list", name: "Nearly full", ownerEmail: "full@apart.dev", ownerInbox: "full@apart.dev", status: "pending_confirmation", subscriberCount: 90, createdAt: Date.now() - 2 * HOUR });
+    form = await seed({ owner: "contact@apart.dev", ago: 30 * MIN, referrer: "https://join.apart.dev/contact" });
+    // The busy list's form also sent a password field, refused and counted (pipeline/list-watch.ts).
+    await db().insert(usageDaily).values({ scope: REFUSED_FIELD_SCOPE, scopeId: `${busy}:password`, day: dayKey(Date.now()), emails: 2 });
+  });
+
+  it("gives lists their own tab: list-shaped rows, sorted and paged, and never who signed up", async () => {
+    const res = await get<Page<AdminListListItem>>("/admin/lists?q=apart.dev");
+    expect(res.status).toBe(200);
+    // Lists only: the form on the same domain isn't here.
+    expect(res.body.data.map((l) => l.id).sort()).toEqual([busy, quiet, accountList, nearFull].sort());
+    expect(res.body.data.every((l) => l.kind === "list")).toBe(true);
+    const row = res.body.data.find((l) => l.id === busy)!;
+    expect(row).toMatchObject({
+      people: 12,
+      cap: getLimits(env).subscribersPerUnclaimedList,
+      signUps7d: 12,
+      site: "join.apart.dev",
+      sites: 1,
+      refusedFields: ["password"],
+      watchFields: ["otp_code"],
+    });
+    expect(row.signUps24h).toBeGreaterThan(0);
+    expect(row.signUps24h).toBeLessThan(12);
+    expect(row.lastSignUpAt).toBeGreaterThan(Date.now() - HOUR);
+    expect(res.body.data.find((l) => l.id === quiet)).toMatchObject({ people: 0, signUps7d: 0, lastSignUpAt: null, site: null, sites: 0, refusedFields: [], watchFields: [] });
+    expect(res.body.data.find((l) => l.id === accountList)).toMatchObject({ cap: getLimits(env).subscribersPerList, people: 3 });
+    expect(res.body.data.find((l) => l.id === nearFull)).toMatchObject({ cap: getLimits(env).subscribersPerUnconfirmedList, people: 90 });
+    expectPrivate(res.body);
+
+    // Most people first, one page at a time.
+    const first = await get<Page<AdminListListItem>>("/admin/lists?q=apart.dev&sort=people&limit=2");
+    expect(first.body.data.map((l) => l.id)).toEqual([nearFull, busy]);
+    const next = await get<Page<AdminListListItem>>(`/admin/lists?q=apart.dev&sort=people&limit=2&cursor=${encodeURIComponent(first.body.nextCursor!)}`);
+    expect(next.body.data.map((l) => l.id)).toEqual([accountList, quiet]);
+    expect(next.body.nextCursor).toBeNull();
+    // Busiest this week first.
+    const week = await get<Page<AdminListListItem>>("/admin/lists?q=apart.dev&sort=week&limit=2");
+    expect(week.body.data.map((l) => l.id)).toEqual([busy, accountList]);
+
+    // A site finds the lists it sent sign-ups to; filters narrow; nonsense is refused.
+    expect((await get<Page<AdminListListItem>>("/admin/lists?q=join.apart.dev")).body.data.map((l) => l.id)).toEqual([busy]);
+    expect((await get<Page<AdminListListItem>>("/admin/lists?q=apart.dev&account=yes")).body.data.map((l) => l.id)).toEqual([accountList]);
+    expect((await get<Page<AdminListListItem>>("/admin/lists?q=apart.dev&status=pending_confirmation")).body.data.map((l) => l.id)).toEqual([nearFull]);
+    expect((await get<Err>("/admin/lists?sort=oldest")).status).toBe(422);
+    expect((await get<Err>("/admin/lists?cursor=nonsense")).status).toBe(422);
+  });
+
+  it("feeds sign-ups with their site, IP hash, place and field names only", async () => {
+    const res = await get<Page<AdminSignUpItem>>(`/admin/activity/signups?window=7d&form=${busy}&limit=5`);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(5);
+    const ids = res.body.data.map((s) => s.id);
+    expect([...ids].sort().reverse()).toEqual(ids);
+    expect(res.body.data[0]).toMatchObject({ position: 12, ipHash: ip(700), site: "join.apart.dev", fields: ["plan", "otp_code"], list: { id: busy, kind: "list", owner: "busy@apart.dev" } });
+    // The page's hostname, never its address (which can carry what someone typed).
+    expect(JSON.stringify(res.body)).not.toContain("ref=x");
+    expectPrivate(res.body);
+    const rest = await get<Page<AdminSignUpItem>>(`/admin/activity/signups?window=7d&form=${busy}&limit=10&cursor=${res.body.nextCursor}`);
+    expect(rest.body.data.map((s) => s.position)).toEqual([7, 6, 5, 4, 3, 2, 1]);
+
+    const count = async (q: string) => (await get<Page<AdminSignUpItem>>(`/admin/activity/signups?limit=100&${q}`)).body.data.length;
+    expect(await count("window=7d&site=apart.dev")).toBe(15);
+    expect(await count("window=7d&site=maker.apart.dev")).toBe(3);
+    expect(await count(`window=7d&ip=${ip(700).slice(0, 10)}`)).toBe(12);
+    expect(await count("window=7d&owner=busy@apart.dev")).toBe(12);
+    expect(await count("window=7d&owner=maker@apart.dev")).toBe(3);
+    expect(await count("window=7d&account=yes&site=apart.dev")).toBe(3);
+    // Sign-ups keep no country; a wide scan is refused as for submissions.
+    expect((await get<Err>("/admin/activity/signups?country=GB")).status).toBe(422);
+    expect((await get<Err>("/admin/activity/signups?window=30d&site=apart.dev")).body.error.code).toBe("window_too_wide");
+  });
+
+  it("groups sign-ups by list, IP hash and site in the offenders", async () => {
+    const res = await get<Data<AdminOffendersDto>>("/admin/activity/offenders?window=7d&site=apart.dev");
+    const { signUps } = res.body.data;
+    expect(signUps.total).toBe(15);
+    expect(signUps.list[0]).toEqual({ key: busy, count: 12, label: "busy@apart.dev" });
+    expect(signUps.ip[0]).toEqual({ key: ip(700), count: 12 });
+    expect(signUps.site.map((g) => [g.key, g.count])).toEqual([
+      ["join.apart.dev", 12],
+      ["maker.apart.dev", 3],
+    ]);
+    expectPrivate(res.body);
+    // A country filter has no sign-ups to group, and doesn't fail the rest.
+    const country = await get<Data<AdminOffendersDto>>("/admin/activity/offenders?window=7d&country=GB");
+    expect(country.status).toBe(200);
+    expect(country.body.data.signUps.total).toBe(0);
+  });
+
+  it("counts new forms and new lists apart in Right now", async () => {
+    const metrics = (await get<Data<AdminNowDto>>("/admin/now")).body.data.metrics;
+    expect(metrics.map((m) => m.key)).toEqual(["forms", "formsNoAccount", "submissions", "lists", "listsNoAccount", "signUps", "spam", "confirmations", "emails"]);
+    const by = Object.fromEntries(metrics.map((m) => [m.key, m]));
+    expect(by.forms!.label).toBe("New forms");
+    expect(by.lists!.label).toBe("New lists");
+    const made = await env.DB.prepare(
+      "SELECT sum(kind = 'form') AS forms, sum(kind = 'list') AS lists, sum(kind = 'list' AND user_id IS NULL) AS listsNoAccount FROM forms WHERE created_at >= ?1",
+    )
+      .bind(Date.now() - 86_400_000)
+      .first<{ forms: number; lists: number; listsNoAccount: number }>();
+    expect(by.forms!.day).toBe(made!.forms);
+    expect(by.lists!.day).toBe(made!.lists);
+    expect(by.listsNoAccount!.day).toBe(made!.listsNoAccount);
+  });
+
+  it("gives the overview a pulse of its own for lists", async () => {
+    const res = await get<Data<AdminListPulseDto>>("/admin/pulse/lists?days=30");
+    expect(res.status).toBe(200);
+    const p = res.body.data;
+    const all = await env.DB.prepare(
+      "SELECT count(*) AS lists, sum(subscriber_count) AS people, sum(user_id IS NULL) AS noAccountLists FROM forms WHERE kind = 'list'",
+    ).first<{ lists: number; people: number; noAccountLists: number }>();
+    expect(p.allTime).toMatchObject(all!);
+    expect(p.allTime.nearCap).toBeGreaterThanOrEqual(1);
+    expect(p.daily).toHaveLength(30);
+    expect(p.daily.reduce((n, d) => n + d.signUps, 0)).toBe(p.current.signUps);
+    expect(p.daily.reduce((n, d) => n + d.lists, 0)).toBe(p.current.lists);
+    const since = Math.floor(Date.now() / 86_400_000) * 86_400_000 - 29 * 86_400_000;
+    const created = await env.DB.prepare("SELECT count(*) AS n, sum(subscriber_count >= 10) AS sized FROM forms WHERE kind = 'list' AND created_at >= ?1").bind(since).first<{ n: number; sized: number }>();
+    expect(p.funnel).toMatchObject({ created: created!.n, sized: created!.sized });
+    expect(p.funnelSize).toBe(10);
+    expect(p.current.activeLists).toBeGreaterThanOrEqual(2);
+    expect(p.growing.find((l) => l.id === busy)).toMatchObject({ signUps: 12, people: 12, owner: "busy@apart.dev", site: "join.apart.dev" });
+    expect(p.nearCap.map((l) => l.id)).toContain(nearFull);
+    expect(p.nearCap.find((l) => l.id === nearFull)).toMatchObject({ people: 90, cap: getLimits(env).subscribersPerUnconfirmedList, account: false });
+    expect(p.biggest.map((l) => l.id)).toContain(busy);
+    expect(p.biggest.find((l) => l.id === busy)).toMatchObject({ site: "join.apart.dev" });
+    expect(p.recent.every((l) => typeof l.people === "number")).toBe(true);
+    // Each table keeps its own order.
+    const people = p.biggest.map((l) => l.people);
+    expect(people).toEqual([...people].sort((a, b) => b - a));
+    const made = p.recent.map((l) => l.createdAt);
+    expect(made).toEqual([...made].sort((a, b) => b - a));
+    expect(p.sites.find((s) => s.site === "join.apart.dev")).toMatchObject({ signUps: 12, lists: 1 });
+    expectPrivate(res.body);
+
+    // The pulse's own newest table is forms only now; its lists are here.
+    const pulse = (await get<Data<AdminPulseDto>>("/admin/pulse?days=7")).body.data;
+    const listIds = new Set((await env.DB.prepare("SELECT id FROM forms WHERE kind = 'list'").all<{ id: string }>()).results.map((r) => r.id));
+    expect(pulse.recentForms.some((f) => listIds.has(f.id))).toBe(false);
+  });
+
+  it("breaks down sign-ups by host, and counts today's busiest lists", async () => {
+    const hosts = (await get<Data<AdminHostsDto>>("/admin/hosts")).body.data;
+    const custom = hosts.lists.groups.find((g) => g.group === "Custom domain")!;
+    expect(custom.signUps30d).toBeGreaterThanOrEqual(15);
+    expect(custom.lists30d).toBeGreaterThanOrEqual(2);
+    expect(hosts.lists.total.signUps90d).toBeGreaterThanOrEqual(hosts.lists.total.signUps30d);
+    // The forms' table reads as before.
+    expect(hosts.total.submissions).toBeGreaterThan(0);
+
+    const usage = (await get<Data<AdminUsageDto>>("/admin/usage")).body.data;
+    const today = await env.DB.prepare("SELECT count(*) AS n FROM subscribers WHERE created_at >= ?1").bind(Math.floor(Date.now() / 86_400_000) * 86_400_000).first<{ n: number }>();
+    expect(usage.signUps).toBe(today!.n);
+    expect(usage.topLists.reduce((n, l) => n + l.signUps, 0)).toBeLessThanOrEqual(usage.signUps);
+    if (usage.signUps) expect(usage.topLists[0]!.signUps).toBeGreaterThan(0);
+  });
+
+  it("shows an account's lists apart, with their people against the account's cap", async () => {
+    const users = await get<Page<AdminUserListItem>>("/admin/users?q=maker@apart.dev");
+    expect(users.body.data[0]).toMatchObject({ forms: 1, lists: 1, people: 3 });
+    const user = (await get<Data<AdminUserDetailDto>>(`/admin/users/${maker.id}`)).body;
+    expect(user.data.lists).toEqual({ people: 3, cap: getLimits(env).subscribersPerUser });
+    expect(user.data.forms.find((f) => f.id === accountList)).toMatchObject({ kind: "list", people: 3, cap: getLimits(env).subscribersPerList, signUps7d: 3 });
+    expect(user.data.forms.find((f) => f.kind === "form")).toMatchObject({ people: null, cap: null, signUps7d: null });
+    expectPrivate(user);
+
+    const detail = (await get<Data<AdminFormDetailDto>>(`/admin/forms/${accountList}`)).body.data;
+    expect(detail.list!.account).toEqual({ lists: 1, people: 3, cap: getLimits(env).subscribersPerUser });
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${busy}`)).body.data.list!.account).toBeNull();
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${form}`)).body.data.list).toBeNull();
   });
 });

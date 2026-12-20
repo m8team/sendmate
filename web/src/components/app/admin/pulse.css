@@ -1,0 +1,198 @@
+/* The overview's Pulse and Lists sections: range buttons, tiles, charts and small tables. Loaded scoped by each. */
+/* Chart colours: validated for colour-blind separation on the paper and ink surfaces (light and dark). */
+.pulse {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --chart-grid: color-mix(in srgb, var(--fg) 9%, transparent);
+  --chart-axis: color-mix(in srgb, var(--fg) 28%, transparent);
+}
+:global(:root[data-theme='dark']) .pulse {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+}
+.pv-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.pv-range {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+.pv-range-btn {
+  padding: 0.2rem 0.6rem;
+  border: 0;
+  border-radius: calc(var(--r-2) - 2px);
+  background: none;
+  color: var(--fg-muted);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.pv-range-btn.is-on {
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+}
+.pv-body {
+  display: grid;
+  gap: var(--s-5);
+  transition: opacity 0.15s;
+}
+.pv-body.is-loading {
+  opacity: 0.55;
+}
+.pv-period {
+  margin-top: calc(var(--s-3) * -1);
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+}
+.pv-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  overflow: hidden;
+}
+.pv-tile {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: var(--s-3) var(--s-4);
+  min-width: 0;
+  border-inline-start: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  margin: -1px 0 0 -1px;
+}
+.pv-label {
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+}
+.pv-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.pv-delta {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.pv-delta.is-good {
+  color: var(--ok);
+}
+.pv-delta.is-bad {
+  color: var(--signal-text);
+}
+.pv-sub {
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+}
+.pv-spark {
+  margin-top: var(--s-2);
+}
+.pv-charts,
+.pv-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-6);
+}
+.pv-three {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-6);
+  align-items: start;
+}
+.pv-stack {
+  display: grid;
+  gap: var(--s-5);
+}
+.pv-h {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  margin-bottom: var(--s-3);
+}
+.pv-table {
+  font-size: var(--fs-xs);
+}
+.pv-table td,
+.pv-table th {
+  padding-block: 0.4rem;
+}
+.pv-who {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  max-width: 18rem;
+}
+.pv-name {
+  font-weight: 600;
+}
+/* Addresses wrap rather than clip: in an incident the full address is what's needed. */
+.pv-mail {
+  overflow-wrap: anywhere;
+}
+.pv-site {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-site,
+.pv-muted {
+  color: var(--fg-muted);
+}
+.pv-clip {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-tag {
+  justify-self: start;
+  padding: 0 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-family: var(--font-text);
+  font-size: 0.625rem;
+  color: var(--fg-muted);
+}
+.pv-status {
+  white-space: nowrap;
+}
+.pv-status.is-pending_confirmation {
+  color: var(--warn);
+}
+.pv-status.is-disabled {
+  color: var(--signal-text);
+}
+@media (max-width: 640px) {
+  .pv-table td.pv-who {
+    display: grid;
+    max-width: none;
+  }
+  .pv-site {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 1100px) {
+  .pv-three {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .pv-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pv-charts,
+  .pv-two,
+  .pv-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

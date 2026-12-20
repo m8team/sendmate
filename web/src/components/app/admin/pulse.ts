@@ -1,5 +1,5 @@
 /** The admin pulse's arithmetic: stat tiles with their change against the previous period. */
-import type { AdminPulseDto, PulseTotals } from '@sendm8/shared';
+import type { AdminListPulseDto, AdminPulseDto, PulseTotals } from '@sendm8/shared';
 
 export interface Tile {
   key: string;
@@ -100,6 +100,73 @@ export function funnelRows(f: AdminPulseDto['funnel']) {
     { label: 'Confirmed', value: f.confirmed, note: share(f.confirmed), title: 'The owner clicked the confirmation link, or the form was made in an account' },
     { label: 'Got a submission', value: f.submitted, note: share(f.submitted) },
     { label: 'Live on a site', value: f.live, note: share(f.live), title: 'A submission from a public website, from someone other than the owner' },
+    { label: 'Owner has account', value: f.claimed, note: share(f.claimed) },
+  ];
+}
+
+/** The list pulse's tiles: lists made, sign-ups, lists that took any, how many confirm, people and fullness. */
+export function listTiles(p: AdminListPulseDto): Tile[] {
+  const { current: c, previous: v, daily, allTime: all, funnel } = p;
+  return [
+    {
+      key: 'lists',
+      label: 'New lists',
+      value: n(c.lists),
+      sub: `${n(c.listsNoAccount)} without an account`,
+      delta: change(c.lists, v.lists),
+      trend: daily.map((d) => d.lists),
+    },
+    {
+      key: 'signUps',
+      label: 'Sign-ups',
+      value: n(c.signUps),
+      sub: `to ${n(c.activeLists)} ${c.activeLists === 1 ? 'list' : 'lists'}`,
+      delta: change(c.signUps, v.signUps),
+      trend: daily.map((d) => d.signUps),
+    },
+    {
+      key: 'active',
+      label: 'Lists with sign-ups',
+      value: n(c.activeLists),
+      sub: `${n(v.activeLists)} in the period before`,
+      delta: change(c.activeLists, v.activeLists),
+      trend: [],
+    },
+    {
+      key: 'confirmed',
+      label: 'Lists confirmed',
+      value: pct(ratio(funnel.confirmed, funnel.created)),
+      sub: `${n(funnel.confirmed)} of ${n(funnel.created)} new lists`,
+      delta: null,
+      trend: [],
+    },
+    {
+      key: 'people',
+      label: 'People on lists',
+      value: n(all.people),
+      sub: `${n(all.noAccountPeople)} on ${n(all.noAccountLists)} no-account ${all.noAccountLists === 1 ? 'list' : 'lists'}`,
+      delta: null,
+      trend: [],
+    },
+    {
+      key: 'nearCap',
+      label: 'Near their cap',
+      value: n(all.nearCap),
+      sub: `${n(all.full)} full · 80% or more of what they can hold`,
+      delta: null,
+      trend: [],
+    },
+  ];
+}
+
+/** The list funnel as bar rows, each with its share of the lists created. */
+export function listFunnelRows(f: AdminListPulseDto['funnel'], size: number) {
+  const share = (value: number) => (f.created ? `${Math.round((value / f.created) * 100)}%` : '');
+  return [
+    { label: 'Created', value: f.created, note: '' },
+    { label: 'Confirmed', value: f.confirmed, note: share(f.confirmed), title: 'The owner clicked the confirmation link, or the list was made in an account' },
+    { label: 'Got a sign-up', value: f.signedUp, note: share(f.signedUp) },
+    { label: `${size}+ people`, value: f.sized, note: share(f.sized), title: `Past the owner trying it out: ${size} people or more on it now` },
     { label: 'Owner has account', value: f.claimed, note: share(f.claimed) },
   ];
 }
