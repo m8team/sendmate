@@ -214,6 +214,7 @@ Set `ALERT_WEBHOOK_URL` to a Discord or Slack incoming webhook and sendm8 posts 
 |---|---|
 | Usage | D1 writes, system emails, file storage or database size pass 70% or 90% of their limit (once each per day) |
 | Error | A new error appears in the Worker or a visitor's browser, a resolved one comes back, or one reaches 10, 100 or 1,000 occurrences |
+| Error that couldn't be saved | Recording an error fails, usually because the database itself is failing, so it won't be on the Errors page. Says what failed, where, and why it couldn't be saved. It needs nothing from the database, so instead of the daily cap each Worker instance sends at most one every 5 minutes, and the next one says how many more it couldn't save meanwhile. |
 | Resend key rejected | Resend refuses `RESEND_API_KEY` or the sending domain (at most hourly) |
 | Form flagged | Enough abuse reports flag a form and its submissions are held |
 | Submission held | The phishing guard holds a submission (once per form per day) |

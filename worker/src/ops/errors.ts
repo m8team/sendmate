@@ -1,4 +1,5 @@
 import { ADMIN_PAGES, type ErrorGroupDto, type ErrorSource } from "@sendm8/shared";
+import { waitUntil } from "cloudflare:workers";
 import { eq, lt, sql } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
@@ -151,8 +152,56 @@ export function describeError(error: unknown): Pick<ErrorReport, "name" | "messa
 
 // ── Recording ───────────────────────────────────────────────────────────────
 
-/** Isolate-local backstop for when D1 itself is what's failing: one alert per fingerprint per 10 minutes. */
-const recentFallbacks = new Map<string, number>();
+/**
+ * When D1 itself is what's failing, an error can't be recorded, and the usual alert can't be sent either:
+ * its dedupe and daily cap are counts in D1. This one needs nothing from D1, so its limit is kept in this
+ * isolate's memory: one alert per UNRECORDED_ALERT_GAP_MS whatever the error, so an outage that breaks every
+ * route at once can't flood the channel. Each isolate keeps its own, so a busy outage can bring one from each.
+ */
+export const UNRECORDED_ALERT_GAP_MS = 5 * 60_000;
+let lastUnrecordedAlert: number | null = null;
+/** Errors this isolate couldn't record or alert about since its last such alert. */
+let unrecordedSince = 0;
+
+/** Why recording failed, in a line: D1's own reason when Drizzle wrapped it, and never a query's parameters. */
+function failureReason(error: unknown): string {
+  const lines = describeError(error).message.split("\n");
+  const causes = lines.filter((line) => line.startsWith("Caused by "));
+  const reason = (causes.length ? causes.join(" ") : lines[0] ?? "").replace(/\bparams:.*$/s, "");
+  return plain(scrub(reason) || "(no message)", 300);
+}
+
+/**
+ * Tells the operator about an error that couldn't be recorded, without D1. Never throws and never waits for
+ * the post: it's handed to waitUntil, so a response or a job isn't held up by a webhook during an outage.
+ */
+function alertUnrecorded(env: ErrorEnv, report: ErrorReport, failure: unknown, now: number) {
+  try {
+    if (!env.ALERT_WEBHOOK_URL) return;
+    // A clock earlier than the last alert's (never in production) doesn't keep alerts muted.
+    if (lastUnrecordedAlert !== null && now >= lastUnrecordedAlert && now - lastUnrecordedAlert < UNRECORDED_ALERT_GAP_MS) {
+      unrecordedSince++;
+      return;
+    }
+    const missed = unrecordedSince;
+    lastUnrecordedAlert = now;
+    unrecordedSince = 0;
+    const alert = errorAlert(report, "unrecorded", 1);
+    alert.fields.unshift({ name: "Not saved because", value: failureReason(failure) });
+    if (missed > 0) {
+      const minutes = UNRECORDED_ALERT_GAP_MS / 60_000;
+      alert.fields.push({ name: "Also not saved", value: `${missed.toLocaleString("en-GB")} more in this Worker instance since its last alert like this (at most one every ${minutes} minutes)` });
+    }
+    const posting = notifyOps(env, alert, now, { skipCounters: true });
+    try {
+      waitUntil(posting);
+    } catch {
+      // Outside a request or job, there's nothing to extend: the post goes on by itself.
+    }
+  } catch (error) {
+    console.error("unrecorded error alert failed", error);
+  }
+}
 
 /**
  * Records an occurrence and alerts when it's worth a look. Never throws.
@@ -188,12 +237,7 @@ export async function recordError(env: ErrorEnv, report: ErrorReport, now = Date
     return id;
   } catch (error) {
     console.error("recording error failed", error);
-    const key = id || `${clean.name}:${clean.message}`;
-    const last = recentFallbacks.get(key);
-    if (last === undefined || last < now - 10 * 60_000) {
-      recentFallbacks.set(key, now);
-      await notifyOps(env, errorAlert(clean, "unrecorded", 1), now, { skipCounters: true });
-    }
+    alertUnrecorded(env, clean, error, now);
     return null;
   }
 }
