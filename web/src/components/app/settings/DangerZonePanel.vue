@@ -77,7 +77,8 @@ async function deleteForm() {
     forgetForm(current.value.id);
     announceFormsChanged();
     deleted.value = true;
-    window.setTimeout(() => (window.location.href = '/app'), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1800);
+    const back = isList ? '/app/lists' : '/app';
+    window.setTimeout(() => (window.location.href = back), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1800);
   } catch (err) {
     deleteError.value = friendlyError(err);
   } finally {
@@ -147,7 +148,7 @@ async function deleteForm() {
       </div>
       <div class="row-control">
         <div v-if="deleted" class="deleted" role="status">
-          <p>{{ t.settings.danger.deleted }}</p>
+          <p>{{ isList ? t.lists.settings.deleted : t.settings.danger.deleted }}</p>
         </div>
         <form v-else class="field" novalidate @submit.prevent="deleteForm">
           <label

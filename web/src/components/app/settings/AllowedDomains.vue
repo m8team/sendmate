@@ -6,11 +6,11 @@ import { domainError } from './settingsDraft';
 import { useFormSettings } from './useFormSettings';
 import { t } from '../../../i18n';
 
-const { draft, errors, newDomain } = useFormSettings();
+const { draft, errors, newDomain, isList } = useFormSettings();
 
 function addDomain() {
   const d = normaliseDomain(newDomain.value);
-  errors.domain = domainError(d, draft.allowedOrigins);
+  errors.domain = domainError(d, draft.allowedOrigins, isList ? 'list' : 'form');
   if (errors.domain) return nextTick(() => document.getElementById('fs-domain')?.focus());
   draft.allowedOrigins.push(d);
   newDomain.value = '';
@@ -41,7 +41,7 @@ function removeDomain(d: string) {
       </ul>
       <p v-else class="notice notice-warn chips-empty">
         <span class="notice-icon"><Icon name="alert" :size="18" /></span>
-        <span class="notice-body">{{ t.settings.domains.empty }}</span>
+        <span class="notice-body">{{ isList ? t.lists.settings.domainsEmpty : t.settings.domains.empty }}</span>
       </p>
       <form class="addrow" novalidate @submit.prevent="addDomain">
         <label class="sr-only" for="fs-domain">{{ t.settings.domains.addLabel }}</label>
