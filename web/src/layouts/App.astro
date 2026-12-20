@@ -21,7 +21,7 @@ import I18nHead from '../components/app/shell/I18nHead.astro';
 
 interface Props {
   title: string;
-  /** 'forms' | 'email' | 'admin' | 'form' (the form is read from the URL) */
+  /** 'forms' | 'new' | 'lists' | 'email' | 'admin' | 'form' or 'list' (the form or list is read from the URL) */
   active?: string;
   crumbs?: Crumb[];
   /** Full-bleed main area (no max width / padding), e.g. inbox split view */

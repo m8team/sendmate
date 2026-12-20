@@ -1,5 +1,9 @@
 <script setup lang="ts">
-/** A list's page: how many signed up, how to add it to a site, who signed up, and removing people. */
+/**
+ * A list's page: how many signed up, then what the owner needs next. Until someone signs up that's adding
+ * it to a site. After that it's the people and removing them, with the setup folded away at the bottom.
+ * The note that sendm8 never emails them stays at the top either way.
+ */
 import { computed } from 'vue';
 import Icon from '../../ui/Icon.vue';
 import ListSetup from './ListSetup.vue';
@@ -18,6 +22,7 @@ const props = defineProps<{ form: Form }>();
 const people = useSubscribers(props.form.id, props.form.subscriberCount);
 const count = computed(() => t.lists.page.count({ n: people.total, count: formatCount(people.total) }));
 const tag = computed(() => formStatusTag(props.form.status));
+const hasPeople = computed(() => people.total > 0);
 </script>
 
 <template>
@@ -43,7 +48,7 @@ const tag = computed(() => formStatusTag(props.form.status));
       </div>
     </div>
 
-    <ListSetup :endpoint="form.endpoint" />
+    <ListSetup v-if="!hasPeople" :endpoint="form.endpoint" />
 
     <SubscriberTable
       v-model:query="people.query"
@@ -57,7 +62,10 @@ const tag = computed(() => formStatusTag(props.form.status));
       @retry="people.reload"
     />
 
-    <RemoveAddress :list-id="form.id" @removed="people.removedByAddress" />
+    <!-- With nobody on the list there's nobody to remove. -->
+    <RemoveAddress v-if="hasPeople" :list-id="form.id" @removed="people.removedByAddress" />
+
+    <ListSetup v-if="hasPeople" :endpoint="form.endpoint" folded />
   </div>
 </template>
 

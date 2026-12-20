@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EmailSettingsDto } from '@sendm8/shared';
-import { railSection, unreadBadge, usageReading } from './railFormat';
+import { railGroups, railSection, unreadBadge, usageReading } from './railFormat';
 
 const settings = (today: number, limit: number, byok = { configured: false, healthy: false }) =>
   ({ byok, usage: { instantToday: today, instantLimit: limit } }) as unknown as Pick<EmailSettingsDto, 'byok' | 'usage'>;
@@ -35,5 +35,18 @@ describe('railSection', () => {
     expect(railSection('/app/admin/live/')).toBe('admin');
     expect(railSection('/app/administrator')).toBe(null);
     expect(railSection('/app/forms/k3x9q2m7ab')).toBeNull();
+    expect(railSection('/app/lists')).toBe('lists');
+    expect(railSection('/app/lists/')).toBe('lists');
+    expect(railSection('/app/lists/k3x9q2m7ab')).toBeNull();
+    expect(railSection('/app/lists/k3x9q2m7ab/settings')).toBeNull();
+    expect(railSection('/app/listsx')).toBeNull();
+  });
+});
+
+describe('railGroups', () => {
+  it('puts forms under Forms and lists under Lists, keeping their order', () => {
+    const all = [{ id: 'a' }, { id: 'b', kind: 'list' as const }, { id: 'c', kind: 'form' as const }, { id: 'd', kind: 'list' as const }];
+    expect(railGroups(all)).toEqual({ forms: [{ id: 'a' }, { id: 'c', kind: 'form' }], lists: [{ id: 'b', kind: 'list' }, { id: 'd', kind: 'list' }] });
+    expect(railGroups([])).toEqual({ forms: [], lists: [] });
   });
 });

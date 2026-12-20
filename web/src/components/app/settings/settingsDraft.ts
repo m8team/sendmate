@@ -3,6 +3,7 @@
  * validated, and which tab and input an error belongs to.
  */
 import type { SettingsDraft } from '../../../lib/api/adapters';
+import type { FormKind } from '@sendm8/shared';
 import type { Form, TurnstileMode } from '../../../lib/api/types';
 import { t } from '../../../i18n';
 import { isDomain } from '../SettingsChannelRules';
@@ -29,9 +30,9 @@ export const draftFromForm = (f: Form): SettingsDraft => ({
   serverPosts: f.serverPosts,
 });
 
-export function validateName(name: string): string | undefined {
+export function validateName(name: string, kind: FormKind = 'form'): string | undefined {
   const n = name.trim();
-  if (!n) return t.settings.errors.name;
+  if (!n) return kind === 'list' ? t.lists.settings.nameError : t.settings.errors.name;
   return n.length > 100 ? t.settings.errors.nameLong : undefined;
 }
 
@@ -52,11 +53,11 @@ export function validateTurnstileSecret(mode: TurnstileMode, secret: string, has
 }
 
 /** Why an (already normalised) domain can't join the allowed list, or undefined if it can. */
-export function domainError(domain: string, allowed: string[]): string | undefined {
+export function domainError(domain: string, allowed: string[], kind: FormKind = 'form'): string | undefined {
   if (!domain) return t.settings.errors.domainEmpty;
   if (!isDomain(domain)) return t.settings.errors.domainInvalid({ domain });
   if (allowed.includes(domain)) return t.settings.errors.domainDuplicate({ domain });
-  if (allowed.length >= MAX_ALLOWED_DOMAINS) return t.settings.errors.domainMax;
+  if (allowed.length >= MAX_ALLOWED_DOMAINS) return kind === 'list' ? t.lists.settings.domainMax : t.settings.errors.domainMax;
   return undefined;
 }
 

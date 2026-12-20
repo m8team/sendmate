@@ -89,7 +89,7 @@ export async function sendListSummaries(outerEnv: Env, now = Date.now(), budget:
       to: [first.recipient],
       ...listSummaryEmail({
         lists: mine.map((l) => ({ name: l.name, added: l.added, total: l.total })),
-        openUrl: first.userId ? `${env.APP_URL}/app` : urls.signIn(env.APP_URL),
+        openUrl: first.userId ? urls.lists(env.APP_URL) : urls.signIn(env.APP_URL),
         signInEmail: first.userId ? undefined : first.recipient,
         locale: isLocale(first.locale) && !first.userId ? first.locale : undefined,
         languageUrl: first.userId ? undefined : await languageUrl(env, first.recipient),

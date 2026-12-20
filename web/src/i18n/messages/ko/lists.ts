@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: '내 리스트',
     colList: '리스트',
     colPeople: '인원',
+    count: (v: { n: number; people: number; count: string }) => pl(v.n, { other: `리스트 ${v.n}개 · ${v.count}명` }),
+    loadFailed: '리스트를 불러오지 못했어요',
+    emptyTitle: '아직 리스트가 없어요',
+    howItWorks: '리스트 사용 방법',
   },
 
   create: {
@@ -108,5 +112,25 @@ export const lists: AppMessages['lists'] = {
     deleteTitle: '이 리스트 삭제',
     deleteDesc: (v: { n: number; count: string }) => pl(v.n, { other: `리스트와 등록자 ${v.count}명을 삭제해요. 되돌릴 수 없어요.` }),
     deleteForm: '리스트 삭제',
+  },
+
+  loader: {
+    loading: '리스트 불러오는 중',
+    notFoundTitle: '리스트를 찾을 수 없어요',
+    notFoundBody: '존재하지 않거나 다른 계정의 리스트예요. 링크를 확인하거나 내 리스트 중에서 골라 주세요.',
+    allLists: '모든 리스트',
+    errorTitle: '이 리스트를 열지 못했어요',
+  },
+
+  settings: {
+    tabsLabel: '리스트 설정',
+    nameLabel: '리스트 이름',
+    endpointDesc: '등록 폼의 <code>action</code> 값으로 쓰세요.',
+    redirectLabel: '등록 후 이동할 주소',
+    redirectDesc: '등록한 사람이 이동할 곳이에요. 비워 두면 저희 감사 페이지로 가요.',
+    domainsEmpty: '도메인을 추가하기 전까지는 어떤 웹사이트든 이 리스트로 보낼 수 있어요.',
+    nameError: '리스트에는 이름이 필요해요. 엉뚱한 이름이라도요.',
+    domainMax: '이미 10개예요. 리스트 하나에 추가할 수 있는 최대 개수예요.',
+    deleted: '삭제했어요. 리스트 목록으로 돌아가는 중…',
   },
 };

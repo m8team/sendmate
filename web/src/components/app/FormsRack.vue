@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The forms list (/app): a header with the count, "New list" and "New form", then one row per form,
- * then the sign-up lists in their own section. Loads the list first, then fills in each form's unread count.
+ * The forms list (/app): a header with the count and "New form", then one row per form. Loads the list
+ * first, then fills in each form's unread count. Sign-up lists have their own page (/app/lists).
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import type { MeDto } from '@sendm8/shared';
@@ -9,8 +9,6 @@ import Icon from '../ui/Icon.vue';
 import HeardFromDialog from './rack/HeardFromDialog.vue';
 import OtherAddressCard from './rack/OtherAddressCard.vue';
 import FormTable from './rack/FormTable.vue';
-import ListTable from './rack/ListTable.vue';
-import NewListDialog from './rack/NewListDialog.vue';
 import { rackRows, rackSubtitle, type UnreadCount } from './rack/rackRows';
 import { toForm } from '../../lib/api/adapters';
 import { friendlyError } from '../../lib/api/errors';
@@ -25,7 +23,6 @@ const me = ref<MeDto | null>(null);
 const forms = ref<Form[]>([]);
 const unread = reactive<Record<string, UnreadCount>>({});
 const now = ref(Date.now());
-const creatingList = ref(false);
 
 async function load() {
   // Only the first load shows skeletons; later ones (a change, a background refresh) swap quietly.
@@ -87,7 +84,7 @@ onBeforeUnmount(() => {
 });
 
 const formsOnly = computed(() => forms.value.filter((f) => f.kind !== 'list'));
-const lists = computed(() => forms.value.filter((f) => f.kind === 'list'));
+const hasLists = computed(() => forms.value.some((f) => f.kind === 'list'));
 const rows = computed(() => rackRows(formsOnly.value, unread));
 const subtitle = computed(() => rackSubtitle(formsOnly.value.length, unread));
 </script>
@@ -102,10 +99,7 @@ const subtitle = computed(() => rackSubtitle(formsOnly.value.length, unread));
           <template v-else-if="!error">{{ subtitle }}</template>
         </p>
       </div>
-      <div class="cluster rack-actions">
-        <button type="button" class="btn btn-outline btn-sm" @click="creatingList = true"><Icon name="list" :size="16" /> {{ t.lists.newList }}</button>
-        <a class="btn btn-signal btn-sm" href="/app/onboarding"><Icon name="plus" :size="16" /> {{ t.rack.newForm }}</a>
-      </div>
+      <a class="btn btn-signal btn-sm" href="/app/onboarding"><Icon name="plus" :size="16" /> {{ t.rack.newForm }}</a>
     </header>
 
     <div v-if="error" class="notice notice-signal" role="alert">
@@ -118,19 +112,11 @@ const subtitle = computed(() => rackSubtitle(formsOnly.value.length, unread));
     </div>
 
     <template v-else>
-      <!-- With lists and no forms, the lists stand alone: "No forms yet" would read as if nothing had been made. -->
-      <FormTable v-if="loading || rows.length || !lists.length" :loading="loading" :rows="rows" :now="now" />
-      <ListTable v-if="!loading && lists.length" :lists="lists" />
-      <OtherAddressCard v-if="!loading && me && !forms.length" :signed-in-as="me.user.email" @claimed="onFormsChanged" />
+      <!-- Someone with only lists lands here after signing in: the empty state points them to Lists. -->
+      <FormTable :loading="loading" :rows="rows" :now="now" :has-lists="hasLists" />
+      <OtherAddressCard v-if="!loading && me && !formsOnly.length" :signed-in-as="me.user.email" @claimed="onFormsChanged" />
       <!-- Only once there's a form, so it never gets in the way of making the first one. -->
       <HeardFromDialog v-if="!loading && me && me.heardFrom === null && forms.length" @done="(answer) => me && (me.heardFrom = answer)" />
     </template>
-    <NewListDialog v-if="creatingList" @close="creatingList = false" />
   </div>
 </template>
-
-<style scoped>
-.rack-actions {
-  --cluster: var(--s-2);
-}
-</style>

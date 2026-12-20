@@ -2,11 +2,11 @@
 import { useFormSettings } from './useFormSettings';
 import { t } from '../../../i18n';
 
-const { tabs, tab, selectTab, onTabKey, tabHasError, chans } = useFormSettings();
+const { tabs, tab, selectTab, onTabKey, tabHasError, chans, isList } = useFormSettings();
 </script>
 
 <template>
-  <div class="fs-tabs" role="tablist" :aria-label="t.settings.tabs.label">
+  <div class="fs-tabs" role="tablist" :aria-label="isList ? t.lists.settings.tabsLabel : t.settings.tabs.label">
     <button
       v-for="tb in tabs"
       :id="`fs-tab-${tb.id}`"

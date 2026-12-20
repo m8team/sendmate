@@ -8,6 +8,8 @@ export const urls = {
   confirmForm: (appUrl: string, token: string) => `${appUrl}/confirm/${token}`,
   signIn: (appUrl: string) => `${appUrl}/app/sign-in`,
   dashboard: (appUrl: string) => `${appUrl}/app`,
+  /** The Lists page, where the daily list summary sends an owner with an account. */
+  lists: (appUrl: string) => `${appUrl}/app/lists`,
   /** The "Report abuse" link at the foot of a notification, in the email's language: it lands on a page for the form's own owner first. */
   report: (appUrl: string, formId: string, locale?: string) => `${appUrl}/report?form=${formId}&from=notification${locale ? `&lang=${locale}` : ""}`,
 };

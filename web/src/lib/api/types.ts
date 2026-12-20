@@ -128,6 +128,8 @@ export interface Subscriber {
   id: string;
   email: string;
   name: string | null;
+  /** Their place on the list: 1 for the first sign-up. */
+  position: number;
   createdAt: number;
   /** The page they signed up on, as "example.com/waitlist", and in full for its link (http and https only). */
   source: string | null;

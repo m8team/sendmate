@@ -283,6 +283,7 @@ export const toSubscriber = (dto: SubscriberDto): Subscriber => ({
   id: dto.id,
   email: dto.email,
   name: dto.name,
+  position: dto.position,
   createdAt: dto.createdAt,
   source: referrerLabel(dto.source),
   // Sent by whoever signed up, so only a web address becomes a link.

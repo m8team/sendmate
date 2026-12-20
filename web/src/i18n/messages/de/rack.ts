@@ -20,6 +20,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'Endpunkt',
     emptyTitle: 'Noch keine Formulare',
     emptyBody: 'Legen Sie ein Formular an, um einen Endpunkt zu erhalten, und richten Sie dann das Formular Ihrer Website darauf aus.',
+    listsElsewhere: 'Ihre Listen finden Sie unter Listen',
   },
 
   row: {

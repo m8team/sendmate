@@ -22,6 +22,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'نقطة النهاية',
     emptyTitle: 'لا توجد نماذج بعد',
     emptyBody: 'أنشئ نموذجًا لتحصل على نقطة نهاية، ثم وجّه نموذج موقعك إليها.',
+    listsElsewhere: 'قوائمك موجودة في قسم القوائم',
   },
 
   row: {

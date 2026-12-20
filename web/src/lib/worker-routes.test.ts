@@ -37,4 +37,14 @@ describe('run_worker_first', () => {
       expect(covered(path), path).toBe(true);
     }
   });
+
+  it('sends the Lists page and every list page to the Worker, which serves their static shells', () => {
+    // A bare /app/lists that the asset handler answered first would still land: it redirects to /app/lists/.
+    for (const path of ['/app/lists/', '/app/lists/k3x9q2m7ab', '/app/lists/k3x9q2m7ab/settings']) {
+      expect(covered(path), path).toBe(true);
+    }
+    const shell = read('worker/src/routes/app-shell.ts');
+    expect(shell).toContain('listShellRoutes.get("/", listsPage)');
+    expect(read('worker/src/index.ts')).toContain('app.get("/app/lists/", listsPage)');
+  });
 });

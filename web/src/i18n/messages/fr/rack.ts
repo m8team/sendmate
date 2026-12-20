@@ -22,6 +22,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'URL d’envoi',
     emptyTitle: 'Aucun formulaire pour l’instant',
     emptyBody: 'Créez un formulaire pour obtenir une URL d’envoi, puis faites-y pointer le formulaire de votre site.',
+    listsElsewhere: 'Vos listes se trouvent dans Listes',
   },
 
   row: {
