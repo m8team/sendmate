@@ -67,8 +67,9 @@
   ],
 
   "triggers": {
-    // Every 5 min: delivery retries. Hourly: due digests (+ daily cleanup at 03:00 UTC).
-    "crons": ["*/5 * * * *", "0 * * * *"]
+    // Every minute: delivery retries (a run with nothing due is one statement that writes nothing).
+    // Hourly: due digests (+ daily cleanup at 03:00 UTC).
+    "crons": ["* * * * *", "0 * * * *"]
   },
 
   // Deployment-specific settings (APP_URL, EMAIL_FROM, ADMIN_EMAILS, TURNSTILE_SITE_KEY) are secrets,

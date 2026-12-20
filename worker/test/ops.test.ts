@@ -257,10 +257,10 @@ describe("error tracking", () => {
     await waitOnExecutionContext(outside);
     expect(alerts(http).some((a) => a.embeds[0]!.description?.includes("outside routes"))).toBe(true);
 
-    const controller = { cron: "*/5 * * * *", scheduledTime: Date.now(), noRetry() {} } as ScheduledController;
+    const controller = { cron: "* * * * *", scheduledTime: Date.now(), noRetry() {} } as ScheduledController;
     await expect(worker.scheduled(controller, brokenEnv("cron broke"))).rejects.toThrow("cron broke");
     const cronAlert = alerts(http).find((a) => a.embeds[0]!.description?.includes("cron broke"));
-    expect(cronAlert?.embeds[0]!.fields).toEqual(expect.arrayContaining([{ name: "cron", value: "\\*/5 \\* \\* \\* \\*", inline: true }]));
+    expect(cronAlert?.embeds[0]!.fields).toEqual(expect.arrayContaining([{ name: "cron", value: "\\* \\* \\* \\* \\*", inline: true }]));
   });
 
   it("deletes groups that haven't been seen for the retention period", async () => {

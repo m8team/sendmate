@@ -40,6 +40,8 @@ describe('cronMatcher', () => {
     const everyFive = cronMatcher('*/5 * * * *');
     expect([0, 5, 55].map((m) => everyFive(at(m)))).toEqual([true, true, true]);
     expect([1, 4, 59].map((m) => everyFive(at(m)))).toEqual([false, false, false]);
+    const everyMinute = cronMatcher('* * * * *');
+    expect([0, 1, 59].map((m) => everyMinute(at(m)))).toEqual([true, true, true]);
     const hourly = cronMatcher('0 * * * *');
     expect(hourly(at(0))).toBe(true);
     expect(hourly(at(30))).toBe(false);

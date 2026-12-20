@@ -18,7 +18,7 @@ import { sendSpamSummaries } from "./pipeline/spam-summary";
 import { sendLimitWarnings } from "./pipeline/limit-warnings";
 import { deleteExpiredPendingForms, sendConfirmationReminders } from "./pipeline/zero-signup";
 
-export const RETRY_CRON = "*/5 * * * *";
+export const RETRY_CRON = "* * * * *";
 export const HOURLY_CRON = "0 * * * *";
 
 const RETRY_BATCH = 10;

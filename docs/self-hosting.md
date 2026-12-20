@@ -80,7 +80,7 @@ docker run -d --name sendm8 -p 127.0.0.1:8787:8787 -v sendm8-data:/data --env-fi
 
 - **No AI spam check.** Workers AI only runs on Cloudflare, so the Docker build leaves it out. The honeypot, rate limits, spam heuristics and [Turnstile](#settings-and-secrets) all still work.
 - **One container only.** The database is a SQLite file on the volume and rate limits are counted in memory, so don't run several copies against the same data.
-- **Scheduled jobs run on a timer** inside the container (retries every 5 minutes, digests, usage checks and cleanup hourly), on the same schedule as `triggers.crons` in `wrangler.jsonc`.
+- **Scheduled jobs run on a timer** inside the container (retries every minute, digests, usage checks and cleanup hourly), on the same schedule as `triggers.crons` in `wrangler.jsonc`.
 - **It runs through Wrangler's local mode**, the same runtime Cloudflare uses, started by `docker/server.mjs`. That suits personal and small-team use. For a busy public instance, Cloudflare is the better home.
 
 **Updating.** Pull, rebuild and restart. Migrations run each time the container starts.
