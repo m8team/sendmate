@@ -40,6 +40,10 @@ export const zhHant: Messages = {
       heading: "有信在等您。",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site} 上` : ""}有個表單設定透過 sendm8 將回覆寄到 ${v.email}。目前有 ${messages(v.waiting)}在等待。`,
+      scriptedHeading: "有人幫您設定了一個表單。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `有個 AI 助理或設定腳本剛剛幫您${v.site ? `在 ${v.site} 上` : ""}設定了一個表單，並送出了一則測試訊息。這個表單使用 sendm8：訪客透過表單送出的內容會以電子郵件轉寄給您。確認後，來自您網站的訊息就會寄到 ${v.email}。`,
+      claimedSite: (v: { site: string }) => `設定者表示這個表單是給 ${v.site} 用的。我們沒有核實過這點。`,
       button: "確認並接收",
       notMe: "不是我",
       notExpecting: (v: { notMe: string }) => `沒料到會收到這封信？請開啟連結並選擇「${v.notMe}」。我們會停用該表單，之後不會再為此寄信給您。`,
@@ -120,6 +124,16 @@ export const zhHant: Messages = {
       title: "連結已失效",
       heading: "這個連結已經過期了。",
       body: "確認連結的有效期限為 24 小時，且只能使用一次。下次有人送出表單時，會再寄一個新連結。",
+      resendBody: "確認連結的有效期限為 24 小時。我們可以寄一個新連結到同一個地址。",
+      resend: "寄給我新連結",
+    },
+    resend: {
+      title: "已寄出新連結",
+      heading: "請查看收件匣。",
+      body: "我們已將新的確認連結寄到同一個地址，有效期限為 24 小時。如果幾分鐘後還沒收到，請查看垃圾郵件。",
+      failedTitle: "未寄出連結",
+      failedHeading: "我們無法寄出新連結。",
+      failedBody: "請明天再試一次。或是用這個地址登入 sendm8：表單會移到您的帳號中，等待中的訊息也會送達。",
     },
     confirm: {
       title: "確認接收表單回覆",

@@ -41,6 +41,10 @@ export const pt: Messages = {
       heading: "Tem mensagem esperando por você.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `Um formulário${onSite(v.site)} está configurado para enviar as mensagens recebidas para ${v.email} pelo sendm8. No momento, ${isWaiting(v.waiting)}.`,
+      scriptedHeading: "Configuraram um formulário para você.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Um assistente de IA ou um script de configuração acabou de configurar um formulário${onSite(v.site)} para você e enviou uma mensagem de teste. O formulário usa o sendm8, que manda para o seu e-mail o que os visitantes enviam por ele. Confirme, e as mensagens do seu site vão chegar em ${v.email}.`,
+      claimedSite: (v: { site: string }) => `Quem configurou diz que o formulário é para ${v.site}. Não verificamos isso.`,
       button: "Confirmar e entregar",
       notMe: "Não sou eu",
       notExpecting: (v: { notMe: string }) =>
@@ -138,6 +142,16 @@ export const pt: Messages = {
       title: "Link expirado",
       heading: "Esse link já era.",
       body: "Os links de confirmação valem por 24 horas e funcionam uma vez só. Um novo é enviado junto com o próximo envio.",
+      resendBody: "Os links de confirmação valem por 24 horas. Podemos enviar um novo para o mesmo endereço.",
+      resend: "Me envie um novo link",
+    },
+    resend: {
+      title: "Novo link enviado",
+      heading: "Confira sua caixa de entrada.",
+      body: "Enviamos um novo link de confirmação para o mesmo endereço. Ele vale por 24 horas. Se não chegar em alguns minutos, olhe no spam.",
+      failedTitle: "Link não enviado",
+      failedHeading: "Não conseguimos enviar um novo link.",
+      failedBody: "Tente de novo amanhã. Ou entre no sendm8 com este endereço: o formulário passa para a sua conta e as mensagens que estão esperando chegam.",
     },
     confirm: {
       title: "Confirmar envios do formulário",

@@ -40,6 +40,10 @@ export const es: Messages = {
       heading: "Tienes correo esperando.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `Un formulario${onSite(v.site)} está configurado para enviar sus mensajes a ${v.email} a través de sendm8. Ahora mismo ${isWaiting(v.waiting)}.`,
+      scriptedHeading: "Te han configurado un formulario.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Un asistente de IA o un script de configuración acaba de configurarte un formulario${onSite(v.site)} y ha enviado un mensaje de prueba. El formulario usa sendm8, que te envía por correo lo que los visitantes mandan con él. Confirma y los mensajes de tu sitio llegarán a ${v.email}.`,
+      claimedSite: (v: { site: string }) => `Quien lo configuró dice que el formulario es para ${v.site}. No lo hemos comprobado.`,
       button: "Confirmar y entregar",
       notMe: "No soy yo",
       notExpecting: (v: { notMe: string }) =>
@@ -138,6 +142,16 @@ export const es: Messages = {
       title: "Enlace caducado",
       heading: "Ese enlace ya no sirve.",
       body: "Los enlaces de confirmación duran 24 horas y solo funcionan una vez. Con el próximo envío te llegará uno nuevo.",
+      resendBody: "Los enlaces de confirmación duran 24 horas. Podemos enviar uno nuevo a la misma dirección.",
+      resend: "Envíame un enlace nuevo",
+    },
+    resend: {
+      title: "Enlace nuevo enviado",
+      heading: "Revisa tu bandeja de entrada.",
+      body: "Hemos enviado un nuevo enlace de confirmación a la misma dirección. Dura 24 horas. Si no lo ves en unos minutos, mira en la carpeta de spam.",
+      failedTitle: "Enlace no enviado",
+      failedHeading: "No hemos podido enviar un enlace nuevo.",
+      failedBody: "Vuelve a intentarlo mañana. O inicia sesión en sendm8 con esta dirección: el formulario pasará a tu cuenta y te llegarán los mensajes que esperan.",
     },
     confirm: {
       title: "Confirmar envíos del formulario",

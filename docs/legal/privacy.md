@@ -2,7 +2,7 @@
 
 # Privacy policy
 
-_Last updated: 19 December 2026_
+_Last updated: 20 December 2026_
 
 sendm8 ("we") is a free form backend operated by m8team, a small group of people based in the United Kingdom (hello@sendm8.com). m8team isn't a registered company. This policy covers two groups of people:
 
@@ -60,6 +60,7 @@ If a form owner uses their own Resend key, emails for their forms are sent throu
 ## How long we keep things
 
 - **Submissions and files:** until the form owner deletes them, deletes the form, or closes their account.
+- **Zero-signup forms nobody confirmed:** deleted 30 days after the form was set up, with the messages and files waiting in them.
 - **Submissions marked as spam:** deleted automatically after 30 days.
 - **Unfinished bot checks:** deleted after 1 day.
 - **Usage counters:** about 100 days.

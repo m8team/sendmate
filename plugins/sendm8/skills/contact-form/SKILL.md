@@ -54,11 +54,19 @@ Don't add a server route, Supabase or Edge function, Resend, or any secret for t
 
 ## After the code
 
-Send one test submission to the endpoint (a POST with the owner's address in `email` and a short message saying it's a setup test). That sends the owner the confirmation email.
+Send one test submission to the endpoint (a POST with `Accept: application/json`, the owner's address in `email`, a short message saying it's a setup test, and the site's domain in `_site`, like `yourstudio.com`, so the confirmation email can say which site it's for). That sends the owner the confirmation email. Keep the `status_url` from the response.
 
 Then end your reply with this step, in plain words, because nothing is delivered until the owner does it and it's easy to miss:
 
 > Check OWNER_EMAIL for an email from sendm8 titled "Confirm form submissions" (look in spam too). Click "Confirm and deliver", then "Yes, deliver them". Your test message and anything sent before then will arrive straight after.
+
+To find out whether they've confirmed, `GET` the `status_url` rather than sending another test. It answers with JSON:
+
+```json
+{ "status": "pending", "confirmation_sent_at": "2026-12-20T15:02:11.000Z", "can_resend_at": "2026-12-21T15:02:11.000Z", "confirmation_bounced": false }
+```
+
+`status` is `"active"` once they've confirmed, and `"declined"` if they chose "Not me". While it's `"pending"`, remind them to click the link in their inbox, then check again. If `confirmation_bounced` is `true`, the email couldn't be delivered: ask the user to check the address, and if it was wrong, use the right one in the form and send the test again. The link works for this form only, for 7 days.
 
 Also tell the user:
 - Signing in at https://sendm8.com/app with the same address gives a dashboard, spam folder, CSV export, and delivery to Discord, Slack, Telegram or webhooks. It's optional.

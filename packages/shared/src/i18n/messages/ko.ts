@@ -39,6 +39,10 @@ export const ko: Messages = {
       heading: "기다리는 메일이 있어요.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site}의` : "어떤"} 폼이 sendm8로 제출 내용을 ${v.email} 주소로 보내도록 설정되어 있어요. ${messages(v.waiting)}이 기다리고 있어요.`,
+      scriptedHeading: "폼이 설정되어 있어요.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `AI 어시스턴트나 설정 스크립트가 ${on(v.site)}폼을 설정하고 테스트 메시지를 보냈어요. 이 폼은 sendm8 서비스를 사용해서, 방문자가 폼으로 보낸 내용을 이메일로 전달해요. 확인하면 사이트에서 오는 메시지가 ${v.email} 주소로 도착해요.`,
+      claimedSite: (v: { site: string }) => `설정한 사람에 따르면 이 폼은 ${v.site} 사이트용이에요. 저희가 확인한 내용은 아니에요.`,
       button: "확인하고 받기",
       notMe: "제가 아니에요",
       notExpecting: (v: { notMe: string }) =>
@@ -122,6 +126,16 @@ export const ko: Messages = {
       title: "링크 만료",
       heading: "이 링크는 유통기한이 지났어요.",
       body: "확인 링크는 24시간 동안 한 번만 쓸 수 있어요. 다음 제출이 들어오면 새 링크를 보내 드려요.",
+      resendBody: "확인 링크는 24시간 동안 유효해요. 같은 주소로 새 링크를 보내 드릴 수 있어요.",
+      resend: "새 링크 받기",
+    },
+    resend: {
+      title: "새 링크를 보냈어요",
+      heading: "받은편지함을 확인해 주세요.",
+      body: "같은 주소로 새 확인 링크를 보냈어요. 24시간 동안 유효해요. 몇 분이 지나도 오지 않으면 스팸함을 확인해 주세요.",
+      failedTitle: "링크를 보내지 못했어요",
+      failedHeading: "새 링크를 보내지 못했어요.",
+      failedBody: "내일 다시 시도해 주세요. 또는 이 주소로 sendm8에 로그인하세요. 폼이 계정으로 옮겨지고 기다리던 메시지가 도착해요.",
     },
     confirm: {
       title: "폼 제출 확인",

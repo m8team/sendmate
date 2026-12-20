@@ -45,6 +45,12 @@ export const en = {
       heading: "You've got mail waiting.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `A form${v.site ? ` on ${v.site}` : ""} is set up to send its submissions to ${v.email} using sendm8. ${isAre(v.waiting)} waiting.`,
+      /** Instead of heading and lead when the form was set up by a script (an AI assistant, curl), not from a page in a browser. */
+      scriptedHeading: "A form was set up for you.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `An AI assistant or a setup script has set up a form${v.site ? ` on ${v.site}` : ""} for you and sent a test message. The form uses sendm8, which emails you what visitors send through it. Confirm, and messages from your site will arrive at ${v.email}.`,
+      /** A website named in the submission's `_site` field, when its request named none. Anyone can type one, so it's their word, not ours. */
+      claimedSite: (v: { site: string }) => `Whoever set it up says the form is for ${v.site}. We haven't checked that.`,
       button: "Confirm and deliver",
       /** The decline button's name, as the confirm page shows it. */
       notMe: "Not me",
@@ -127,6 +133,18 @@ export const en = {
       title: "Link expired",
       heading: "That link's gone stale.",
       body: "Confirmation links last 24 hours and work once. A fresh one is sent with the next submission.",
+      /** Instead of body, when a fresh link can go to the same address (the address's form still waits). */
+      resendBody: "Confirmation links last 24 hours. We can email a new one to the same address.",
+      resend: "Email me a new link",
+    },
+    /** Asking for a fresh confirmation link from the expired-link page. */
+    resend: {
+      title: "New link sent",
+      heading: "Check your inbox.",
+      body: "We've emailed a new confirmation link to the same address. It lasts 24 hours. If it isn't there in a few minutes, look in spam.",
+      failedTitle: "Link not sent",
+      failedHeading: "We couldn't send a new link.",
+      failedBody: "Try again tomorrow. Or sign in to sendm8 with this address: its form moves into your account and the waiting messages arrive.",
     },
     confirm: {
       title: "Confirm form submissions",

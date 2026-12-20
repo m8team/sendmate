@@ -80,6 +80,11 @@ export interface SubmitSuccess {
   pending?: "confirmation";
   /** Plain-English explanation to go with `pending`. */
   message?: string;
+  /**
+   * With `pending`, in JSON responses: a private link that answers whether the owner has confirmed yet
+   * (`GET`, JSON). It works for this form only, for 7 days.
+   */
+  status_url?: string;
 }
 
 /** A problem with one submitted field, e.g. an `email` that isn't an email address. */

@@ -44,6 +44,10 @@ export const fr: Messages = {
       heading: "Du courrier vous attend.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `Un formulaire${v.site ? ` sur ${v.site}` : ""} est configuré pour envoyer ses messages à ${v.email} via sendm8. ${waiting(v.waiting)}.`,
+      scriptedHeading: "Un formulaire a été configuré pour vous.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Un assistant IA ou un script d’installation vient de configurer pour vous un formulaire${v.site ? ` sur ${v.site}` : ""} et a envoyé un message de test. Ce formulaire utilise sendm8, qui vous transmet par e-mail ce que les visiteurs y envoient. Confirmez, et les messages de votre site arriveront à ${v.email}.`,
+      claimedSite: (v: { site: string }) => `La personne qui l’a configuré indique que le formulaire est destiné à ${v.site}. Nous ne l’avons pas vérifié.`,
       button: "Confirmer et recevoir",
       notMe: "Ce n’est pas moi",
       notExpecting: (v: { notMe: string }) =>
@@ -161,6 +165,16 @@ export const fr: Messages = {
       title: "Lien expiré",
       heading: "Ce lien a fait son temps.",
       body: "Les liens de confirmation sont valables 24 heures et ne servent qu’une fois. Un nouveau lien sera envoyé avec le prochain message.",
+      resendBody: "Les liens de confirmation sont valables 24 heures. Nous pouvons en envoyer un nouveau à la même adresse.",
+      resend: "M’envoyer un nouveau lien",
+    },
+    resend: {
+      title: "Nouveau lien envoyé",
+      heading: "Consultez votre boîte de réception.",
+      body: "Nous avons envoyé un nouveau lien de confirmation à la même adresse. Il est valable 24 heures. S’il n’est pas arrivé d’ici quelques minutes, regardez dans les spams.",
+      failedTitle: "Lien non envoyé",
+      failedHeading: "Impossible d’envoyer un nouveau lien.",
+      failedBody: "Réessayez demain. Ou connectez-vous à sendm8 avec cette adresse : le formulaire passe dans votre compte et les messages en attente vous parviennent.",
     },
     confirm: {
       title: "Confirmer la réception des messages",

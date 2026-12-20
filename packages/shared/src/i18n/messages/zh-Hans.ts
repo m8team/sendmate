@@ -40,6 +40,10 @@ export const zhHans: Messages = {
       heading: "您有留言待查收。",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site} 上` : ""}有一个表单设置为通过 sendm8 将提交内容发送到 ${v.email}。目前有 ${messages(v.waiting)}在等待。`,
+      scriptedHeading: "有人为您设置了一个表单。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `一个 AI 助手或设置脚本刚刚为您${v.site ? `在 ${v.site} 上` : ""}设置了一个表单，并发送了一条测试留言。该表单使用 sendm8：访客通过表单发来的内容会以邮件形式转给您。确认后，来自您网站的留言将发送到 ${v.email}。`,
+      claimedSite: (v: { site: string }) => `设置者称这个表单用于 ${v.site}。我们没有核实过这一点。`,
       button: "确认并接收",
       notMe: "不是我",
       notExpecting: (v: { notMe: string }) => `没想到会收到这封邮件？打开链接，选择“${v.notMe}”即可。我们会停用该表单，以后不会再为此给您发邮件。`,
@@ -120,6 +124,16 @@ export const zhHans: Messages = {
       title: "链接已失效",
       heading: "这个链接已经过期了。",
       body: "确认链接的有效期为 24 小时，且只能使用一次。下次有人提交表单时，会再发送一个新链接。",
+      resendBody: "确认链接的有效期为 24 小时。我们可以向同一地址发送一个新链接。",
+      resend: "给我发送新链接",
+    },
+    resend: {
+      title: "新链接已发送",
+      heading: "请查看收件箱。",
+      body: "我们已向同一地址发送了新的确认链接，有效期 24 小时。如果几分钟后还没收到，请查看垃圾邮件文件夹。",
+      failedTitle: "链接未发送",
+      failedHeading: "我们无法发送新链接。",
+      failedBody: "请明天再试。或者用这个地址登录 sendm8：表单会移入您的账户，等待中的留言也会送达。",
     },
     confirm: {
       title: "确认接收表单提交",

@@ -47,6 +47,10 @@ export const it: Messages = {
         const n = thereAreWaiting(v.waiting);
         return `Un modulo${v.site ? ` su ${v.site}` : ""} è configurato per inviare i suoi messaggi a ${v.email} tramite sendm8. ${n.charAt(0).toUpperCase()}${n.slice(1)}.`;
       },
+      scriptedHeading: "Qualcuno ha configurato un modulo per te.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Un assistente IA o uno script di configurazione ha appena configurato un modulo${v.site ? ` su ${v.site}` : ""} per te e ha inviato un messaggio di prova. Il modulo usa sendm8, che ti inoltra via email quello che i visitatori inviano tramite il modulo. Conferma e i messaggi dal tuo sito arriveranno a ${v.email}.`,
+      claimedSite: (v: { site: string }) => `Chi l’ha configurato dice che il modulo è per ${v.site}. Non l’abbiamo verificato.`,
       button: "Conferma e ricevi",
       notMe: "Non sono io",
       notExpecting: (v: { notMe: string }) =>
@@ -161,6 +165,16 @@ export const it: Messages = {
       title: "Link scaduto",
       heading: "Questo link ha fatto il suo tempo.",
       body: "I link di conferma durano 24 ore e funzionano una sola volta. Te ne arriverà uno nuovo con il prossimo messaggio.",
+      resendBody: "I link di conferma durano 24 ore. Possiamo inviarne uno nuovo allo stesso indirizzo.",
+      resend: "Inviami un nuovo link",
+    },
+    resend: {
+      title: "Nuovo link inviato",
+      heading: "Controlla la tua casella di posta.",
+      body: "Abbiamo inviato un nuovo link di conferma allo stesso indirizzo. Dura 24 ore. Se tra qualche minuto non lo trovi, guarda nello spam.",
+      failedTitle: "Link non inviato",
+      failedHeading: "Non siamo riusciti a inviare un nuovo link.",
+      failedBody: "Riprova domani. Oppure accedi a sendm8 con questo indirizzo: il modulo passa nel tuo account e i messaggi in attesa ti arrivano.",
     },
     confirm: {
       title: "Conferma la ricezione dei messaggi",

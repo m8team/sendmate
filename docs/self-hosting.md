@@ -134,6 +134,7 @@ The platform ceilings live there too, set for the free plan. If you move to Work
 | `databaseMaxBytes` | 500 MB | The D1 size cap that usage alerts and load shedding measure against. 10 GB on Workers Paid. |
 | `queriesPerInvocation` | 50 | D1 queries one cron run or bulk action may use before leaving the rest for later. 1,000 on Workers Paid. |
 | `submissionRetentionDays` | 0 (keep forever) | Delete submissions and their files older than this, nightly at 03:00 UTC. Update your privacy policy if you turn it on. |
+| `pendingFormRetentionDays` | 30 | Delete no-account forms still waiting for their owner to confirm after this many days, with their submissions and files, nightly at 03:00 UTC. A form whose confirmation link still works is kept until it expires. 0 keeps them. |
 
 ## Staying on the free tier
 

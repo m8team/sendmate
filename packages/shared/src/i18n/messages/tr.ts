@@ -41,6 +41,10 @@ export const tr: Messages = {
       heading: "Bekleyen postanız var.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site} sitesindeki bir form` : "Bir form"}, gönderimlerini sendm8 aracılığıyla ${v.email} adresine iletecek şekilde ayarlanmış. ${messages(v.waiting)} bekliyor.`,
+      scriptedHeading: "Sizin için bir form kuruldu.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Bir yapay zekâ asistanı ya da kurulum betiği sizin için ${v.site ? `${v.site} sitesinde ` : ""}bir form kurdu ve bir test mesajı gönderdi. Form, ziyaretçilerin form üzerinden gönderdiklerini size e-postayla ileten sendm8 hizmetini kullanıyor. Onaylarsanız sitenizden gelen mesajlar ${v.email} adresine ulaşır.`,
+      claimedSite: (v: { site: string }) => `Formu kuran kişiye göre form ${v.site} sitesi için. Bunu doğrulamadık.`,
       button: "Onayla ve teslim et",
       notMe: "Ben değilim",
       notExpecting: (v: { notMe: string }) =>
@@ -128,6 +132,16 @@ export const tr: Messages = {
       title: "Bağlantının süresi doldu",
       heading: "Bu bağlantı bayatlamış.",
       body: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Yenisi bir sonraki gönderimle birlikte gelir.",
+      resendBody: "Onay bağlantıları 24 saat geçerlidir. Aynı adrese yeni bir bağlantı gönderebiliriz.",
+      resend: "Bana yeni bağlantı gönder",
+    },
+    resend: {
+      title: "Yeni bağlantı gönderildi",
+      heading: "Gelen kutunuza bakın.",
+      body: "Aynı adrese yeni bir onay bağlantısı gönderdik. 24 saat geçerlidir. Birkaç dakika içinde gelmezse istenmeyen e-posta klasörüne bakın.",
+      failedTitle: "Bağlantı gönderilmedi",
+      failedHeading: "Yeni bir bağlantı gönderemedik.",
+      failedBody: "Yarın tekrar deneyin. Ya da bu adresle sendm8'de oturum açın: form hesabınıza taşınır ve bekleyen mesajlar size ulaşır.",
     },
     confirm: {
       title: "Form gönderimlerini onaylayın",

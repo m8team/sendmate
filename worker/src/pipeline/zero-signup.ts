@@ -1,3 +1,4 @@
+import type { SubmissionMeta } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
@@ -9,7 +10,7 @@ import { claimConfirmationEmail, claimCount, claimCounter, confirmationEmailBloc
 import { isSuppressed } from "../email/suppression";
 import { sendSystemEmail } from "../email/sender";
 import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templates";
-import { findByToken } from "../email/verification";
+import { findByToken, findTokenAddress, tokenExpired, VERIFICATION_TTL_MS } from "../email/verification";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
 import { sha256Hex } from "../lib/crypto";
 import { inboxKey, ownDomain, ownedInbox, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
@@ -18,9 +19,9 @@ import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
 import { dayKey, hourKey } from "../lib/time";
 import { urls } from "../lib/urls";
-import { withQueryBudget } from "../lib/query-budget";
+import { withQueryBudget, type QueryBudget } from "../lib/query-budget";
 import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
-import { disposableDomain } from "./spam";
+import { disposableDomain, fromBrowser } from "./spam";
 import { deliverSubmission, type EmailChannelConfig } from "./deliver";
 import { deliverMany, QUERIES_PER_DELIVERY } from "./deliver-many";
 
@@ -127,9 +128,21 @@ const utcTime = (ms: number) => `${new Date(ms).toISOString().slice(11, 16)} UTC
  */
 export async function pendingConfirmationNote(env: Env, form: FormRow, now = Date.now()): Promise<string | null> {
   if (form.status !== "pending_confirmation" || !form.ownerEmail) return null;
-  const address = await unclaimedAddress(getDb(env), form.ownerEmail);
+  const confirmation = await env.DB.prepare(
+    `SELECT a.token_sent_at AS sentAt, ${CONFIRMATION_BOUNCED} AS bounced
+     FROM forms f JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
+     WHERE f.id = ?1`,
+  )
+    .bind(form.id)
+    .first<{ sentAt: number | null; bounced: number }>();
   const to = maskEmail(form.ownerEmail);
-  const sentAt = address?.tokenSentAt ?? null;
+  if (confirmation?.bounced) {
+    return (
+      `Stored, but the confirmation email to ${to} bounced: that address can't receive mail, so nothing will be delivered to it. ` +
+      `Check the address with the site's owner, and if it's wrong, post to the endpoint for the right one.`
+    );
+  }
+  const sentAt = confirmation?.sentAt ?? null;
   if (sentAt === null || sentAt < now - CONFIRM_COOLDOWN_MS) {
     // Due another link, unless today's confirmation emails are used up: then say none went.
     const blocked = await confirmationEmailBlocked(env.DB, getLimits(env), formInbox(form)!, now);
@@ -151,6 +164,50 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
 }
 
 /**
+ * SQL, true when this form's own confirmation email hard-bounced: the owner address (`a`, unclaimed) was
+ * last sent a link on or after the form (`f`) was made, and a bounce for it was recorded after that. Not a
+ * complaint, and not a bounce from before the link went, since then no confirmation was sent for this form:
+ * so it tells whoever posts no more than that the link they were told about didn't arrive.
+ */
+const CONFIRMATION_BOUNCED = `EXISTS (SELECT 1 FROM email_suppressions z WHERE z.email = a.email AND z.reason = 'bounce'
+  AND a.token_sent_at IS NOT NULL AND a.token_sent_at >= f.created_at AND z.created_at >= a.token_sent_at)`;
+
+export type ConfirmationStatus = "pending" | "active" | "paused" | "declined" | "disabled" | "deleted";
+
+/** What a form's status link answers (routes/status.ts). Nothing about the form or its owner beyond this. */
+export interface StatusReport {
+  status: ConfirmationStatus;
+  /** When the latest confirmation link was emailed, while the form waits for it. */
+  confirmation_sent_at: string | null;
+  /** While the form waits: when a new submission, or the owner on an expired link's page, can send a fresh link. */
+  can_resend_at: string | null;
+  /** The confirmation email to the owner's address bounced, so the address is likely mistyped. */
+  confirmation_bounced: boolean;
+}
+
+const isoOrNull = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
+
+/** Where a form's confirmation stands, in one query. A form that no longer exists is "deleted". */
+export async function confirmationStatus(env: Env, formId: string, now = Date.now()): Promise<StatusReport> {
+  const row = await env.DB.prepare(
+    `SELECT f.status, f.flagged_reason AS flaggedReason, a.token_sent_at AS sentAt, ${CONFIRMATION_BOUNCED} AS bounced
+     FROM forms f LEFT JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
+     WHERE f.id = ?1`,
+  )
+    .bind(formId)
+    .first<{ status: FormRow["status"]; flaggedReason: string | null; sentAt: number | null; bounced: number }>();
+  const settled = { confirmation_sent_at: null, can_resend_at: null, confirmation_bounced: false };
+  if (!row) return { status: "deleted", ...settled };
+  if (row.status === "pending_confirmation") {
+    // Nothing more is ever sent to an address that bounced.
+    const resendAt = row.bounced ? null : row.sentAt === null ? now : Math.max(now, row.sentAt + CONFIRM_COOLDOWN_MS);
+    return { status: "pending", confirmation_sent_at: isoOrNull(row.sentAt), can_resend_at: isoOrNull(resendAt), confirmation_bounced: Boolean(row.bounced) };
+  }
+  const status = row.status === "disabled" ? (row.flaggedReason === DECLINED_REASON ? "declined" : "disabled") : row.status;
+  return { status, ...settled };
+}
+
+/**
  * The first referrer that's a genuine public website, as a hostname. Not localhost, not an address you
  * can't send to (example.com, *.example, *.test…), and not sendm8 itself: all of those are free to forge.
  */
@@ -162,6 +219,30 @@ export function realWebsite(referrers: string | null, ownHost: string): string |
     return host;
   }
   return null;
+}
+
+/** A DNS label: letters, digits and inner hyphens, 1–63 long. */
+const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+/** A top-level domain that can be a public website's: letters, or an internationalised one. Never digits, so never an IP. */
+const TLD = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
+
+/**
+ * The website named in a submission's `_site` field, as a bare hostname: `example.com`, or the hostname of
+ * a URL like `https://example.com/contact`. Null for anything else: free text, an IP address, localhost, a
+ * domain that can't receive mail (example.com, *.test…) or sendm8's own. The confirmation email names it
+ * when the request's Referer names no website, as what whoever set the form up said, not as fact.
+ */
+export function statedSite(value: string | undefined, ownHost: string): string | null {
+  const raw = (value ?? "").trim().toLowerCase();
+  if (!raw || raw.length > 300 || /\s/.test(raw)) return null;
+  const url = parseHttpUrl(raw.includes("://") ? raw : `https://${raw}`);
+  if (!url || url.username || url.password) return null;
+  const host = url.hostname.replace(/\.$/, "");
+  const labels = host.split(".");
+  if (host.length > 253 || labels.length < 2 || !labels.every((label) => LABEL.test(label)) || !TLD.test(labels.at(-1)!)) return null;
+  const own = ownHost.toLowerCase();
+  if (isLocalHost(host) || host === own || host.endsWith(`.${own}`) || undeliverableDomain(`x@${host}`)) return null;
+  return host;
 }
 
 const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
@@ -283,11 +364,32 @@ export async function setAddressLocale(env: Env, email: string, locale: Locale) 
     .run();
 }
 
+/** What the request that stored a submission said about itself, which the confirmation email goes by. */
+export interface SubmissionOrigin {
+  referrer: string | null;
+  userAgent: string | null;
+  /** The `_site` it named, already checked with statedSite(). */
+  site?: string | null;
+}
+
+export const originOf = (meta: Pick<SubmissionMeta, "referrer" | "userAgent" | "special">): SubmissionOrigin => ({
+  referrer: meta.referrer,
+  userAgent: meta.userAgent,
+  site: meta.special?._site ?? null,
+});
+
+/**
+ * Posted by a script rather than from a page in a browser: no browser user agent, or no Referer. Over half
+ * of new email endpoints start this way, an AI assistant setting the form up for someone, so their owner
+ * may never have heard of sendm8.
+ */
+export const fromScript = (origin: SubmissionOrigin | null) => !fromBrowser(origin?.userAgent) || !origin?.referrer;
+
 /**
  * Sends the one-off confirmation email, at most once per 24 hours per address, and within the inbox's
  * daily allowance across all its aliases.
  */
-export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: string | null, now = Date.now()): Promise<boolean> {
+export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: SubmissionOrigin | null, now = Date.now()): Promise<boolean> {
   const db = getDb(env);
   // Never email our own domain on a submitter's say-so (endpoints made before that was refused still exist).
   if (ownDomain(form.ownerEmail, env.APP_URL)) return false;
@@ -324,11 +426,15 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
     .from(submissions)
     .where(and(eq(submissions.formId, form.id), eq(submissions.status, "ok")))
     .get();
+  // A site named in `_site` only stands in when the Referer names no real website (a script sends none).
+  const claimedSite = origin?.site && !realWebsite(origin.referrer, new URL(env.APP_URL).hostname) ? origin.site : null;
   const result = await sendSystemEmail(env, {
     to: [address.email],
     ...zeroSignupConfirmEmail({
       email: address.email,
-      site: parseHttpUrl(referrer)?.hostname ?? null,
+      site: claimedSite ? null : (parseHttpUrl(origin?.referrer)?.hostname ?? null),
+      claimedSite,
+      scripted: fromScript(origin),
       waiting: Math.max(waiting?.n ?? 0, 1),
       confirmUrl: urls.confirmForm(env.APP_URL, token),
       formEndpoint: `${env.APP_URL}/f/${form.id}`,
@@ -340,8 +446,42 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
   return result.ok;
 }
 
+/**
+ * The form an expired confirmation link was for, when a fresh link to the same address could still help:
+ * the link is still the address's latest (so each link brings at most one fresh one), the address isn't
+ * confirmed or in an account, and its form still waits. Null otherwise, and for a link that still works.
+ */
+export async function formForExpiredLink(env: Env, token: string, now = Date.now()): Promise<FormRow | null> {
+  const db = getDb(env);
+  const address = await findTokenAddress(db, token);
+  if (!address || address.userId !== null || address.verifiedAt || !tokenExpired(address, now)) return null;
+  if (disposableDomain(address.email) || undeliverableDomain(address.email)) return null;
+  const form = await db
+    .select()
+    .from(forms)
+    .where(and(isNull(forms.userId), eq(forms.ownerEmail, address.email), eq(forms.status, "pending_confirmation")))
+    .get();
+  return form ?? null;
+}
+
+/**
+ * Sends a fresh confirmation link for a form whose link expired, when its owner asks on the expired-link
+ * page. It's a confirmation email like any other, so sendOwnerConfirmation's 24-hour cooldown, bounce and
+ * "Not me" checks and the per-inbox daily cap all apply. It's worded from the submission that set the form up.
+ */
+export async function resendConfirmation(env: Env, form: FormRow, now = Date.now()): Promise<boolean> {
+  const first = await getDb(env)
+    .select({ meta: submissions.meta })
+    .from(submissions)
+    .where(and(eq(submissions.formId, form.id), eq(submissions.status, "ok")))
+    .orderBy(asc(submissions.id))
+    .limit(1)
+    .get();
+  return sendOwnerConfirmation(env, form, first ? originOf(first.meta) : null, now);
+}
+
 /** What happens after an `ok` submission is stored: deliver it, or ask the owner to confirm first. */
-export async function dispatchStored(env: Env, form: FormRow, submissionId: string, referrer: string | null) {
+export async function dispatchStored(env: Env, form: FormRow, submissionId: string, origin: SubmissionOrigin | null) {
   if (form.status === "active") {
     if (form.settings.aiSpamScoring && env.AI) {
       const submission = await getDb(env).select().from(submissions).where(eq(submissions.id, submissionId)).get();
@@ -350,7 +490,7 @@ export async function dispatchStored(env: Env, form: FormRow, submissionId: stri
     }
     if (form.settings.notifyMode !== "off") await deliverSubmission(env, submissionId);
   } else if (form.status === "pending_confirmation" && form.ownerEmail) {
-    await sendOwnerConfirmation(env, form, referrer);
+    await sendOwnerConfirmation(env, form, origin);
   }
 }
 
@@ -467,6 +607,46 @@ export async function declineZeroSignup(env: Env, token: string, now = Date.now(
   ]);
   await deleteSubmissionFiles(env, withFiles);
   return { email: address.email, formIds };
+}
+
+const PENDING_PURGE_BATCH = 10;
+const PENDING_PURGE_BATCHES = 3;
+/** Queries one batch can spend: picking the forms, finding their files, the delete, and releasing storage (one global, one per form). */
+const QUERIES_PER_PENDING_PURGE = 4 + PENDING_PURGE_BATCH;
+
+/**
+ * Deletes no-account forms left waiting for confirmation for longer than pendingFormRetentionDays, with
+ * their submissions (by cascade) and stored files, a few small batches a day. Never while a link emailed
+ * to the owner still works, so a fresh link never leads to a deleted form. The address's own record stays,
+ * so its 24-hour cooldown still holds if someone posts to it again. Returns how many forms went.
+ */
+export async function deleteExpiredPendingForms(env: Env, now: number, budget: QueryBudget): Promise<number> {
+  const days = getLimits(env).pendingFormRetentionDays;
+  if (days <= 0) return 0;
+  const db = getDb(budget.env);
+  const expired = and(
+    eq(forms.status, "pending_confirmation"),
+    isNull(forms.userId),
+    lt(forms.createdAt, now - days * 86_400_000),
+    sql`NOT EXISTS (SELECT 1 FROM email_addresses a WHERE a.email = ${forms.ownerEmail} AND a.user_id IS NULL AND a.token_sent_at >= ${now - VERIFICATION_TTL_MS})`,
+  );
+
+  let deleted = 0;
+  for (let batch = 0; batch < PENDING_PURGE_BATCHES && budget.has(QUERIES_PER_PENDING_PURGE); batch++) {
+    const ids = (await db.select({ id: forms.id }).from(forms).where(expired).orderBy(asc(forms.createdAt)).limit(PENDING_PURGE_BATCH).all()).map((f) => f.id);
+    if (ids.length === 0) break;
+    const withFiles = await db
+      .select({ formId: submissions.formId, meta: submissions.meta })
+      .from(submissions)
+      .where(sql`${inArray(submissions.formId, ids)} AND json_extract(${submissions.meta}, '$.files') IS NOT NULL`)
+      .all();
+    // The same conditions again as it deletes: the owner may have confirmed or signed in meanwhile.
+    const gone = new Set((await db.delete(forms).where(and(inArray(forms.id, ids), expired)).returning({ id: forms.id })).map((f) => f.id));
+    await deleteSubmissionFiles(budget.env, withFiles.filter((s) => gone.has(s.formId)));
+    deleted += gone.size;
+    if (ids.length < PENDING_PURGE_BATCH) break;
+  }
+  return deleted;
 }
 
 /**

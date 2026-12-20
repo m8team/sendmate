@@ -13,7 +13,8 @@ import { inboxKey, ownDomain, plusBase, undeliverableDomain } from "../lib/email
 import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
-import { siteBlockKeys } from "../lib/site-block";
+import { hostAndParents, siteBlockKeys } from "../lib/site-block";
+import { statusUrl } from "../lib/status-link";
 import { newEndpointsPause } from "../lib/switches";
 import { dayKey, hourKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
@@ -26,7 +27,7 @@ import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
-import { claimZeroSignupHour, claimZeroSignupSlot, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, zeroSignupInserts } from "../pipeline/zero-signup";
+import { claimZeroSignupHour, claimZeroSignupSlot, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, statedSite, zeroSignupInserts } from "../pipeline/zero-signup";
 
 export const submitRoutes = createRouter();
 
@@ -170,7 +171,9 @@ submitRoutes.post("/:formId", async (c) => {
       newZeroSignup = existing ? undefined : newZeroSignupForm(zeroSignupEmail, now);
       formId = existing?.id ?? newZeroSignup!.id;
     }
-    const sites = siteBlockKeys(c.req.raw);
+    // A `_site` the submission names is a site it claims to come from, like its Referer, so site blocks cover it too.
+    const stated = statedSite(parsed.special._site, new URL(env.APP_URL).hostname);
+    const sites = [...new Set([...siteBlockKeys(c.req.raw), ...(stated ? hostAndParents(stated) : [])])];
 
     // One round trip: the form, this month's usage, any blocklist hit for this IP or email, and load shedding.
     const [formRows, usageRows, blockedRows, shedRows] = await db.batch([
@@ -373,7 +376,7 @@ submitRoutes.post("/:formId", async (c) => {
               country: (c.req.raw.cf?.country as string | undefined) ?? null,
               userAgent: c.req.header("user-agent")?.slice(0, 300) ?? null,
               referrer: c.req.header("referer")?.slice(0, 500) ?? null,
-              special: pickSpecial(parsed.special),
+              special: { ...pickSpecial(parsed.special), ...(stated ? { _site: stated } : {}) },
               spamReasons: reasons,
               ...(droppedFiles.length ? { droppedFiles } : {}),
               ...fileMeta,
@@ -418,14 +421,16 @@ submitRoutes.post("/:formId", async (c) => {
       // Read before dispatch runs, since dispatch may send the confirmation and move its timestamp.
       if (status === "ok") pending = await pendingConfirmationNote(env, form, now);
       if (status === "ok") {
-        c.executionCtx.waitUntil(dispatchStored(env, form, id, c.req.header("referer") ?? null).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
+        c.executionCtx.waitUntil(dispatchStored(env, form, id, { referrer: c.req.header("referer") ?? null, userAgent: c.req.header("user-agent") ?? null, site: stated }).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
       }
       if (newZeroSignup) alertFormCreated(env, newZeroSignup, { ownerEmail: newZeroSignup.ownerEmail, endpoint: "email", site: submittingHost });
       if (status === "held") alertSubmissionHeld(env, form, reasons);
     }
 
     if (challenge) return c.redirect(new URL(`/c/${id}`, env.APP_URL).toString(), 303);
-    return success(c, form, id, next, pending);
+    // Whoever posts as JSON to a form that waits (in practice the assistant that set it up) can check on it.
+    const statusLink = pending && json ? await statusUrl(env, form.id, now) : null;
+    return success(c, form, id, next, pending, statusLink);
   } catch (error) {
     if (error instanceof SubmitError) return failure(c, json, form, error);
     c.executionCtx.waitUntil(captureError(c.env, error, { where: "submit", formId: form?.id }));
@@ -481,9 +486,15 @@ export function thanksUrl(appUrl: string, referer: string | undefined): string {
   return thanks.toString();
 }
 
-function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: string | null): Response {
+function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: string | null, statusLink: string | null): Response {
   if (wantsJson(c.req.raw)) {
-    const body: SubmitSuccess = { ok: true, id, ...(next ? { next } : {}), ...(pending ? { pending: "confirmation" as const, message: pending } : {}) };
+    const body: SubmitSuccess = {
+      ok: true,
+      id,
+      ...(next ? { next } : {}),
+      ...(pending ? { pending: "confirmation" as const, message: pending } : {}),
+      ...(statusLink ? { status_url: statusLink } : {}),
+    };
     return c.json(body, 200, corsHeaders(c, form));
   }
   if (next) return c.redirect(next, 303);

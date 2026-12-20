@@ -67,6 +67,9 @@ describe("blocking a site", () => {
     expect((await postJson(form.id, { message: "hi" }, { origin: "https://a.b.c.d.e.f.g.h.i.j.k.blocked-site.dev" })).status).toBe(403);
     expect((await postJson(form.id, { message: "hi" }, { referer: "https://blocked-site.dev.example.org/" })).status).toBe(200);
     expect((await postJson(form.id, { message: "hi" })).status).toBe(200);
+    // A site named in `_site` is a site the submission claims to come from, like a Referer.
+    expect((await postJson(form.id, { message: "hi", _site: "https://shop.blocked-site.dev/contact" })).status).toBe(403);
+    expect((await postJson(form.id, { message: "hi", _site: "notblocked-site.dev" })).status).toBe(200);
 
     // Visitors read it in their language.
     const page = await postForm(form.id, { message: "hi" }, { referer: "https://blocked-site.dev/", "accept-language": "de" });

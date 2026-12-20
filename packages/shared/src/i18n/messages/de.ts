@@ -38,6 +38,10 @@ export const de: Messages = {
       heading: "Für Sie liegt Post bereit.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `Ein Formular${v.site ? ` auf ${v.site}` : ""} ist so eingerichtet, dass es seine Einsendungen über sendm8 an ${v.email} schickt. ${waits(v.waiting)} bereits.`,
+      scriptedHeading: "Für Sie wurde ein Formular eingerichtet.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Ein KI-Assistent oder ein Einrichtungsskript hat gerade ein Formular${v.site ? ` auf ${v.site}` : ""} für Sie eingerichtet und eine Testnachricht geschickt. Das Formular nutzt sendm8, das Ihnen per E-Mail weiterleitet, was Besucher darüber senden. Wenn Sie bestätigen, kommen Nachrichten von Ihrer Website an ${v.email} an.`,
+      claimedSite: (v: { site: string }) => `Laut der Person, die es eingerichtet hat, ist das Formular für ${v.site}. Das haben wir nicht geprüft.`,
       button: "Bestätigen und zustellen",
       notMe: "Das bin ich nicht",
       notExpecting: (v: { notMe: string }) =>
@@ -153,6 +157,16 @@ export const de: Messages = {
       title: "Link abgelaufen",
       heading: "Dieser Link hat ausgedient.",
       body: "Bestätigungslinks gelten 24 Stunden und funktionieren nur einmal. Mit der nächsten Einsendung kommt ein neuer.",
+      resendBody: "Bestätigungslinks gelten 24 Stunden. Wir können einen neuen an dieselbe Adresse schicken.",
+      resend: "Neuen Link schicken",
+    },
+    resend: {
+      title: "Neuer Link verschickt",
+      heading: "Schauen Sie in Ihr Postfach.",
+      body: "Wir haben einen neuen Bestätigungslink an dieselbe Adresse geschickt. Er gilt 24 Stunden. Ist er in ein paar Minuten nicht da, sehen Sie im Spam-Ordner nach.",
+      failedTitle: "Link nicht verschickt",
+      failedHeading: "Wir konnten keinen neuen Link schicken.",
+      failedBody: "Versuchen Sie es morgen noch einmal. Oder melden Sie sich mit dieser Adresse bei sendm8 an: Dann kommt das Formular in Ihr Konto, und die wartenden Nachrichten werden zugestellt.",
     },
     confirm: {
       title: "Formulareinsendungen bestätigen",

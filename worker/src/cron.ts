@@ -15,7 +15,7 @@ import { alertReportsWaiting } from "./ops/events";
 import { sendDueDigests } from "./pipeline/digest";
 import { sendSpamSummaries } from "./pipeline/spam-summary";
 import { sendLimitWarnings } from "./pipeline/limit-warnings";
-import { sendConfirmationReminders } from "./pipeline/zero-signup";
+import { deleteExpiredPendingForms, sendConfirmationReminders } from "./pipeline/zero-signup";
 
 export const RETRY_CRON = "*/5 * * * *";
 export const HOURLY_CRON = "0 * * * *";
@@ -77,6 +77,8 @@ export async function cleanup(env: Env, now: number, budget: QueryBudget = budge
 
   if (budget.has(1)) await db.delete(usageDaily).where(lt(usageDaily.day, dayKey(now - USAGE_RETENTION_DAYS * 86_400_000)));
   if (budget.has(1)) await purgeOldErrors(budget.env, now);
+  // No-account forms whose owner never confirmed, with the messages that waited for them.
+  await deleteExpiredPendingForms(env, now, budget);
 }
 
 export async function handleScheduled(controller: ScheduledController, env: Env) {

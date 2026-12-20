@@ -32,6 +32,7 @@ export type Limits = {
   databaseMaxBytes: number;
   queriesPerInvocation: number;
   submissionRetentionDays: number;
+  pendingFormRetentionDays: number;
   opsAlertsPerTypePerDay: number;
   errorEventsPerDay: number;
   errorRetentionDays: number;
@@ -131,6 +132,11 @@ export const LIMITS: Limits = {
   queriesPerInvocation: 50,
   /** Delete submissions (and their files) older than this many days. 0 keeps them until the owner deletes them. */
   submissionRetentionDays: 0,
+  /**
+   * Delete no-account forms still waiting for their owner to confirm after this many days, with their stored
+   * messages and files. Owners who confirm do so within minutes. 0 keeps them.
+   */
+  pendingFormRetentionDays: 30,
 
   // ── Operator alerts and error tracking (ALERT_WEBHOOK_URL, /app/admin) ──
   /** Alerts of one kind (sign-ups, new forms, held submissions…) posted per day. The rest are muted until tomorrow (UTC). */

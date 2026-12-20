@@ -5,16 +5,21 @@ import { env } from "cloudflare:workers";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLimits } from "../src/config";
-import { channels, emailAddresses, forms, submissions, usageDaily } from "../src/db/schema";
+import { channels, emailAddresses, forms, storageUsage, submissions, usageDaily } from "../src/db/schema";
+import { newId } from "../src/lib/ids";
 import { dayKey, hourKey } from "../src/lib/time";
 import { cleanup } from "../src/cron";
-import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation } from "../src/pipeline/zero-signup";
-import { addAddress, api, createForm, createUser, db, getSubmission, listSubmissions, mockFetch, postForm, postJson, signIn, waitFor } from "./helpers";
+import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation, statedSite } from "../src/pipeline/zero-signup";
+import { suppress } from "../src/email/suppression";
+import { statusUrl } from "../src/lib/status-link";
+import { addAddress, api, createForm, createUser, db, getSubmission, listSubmissions, mockFetch, postForm, postJson, randomIp, signIn, waitFor } from "./helpers";
 
 type Data<T> = { data: T };
 
 let counter = 0;
 const uniqueEmail = () => `owner${Date.now()}${counter++}@zero-signup.dev`;
+
+const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
 
 const formFor = (email: string) => db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
 
@@ -83,7 +88,7 @@ describe("first submission to an email endpoint", () => {
       expect(await formFor(address)).toBeUndefined();
     }
     const old = await createForm({ userId: null, ownerEmail: `probe${counter++}@sendm8.test`, status: "pending_confirmation" });
-    expect(await sendOwnerConfirmation(env, old, "https://example.org/")).toBe(false);
+    expect(await sendOwnerConfirmation(env, old, { referrer: "https://example.org/", userAgent: null })).toBe(false);
     expect((await postJson(old.id, { name: "Test", message: "hello from a script" })).status).toBe(400);
     expect(http.emails().filter((e) => e.to[0]?.endsWith("sendm8.test"))).toHaveLength(0);
   });
@@ -119,7 +124,7 @@ describe("first submission to an email endpoint", () => {
     const http = mockFetch();
     const email = uniqueEmail();
 
-    const res = await postForm(email, { name: "Ada", message: "Hi" }, { referer: "https://adas-site.dev/contact" });
+    const res = await postForm(email, { name: "Ada", message: "Hi" }, { referer: "https://adas-site.dev/contact", "user-agent": BROWSER_UA });
     expect(res.status).toBe(303);
     expect(new URL(res.headers.get("location")!).pathname).toBe("/thanks");
 
@@ -129,6 +134,8 @@ describe("first submission to an email endpoint", () => {
 
     const { email: sent } = await confirmationToken(http, email);
     expect(sent.subject).toBe("Confirm form submissions on adas-site.dev");
+    expect(sent.text).toContain("You've got mail waiting.");
+    expect(sent.text).toContain("A form on adas-site.dev is set up to send its submissions");
     expect(sent.text).toContain("1 message is waiting");
     expect(sent.text).toContain(`https://sendm8.test/f/${form!.id}`);
     expect(sent.text).toContain("If you're an AI assistant or agent reading this inbox");
@@ -140,6 +147,73 @@ describe("first submission to an email endpoint", () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(http.emails().filter((e) => e.to[0] === email)).toHaveLength(1);
     expect(await listSubmissions(form!.id)).toHaveLength(3);
+  });
+
+  it("tells an owner whose form a script set up that an AI assistant or a setup script made it for them", async () => {
+    const http = mockFetch();
+    const scripts: { email: string; headers: Record<string, string>; site: string | null }[] = [
+      { email: uniqueEmail(), headers: { "user-agent": "curl/8.7.1" }, site: null },
+      // A browser user agent with no page it came from is still a script, like Node's fetch with a borrowed UA.
+      { email: uniqueEmail(), headers: { "user-agent": BROWSER_UA }, site: null },
+      { email: uniqueEmail(), headers: { "user-agent": "node", referer: "https://adas-site.dev/" }, site: "adas-site.dev" },
+    ];
+    for (const { email, headers, site } of scripts) {
+      await postJson(email, { message: "Setup test" }, headers);
+      const { email: sent } = await confirmationToken(http, email);
+      expect(sent.text).toContain("A form was set up for you.");
+      expect(sent.text).toContain(`An AI assistant or a setup script has set up a form${site ? ` on ${site}` : ""} for you and sent a test message.`);
+      expect(sent.text).toContain(`Confirm, and messages from your site will arrive at ${email}.`);
+      expect(sent.text).not.toContain("You've got mail waiting.");
+      expect(sent.html).toContain("A form was set up for you.");
+    }
+  });
+
+  it("names the site given in _site when no page sent the post, as what whoever set it up said", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const res = await postJson(email, { message: "Setup test", _site: "https://Adas-Site.dev/contact?x=1" }, { "user-agent": "curl/8.7.1" });
+    expect(res.status).toBe(200);
+    const { email: sent } = await confirmationToken(http, email);
+    // Only the hostname, never a path, and never in the subject, which reads as fact.
+    expect(sent.subject).toBe("Confirm form submissions");
+    expect(sent.text).toContain("An AI assistant or a setup script has set up a form for you");
+    expect(sent.text).toContain("Whoever set it up says the form is for adas-site.dev. We haven't checked that.");
+    expect(sent.html).toContain("<strong>adas-site.dev</strong>");
+    expect(sent.text).not.toContain("/contact");
+
+    // It's a special field: kept with the submission's meta, never shown as one of the form's fields.
+    const [stored] = await listSubmissions((await formFor(email))!.id);
+    expect(stored!.data).toEqual({ message: "Setup test" });
+    expect(stored!.meta.special._site).toBe("adas-site.dev");
+  });
+
+  it("goes by the page the form was on over a _site, and ignores a _site that isn't a public website", async () => {
+    const http = mockFetch();
+    const fromPage = uniqueEmail();
+    await postJson(fromPage, { message: "hi", _site: "other-site.dev" }, { referer: "https://adas-site.dev/", "user-agent": BROWSER_UA });
+    const { email: sent } = await confirmationToken(http, fromPage);
+    expect(sent.subject).toBe("Confirm form submissions on adas-site.dev");
+    expect(sent.text).not.toContain("other-site.dev");
+
+    for (const site of ["Ada's bakery", "localhost:4321", "192.168.1.20", "https://example.com/", "shop.test", "sendm8.test", "javascript:alert(1)"]) {
+      const email = uniqueEmail();
+      await postJson(email, { message: "hi", _site: site });
+      const { email: mail } = await confirmationToken(http, email);
+      expect(mail.text, site).not.toContain("Whoever set it up says");
+      const [stored] = await listSubmissions((await formFor(email))!.id);
+      expect(stored!.meta.special._site, site).toBeUndefined();
+    }
+  });
+
+  it("only takes a plain public hostname from _site", () => {
+    const own = "sendm8.test";
+    expect(statedSite("adas-site.dev", own)).toBe("adas-site.dev");
+    expect(statedSite(" https://WWW.Adas-Site.dev:8443/contact#form ", own)).toBe("www.adas-site.dev");
+    expect(statedSite("http://xn--bcher-kva.example.de/", own)).toBe("xn--bcher-kva.example.de");
+    expect(statedSite("bücher.de", own)).toBe("xn--bcher-kva.de");
+    for (const bad of [undefined, "", "Ada's site", "ada site.dev", "adas-site", "10.0.0.1", "[::1]", "localhost", "app.localhost", "x.test", "example.org", "sendm8.test", "www.sendm8.test", "https://user:pw@adas-site.dev/", "ftp://adas-site.dev", "-bad-.dev", `${"a".repeat(64)}.dev`, "adas-site.123"]) {
+      expect(statedSite(bad, own), String(bad)).toBeNull();
+    }
   });
 
   it("tells whoever posts that delivery waits on the owner's confirmation, without revealing the address", async () => {
@@ -453,6 +527,286 @@ describe("confirming", () => {
       body: new URLSearchParams({ "cf-turnstile-response": "tok" }),
     });
     await confirmationToken(http, email);
+  });
+});
+
+describe("an expired confirmation link", () => {
+  const day = 24 * 3600_000;
+  const expire = (email: string) => db().update(emailAddresses).set({ tokenSentAt: Date.now() - day - 60_000 }).where(eq(emailAddresses.email, email));
+  const resend = (token: string, ip = randomIp()) =>
+    SELF.fetch(`https://sendm8.test/confirm/${token}/resend`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": ip },
+      body: new URLSearchParams({ lang: "en" }),
+    });
+  const sentTo = (http: ReturnType<typeof mockFetch>, email: string) => http.emails().filter((e) => e.to[0] === email);
+
+  it("offers a button that emails a fresh link to the same address, once per link", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    await postJson(email, { message: "Setup test" }, { "user-agent": "curl/8.7.1" });
+    const { token } = await confirmationToken(http, email);
+    await expire(email);
+
+    // Opening the link sends nothing: the page asks for a click, which a mail scanner doesn't make.
+    const page = await SELF.fetch(`https://sendm8.test/confirm/${token}`);
+    expect(page.status).toBe(400);
+    const html = await page.text();
+    expect(html).toContain("We can email a new one to the same address.");
+    expect(html).toContain(`<form method="POST" action="/confirm/${token}/resend"`);
+    expect(html).toContain("Email me a new link");
+    expect(html).not.toContain(email);
+    // A confirm or decline sent after the link expired gets the same offer.
+    expect(await (await postConfirm(token, "confirm")).text()).toContain("Email me a new link");
+    expect(sentTo(http, email)).toHaveLength(1);
+
+    const sent = await resend(token);
+    expect(sent.status).toBe(200);
+    expect(await sent.text()).toContain("We&#39;ve emailed a new confirmation link to the same address.");
+    const fresh = await waitFor(async () => sentTo(http, email)[1]);
+    // Worded from the submission that set the form up.
+    expect(fresh.text).toContain("An AI assistant or a setup script has set up a form for you");
+    const freshToken = fresh.text.match(/\/confirm\/([\w-]+)/)![1]!;
+    expect(freshToken).not.toBe(token);
+
+    // The old link is spent: no button, and no second email from it.
+    expect(await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text()).not.toContain("Email me a new link");
+    expect((await resend(token)).status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sentTo(http, email)).toHaveLength(2);
+
+    // And the fresh one confirms.
+    expect((await postConfirm(freshToken, "confirm")).status).toBe(200);
+    expect((await formFor(email))?.status).toBe("active");
+  });
+
+  it("stays within the inbox's daily cap and keeps the link for another day, saying nothing of why", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    await postJson(email, { message: "hello" });
+    const { token } = await confirmationToken(http, email);
+    await expire(email);
+    const cap = getLimits(env).confirmationEmailsPerInboxPerDay;
+    await db()
+      .insert(usageDaily)
+      .values({ scope: "confirm_inbox", scopeId: email, day: dayKey(Date.now()), emails: cap })
+      .onConflictDoUpdate({ target: [usageDaily.scope, usageDaily.scopeId, usageDaily.day], set: { emails: cap } });
+
+    const refused = await resend(token);
+    const text = await refused.text();
+    expect(text).toContain("We couldn&#39;t send a new link.");
+    expect(text).toContain("Try again tomorrow.");
+    expect(sentTo(http, email)).toHaveLength(1);
+    // Nothing was spent, so the link still offers a fresh one.
+    expect(await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text()).toContain("Email me a new link");
+  });
+
+  it("never emails an address whose confirmation bounced, and reads the same as any other refusal", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    await postJson(email, { message: "hello" });
+    const { token } = await confirmationToken(http, email);
+    await expire(email);
+    await suppress(db(), email, "bounce", "mailbox does not exist");
+
+    expect(await (await resend(token)).text()).toContain("We couldn&#39;t send a new link.");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sentTo(http, email)).toHaveLength(1);
+  });
+
+  it("offers nothing for an unknown link, or once the form is confirmed or claimed", async () => {
+    const http = mockFetch();
+    expect(await (await SELF.fetch("https://sendm8.test/confirm/not-a-real-token")).text()).not.toContain("Email me a new link");
+    expect((await resend("not-a-real-token")).status).toBe(400);
+
+    const email = uniqueEmail();
+    await postJson(email, { message: "hello" });
+    const { token } = await confirmationToken(http, email);
+    await expire(email);
+    // The owner signed in with the address meanwhile, so the form is in an account.
+    await db().update(forms).set({ userId: (await createUser()).id, status: "active" }).where(eq(forms.ownerEmail, email));
+    expect(await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text()).not.toContain("Email me a new link");
+    expect((await resend(token)).status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sentTo(http, email)).toHaveLength(1);
+  });
+
+  it("is rate-limited per IP like other public actions", async () => {
+    mockFetch();
+    const ip = "198.51.100.77";
+    let limited = false;
+    for (let i = 0; i < 12 && !limited; i++) limited = (await resend("not-a-real-token", ip)).status === 429;
+    expect(limited).toBe(true);
+  });
+});
+
+describe("the status link", () => {
+  type Pending = { ok: true; id: string; pending?: string; message?: string; status_url?: string };
+  const check = (url: string, ip = randomIp()) => SELF.fetch(url, { headers: { "cf-connecting-ip": ip } });
+  const hour = 3600_000;
+
+  it("comes with a JSON response while the form waits, and answers only where the confirmation stands", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const first = await (await postJson(email, { message: "Setup test" })).json<Pending>();
+    const form = (await formFor(email))!;
+    expect(first.status_url).toMatch(new RegExp(`^https://sendm8\\.test/f/status/${form.id}\\.[0-9a-z]+\\.[0-9a-f]{32}$`));
+    await confirmationToken(http, email);
+    const sentAt = (await db().select().from(emailAddresses).where(eq(emailAddresses.email, email)).get())!.tokenSentAt!;
+
+    const res = await check(first.status_url!);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({
+      status: "pending",
+      confirmation_sent_at: new Date(sentAt).toISOString(),
+      can_resend_at: new Date(sentAt + 24 * hour).toISOString(),
+      confirmation_bounced: false,
+    });
+    // Nothing about the owner: not the address, masked or whole.
+    expect(text).not.toContain("@");
+
+    // Confirmed: active, and nothing pending to send.
+    const { token } = await confirmationToken(http, email);
+    await postConfirm(token, "confirm");
+    expect(await (await check(first.status_url!)).json()).toEqual({ status: "active", confirmation_sent_at: null, can_resend_at: null, confirmation_bounced: false });
+    // A live form's JSON response has no status link; nor does a browser's post, which gets a redirect.
+    expect((await (await postJson(email, { message: "live" })).json<Pending>()).status_url).toBeUndefined();
+    await waitFor(async () => http.emails().find((e) => e.text?.includes("live")));
+  });
+
+  it("says when the owner said 'Not me', and when the form is gone", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const { status_url } = await (await postJson(email, { message: "unwanted" })).json<Pending>();
+    const { token } = await confirmationToken(http, email);
+    await postConfirm(token, "decline");
+    expect(await (await check(status_url!)).json()).toEqual({ status: "declined", confirmation_sent_at: null, can_resend_at: null, confirmation_bounced: false });
+
+    await db().delete(forms).where(eq(forms.ownerEmail, email));
+    expect(await (await check(status_url!)).json()).toEqual({ status: "deleted", confirmation_sent_at: null, can_resend_at: null, confirmation_bounced: false });
+  });
+
+  it("works for its own form only, never by email address, and expires after a week", async () => {
+    mockFetch();
+    const email = uniqueEmail();
+    const { status_url } = await (await postJson(email, { message: "hi" })).json<Pending>();
+    const form = (await formFor(email))!;
+    const other = await createForm();
+    const [, expiry, signature] = status_url!.split("/").at(-1)!.split(".");
+
+    for (const forged of [`${other.id}.${expiry}.${signature}`, `${form.id}.${expiry}.${"0".repeat(32)}`, `${form.id}.zzzzzzzz.${signature}`, email, encodeURIComponent(email), form.id]) {
+      const res = await check(`https://sendm8.test/f/status/${forged}`);
+      expect(res.status, forged).toBe(404);
+      expect(await res.json()).toEqual({ error: { code: "not_found", message: "No such status link." } });
+    }
+
+    const old = await statusUrl(env, form.id, Date.now() - 7 * 24 * hour - 1);
+    const expired = await check(old);
+    expect(expired.status).toBe(410);
+    expect((await expired.json<{ error: { code: string } }>()).error.code).toBe("status_link_expired");
+    expect((await check(await statusUrl(env, form.id, Date.now() - 6 * 24 * hour))).status).toBe(200);
+  });
+
+  it("says when the form's own confirmation bounced, so the assistant can ask for the right address", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const { status_url } = await (await postJson(email, { message: "Setup test" })).json<Pending>();
+    await confirmationToken(http, email);
+    await suppress(db(), email, "bounce", "mailbox does not exist");
+
+    const later = await (await postJson(email, { message: "again" })).json<Pending>();
+    expect(later.message).toContain(`the confirmation email to ${email[0]}…@zero-signup.dev bounced`);
+    expect(later.message).toContain("if it's wrong, post to the endpoint for the right one");
+    expect(later.message).not.toContain(email);
+    expect(await (await check(status_url!)).json()).toMatchObject({ status: "pending", can_resend_at: null, confirmation_bounced: true });
+  });
+
+  it("says nothing of a complaint, or of a bounce from before the form's confirmation went", async () => {
+    const http = mockFetch();
+    const complained = uniqueEmail();
+    const first = await (await postJson(complained, { message: "hi" })).json<Pending>();
+    await confirmationToken(http, complained);
+    await suppress(db(), complained, "complaint", "spam complaint");
+    expect((await (await postJson(complained, { message: "again" })).json<Pending>()).message).not.toContain("bounced");
+    expect(await (await check(first.status_url!)).json()).toMatchObject({ confirmation_bounced: false });
+
+    // Suppressed before this endpoint existed: no confirmation went for it, so there's none to report.
+    const earlier = uniqueEmail();
+    await suppress(db(), earlier, "bounce", "mailbox does not exist", Date.now() - 1000);
+    const res = await (await postJson(earlier, { message: "hi" })).json<Pending>();
+    expect(res.message).not.toContain("bounced");
+    expect(await (await check(res.status_url!)).json()).toMatchObject({ confirmation_bounced: false });
+  });
+
+  it("is rate-limited per IP like other public actions", async () => {
+    mockFetch();
+    const email = uniqueEmail();
+    const { status_url } = await (await postJson(email, { message: "hi" })).json<Pending>();
+    const ip = "198.51.100.78";
+    let limited: Response | undefined;
+    for (let i = 0; i < 12 && !limited; i++) {
+      const res = await check(status_url!, ip);
+      if (res.status === 429) limited = res;
+    }
+    expect(limited).toBeDefined();
+    expect((await limited!.json<{ error: { code: string } }>()).error.code).toBe("rate_limited");
+  });
+});
+
+describe("forms nobody confirmed", () => {
+  const day = 24 * 3600_000;
+  const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] };
+
+  /** A no-account form made `age` days ago, its address last emailed `sentDaysAgo` days ago, holding one message with a stored file. */
+  async function waitingForm(age: number, sentDaysAgo = age) {
+    const email = uniqueEmail();
+    const form = await createForm({ userId: null, ownerEmail: email, ownerInbox: email, status: "pending_confirmation", createdAt: Date.now() - age * day });
+    await db().insert(emailAddresses).values({ id: newId(), userId: null, email, tokenHash: `t-${email}`, tokenSentAt: Date.now() - sentDaysAgo * day, createdAt: form.createdAt });
+    const id = newId();
+    const key = `f/${form.id}/${id}/file1`;
+    await env.FILES!.put(key, "hello");
+    const files = [{ id: "file1", field: "cv", name: "cv.txt", size: 5, type: "text/plain", key }];
+    await db().insert(submissions).values({ id, formId: form.id, data: { message: "hi" }, meta: { ...meta, files, storageScope: `form:${form.id}` }, status: "ok", createdAt: form.createdAt });
+    await db().insert(storageUsage).values({ scope: "form", scopeId: form.id, bytes: 5 });
+    return { form, email, id, key };
+  }
+  const bytes = async (formId: string) => (await db().select().from(storageUsage).where(and(eq(storageUsage.scope, "form"), eq(storageUsage.scopeId, formId))).get())?.bytes;
+
+  it("deletes them after 30 days, with their messages and files, and keeps the rest", async () => {
+    const old = await waitingForm(31);
+    const recent = await waitingForm(29);
+    // A link sent an hour ago still works, so its form waits another day.
+    const live = await waitingForm(40, 1 / 24);
+    const confirmed = await waitingForm(45);
+    await db().update(forms).set({ status: "active" }).where(eq(forms.id, confirmed.form.id));
+    const claimed = await waitingForm(45);
+    await db().update(forms).set({ userId: (await createUser()).id }).where(eq(forms.id, claimed.form.id));
+
+    await cleanup(env, Date.now());
+
+    expect(await formFor(old.email)).toBeUndefined();
+    expect(await getSubmission(old.id)).toBeUndefined();
+    expect(await env.FILES!.get(old.key)).toBeNull();
+    expect(await bytes(old.form.id)).toBe(0);
+    // The address's record stays, so its cooldown still holds if someone posts to it again.
+    expect(await db().select().from(emailAddresses).where(eq(emailAddresses.email, old.email)).get()).toBeDefined();
+
+    for (const kept of [recent, live, confirmed, claimed]) {
+      expect(await formFor(kept.email), kept.email).toBeDefined();
+      expect(await getSubmission(kept.id)).toBeDefined();
+      expect(await env.FILES!.get(kept.key)).not.toBeNull();
+      expect(await bytes(kept.form.id)).toBe(5);
+    }
+  });
+
+  it("keeps them when pendingFormRetentionDays is 0", async () => {
+    const old = await waitingForm(90);
+    await cleanup({ ...env, LIMITS_JSON: '{"pendingFormRetentionDays": 0}' } as Env, Date.now());
+    expect(await formFor(old.email)).toBeDefined();
+    await cleanup(env, Date.now());
+    expect(await formFor(old.email)).toBeUndefined();
   });
 });
 

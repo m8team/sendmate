@@ -37,6 +37,10 @@ export const ja: Messages = {
       heading: "お預かりしているメールがあります。",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site}の` : "ある"}フォームが、sendm8を使って送信内容を${v.email}宛てに送るよう設定されています。${messages(v.waiting)}が受け取りを待っています。`,
+      scriptedHeading: "あなたのためのフォームが設定されました。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `AIアシスタントまたはセットアップ用のスクリプトが、${on(v.site)}フォームをあなたのために設定し、テストメッセージを送信しました。このフォームはsendm8を使っており、訪問者がフォームから送った内容をメールでお届けします。確認すると、サイトからのメッセージが${v.email}に届くようになります。`,
+      claimedSite: (v: { site: string }) => `設定した人によると、このフォームは${v.site}用です。この点は確認していません。`,
       button: "確認して受け取る",
       notMe: "私ではありません",
       notExpecting: (v: { notMe: string }) =>
@@ -120,6 +124,16 @@ export const ja: Messages = {
       title: "リンクの有効期限切れ",
       heading: "このリンクは賞味期限切れです。",
       body: "確認リンクの有効期限は24時間で、使えるのは1回だけです。次の送信があったときに、新しいリンクをお送りします。",
+      resendBody: "確認リンクの有効期限は24時間です。同じアドレスに新しいリンクをお送りできます。",
+      resend: "新しいリンクを送る",
+    },
+    resend: {
+      title: "新しいリンクを送信しました",
+      heading: "受信トレイをご確認ください。",
+      body: "同じアドレスに新しい確認リンクをお送りしました。有効期限は24時間です。数分たっても届かない場合は、迷惑メールフォルダもご確認ください。",
+      failedTitle: "リンクを送信できませんでした",
+      failedHeading: "新しいリンクを送信できませんでした。",
+      failedBody: "明日もう一度お試しください。または、このアドレスでsendm8にサインインしてください。フォームがあなたのアカウントに移り、届いていたメッセージが配信されます。",
     },
     confirm: {
       title: "フォーム送信の確認",
