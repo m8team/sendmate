@@ -70,10 +70,16 @@ function onRowFocus(id: string) {
   activeId.value = id;
 }
 
+/** Opens the submission an email linked to, once the first page is in (useSubmissions.takeLinked). */
+async function openLinked() {
+  const id = await list.takeLinked();
+  if (id) open(id);
+}
+
 let clock = 0;
 onMounted(() => {
   clock = window.setInterval(() => (now.value = Date.now()), 30_000);
-  load();
+  load().then(openLinked);
   probeHeld();
   announceView();
   rootEl.value?.setAttribute('data-ready', '');

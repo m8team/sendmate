@@ -60,6 +60,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: '返回收件箱',
     refreshFailed: (v: { reason: string }) => `无法刷新：${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `无法加载更多：${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `无法打开链接中的提交：${v.reason}`,
   },
 
   keys: { move: '移动', open: '打开', star: '星标', select: '选择', search: '搜索' },

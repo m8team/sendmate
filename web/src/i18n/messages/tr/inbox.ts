@@ -61,6 +61,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: 'Gelen kutusuna dön',
     refreshFailed: (v: { reason: string }) => `Yenilenemedi: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `Daha fazlası yüklenemedi: ${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `Bağlantıdaki gönderim açılamadı: ${v.reason}`,
   },
 
   keys: { move: 'gezin', open: 'aç', star: 'yıldızla', select: 'seç', search: 'ara' },

@@ -60,6 +60,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: 'Zurück zum Posteingang',
     refreshFailed: (v: { reason: string }) => `Aktualisieren fehlgeschlagen: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `Weitere konnten nicht geladen werden: ${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `Die verlinkte Einsendung konnte nicht geöffnet werden: ${v.reason}`,
   },
 
   keys: { move: 'blättern', open: 'öffnen', star: 'markieren', select: 'auswählen', search: 'suchen' },

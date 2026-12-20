@@ -85,6 +85,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: 'العودة إلى صندوق الوارد',
     refreshFailed: (v: { reason: string }) => `تعذّر التحديث: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `تعذّر تحميل المزيد: ${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `تعذّر فتح الرسالة المرتبطة: ${v.reason}`,
   },
 
   keys: { move: 'تنقّل', open: 'فتح', star: 'تمييز', select: 'تحديد', search: 'بحث' },

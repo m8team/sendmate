@@ -12,7 +12,9 @@ import { getUnreadCache, markRead, readIds, setUnreadCache } from '../../../lib/
 import { INBOX_PAGE_SIZE, announceUnread, inboxKey, inboxSnapshot, rememberInbox, takePrefetchedInbox } from '../../../lib/api/store';
 import { toast } from '../../../lib/toast';
 import { apiFilter, filterFromSearch, folderTabs, inFilter, unreadIn, type Filter, type LocalCounts } from './folders';
+import { locateLinked, submissionFromSearch } from './linked';
 import { isMobile } from './media';
+import { byNewest } from './rows';
 import { t } from '../../../i18n';
 
 const PAGE_SIZE = INBOX_PAGE_SIZE;
@@ -37,6 +39,8 @@ export function useSubmissions(props: InboxSource, onFormUpdated: (form: Form) =
   const counts = ref<LocalCounts>({});
   const openId = ref<string | null>(null);
   const activeId = ref<string | null>(null);
+  // An email's "View submission" link (?submission=<id>) opens that one in place of the newest.
+  let linkedId = typeof location === 'undefined' ? null : submissionFromSearch(location.search);
   let requestSeq = 0;
 
   const visible = computed(() => items.value.filter((s) => inFilter(s, filter.value)));
@@ -84,6 +88,7 @@ export function useSubmissions(props: InboxSource, onFormUpdated: (form: Form) =
   }
 
   function openFirst() {
+    if (linkedId) return;
     if (!isMobile() && (!openId.value || !byId(openId.value))) {
       openId.value = visibleIds.value[0] ?? null;
       activeId.value = openId.value;
@@ -127,7 +132,8 @@ export function useSubmissions(props: InboxSource, onFormUpdated: (form: Form) =
         items.value = fresh;
       } else {
         const have = new Set(items.value.map((s) => s.id));
-        items.value = [...items.value, ...fresh.filter((s) => !have.has(s.id))];
+        // Sorted, so a linked submission fetched on its own (takeLinked) lands among its neighbours.
+        items.value = [...items.value, ...fresh.filter((s) => !have.has(s.id))].sort(byNewest);
       }
       nextCursor.value = page.nextCursor;
       if (filter.value === 'held' && items.value.length) hasHeld.value = true;
@@ -155,6 +161,25 @@ export function useSubmissions(props: InboxSource, onFormUpdated: (form: Form) =
         loadingMore.value = false;
       }
     }
+  }
+
+  /**
+   * After the first load: brings the linked submission into the list, fetching it when the loaded page
+   * doesn't have it. Resolves with its id to open, or null (no link, or it isn't here: that gets a toast
+   * and the newest opens as usual).
+   */
+  async function takeLinked(): Promise<string | null> {
+    const id = linkedId;
+    if (!id) return null;
+    const where = await locateLinked(id, props.form.id, (x) => !!byId(x), api.getSubmission);
+    linkedId = null;
+    if (where.found === 'none') toast(where.note);
+    else if (where.found === 'fetched' && !byId(id)) {
+      items.value = [...items.value, toSubmission(where.dto, props.channels, readIds(props.form.id).has(id))].sort(byNewest);
+    }
+    if (byId(id)) return id;
+    openFirst();
+    return null;
   }
 
   async function probeHeld() {
@@ -247,6 +272,7 @@ export function useSubmissions(props: InboxSource, onFormUpdated: (form: Form) =
     tabs,
     byId,
     load,
+    takeLinked,
     probeHeld,
     refreshCounts,
     replaceItem,
