@@ -14,7 +14,7 @@ import { friendlyError } from '../../lib/api/errors';
 import { formIdFromPath, formPath, guardSession, kindFromPath, pathForKind } from '../../lib/api/session';
 import { hydrateEndpoint, hydrateFormLinks, setCrumb, setTitle } from '../../lib/page';
 import { DATA_REFRESHED, loadChannels, loadForm, markStale, peek } from '../../lib/api/store';
-import type { ChannelDto, FormDto } from '@sendm8/shared';
+import type { ChannelDto, FormDto, FormKind } from '@sendm8/shared';
 import type { Channel, Form } from '../../lib/api/types';
 import { t } from '../../i18n';
 
@@ -25,6 +25,8 @@ const props = defineProps<{
   crumbIndex: number;
   /** Skeleton flavour. A list's page looks like settings while it loads. */
   variant: 'inbox' | 'settings' | 'list';
+  /** The section the page is in, for what it says when the form or list can't be shown. */
+  kind?: FormKind;
 }>();
 
 const state = ref<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -33,6 +35,11 @@ const form = ref<Form | null>(null);
 const channels = ref<Channel[]>([]);
 /** Bumped when a background refresh brings different data, so drafts built from the old copy restart. */
 const rev = ref(0);
+
+/** What the page says when the form or list can't be shown, and where it sends you back to. */
+const words = props.kind === 'list'
+  ? { ...t.lists.loader, back: t.lists.loader.allLists, backHref: '/app/lists' }
+  : { ...t.inbox.loader, back: t.inbox.loader.allForms, backHref: '/app' };
 
 const pageTitle = (name: string) => (typeof props.titleTemplate === 'function' ? props.titleTemplate({ name }) : props.titleTemplate.replace('{name}', name));
 
@@ -117,7 +124,7 @@ onBeforeUnmount(() => {
   <slot v-if="state === 'ready' && form" :form="form" :channels="channels" :rev="rev" :on-form-updated="onFormUpdated" />
 
   <!-- Placeholders shaped like the real page, so nothing jumps when it arrives. -->
-  <div v-else-if="state === 'loading' && variant === 'inbox'" class="fl-inbox" aria-busy="true" :aria-label="t.inbox.loader.loading">
+  <div v-else-if="state === 'loading' && variant === 'inbox'" class="fl-inbox" aria-busy="true" :aria-label="words.loading">
     <div class="fl-list">
       <span class="skel" style="width: 70%; height: 1.75rem"></span>
       <span class="skel" style="height: 2.25rem"></span>
@@ -131,7 +138,7 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <div v-else-if="state === 'loading'" class="fl-settings" aria-busy="true" :aria-label="t.inbox.loader.loading">
+  <div v-else-if="state === 'loading'" class="fl-settings" aria-busy="true" :aria-label="words.loading">
     <span class="skel" style="width: 8rem; height: 1.5rem"></span>
     <span class="skel" style="width: 12rem; height: 0.9rem"></span>
     <span class="skel" style="height: 2.25rem; margin-top: var(--s-4)"></span>
@@ -140,12 +147,12 @@ onBeforeUnmount(() => {
 
   <div v-else class="fl-state" :role="state === 'error' ? 'alert' : undefined">
     <template v-if="state === 'missing'">
-      <h1 class="fl-title">{{ t.inbox.loader.notFoundTitle }}</h1>
-      <p class="fl-body-text">{{ t.inbox.loader.notFoundBody }}</p>
-      <a class="btn btn-outline btn-sm" href="/app"><Icon name="arrow-left" :size="16" /> {{ t.inbox.loader.allForms }}</a>
+      <h1 class="fl-title">{{ words.notFoundTitle }}</h1>
+      <p class="fl-body-text">{{ words.notFoundBody }}</p>
+      <a class="btn btn-outline btn-sm" :href="words.backHref"><Icon name="arrow-left" :size="16" /> {{ words.back }}</a>
     </template>
     <template v-else>
-      <h1 class="fl-title">{{ t.inbox.loader.errorTitle }}</h1>
+      <h1 class="fl-title">{{ words.errorTitle }}</h1>
       <p class="fl-body-text">{{ error }}</p>
       <button type="button" class="btn btn-outline btn-sm" @click="load"><Icon name="refresh" :size="16" /> {{ t.common.tryAgain }}</button>
     </template>
