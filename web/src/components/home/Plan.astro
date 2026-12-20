@@ -4,11 +4,16 @@ import { limits, fmt } from '../../config/site';
 
 const rows: { what: string; value: string; note?: string }[] = [
   { what: 'Submissions', value: `${fmt.n(limits.submissionsPerFormPerMonth)} a month, per form`, note: `${fmt.n(LIMITS.submissionsPerUnclaimedFormPerMonth)} a month until you sign in and claim the form` },
-  { what: 'Forms', value: `Up to ${fmt.n(limits.forms)}` },
+  { what: 'Forms and lists', value: `Up to ${fmt.n(limits.forms)} between them` },
   { what: 'Email notifications', value: `${limits.emailsPerDay} instant a day, then one daily digest`, note: 'Unlimited from your own domain with a Resend key' },
   { what: 'Discord, Slack, Telegram, webhooks', value: 'Unlimited', note: `Retried at ${limits.retrySchedule.join(', ')} if your end is down` },
   { what: 'Spam filtering', value: 'Honeypot, rate limits, heuristics, Turnstile, optional AI score', note: `Caught spam waits ${limits.spamRetentionDays} days in case it wasn’t` },
   { what: 'File uploads', value: `${limits.fileUploadMb} MB a file, ${limits.submissionUploadMb} MB a submission` },
+  {
+    what: 'Sign-up lists',
+    value: `${fmt.n(limits.subscribersPerList)} people a list, ${fmt.n(limits.subscribersPerUser)} across your lists`,
+    note: 'Kept for you to export. sendm8 never emails the people on them',
+  },
   { what: 'Your data', value: 'Dashboard inbox, CSV and JSON export' },
   { what: 'Redirects', value: 'Your own thank-you page, or our plain one' },
   { what: 'Price', value: '$0', note: 'There isn’t a paid plan' },

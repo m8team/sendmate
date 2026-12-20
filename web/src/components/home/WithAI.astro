@@ -1,7 +1,7 @@
 ---
 /**
  * The pitch for AI-built sites: coding agents and site builders can't sign up for accounts or
- * paste API keys, and sendm8 needs neither. Guides for the builders, one-line installs for the agents.
+ * paste API keys, and sendm8 needs neither, for a form or a sign-up list. Guides for the builders, one-line installs for the agents.
  */
 import CodeBlock from '../ui/CodeBlock.astro';
 import { site } from '../../config/site';
@@ -18,7 +18,7 @@ const builders = [
 ];
 
 const agentInstall = `
-# Claude Code: the plugin adds a contact-form skill and the MCP server
+# Claude Code: the plugin adds contact-form and waitlist skills and the MCP server
 /plugin install sendm8 --marketplace m8team/sendmate
 
 # Or just the MCP server
@@ -31,7 +31,7 @@ code --add-mcp '{"name":"sendm8","type":"http","url":"${MCP_URL}"}'`;
 <section class="ra" id="ai" aria-labelledby="ra-title">
   <div class="wrap ra-grid">
     <div class="ra-copy">
-      <h2 id="ra-title" class="ra-h">Built it with AI? Ask it for a contact form.</h2>
+      <h2 id="ra-title" class="ra-h">Built it with AI? Ask it for a contact form or a waitlist.</h2>
       <p class="ra-lede">
         A coding agent can't sign up for an account or paste an API key, so most form services stop it halfway. sendm8 needs neither. The agent writes one line, you
         click one confirmation email, and the form works.
@@ -51,7 +51,7 @@ code --add-mcp '{"name":"sendm8","type":"http","url":"${MCP_URL}"}'`;
 
       <h3 class="ra-sub">Coding agents</h3>
       <p class="ra-p">
-        Give your agent the sendm8 MCP server and it gets working form code for your framework, the docs and the limits, with no sign-in. Or point it at <a href="/setup.md">setup.md</a>, the whole job as one skill file, or <a href="/llms.txt">llms.txt</a>.
+        Give your agent the sendm8 MCP server and it gets working form or waitlist code for your framework, the docs and the limits, with no sign-in. Or point it at <a href="/setup.md">setup.md</a> for a contact form or <a href="/setup-waitlist.md">setup-waitlist.md</a> for a waitlist, each the whole job as one skill file, or at <a href="/llms.txt">llms.txt</a>.
       </p>
       <a class="btn btn-outline ra-cursor" href={cursorInstall}>Add to Cursor</a>
     </div>
