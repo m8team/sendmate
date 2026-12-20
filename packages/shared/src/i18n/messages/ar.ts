@@ -73,6 +73,9 @@ export const ar: Messages = {
       heading: "لديك بريد ينتظرك.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `أحد النماذج${on(v.site)} مُعَدّ لإرسال رسائله إلى ${v.email} عبر sendm8. ${waiting(v.waiting)}.`,
+      scriptedHeading: "أُعِدّ نموذج من أجلك.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `أعدّ مساعد ذكاء اصطناعي أو سكربت إعداد نموذجًا${on(v.site)} من أجلك للتو، وأرسل رسالة تجريبية. يستخدم النموذج sendm8، الذي يرسل إليك بالبريد الإلكتروني ما يرسله الزوار عبره. أكّد، وستصل الرسائل من موقعك إلى ${v.email}.`,
       button: "تأكيد واستلام الرسائل",
       notMe: "لستُ أنا",
       notExpecting: (v: { notMe: string }) =>

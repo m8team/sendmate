@@ -40,6 +40,9 @@ export const zhHans: Messages = {
       heading: "您有留言待查收。",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site} 上` : ""}有一个表单设置为通过 sendm8 将提交内容发送到 ${v.email}。目前有 ${messages(v.waiting)}在等待。`,
+      scriptedHeading: "有人为您设置了一个表单。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `一个 AI 助手或设置脚本刚刚为您${v.site ? `在 ${v.site} 上` : ""}设置了一个表单，并发送了一条测试留言。该表单使用 sendm8：访客通过表单发来的内容会以邮件形式转给您。确认后，来自您网站的留言将发送到 ${v.email}。`,
       button: "确认并接收",
       notMe: "不是我",
       notExpecting: (v: { notMe: string }) => `没想到会收到这封邮件？打开链接，选择“${v.notMe}”即可。我们会停用该表单，以后不会再为此给您发邮件。`,

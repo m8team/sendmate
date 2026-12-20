@@ -40,6 +40,9 @@ export const zhHant: Messages = {
       heading: "有信在等您。",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site} 上` : ""}有個表單設定透過 sendm8 將回覆寄到 ${v.email}。目前有 ${messages(v.waiting)}在等待。`,
+      scriptedHeading: "有人幫您設定了一個表單。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `有個 AI 助理或設定腳本剛剛幫您${v.site ? `在 ${v.site} 上` : ""}設定了一個表單，並送出了一則測試訊息。這個表單使用 sendm8：訪客透過表單送出的內容會以電子郵件轉寄給您。確認後，來自您網站的訊息就會寄到 ${v.email}。`,
       button: "確認並接收",
       notMe: "不是我",
       notExpecting: (v: { notMe: string }) => `沒料到會收到這封信？請開啟連結並選擇「${v.notMe}」。我們會停用該表單，之後不會再為此寄信給您。`,

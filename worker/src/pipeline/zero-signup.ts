@@ -1,3 +1,4 @@
+import type { SubmissionMeta } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
@@ -20,7 +21,7 @@ import { dayKey, hourKey } from "../lib/time";
 import { urls } from "../lib/urls";
 import { withQueryBudget } from "../lib/query-budget";
 import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
-import { disposableDomain } from "./spam";
+import { disposableDomain, fromBrowser } from "./spam";
 import { deliverSubmission, type EmailChannelConfig } from "./deliver";
 import { deliverMany, QUERIES_PER_DELIVERY } from "./deliver-many";
 
@@ -283,11 +284,26 @@ export async function setAddressLocale(env: Env, email: string, locale: Locale) 
     .run();
 }
 
+/** What the request that stored a submission said about itself, which the confirmation email goes by. */
+export interface SubmissionOrigin {
+  referrer: string | null;
+  userAgent: string | null;
+}
+
+export const originOf = (meta: Pick<SubmissionMeta, "referrer" | "userAgent">): SubmissionOrigin => ({ referrer: meta.referrer, userAgent: meta.userAgent });
+
+/**
+ * Posted by a script rather than from a page in a browser: no browser user agent, or no Referer. Over half
+ * of new email endpoints start this way, an AI assistant setting the form up for someone, so their owner
+ * may never have heard of sendm8.
+ */
+export const fromScript = (origin: SubmissionOrigin | null) => !fromBrowser(origin?.userAgent) || !origin?.referrer;
+
 /**
  * Sends the one-off confirmation email, at most once per 24 hours per address, and within the inbox's
  * daily allowance across all its aliases.
  */
-export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: string | null, now = Date.now()): Promise<boolean> {
+export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: SubmissionOrigin | null, now = Date.now()): Promise<boolean> {
   const db = getDb(env);
   // Never email our own domain on a submitter's say-so (endpoints made before that was refused still exist).
   if (ownDomain(form.ownerEmail, env.APP_URL)) return false;
@@ -328,7 +344,8 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
     to: [address.email],
     ...zeroSignupConfirmEmail({
       email: address.email,
-      site: parseHttpUrl(referrer)?.hostname ?? null,
+      site: parseHttpUrl(origin?.referrer)?.hostname ?? null,
+      scripted: fromScript(origin),
       waiting: Math.max(waiting?.n ?? 0, 1),
       confirmUrl: urls.confirmForm(env.APP_URL, token),
       formEndpoint: `${env.APP_URL}/f/${form.id}`,
@@ -341,7 +358,7 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
 }
 
 /** What happens after an `ok` submission is stored: deliver it, or ask the owner to confirm first. */
-export async function dispatchStored(env: Env, form: FormRow, submissionId: string, referrer: string | null) {
+export async function dispatchStored(env: Env, form: FormRow, submissionId: string, origin: SubmissionOrigin | null) {
   if (form.status === "active") {
     if (form.settings.aiSpamScoring && env.AI) {
       const submission = await getDb(env).select().from(submissions).where(eq(submissions.id, submissionId)).get();
@@ -350,7 +367,7 @@ export async function dispatchStored(env: Env, form: FormRow, submissionId: stri
     }
     if (form.settings.notifyMode !== "off") await deliverSubmission(env, submissionId);
   } else if (form.status === "pending_confirmation" && form.ownerEmail) {
-    await sendOwnerConfirmation(env, form, referrer);
+    await sendOwnerConfirmation(env, form, origin);
   }
 }
 

@@ -157,6 +157,7 @@ const hourUtc = (locale: Locale, hour: number) =>
 const ENGLISH = {
   notification: "In English: someone sent a message through your form. Every field is above.",
   confirm: "In English: a website form wants to send its messages to this address. Open the link above to confirm, or choose “Not me”.",
+  confirmScripted: "In English: an AI assistant or a setup script set up a form that sends its messages to this address. Open the link above to confirm, or choose “Not me”.",
   reminder: "In English: a website form is still waiting to send its messages to this address. Open the link above to confirm, or choose “Not me”.",
   limit: "In English: your form is near or at its monthly limit. Signing in, which is free, lifts it.",
   spam: "In English: some messages to your form went to spam this week. Worth a quick look.",
@@ -235,28 +236,45 @@ export const AGENT_NOTE =
 
 const agentNote = () => note(`<span lang="en" dir="ltr" style="display:block;text-align:left;">${escapeHtml(AGENT_NOTE)}</span>`, "0");
 
-export function zeroSignupConfirmEmail(opts: { email: string; site: string | null; waiting: number; confirmUrl: string; formEndpoint: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
+/**
+ * The one-off confirmation email for a no-account form. `scripted` when the submission that set it up came
+ * from a script, not a page in a browser: then the owner is told plainly that an AI assistant or a setup
+ * script made the form for them, since they may never have heard of sendm8.
+ */
+export function zeroSignupConfirmEmail(opts: {
+  email: string;
+  site: string | null;
+  scripted?: boolean;
+  waiting: number;
+  confirmUrl: string;
+  formEndpoint: string;
+  locale?: Locale;
+  languageUrl?: string;
+}): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.confirm;
   const values = { site: opts.site, email: opts.email, waiting: opts.waiting };
-  const english = locale === "en" ? "" : `\n${ENGLISH.confirm}\n`;
+  const heading = opts.scripted ? t.scriptedHeading : t.heading;
+  const lead = opts.scripted ? t.scriptedLead : t.lead;
+  const inEnglish = opts.scripted ? ENGLISH.confirmScripted : ENGLISH.confirm;
+  const english = locale === "en" ? "" : `\n${inEnglish}\n`;
   return {
     subject: t.subject({ site: opts.site }),
     html: layout({
       locale,
       preheader: t.preheader({ waiting: opts.waiting }),
       tag: { label: t.tag, tone: "warn" },
-      heading: t.heading,
-      body: `<p style="margin:0 0 16px;">${rich(t.lead, values, { email: strong(opts.email) })}</p>
+      heading,
+      body: `<p style="margin:0 0 16px;">${rich(lead, values, { email: strong(opts.email) })}</p>
 <p style="margin:0 0 24px;">${button(opts.confirmUrl, t.button)}</p>
 ${note(rich(t.notExpecting, { notMe: t.notMe }, { notMe: strong(t.notMe) }))}
 ${note(rich(t.tip, { endpoint: opts.formEndpoint }, { endpoint: code(opts.formEndpoint) }))}
 ${agentNote()}`,
       footer: escapeHtml(t.footer),
-      english: ENGLISH.confirm,
+      english: inEnglish,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading}\n\n${t.lead(values)}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
+    text: `${heading}\n\n${lead(values)}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
   };
 }
 

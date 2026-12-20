@@ -41,6 +41,9 @@ export const pt: Messages = {
       heading: "Tem mensagem esperando por você.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `Um formulário${onSite(v.site)} está configurado para enviar as mensagens recebidas para ${v.email} pelo sendm8. No momento, ${isWaiting(v.waiting)}.`,
+      scriptedHeading: "Configuraram um formulário para você.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Um assistente de IA ou um script de configuração acabou de configurar um formulário${onSite(v.site)} para você e enviou uma mensagem de teste. O formulário usa o sendm8, que manda para o seu e-mail o que os visitantes enviam por ele. Confirme, e as mensagens do seu site vão chegar em ${v.email}.`,
       button: "Confirmar e entregar",
       notMe: "Não sou eu",
       notExpecting: (v: { notMe: string }) =>

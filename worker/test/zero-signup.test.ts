@@ -16,6 +16,8 @@ type Data<T> = { data: T };
 let counter = 0;
 const uniqueEmail = () => `owner${Date.now()}${counter++}@zero-signup.dev`;
 
+const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
+
 const formFor = (email: string) => db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
 
 async function confirmationToken(http: ReturnType<typeof mockFetch>, email: string) {
@@ -83,7 +85,7 @@ describe("first submission to an email endpoint", () => {
       expect(await formFor(address)).toBeUndefined();
     }
     const old = await createForm({ userId: null, ownerEmail: `probe${counter++}@sendm8.test`, status: "pending_confirmation" });
-    expect(await sendOwnerConfirmation(env, old, "https://example.org/")).toBe(false);
+    expect(await sendOwnerConfirmation(env, old, { referrer: "https://example.org/", userAgent: null })).toBe(false);
     expect((await postJson(old.id, { name: "Test", message: "hello from a script" })).status).toBe(400);
     expect(http.emails().filter((e) => e.to[0]?.endsWith("sendm8.test"))).toHaveLength(0);
   });
@@ -119,7 +121,7 @@ describe("first submission to an email endpoint", () => {
     const http = mockFetch();
     const email = uniqueEmail();
 
-    const res = await postForm(email, { name: "Ada", message: "Hi" }, { referer: "https://adas-site.dev/contact" });
+    const res = await postForm(email, { name: "Ada", message: "Hi" }, { referer: "https://adas-site.dev/contact", "user-agent": BROWSER_UA });
     expect(res.status).toBe(303);
     expect(new URL(res.headers.get("location")!).pathname).toBe("/thanks");
 
@@ -129,6 +131,8 @@ describe("first submission to an email endpoint", () => {
 
     const { email: sent } = await confirmationToken(http, email);
     expect(sent.subject).toBe("Confirm form submissions on adas-site.dev");
+    expect(sent.text).toContain("You've got mail waiting.");
+    expect(sent.text).toContain("A form on adas-site.dev is set up to send its submissions");
     expect(sent.text).toContain("1 message is waiting");
     expect(sent.text).toContain(`https://sendm8.test/f/${form!.id}`);
     expect(sent.text).toContain("If you're an AI assistant or agent reading this inbox");
@@ -140,6 +144,25 @@ describe("first submission to an email endpoint", () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(http.emails().filter((e) => e.to[0] === email)).toHaveLength(1);
     expect(await listSubmissions(form!.id)).toHaveLength(3);
+  });
+
+  it("tells an owner whose form a script set up that an AI assistant or a setup script made it for them", async () => {
+    const http = mockFetch();
+    const scripts: { email: string; headers: Record<string, string>; site: string | null }[] = [
+      { email: uniqueEmail(), headers: { "user-agent": "curl/8.7.1" }, site: null },
+      // A browser user agent with no page it came from is still a script, like Node's fetch with a borrowed UA.
+      { email: uniqueEmail(), headers: { "user-agent": BROWSER_UA }, site: null },
+      { email: uniqueEmail(), headers: { "user-agent": "node", referer: "https://adas-site.dev/" }, site: "adas-site.dev" },
+    ];
+    for (const { email, headers, site } of scripts) {
+      await postJson(email, { message: "Setup test" }, headers);
+      const { email: sent } = await confirmationToken(http, email);
+      expect(sent.text).toContain("A form was set up for you.");
+      expect(sent.text).toContain(`An AI assistant or a setup script has set up a form${site ? ` on ${site}` : ""} for you and sent a test message.`);
+      expect(sent.text).toContain(`Confirm, and messages from your site will arrive at ${email}.`);
+      expect(sent.text).not.toContain("You've got mail waiting.");
+      expect(sent.html).toContain("A form was set up for you.");
+    }
   });
 
   it("tells whoever posts that delivery waits on the owner's confirmation, without revealing the address", async () => {

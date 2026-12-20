@@ -44,6 +44,9 @@ export const he: Messages = {
       heading: "יש לך דואר שמחכה.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `טופס${on(v.site)} מוגדר לשלוח את ההודעות שלו אל ${v.email} דרך sendm8. כרגע ${waiting(v.waiting)}.`,
+      scriptedHeading: "הוגדר בשבילך טופס.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `עוזר בינה מלאכותית או סקריפט התקנה הגדיר בשבילך טופס${on(v.site)} ושלח הודעת בדיקה. הטופס פועל דרך sendm8, ששולח לך במייל את מה שמבקרים שולחים דרכו. אחרי האישור, הודעות מהאתר שלך יגיעו אל ${v.email}.`,
       button: "לאשר ולהעביר",
       notMe: "זה לא אני",
       notExpecting: (v: { notMe: string }) =>

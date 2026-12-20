@@ -418,7 +418,7 @@ submitRoutes.post("/:formId", async (c) => {
       // Read before dispatch runs, since dispatch may send the confirmation and move its timestamp.
       if (status === "ok") pending = await pendingConfirmationNote(env, form, now);
       if (status === "ok") {
-        c.executionCtx.waitUntil(dispatchStored(env, form, id, c.req.header("referer") ?? null).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
+        c.executionCtx.waitUntil(dispatchStored(env, form, id, { referrer: c.req.header("referer") ?? null, userAgent: c.req.header("user-agent") ?? null }).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
       }
       if (newZeroSignup) alertFormCreated(env, newZeroSignup, { ownerEmail: newZeroSignup.ownerEmail, endpoint: "email", site: submittingHost });
       if (status === "held") alertSubmissionHeld(env, form, reasons);

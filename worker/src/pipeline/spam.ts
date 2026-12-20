@@ -272,7 +272,7 @@ export function submitterEmail(parsed: Pick<ParsedSubmission, "fields" | "specia
 }
 
 /** A browser sent this, rather than a script. Any mainstream engine token will do. */
-const fromBrowser = (userAgent: string | null | undefined) => /Mozilla|AppleWebKit|Gecko|Chrome|Safari|Firefox|Edg|OPR|Opera/i.test(userAgent ?? "");
+export const fromBrowser = (userAgent: string | null | undefined) => /Mozilla|AppleWebKit|Gecko|Chrome|Safari|Firefox|Edg|OPR|Opera/i.test(userAgent ?? "");
 
 const normalise = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 

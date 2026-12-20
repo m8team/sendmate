@@ -51,6 +51,9 @@ export const ru: Messages = {
       heading: "Вас ждёт почта.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `Форма${onSite(v.site)} настроена отправлять заявки на ${v.email} через sendm8. ${waiting(v.waiting)} доставки.`,
+      scriptedHeading: "Для вас настроили форму.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `ИИ-ассистент или скрипт настройки только что настроил для вас форму${onSite(v.site)} и отправил тестовое сообщение. Форма работает через sendm8: всё, что посетители отправляют через неё, приходит вам на почту. Подтвердите, и сообщения с вашего сайта будут приходить на ${v.email}.`,
       button: "Подтвердить и доставить",
       notMe: "Это не я",
       notExpecting: (v: { notMe: string }) =>

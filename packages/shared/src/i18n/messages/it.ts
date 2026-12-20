@@ -47,6 +47,9 @@ export const it: Messages = {
         const n = thereAreWaiting(v.waiting);
         return `Un modulo${v.site ? ` su ${v.site}` : ""} è configurato per inviare i suoi messaggi a ${v.email} tramite sendm8. ${n.charAt(0).toUpperCase()}${n.slice(1)}.`;
       },
+      scriptedHeading: "Qualcuno ha configurato un modulo per te.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Un assistente IA o uno script di configurazione ha appena configurato un modulo${v.site ? ` su ${v.site}` : ""} per te e ha inviato un messaggio di prova. Il modulo usa sendm8, che ti inoltra via email quello che i visitatori inviano tramite il modulo. Conferma e i messaggi dal tuo sito arriveranno a ${v.email}.`,
       button: "Conferma e ricevi",
       notMe: "Non sono io",
       notExpecting: (v: { notMe: string }) =>

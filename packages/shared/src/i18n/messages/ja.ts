@@ -37,6 +37,9 @@ export const ja: Messages = {
       heading: "お預かりしているメールがあります。",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site}の` : "ある"}フォームが、sendm8を使って送信内容を${v.email}宛てに送るよう設定されています。${messages(v.waiting)}が受け取りを待っています。`,
+      scriptedHeading: "あなたのためのフォームが設定されました。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `AIアシスタントまたはセットアップ用のスクリプトが、${on(v.site)}フォームをあなたのために設定し、テストメッセージを送信しました。このフォームはsendm8を使っており、訪問者がフォームから送った内容をメールでお届けします。確認すると、サイトからのメッセージが${v.email}に届くようになります。`,
       button: "確認して受け取る",
       notMe: "私ではありません",
       notExpecting: (v: { notMe: string }) =>

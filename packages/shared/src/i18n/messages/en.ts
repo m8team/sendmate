@@ -45,6 +45,10 @@ export const en = {
       heading: "You've got mail waiting.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `A form${v.site ? ` on ${v.site}` : ""} is set up to send its submissions to ${v.email} using sendm8. ${isAre(v.waiting)} waiting.`,
+      /** Instead of heading and lead when the form was set up by a script (an AI assistant, curl), not from a page in a browser. */
+      scriptedHeading: "A form was set up for you.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `An AI assistant or a setup script has set up a form${v.site ? ` on ${v.site}` : ""} for you and sent a test message. The form uses sendm8, which emails you what visitors send through it. Confirm, and messages from your site will arrive at ${v.email}.`,
       button: "Confirm and deliver",
       /** The decline button's name, as the confirm page shows it. */
       notMe: "Not me",

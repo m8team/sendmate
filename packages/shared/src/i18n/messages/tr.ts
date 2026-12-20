@@ -41,6 +41,9 @@ export const tr: Messages = {
       heading: "Bekleyen postanız var.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site} sitesindeki bir form` : "Bir form"}, gönderimlerini sendm8 aracılığıyla ${v.email} adresine iletecek şekilde ayarlanmış. ${messages(v.waiting)} bekliyor.`,
+      scriptedHeading: "Sizin için bir form kuruldu.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Bir yapay zekâ asistanı ya da kurulum betiği sizin için ${v.site ? `${v.site} sitesinde ` : ""}bir form kurdu ve bir test mesajı gönderdi. Form, ziyaretçilerin form üzerinden gönderdiklerini size e-postayla ileten sendm8 hizmetini kullanıyor. Onaylarsanız sitenizden gelen mesajlar ${v.email} adresine ulaşır.`,
       button: "Onayla ve teslim et",
       notMe: "Ben değilim",
       notExpecting: (v: { notMe: string }) =>

@@ -8,7 +8,7 @@ import { CHALLENGE_ACTION, TURNSTILE_SCRIPT, turnstileEnabled, verifyTurnstile }
 import { pageButton, renderPage } from "../pages/layout";
 import { rich, requestLocale, strong } from "../lib/i18n";
 import { DEFAULT_LOCALE, messagesFor, type Locale } from "@sendm8/shared/i18n";
-import { dispatchStored } from "../pipeline/zero-signup";
+import { dispatchStored, originOf } from "../pipeline/zero-signup";
 import { thanksUrl } from "./submit";
 import { captureError } from "../ops/errors";
 
@@ -98,7 +98,7 @@ challengeRoutes.post("/:id", async (c) => {
     .get();
 
   if (released) {
-    c.executionCtx.waitUntil(dispatchStored(env, row.form, released.id, meta.referrer).catch((error) => captureError(env, error, { where: "dispatch after challenge", submissionId: released.id })));
+    c.executionCtx.waitUntil(dispatchStored(env, row.form, released.id, originOf(meta)).catch((error) => captureError(env, error, { where: "dispatch after challenge", submissionId: released.id })));
   }
   return c.redirect(next ?? thanksUrl(env.APP_URL, meta.referrer ?? undefined), 303);
 });

@@ -44,6 +44,9 @@ export const fr: Messages = {
       heading: "Du courrier vous attend.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `Un formulaire${v.site ? ` sur ${v.site}` : ""} est configuré pour envoyer ses messages à ${v.email} via sendm8. ${waiting(v.waiting)}.`,
+      scriptedHeading: "Un formulaire a été configuré pour vous.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Un assistant IA ou un script d’installation vient de configurer pour vous un formulaire${v.site ? ` sur ${v.site}` : ""} et a envoyé un message de test. Ce formulaire utilise sendm8, qui vous transmet par e-mail ce que les visiteurs y envoient. Confirmez, et les messages de votre site arriveront à ${v.email}.`,
       button: "Confirmer et recevoir",
       notMe: "Ce n’est pas moi",
       notExpecting: (v: { notMe: string }) =>
