@@ -36,6 +36,7 @@ export const docsSectionFiles: Record<string, string> = {
   byok: 'ConnectResend.astro',
   webhooks: 'Webhooks.astro',
   formspree: 'Formspree.astro',
+  server: 'ServerApps.astro',
 };
 
 export interface SitemapData {

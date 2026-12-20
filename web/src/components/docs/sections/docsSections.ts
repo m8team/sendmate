@@ -17,6 +17,7 @@ export const docsSections = [
   { id: 'byok', title: 'Connect Resend (BYOK)', summary: 'Send notification emails from your own domain with your own Resend API key.' },
   { id: 'webhooks', title: 'Webhooks', summary: 'Receive submissions as signed JSON: payload, signature verification and retries.' },
   { id: 'formspree', title: 'Moving from Formspree', summary: 'Migrate existing Formspree forms: URL changes, fetch and React code, and a prompt for AI assistants.' },
+  { id: 'server', title: 'From a server or app', summary: 'Send yourself a notification from your own code: a JSON post, reply_to, and the setting for forms a server posts to.' },
 ] as const;
 
 export type DocsSectionId = (typeof docsSections)[number]['id'];

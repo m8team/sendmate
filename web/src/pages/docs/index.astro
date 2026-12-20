@@ -15,6 +15,7 @@ import ConnectDiscord from '../../components/docs/sections/ConnectDiscord.astro'
 import ConnectResend from '../../components/docs/sections/ConnectResend.astro';
 import Webhooks from '../../components/docs/sections/Webhooks.astro';
 import Formspree from '../../components/docs/sections/Formspree.astro';
+import ServerApps from '../../components/docs/sections/ServerApps.astro';
 import { docsSections } from '../../components/docs/sections/docsSections';
 import { site } from '../../config/site';
 
@@ -31,7 +32,7 @@ const breadcrumbLd = {
 };
 ---
 
-<Marketing title="Docs: quickstart" description="sendm8 docs: the basic form, no-signup endpoints, AJAX, redirects, spam protection, file uploads, Discord, webhooks, your own Resend key and Formspree.">
+<Marketing title="Docs: quickstart" description="sendm8 docs: the basic form, no-signup endpoints, AJAX, redirects, spam protection, file uploads, Discord, webhooks, your own Resend key, Formspree, and posting from a server.">
   <link slot="head" rel="alternate" type="text/markdown" href="/llms-full.txt" title="sendm8 docs as Markdown, for AI assistants" />
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} />
   <div class="wrap docs">
@@ -53,6 +54,7 @@ const breadcrumbLd = {
         <ConnectResend />
         <Webhooks />
         <Formspree />
+        <ServerApps />
 
         <DocsFooter editUrl={editUrl} />
       </article>

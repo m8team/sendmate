@@ -40,8 +40,8 @@ const fieldsCode = `
       <tbody>
         <tr>
           <th scope="row"><code>_replyto</code></th>
-          <td><code>email</code></td>
-          <td>Sets Reply-To on the notification email, so hitting reply answers the person who wrote in. Must be a valid address.</td>
+          <td><code>reply_to</code>, <code>replyTo</code>, <code>email</code></td>
+          <td>Sets Reply-To on the notification email, so hitting reply answers the person who wrote in. Must be a valid address. There’s no <code>to</code>: notifications always go to the form’s owner.</td>
         </tr>
         <tr>
           <th scope="row"><code>_subject</code></th>
