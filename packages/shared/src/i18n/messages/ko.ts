@@ -4,6 +4,8 @@ import type { Messages } from "./en";
 const pl = plural("ko");
 const messages = (n: number) => pl(n, { other: `메시지 ${n}건` });
 const submissions = (n: number) => pl(n, { other: `새 제출 ${n}건` });
+const people = (n: number) => pl(n, { other: `${n}명` });
+const newSignUps = (n: number) => pl(n, { other: `새 등록 ${n}건` });
 const on = (site: string | null) => (site ? `${site}의 ` : "");
 
 // Particles after inserted values are kept invariant (에, 에서, 의, 주소로), since 이/가 and 을/를 depend on how the value ends.
@@ -50,6 +52,35 @@ export const ko: Messages = {
       tip: (v: { endpoint: string }) => `팁: 페이지 소스에 주소를 드러내고 싶지 않다면, 폼 action에 대신 ${v.endpoint} 주소를 쓰세요.`,
       footer: "폼 제출에 이 주소가 적혀 있어서 이 메일을 한 번만 보내 드려요. 링크는 24시간 후 만료돼요.",
       linkLabel: "확인하기(본인이 아니라면 알려 주세요)",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `${v.site}의 등록 리스트를 확인해 주세요` : "등록 리스트를 확인해 주세요"),
+      preheader: (v: { waiting: number }) => `지금까지 ${people(v.waiting)}이 등록했어요. 내 리스트가 맞는지 확인해 주세요.`,
+      tag: "대기 중",
+      heading: "리스트에 등록하는 사람들이 있어요.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site}의` : "어떤"} 등록 폼이 ${v.email} 주소를 위해 sendm8에 리스트를 보관하고 있어요. 지금까지 ${people(v.waiting)}이 등록했어요.`,
+      scriptedHeading: "등록 리스트가 설정되어 있어요.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `AI 어시스턴트나 설정 스크립트가 ${on(v.site)}등록 리스트(대기자 명단이나 뉴스레터 신청란 등)를 설정하고 테스트 주소를 등록했어요. sendm8은 이 리스트를 ${v.email} 주소를 위해 보관하고, 내보낼 수 있게 해 드려요.`,
+      claimedSite: (v: { site: string }) => `설정한 사람에 따르면 이 리스트는 ${v.site} 사이트용이에요. 저희가 확인한 내용은 아니에요.`,
+      button: "리스트 확인하기",
+      notExpecting: (v: { notMe: string }) =>
+        `받을 일이 없었나요? 링크를 열고 '${v.notMe}'를 선택해 주세요. 리스트를 중지하고 등록 내용을 삭제하며, 이 건으로 다시는 메일을 보내지 않을게요.`,
+      noEmail: "sendm8은 리스트에 등록한 사람들에게 절대 메일을 보내지 않아요. 이 주소로 로그인하면 누가 등록했는지 보고, 사용하는 이메일 도구로 리스트를 내보낼 수 있어요.",
+      footer: "등록 폼에 이 주소가 리스트 소유자로 적혀 있어서 이 메일을 한 번만 보내 드려요. 링크는 24시간 후 만료돼요.",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `sendm8 리스트: ${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `지난 24시간 동안 ${newSignUps(v.total)}이 들어왔어요.`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}이 있어요.`,
+      intro: "지난 24시간 동안 리스트가 이만큼 늘었어요.",
+      growth: (v: { added: string; total: string }) => `새로 ${v.added}건, 전체 ${v.total}건`,
+      open: "리스트 열기",
+      unclaimed: (v: { email: string }) => `${v.email} 주소로 로그인하면 누가 등록했는지 보고 리스트를 내보낼 수 있어요. 무료예요.`,
+      signIn: "로그인해서 리스트 보기",
+      noEmail: "sendm8은 리스트에 등록한 사람들에게 절대 메일을 보내지 않아요. 리스트를 내보내서 사용하는 이메일 도구로 연락하세요.",
+      footer: "하루에 한 번, 등록이 있는 날에만 보내 드려요.",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `아직 대기 중: ${on(v.site)}${messages(v.waiting)}`,
@@ -144,6 +175,20 @@ export const ko: Messages = {
       yes: "네, 받을게요",
       no: "제가 아니에요, 중지해 주세요",
     },
+    confirmList: {
+      title: "등록 리스트 확인",
+      heading: "내 리스트가 맞나요?",
+      lead: (v: { email: string }) => `웹사이트의 등록 폼이 ${v.email} 주소를 위해 등록자 리스트를 보관하고 있어요.`,
+      yes: "네, 제 리스트예요",
+    },
+    confirmedList: {
+      heading: "됐어요. 리스트가 활성화됐어요.",
+      body: (v: { email: string }) =>
+        `이제 이 리스트는 ${v.email} 주소의 것이에요. 등록이 있는 날에는 짧은 요약을 보내 드려요. sendm8은 리스트에 있는 사람들에게 절대 메일을 보내지 않아요.`,
+      pitch:
+        "이 이메일로 로그인하면 누가 등록했는지 보고, 요청한 사람을 삭제하고, 사용하는 이메일 도구에 맞게 리스트를 CSV로 내보낼 수 있어요. 무료이고, Google이나 GitHub로 클릭 한 번이면 돼요.",
+      signIn: "로그인해서 리스트 보기",
+    },
     declined: {
       title: "중지됨",
       heading: "완료. 중지했어요.",
@@ -206,6 +251,12 @@ export const ko: Messages = {
     inbox_declined: "이 이메일 주소의 주인이 폼 제출 내용을 보내지 말라고 요청했어요. 본인이라면 이 주소로 sendm8에 로그인해 폼을 설정해 주세요.",
     internal_error: "저희 쪽에 문제가 생겼어요. 다시 시도해 주세요.",
     invalid_email: "올바른 이메일 주소를 입력해 주세요.",
+    list_not_found: "존재하지 않는 등록 리스트예요. 폼의 action URL을 확인해 주세요.",
+    list_paused: "이 리스트는 지금 등록을 받지 않고 있어요.",
+    list_full: "이 리스트는 가득 차서 새 등록을 받지 않아요.",
+    list_waiting: "새로 만든 리스트라서 소유자가 확인하기 전까지는 더 등록할 수 없어요. 나중에 다시 시도해 주세요.",
+    email_required: "이메일 주소를 입력해 주세요.",
+    disposable_email: (v: { domain: string }) => `계속 쓸 주소를 입력해 주세요. ${v.domain} 주소는 임시 주소예요.`,
     payload_too_large: (v: { size: string }) => `제출은 ${v.size}까지만 가능해요.`,
     field_too_large: (v: { field: string; size: string }) => `'${v.field}' 항목이 너무 길어요(최대 ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `'${v.file}' 파일이 너무 커요. 파일은 ${v.size}까지 올릴 수 있어요.`,
@@ -222,6 +273,11 @@ export const ko: Messages = {
     body: "사이트 운영자에게 전달했어요. 답장이 필요하면 입력하신 연락처로 연락할 거예요.",
     bodyNamed: "{name}에게 전달했어요. 답장이 필요하면 입력하신 연락처로 연락할 거예요.",
     pending: "메시지는 안전하게 저장됐어요. 새로 만든 폼이라서, 사이트 운영자가 이메일 주소를 확인하는 대로 전달돼요.",
+    listSent: "등록 완료",
+    listHeading: "리스트에 등록됐어요.",
+    listBody: "등록해 주셔서 감사합니다.",
+    listBodyNamed: "{name}에 등록해 주셔서 감사합니다.",
+    listPosition: "{n}번째로 등록하셨어요.",
     back: "돌아가기",
     backTo: "{host} 사이트로 돌아가기",
     received: "{time} 접수",

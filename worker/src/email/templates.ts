@@ -162,6 +162,8 @@ const ENGLISH = {
   limit: "In English: your form is near or at its monthly limit. Signing in, which is free, lifts it.",
   spam: "In English: some messages to your form went to spam this week. Worth a quick look.",
   digest: "In English: here are the messages your forms got since the last digest.",
+  confirmList: "In English: a website's sign-up form keeps its list for this address. Open the link above to confirm, or choose “Not me”.",
+  listSummary: "In English: people signed up to your lists in the last 24 hours. sendm8 never emails them.",
 };
 
 function fieldsText(data: Record<string, FieldValue>): string {
@@ -278,6 +280,85 @@ ${agentNote()}`,
       languageUrl: opts.languageUrl,
     }),
     text: `${heading}\n\n${lead(values)}${claimed ? `\n\n${t.claimedSite({ site: claimed })}` : ""}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
+  };
+}
+
+/**
+ * The one-off confirmation email for a no-account list, to its owner's address. Takes the same options as
+ * zeroSignupConfirmEmail, so sendOwnerConfirmation picks one or the other. It says plainly that sendm8 never
+ * emails the people on the list.
+ */
+export function zeroSignupListConfirmEmail(opts: Parameters<typeof zeroSignupConfirmEmail>[0]): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const all = messagesFor(locale).email;
+  const t = all.confirmList;
+  const values = { site: opts.site, email: opts.email, waiting: opts.waiting };
+  const heading = opts.scripted ? t.scriptedHeading : t.heading;
+  const lead = opts.scripted ? t.scriptedLead : t.lead;
+  const claimed = opts.claimedSite ?? null;
+  const english = locale === "en" ? "" : `\n${ENGLISH.confirmList}\n`;
+  return {
+    subject: t.subject({ site: opts.site }),
+    html: layout({
+      locale,
+      preheader: t.preheader({ waiting: opts.waiting }),
+      tag: { label: t.tag, tone: "warn" },
+      heading,
+      body: `<p style="margin:0 0 16px;">${rich(lead, values, { email: strong(opts.email) })}</p>
+${claimed ? `<p style="margin:0 0 16px;">${rich(t.claimedSite, { site: claimed }, { site: strong(claimed) })}</p>\n` : ""}<p style="margin:0 0 16px;">${escapeHtml(t.noEmail)}</p>
+<p style="margin:0 0 24px;">${button(opts.confirmUrl, t.button)}</p>
+${note(rich(t.notExpecting, { notMe: all.confirm.notMe }, { notMe: strong(all.confirm.notMe) }))}
+${note(rich(all.confirm.tip, { endpoint: opts.formEndpoint }, { endpoint: code(opts.formEndpoint) }))}
+${agentNote()}`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.confirmList,
+      languageUrl: opts.languageUrl,
+    }),
+    text: `${heading}\n\n${lead(values)}${claimed ? `\n\n${t.claimedSite({ site: claimed })}` : ""}\n\n${t.noEmail}\n\n${all.confirm.linkLabel}: ${opts.confirmUrl}\n\n${all.confirm.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
+  };
+}
+
+export interface ListGrowth {
+  name: string;
+  /** Sign-ups in the last 24 hours. */
+  added: number;
+  /** Everyone on the list now. */
+  total: number;
+}
+
+/**
+ * The daily summary of an owner's lists: counts only, never who signed up, and only on days with sign-ups.
+ * `signInEmail` is set when the lists aren't in an account yet: the button then signs in, which claims them.
+ */
+export function listSummaryEmail(opts: { lists: ListGrowth[]; openUrl: string; signInEmail?: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.listSummary;
+  const total = opts.lists.reduce((sum, l) => sum + l.added, 0);
+  const number = (n: number) => n.toLocaleString(intlTag(locale));
+  const growth = (l: ListGrowth) => t.growth({ added: number(l.added), total: number(l.total) });
+  const rows = opts.lists
+    .map(
+      (l) => `<tr><td class="e-rule" style="padding:12px 0;border-top:1px solid ${RULE};font:15px/1.5 ${FONT};"><b>${escapeHtml(l.name)}</b>: ${escapeHtml(growth(l))}</td></tr>`,
+    )
+    .join("");
+  const action = opts.signInEmail ? t.signIn : t.open;
+  const unclaimed = opts.signInEmail ? t.unclaimed({ email: opts.signInEmail }) : "";
+  return {
+    subject: t.subject({ total }),
+    html: layout({
+      locale,
+      preheader: t.preheader({ total }),
+      heading: t.heading({ total }),
+      body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>
+${unclaimed ? `<p style="margin:20px 0 0;">${rich(t.unclaimed, { email: opts.signInEmail! }, { email: strong(opts.signInEmail!) })}</p>` : ""}
+<p style="margin:20px 0 16px;">${button(opts.openUrl, action)}</p>
+${note(escapeHtml(t.noEmail), "0")}`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.listSummary,
+      languageUrl: opts.languageUrl,
+    }),
+    text: `${t.heading({ total })}\n\n${opts.lists.map((l) => `- ${l.name}: ${growth(l)}`).join("\n")}\n\n${unclaimed ? `${unclaimed}\n` : ""}${action}: ${opts.openUrl}\n\n${t.noEmail}\n${locale === "en" ? "" : `\n${ENGLISH.listSummary}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 

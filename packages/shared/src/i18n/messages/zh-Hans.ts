@@ -7,6 +7,8 @@ const submissions = (n: number) => pl(n, { other: `${n} 条新提交` });
 /** "the message" / "these messages": Chinese has no plural, but the pronoun choice still follows the count. */
 const these = (n: number) => (n === 1 ? "这条留言" : "这些留言");
 const on = (site: string | null) => (site ? ` ${site} 上` : "");
+const people = (n: number) => pl(n, { other: `${n} 人` });
+const newSignUps = (n: number) => pl(n, { other: `${n} 条新登记` });
 
 export const zhHans: Messages = {
   languageName: "简体中文",
@@ -50,6 +52,35 @@ export const zhHans: Messages = {
       tip: (v: { endpoint: string }) => `提示：如果不想让您的邮箱地址出现在网页源代码里，可以改用 ${v.endpoint} 作为表单的 action。`,
       footer: "因为有人提交表单时填写了这个地址，您才会收到这封邮件，仅此一次。链接 24 小时后失效。",
       linkLabel: "确认（或说明不是您）",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `确认 ${v.site} 上的登记名单` : "确认您的登记名单"),
+      preheader: (v: { waiting: number }) => `目前已有 ${people(v.waiting)}登记。请确认这份名单是您的。`,
+      tag: "等您确认",
+      heading: "有人在登记加入您的名单。",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site} 上` : ""}有一个登记表单通过 sendm8 为 ${v.email} 保存名单。目前已有 ${people(v.waiting)}登记。`,
+      scriptedHeading: "有人为您设置了一份登记名单。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `一个 AI 助手或设置脚本为您${v.site ? `在 ${v.site} 上` : ""}设置了一份登记名单（比如候补名单或订阅简报的输入框），并登记了一个测试地址。sendm8 为 ${v.email} 保存这份名单，供您导出。`,
+      claimedSite: (v: { site: string }) => `设置者称这份名单用于 ${v.site}。我们没有核实过这一点。`,
+      button: "确认名单",
+      notExpecting: (v: { notMe: string }) =>
+        `没想到会收到这封邮件？打开链接，选择“${v.notMe}”即可。我们会停用这份名单、删除其中的登记，以后不会再为此给您发邮件。`,
+      noEmail: "sendm8 从不给名单上的人发邮件。用这个地址登录，即可查看谁登记了，并把名单导出到您自己的邮件工具。",
+      footer: "因为有登记表单把这个地址填为名单所有者，您才会收到这封邮件，仅此一次。链接 24 小时后失效。",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `您的 sendm8 名单：${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `过去 24 小时有 ${newSignUps(v.total)}。`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}。`,
+      intro: "以下是您的名单在过去 24 小时的增长情况。",
+      growth: (v: { added: string; total: string }) => `新增 ${v.added}，共 ${v.total}`,
+      open: "打开您的名单",
+      unclaimed: (v: { email: string }) => `用 ${v.email} 登录，即可查看谁登记了并导出名单。完全免费。`,
+      signIn: "登录查看名单",
+      noEmail: "sendm8 从不给名单上的人发邮件：请导出名单，用您自己的邮件工具联系他们。",
+      footer: "每天最多一封，只在有人登记的日子发送。",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `仍在等待：${v.site ? `${v.site} 上的 ` : ""}${messages(v.waiting)}`,
@@ -142,6 +173,19 @@ export const zhHans: Messages = {
       yes: "是的，发给我",
       no: "不是我，停止发送",
     },
+    confirmList: {
+      title: "确认登记名单",
+      heading: "这份名单是您的吗？",
+      lead: (v: { email: string }) => `有一个网站的登记表单在为 ${v.email} 保存登记名单。`,
+      yes: "是的，是我的",
+    },
+    confirmedList: {
+      heading: "搞定，您的名单已启用。",
+      body: (v: { email: string }) => `这份名单现在归 ${v.email} 所有。有人登记的日子，您会收到一封简短的摘要。sendm8 从不给名单上的人发邮件。`,
+      pitch:
+        "用这个邮箱登录，即可查看谁登记了、按要求移除任何人，并把名单导出为 CSV，用于您自己的邮件工具。完全免费，用 Google 或 GitHub 一键登录。",
+      signIn: "登录查看名单",
+    },
     declined: {
       title: "已停止",
       heading: "好了，已经停掉了。",
@@ -203,6 +247,12 @@ export const zhHans: Messages = {
     inbox_declined: "这个邮箱地址的所有者已要求我们不要向其发送表单提交。如果是你本人，请用这个地址登录 sendm8 来设置表单。",
     internal_error: "我们这边出了点问题，请重试。",
     invalid_email: "请输入有效的邮箱地址。",
+    list_not_found: "此登记名单不存在。请检查表单的 action 地址。",
+    list_paused: "此名单暂不接受登记。",
+    list_full: "此名单已满，不再接受新的登记。",
+    list_waiting: "此名单是新建的，在所有者确认之前无法接受更多登记。请稍后再试。",
+    email_required: "请输入邮箱地址。",
+    disposable_email: (v: { domain: string }) => `请使用长期使用的邮箱：${v.domain} 的地址是临时邮箱。`,
     payload_too_large: (v: { size: string }) => `提交内容不能超过 ${v.size}。`,
     field_too_large: (v: { field: string; size: string }) => `字段“${v.field}”过长（最多 ${v.size}）。`,
     file_too_large: (v: { file: string; size: string }) => `“${v.file}”太大了，单个文件不能超过 ${v.size}。`,
@@ -219,6 +269,11 @@ export const zhHans: Messages = {
     body: "留言已转交给网站的负责人。如果对方需要联系你，会使用你留下的联系方式。",
     bodyNamed: "留言已转交给 {name}。如果对方需要联系你，会使用你留下的联系方式。",
     pending: "留言已安全保存。这个表单是新建的，网站负责人确认邮箱地址后，留言就会立即转交。",
+    listSent: "登记成功",
+    listHeading: "你已加入名单。",
+    listBody: "感谢你的登记。",
+    listBodyNamed: "感谢你在 {name} 登记。",
+    listPosition: "你是第 {n} 位。",
     back: "返回",
     backTo: "返回 {host}",
     received: "{time}收到",

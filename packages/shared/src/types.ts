@@ -90,6 +90,21 @@ export interface SubmitSuccess {
   status_url?: string;
 }
 
+/** The JSON answer to a sign-up to a list (`POST /l/<id>`). A repeat sign-up gets the same `position` as the first. */
+export interface ListSignUpSuccess {
+  ok: true;
+  /** The person's place on the list: 1 for the first sign-up. Places aren't reused when someone is removed. */
+  position: number;
+  /** How many people are on the list now. */
+  count: number;
+  next?: string;
+  /** Set while the list waits for its owner to confirm: the sign-up is kept all the same. */
+  pending?: "confirmation";
+  message?: string;
+  /** With `pending`: a private link that answers whether the owner has confirmed (`GET`, JSON), for 7 days. */
+  status_url?: string;
+}
+
 /** A problem with one submitted field, e.g. an `email` that isn't an email address. */
 export interface SubmitFieldError {
   field: string;

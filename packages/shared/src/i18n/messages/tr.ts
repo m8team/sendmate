@@ -8,6 +8,8 @@ const newSubmissions = (n: number) => pl(n, { other: `${n} yeni gönderim` });
 // Inserted values never take a suffix directly (its vowel would depend on how the value is read),
 // so they lean on a noun that does: "example.com sitesindeki", "ad@example.com adresine".
 const formOn = (site: string | null) => (site ? `${site} sitesindeki formunuz` : "Formunuz");
+const signedUp = (n: number) => pl(n, { other: `${n} kişi kaydoldu` });
+const newSignUps = (n: number) => pl(n, { other: `${n} yeni kayıt` });
 
 export const tr: Messages = {
   languageName: "Türkçe",
@@ -52,6 +54,36 @@ export const tr: Messages = {
       tip: (v: { endpoint: string }) => `İpucu: adresinizin sayfa kaynağında görünmemesi için form action'ı olarak bunun yerine ${v.endpoint} adresini kullanın.`,
       footer: "Bir form gönderiminde bu adres belirtildiği için bu e-postayı yalnızca bir kez alıyorsunuz. Bağlantı 24 saat geçerlidir.",
       linkLabel: "Onaylayın (ya da siz olmadığınızı bildirin)",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `${v.site} sitesindeki kayıt listenizi onaylayın` : "Kayıt listenizi onaylayın"),
+      preheader: (v: { waiting: number }) => `Şu ana kadar ${signedUp(v.waiting)}. Listenin size ait olduğunu onaylayın.`,
+      tag: "Sizi bekliyor",
+      heading: "Listenize kaydolanlar var.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site} sitesindeki bir kayıt formu` : "Bir kayıt formu"}, listesini ${v.email} adına sendm8'de tutuyor. Şu ana kadar ${signedUp(v.waiting)}.`,
+      scriptedHeading: "Sizin için bir kayıt listesi kuruldu.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Bir yapay zekâ asistanı ya da kurulum betiği sizin için ${v.site ? `${v.site} sitesinde ` : ""}bir kayıt listesi kurdu (örneğin bir bekleme listesi ya da bülten kayıt kutusu) ve bir test adresini kaydetti. sendm8, dışa aktarabilmeniz için listeyi ${v.email} adına saklıyor.`,
+      claimedSite: (v: { site: string }) => `Listeyi kuran kişiye göre liste ${v.site} sitesi için. Bunu doğrulamadık.`,
+      button: "Listeyi onayla",
+      notExpecting: (v: { notMe: string }) =>
+        `Böyle bir e-posta beklemiyor muydunuz? Bağlantıyı açıp “${v.notMe}” seçeneğini seçin. Listeyi durdururuz, kayıtlarını sileriz ve bu konuda size bir daha asla e-posta göndermeyiz.`,
+      noEmail:
+        "sendm8, listenizdeki kişilere asla e-posta göndermez. Kimlerin kaydolduğunu görmek ve listeyi kendi e-posta aracınız için dışa aktarmak üzere bu adresle giriş yapın.",
+      footer: "Bir kayıt formu bu adresi listenin sahibi olarak belirttiği için bu e-postayı yalnızca bir kez alıyorsunuz. Bağlantı 24 saat geçerlidir.",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `sendm8 listeleriniz: ${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `Son 24 saatte ${newSignUps(v.total)}.`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}.`,
+      intro: "Son 24 saatte listeleriniz şöyle büyüdü.",
+      growth: (v: { added: string; total: string }) => `${v.added} yeni, toplam ${v.total}`,
+      open: "Listelerinizi açın",
+      unclaimed: (v: { email: string }) => `Kimlerin kaydolduğunu görmek ve listeyi dışa aktarmak için ${v.email} adresiyle giriş yapın. Ücretsizdir.`,
+      signIn: "Listenizi görmek için giriş yapın",
+      noEmail: "sendm8, listenizdeki kişilere asla e-posta göndermez: listeyi dışa aktarın ve onlara kendi e-posta aracınızdan yazın.",
+      footer: "Günde en fazla bir e-posta, yalnızca birinin kaydolduğu günlerde.",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `Hâlâ bekliyor: ${messages(v.waiting)}${v.site ? ` (${v.site})` : ""}`,
@@ -150,6 +182,20 @@ export const tr: Messages = {
       yes: "Evet, teslim et",
       no: "Ben değilim, durdur",
     },
+    confirmList: {
+      title: "Kayıt listenizi onaylayın",
+      heading: "Bu liste sizin mi?",
+      lead: (v: { email: string }) => `Bir web sitesindeki kayıt formu, kaydolanların listesini ${v.email} adına tutuyor.`,
+      yes: "Evet, benim",
+    },
+    confirmedList: {
+      heading: "Tamamdır. Listeniz yayında.",
+      body: (v: { email: string }) =>
+        `Liste artık ${v.email} adresine ait. Birilerinin kaydolduğu günlerde kısa bir özet alacaksınız. sendm8, listedeki kişilere asla e-posta göndermez.`,
+      pitch:
+        "Kimlerin kaydolduğunu görmek, isteyenleri listeden çıkarmak ve listeyi kendi e-posta aracınız için CSV olarak dışa aktarmak için bu e-posta adresiyle giriş yapın. Ücretsizdir ve Google ya da GitHub ile tek tıkla olur.",
+      signIn: "Listenizi görmek için giriş yapın",
+    },
     declined: {
       title: "Durduruldu",
       heading: "Tamam. Durduruldu.",
@@ -212,6 +258,12 @@ export const tr: Messages = {
     inbox_declined: "Bu e-posta adresinin sahibi, form gönderimlerinin kendisine gönderilmemesini istedi. Bu sizseniz, form kurmak için bu adresle sendm8'e giriş yapın.",
     internal_error: "Bizim tarafımızda bir sorun oluştu. Lütfen tekrar deneyin.",
     invalid_email: "Geçerli bir e-posta adresi girin.",
+    list_not_found: "Bu kayıt listesi mevcut değil. Formun action URL'sini kontrol edin.",
+    list_paused: "Bu liste şu anda kayıt kabul etmiyor.",
+    list_full: "Bu liste dolu ve yeni kayıt kabul etmiyor.",
+    list_waiting: "Bu liste yeni ve sahibi onaylayana kadar başka kayıt kabul edemiyor. Lütfen daha sonra tekrar deneyin.",
+    email_required: "E-posta adresinizi girin.",
+    disposable_email: (v: { domain: string }) => `Lütfen kalıcı bir adres kullanın: ${v.domain} adresleri geçicidir.`,
     payload_too_large: (v: { size: string }) => `Bir gönderim en fazla ${v.size} olabilir.`,
     field_too_large: (v: { field: string; size: string }) => `“${v.field}” alanı çok uzun (en fazla ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `“${v.file}” dosyası çok büyük. Dosyalar en fazla ${v.size} olabilir.`,
@@ -228,6 +280,11 @@ export const tr: Messages = {
     body: "Mesajınız sitenin sahibine iletildi. Size dönmeleri gerekirse verdiğiniz bilgileri kullanacaklar.",
     bodyNamed: "Mesajınız {name} tarafına iletildi. Size dönmeleri gerekirse verdiğiniz bilgileri kullanacaklar.",
     pending: "Mesajınız güvenle kaydedildi. Bu form yeni; site sahibi e-posta adresini onaylar onaylamaz mesajınız iletilecek.",
+    listSent: "Kaydoldunuz",
+    listHeading: "Listedesiniz.",
+    listBody: "Kaydolduğunuz için teşekkürler.",
+    listBodyNamed: "{name} listesine kaydolduğunuz için teşekkürler.",
+    listPosition: "Sıranız: {n}.",
     back: "Geri",
     backTo: "{host} sitesine dön",
     received: "Alındı: {time}",

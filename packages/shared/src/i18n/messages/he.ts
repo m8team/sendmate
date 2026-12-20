@@ -11,6 +11,9 @@ const them = (n: number) => pl(n, { one: "אותה", other: "אותן" });
 const newMessages = (n: number) => pl(n, { one: "הודעה חדשה אחת", two: "שתי הודעות חדשות", other: `${n} הודעות חדשות` });
 
 const on = (site: string | null) => (site ? ` באתר ${site}` : "");
+/** "N people have signed up", verb first and agreeing. */
+const signedUp = (n: number) => pl(n, { one: "נרשם אדם אחד", two: "נרשמו שני אנשים", other: `נרשמו ${n} אנשים` });
+const newSignUps = (n: number) => pl(n, { one: "הרשמה חדשה אחת", two: "שתי הרשמות חדשות", other: `${n} הרשמות חדשות` });
 
 export const he: Messages = {
   languageName: "עברית",
@@ -55,6 +58,35 @@ export const he: Messages = {
       tip: (v: { endpoint: string }) => `טיפ: כדי שהכתובת שלך לא תופיע בקוד המקור של הדף, אפשר להגדיר במקום זאת את ${v.endpoint} כ־action של הטופס.`,
       footer: "המייל הזה נשלח פעם אחת בלבד, כי הכתובת הזו צוינה בשליחה של טופס. הקישור יפוג בעוד 24 שעות.",
       linkLabel: "לאשר (או לציין שזה לא אני)",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `אישור רשימת הרשמה באתר ${v.site}` : "אישור רשימת הרשמה"),
+      preheader: (v: { waiting: number }) => `עד עכשיו ${signedUp(v.waiting)}. צריך רק לאשר שהרשימה שלך.`,
+      tag: "מחכה לאישור",
+      heading: "אנשים נרשמים לרשימה שלך.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `טופס הרשמה${on(v.site)} שומר את הרשימה שלו ב־sendm8, עבור ${v.email}. עד עכשיו ${signedUp(v.waiting)}.`,
+      scriptedHeading: "הוגדרה בשבילך רשימת הרשמה.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `עוזר בינה מלאכותית או סקריפט התקנה הגדיר בשבילך רשימת הרשמה${on(v.site)}, כמו רשימת המתנה או תיבת הרשמה לניוזלטר, ורשם אליה כתובת בדיקה. sendm8 שומר את הרשימה עבור ${v.email} כדי שאפשר יהיה לייצא אותה.`,
+      claimedSite: (v: { site: string }) => `מי שהגדיר את הרשימה ציין שהיא מיועדת ל־${v.site}. לא בדקנו את זה.`,
+      button: "לאשר את הרשימה",
+      notExpecting: (v: { notMe: string }) =>
+        `לא ציפית לזה? אפשר לפתוח את הקישור ולבחור "${v.notMe}". נעצור את הרשימה, נמחק את ההרשמות שבה ולא נשלח לך עליה שום מייל נוסף.`,
+      noEmail: "sendm8 אף פעם לא שולח מיילים לאנשים ברשימה שלך. אחרי התחברות עם הכתובת הזו אפשר לראות מי נרשם ולייצא את הרשימה לכלי המייל שלך.",
+      footer: "המייל הזה נשלח פעם אחת בלבד, כי טופס הרשמה ציין את הכתובת הזו כבעלים של הרשימה. הקישור יפוג בעוד 24 שעות.",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `הרשימות שלך ב־sendm8: ${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `${newSignUps(v.total)} ב־24 השעות האחרונות.`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}.`,
+      intro: "כך גדלו הרשימות שלך ב־24 השעות האחרונות.",
+      growth: (v: { added: string; total: string }) => `חדשות: ${v.added}, סך הכול: ${v.total}`,
+      open: "לפתוח את הרשימות",
+      unclaimed: (v: { email: string }) => `אחרי התחברות עם ${v.email} אפשר לראות מי נרשם ולייצא את הרשימה. זה בחינם.`,
+      signIn: "להתחבר ולראות את הרשימה",
+      noEmail: "sendm8 אף פעם לא שולח מיילים לאנשים ברשימה שלך: אפשר לייצא אותה ולכתוב להם מכלי המייל שלך.",
+      footer: "מייל אחד ביום, ורק בימים שמישהו נרשם.",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) =>
@@ -164,6 +196,20 @@ export const he: Messages = {
       yes: "כן, להעביר",
       no: "זה לא אני, לעצור",
     },
+    confirmList: {
+      title: "אישור רשימת הרשמה",
+      heading: "הרשימה הזו שלך?",
+      lead: (v: { email: string }) => `טופס הרשמה באתר כלשהו שומר את רשימת הנרשמים שלו עבור ${v.email}.`,
+      yes: "כן, היא שלי",
+    },
+    confirmedList: {
+      heading: "סגרנו. הרשימה שלך פעילה.",
+      body: (v: { email: string }) =>
+        `הרשימה שייכת עכשיו ל־${v.email}. בימים שאנשים נרשמים יישלח אליך סיכום קצר. sendm8 אף פעם לא שולח מיילים לאנשים ברשימה.`,
+      pitch:
+        "אחרי התחברות עם המייל הזה אפשר לראות מי נרשם, להסיר את מי שמבקש, ולייצא את הרשימה כקובץ CSV לכלי המייל שלך. זה בחינם, וזה קליק אחד עם Google או GitHub.",
+      signIn: "להתחבר ולראות את הרשימה",
+    },
     declined: {
       title: "נעצר",
       heading: "בוצע. הטופס נעצר.",
@@ -226,6 +272,12 @@ export const he: Messages = {
     inbox_declined: "הבעלים של כתובת המייל הזו ביקשו שלא נשלח אליה הודעות מטפסים. אם זה אתם, אפשר להתחבר ל-sendm8 עם הכתובת הזו כדי להגדיר טפסים.",
     internal_error: "משהו השתבש אצלנו. אפשר לנסות שוב.",
     invalid_email: "יש להזין כתובת מייל תקינה.",
+    list_not_found: "רשימת ההרשמה הזו לא קיימת. כדאי לבדוק את כתובת ה־action של הטופס.",
+    list_paused: "הרשימה הזו לא מקבלת הרשמות כרגע.",
+    list_full: "הרשימה הזו מלאה ולא מקבלת הרשמות חדשות.",
+    list_waiting: "הרשימה הזו חדשה, והיא לא יכולה לקבל הרשמות נוספות עד שהבעלים שלה יאשרו אותה. כדאי לנסות שוב מאוחר יותר.",
+    email_required: "יש להזין כתובת מייל.",
+    disposable_email: (v: { domain: string }) => `יש להשתמש בכתובת קבועה: כתובות של ${v.domain} הן זמניות.`,
     payload_too_large: (v: { size: string }) => `גודל ההודעה מוגבל ל־${v.size}.`,
     field_too_large: (v: { field: string; size: string }) => `השדה "${v.field}" ארוך מדי (עד ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `הקובץ "${v.file}" גדול מדי. גודל קובץ מוגבל ל־${v.size}.`,
@@ -243,6 +295,11 @@ export const he: Messages = {
     body: "היא הועברה למי שמנהל את האתר. אם יהיה צורך לחזור אליך, ייעשה שימוש בפרטים שמסרת.",
     bodyNamed: "היא הועברה אל {name}. אם יהיה צורך לחזור אליך, ייעשה שימוש בפרטים שמסרת.",
     pending: "היא נשמרה בבטחה. הטופס הזה חדש, ולכן היא תועבר ברגע שמי שמנהל את האתר יאשר את כתובת המייל שלו.",
+    listSent: "נרשמת",
+    listHeading: "הצטרפת לרשימה.",
+    listBody: "תודה על ההרשמה.",
+    listBodyNamed: "תודה על ההרשמה לרשימה של {name}.",
+    listPosition: "המקום שלך ברשימה: {n}.",
     back: "חזרה",
     backTo: "חזרה אל {host}",
     received: "התקבלה: {time}",

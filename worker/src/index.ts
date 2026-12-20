@@ -18,6 +18,7 @@ import { mcpRoutes } from "./routes/mcp";
 import { pageRoutes } from "./routes/pages";
 import { reportRoutes } from "./routes/report";
 import { statusRoutes } from "./routes/status";
+import { listRoutes } from "./routes/lists";
 import { submitRoutes } from "./routes/submit";
 import { webhookRoutes } from "./routes/webhooks";
 import { signInPage } from "./routes/sign-in";
@@ -54,6 +55,8 @@ app.route("/mcp", mcpRoutes);
 // A form's private status link (routes/status.ts). Two path segments, so it never meets a form endpoint.
 app.route("/f/status", statusRoutes);
 app.route("/f", submitRoutes);
+// Sign-up lists (routes/lists.ts): sendm8 stores who signed up and never emails them.
+app.route("/l", listRoutes);
 app.route("/c", challengeRoutes);
 app.route("/confirm", confirmRoutes);
 app.route("/language", languageRoutes);

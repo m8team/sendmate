@@ -7,6 +7,8 @@ const responses = (n: number) => pl(n, { other: `${n} 則新回覆` });
 /** "the message" / "these messages": Chinese has no plural, but the pronoun choice still follows the count. */
 const these = (n: number) => (n === 1 ? "這則訊息" : "這些訊息");
 const on = (site: string | null) => (site ? ` ${site} 上` : "");
+const people = (n: number) => pl(n, { other: `${n} 人` });
+const newSignUps = (n: number) => pl(n, { other: `${n} 筆新登記` });
 
 export const zhHant: Messages = {
   languageName: "繁體中文",
@@ -50,6 +52,35 @@ export const zhHant: Messages = {
       tip: (v: { endpoint: string }) => `小提醒：若不想讓您的電子郵件地址出現在網頁原始碼中，可以改用 ${v.endpoint} 作為表單的 action。`,
       footer: "因為有人送出表單時填了這個地址，您才會收到這封信，而且只會收到這一次。連結將於 24 小時後失效。",
       linkLabel: "確認（或表明不是您）",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `確認 ${v.site} 的登記名單` : "確認您的登記名單"),
+      preheader: (v: { waiting: number }) => `目前已有 ${people(v.waiting)}登記。請確認這份名單是您的。`,
+      tag: "等您確認",
+      heading: "有人正在登記加入您的名單。",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site} 上` : ""}有個登記表單透過 sendm8 為 ${v.email} 保存名單。目前已有 ${people(v.waiting)}登記。`,
+      scriptedHeading: "有人幫您設定了一份登記名單。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `有個 AI 助理或設定腳本幫您${v.site ? `在 ${v.site} 上` : ""}設定了一份登記名單（例如候補名單或電子報訂閱欄），並登記了一個測試地址。sendm8 會為 ${v.email} 保存這份名單，方便您匯出。`,
+      claimedSite: (v: { site: string }) => `設定者表示這份名單是給 ${v.site} 用的。我們沒有核實過這點。`,
+      button: "確認名單",
+      notExpecting: (v: { notMe: string }) =>
+        `沒料到會收到這封信？請開啟連結並選擇「${v.notMe}」。我們會停用這份名單、刪除其中的登記，之後不會再為此寄信給您。`,
+      noEmail: "sendm8 絕不會寄信給名單上的人。使用這個地址登入，就能查看誰登記了，並把名單匯出到您自己的電子郵件工具。",
+      footer: "因為有登記表單把這個地址填為名單擁有者，您才會收到這封信，而且只會收到這一次。連結將於 24 小時後失效。",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `您的 sendm8 名單：${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `過去 24 小時有 ${newSignUps(v.total)}。`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}。`,
+      intro: "以下是您的名單在過去 24 小時的成長情形。",
+      growth: (v: { added: string; total: string }) => `新增 ${v.added}，共 ${v.total}`,
+      open: "開啟您的名單",
+      unclaimed: (v: { email: string }) => `使用 ${v.email} 登入，就能查看誰登記了並匯出名單。完全免費。`,
+      signIn: "登入查看名單",
+      noEmail: "sendm8 絕不會寄信給名單上的人：請匯出名單，再用您自己的電子郵件工具聯絡他們。",
+      footer: "每天最多一封，只在有人登記的日子寄出。",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `仍在等待：${v.site ? `${v.site} 上的 ` : ""}${messages(v.waiting)}`,
@@ -142,6 +173,19 @@ export const zhHant: Messages = {
       yes: "是，請寄給我",
       no: "不是我，停止寄送",
     },
+    confirmList: {
+      title: "確認登記名單",
+      heading: "這份名單是您的嗎？",
+      lead: (v: { email: string }) => `有個網站的登記表單正在為 ${v.email} 保存登記名單。`,
+      yes: "是，是我的",
+    },
+    confirmedList: {
+      heading: "搞定，您的名單已啟用。",
+      body: (v: { email: string }) => `這份名單現在屬於 ${v.email}。有人登記的日子，您會收到一封簡短的摘要。sendm8 絕不會寄信給名單上的人。`,
+      pitch:
+        "使用這個電子郵件地址登入，就能查看誰登記了、依要求移除任何人，並把名單匯出為 CSV，用於您自己的電子郵件工具。完全免費，用 Google 或 GitHub 一鍵就能登入。",
+      signIn: "登入查看名單",
+    },
     declined: {
       title: "已停止",
       heading: "好了，已經停用。",
@@ -203,6 +247,12 @@ export const zhHant: Messages = {
     inbox_declined: "這個電子郵件地址的擁有者已要求我們不要寄送表單提交內容給他。如果是你本人，請用這個地址登入 sendm8 來設定表單。",
     internal_error: "我們這邊出了點問題，請再試一次。",
     invalid_email: "請輸入有效的電子郵件地址。",
+    list_not_found: "這份登記名單不存在，請檢查表單的 action 網址。",
+    list_paused: "這份名單目前暫停登記。",
+    list_full: "這份名單已額滿，不再接受新的登記。",
+    list_waiting: "這份名單是新建立的，擁有者確認之前無法再接受登記。請稍後再試。",
+    email_required: "請輸入電子郵件地址。",
+    disposable_email: (v: { domain: string }) => `請使用會長期使用的電子郵件地址：${v.domain} 的地址是臨時信箱。`,
     payload_too_large: (v: { size: string }) => `送出的內容不得超過 ${v.size}。`,
     field_too_large: (v: { field: string; size: string }) => `「${v.field}」欄位過長（上限 ${v.size}）。`,
     file_too_large: (v: { file: string; size: string }) => `「${v.file}」太大了，每個檔案上限為 ${v.size}。`,
@@ -219,6 +269,11 @@ export const zhHant: Messages = {
     body: "訊息已轉交給網站負責人。如果對方需要聯絡你，會使用你留下的聯絡資料。",
     bodyNamed: "訊息已轉交給 {name}。如果對方需要聯絡你，會使用你留下的聯絡資料。",
     pending: "訊息已安全保存。這個表單是新建立的，網站負責人確認電子郵件地址後，就會立刻轉交。",
+    listSent: "登記成功",
+    listHeading: "你已加入名單。",
+    listBody: "感謝你的登記。",
+    listBodyNamed: "感謝你在 {name} 登記。",
+    listPosition: "你是第 {n} 位。",
     back: "返回",
     backTo: "返回 {host}",
     received: "{time}收到",

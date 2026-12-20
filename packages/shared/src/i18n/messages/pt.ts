@@ -8,6 +8,8 @@ const isWaiting = (n: number) => pl(n, { one: `há ${n} mensagem esperando`, oth
 const receiveThem = (n: number) => pl(n, { one: "recebê-la", other: "recebê-las" });
 const newSubmissions = (n: number) => pl(n, { one: `${n} envio novo`, other: `${n} envios novos` });
 const onSite = (site: string | null) => (site ? ` em ${site}` : "");
+const signedUp = (n: number) => pl(n, { one: `${n} pessoa se inscreveu`, other: `${n} pessoas se inscreveram` });
+const newSignUps = (n: number) => pl(n, { one: `${n} inscrição nova`, other: `${n} inscrições novas` });
 
 export const pt: Messages = {
   languageName: "Português",
@@ -52,6 +54,36 @@ export const pt: Messages = {
       tip: (v: { endpoint: string }) => `Dica: para não deixar seu endereço exposto no código da página, use ${v.endpoint} como action do formulário.`,
       footer: "Você está recebendo este e-mail uma única vez porque alguém enviou um formulário destinado a este endereço. O link expira em 24 horas.",
       linkLabel: "Confirmar (ou dizer que não é você)",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `Confirme sua lista de inscrição em ${v.site}` : "Confirme sua lista de inscrição"),
+      preheader: (v: { waiting: number }) => `Até agora, ${signedUp(v.waiting)}. Confirme que a lista é sua.`,
+      tag: "Esperando por você",
+      heading: "Tem gente se inscrevendo na sua lista.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Um formulário de inscrição${onSite(v.site)} guarda a lista dele no sendm8, para ${v.email}. Até agora, ${signedUp(v.waiting)}.`,
+      scriptedHeading: "Configuraram uma lista de inscrição para você.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `Um assistente de IA ou um script de configuração configurou uma lista de inscrição${onSite(v.site)} para você, como uma lista de espera ou um campo de inscrição em newsletter, e inscreveu um endereço de teste. O sendm8 guarda a lista para ${v.email}, para que você possa exportá-la.`,
+      claimedSite: (v: { site: string }) => `Quem configurou diz que a lista é para ${v.site}. Não verificamos isso.`,
+      button: "Confirmar a lista",
+      notExpecting: (v: { notMe: string }) =>
+        `Não estava esperando por isso? Abra o link e escolha “${v.notMe}”. Vamos desativar a lista, apagar as inscrições dela e nunca mais mandar e-mails sobre ela.`,
+      noEmail:
+        "O sendm8 nunca manda e-mails para as pessoas da sua lista. Entre com este endereço para ver quem se inscreveu e exportar a lista para a sua própria ferramenta de e-mail.",
+      footer: "Você está recebendo este e-mail uma única vez porque um formulário de inscrição indicou este endereço como dono da lista. O link expira em 24 horas.",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `Suas listas do sendm8: ${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `${newSignUps(v.total)} nas últimas 24 horas.`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}.`,
+      intro: "Veja como suas listas cresceram nas últimas 24 horas.",
+      growth: (v: { added: string; total: string }) => `novas: ${v.added}, total: ${v.total}`,
+      open: "Abrir suas listas",
+      unclaimed: (v: { email: string }) => `Entre com ${v.email} para ver quem se inscreveu e exportar a lista. É grátis.`,
+      signIn: "Entre para ver sua lista",
+      noEmail: "O sendm8 nunca manda e-mails para as pessoas da sua lista: exporte a lista e escreva para elas da sua própria ferramenta de e-mail.",
+      footer: "Um e-mail por dia, e só nos dias em que alguém se inscreve.",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `Ainda esperando: ${messages(v.waiting)}${onSite(v.site)}`,
@@ -160,6 +192,20 @@ export const pt: Messages = {
       yes: "Sim, pode entregar",
       no: "Não sou eu, desative",
     },
+    confirmList: {
+      title: "Confirme sua lista de inscrição",
+      heading: "Esta lista é sua?",
+      lead: (v: { email: string }) => `O formulário de inscrição de um site guarda a lista de inscritos dele para ${v.email}.`,
+      yes: "Sim, é minha",
+    },
+    confirmedList: {
+      heading: "Tudo certo. Sua lista está no ar.",
+      body: (v: { email: string }) =>
+        `A lista agora é de ${v.email}. Você vai receber um resumo curto nos dias em que alguém se inscrever. O sendm8 nunca manda e-mails para as pessoas da lista.`,
+      pitch:
+        "Entre com este e-mail para ver quem se inscreveu, remover quem pedir e exportar a lista em CSV para a sua própria ferramenta de e-mail. É grátis e leva um clique com Google ou GitHub.",
+      signIn: "Entre para ver sua lista",
+    },
     declined: {
       title: "Desativado",
       heading: "Pronto. Está desativado.",
@@ -222,6 +268,12 @@ export const pt: Messages = {
     inbox_declined: "O dono deste endereço de e-mail pediu para não enviarmos mensagens de formulários para ele. Se for você, entre no sendm8 com este endereço para configurar formulários.",
     internal_error: "Algo deu errado do nosso lado. Tente de novo.",
     invalid_email: "Digite um endereço de e-mail válido.",
+    list_not_found: "Esta lista de inscrição não existe. Confira a URL de action do formulário.",
+    list_paused: "Esta lista não está aceitando inscrições no momento.",
+    list_full: "Esta lista está cheia e não está aceitando novas inscrições.",
+    list_waiting: "Esta lista é nova e não pode aceitar mais inscrições até que o dono a confirme. Tente de novo mais tarde.",
+    email_required: "Digite seu endereço de e-mail.",
+    disposable_email: (v: { domain: string }) => `Use um endereço que você vai manter: endereços ${v.domain} são temporários.`,
     payload_too_large: (v: { size: string }) => `Os envios têm limite de ${v.size}.`,
     field_too_large: (v: { field: string; size: string }) => `O campo “${v.field}” é longo demais (máximo de ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `“${v.file}” é grande demais. Os arquivos têm limite de ${v.size}.`,
@@ -240,6 +292,11 @@ export const pt: Messages = {
     bodyNamed: "Ela foi encaminhada para {name}. Se precisarem falar com você, vão usar os dados que você informou.",
     pending:
       "Ela está guardada em segurança. Este formulário é novo, então ela será encaminhada assim que quem cuida do site confirmar o endereço de e-mail.",
+    listSent: "Inscrição feita",
+    listHeading: "Você está na lista.",
+    listBody: "Obrigado por se inscrever.",
+    listBodyNamed: "Obrigado por se inscrever na lista de {name}.",
+    listPosition: "Você é o número {n}.",
     back: "Voltar",
     backTo: "Voltar para {host}",
     received: "Recebida: {time}",

@@ -3,6 +3,7 @@ import type { Messages } from "./en";
 
 const pl = plural("ja");
 const messages = (n: number) => pl(n, { other: `${n}件のメッセージ` });
+const people = (n: number) => pl(n, { other: `${n}人` });
 const on = (site: string | null) => (site ? `${site}の` : "");
 
 export const ja: Messages = {
@@ -48,6 +49,36 @@ export const ja: Messages = {
       tip: (v: { endpoint: string }) => `ヒント：ページのソースにメールアドレスを載せたくない場合は、代わりに${v.endpoint}をフォームのactionに指定してください。`,
       footer: "フォーム送信でこのアドレスが指定されたため、このメールを一度だけお送りしています。リンクの有効期限は24時間です。",
       linkLabel: "確認する（ご本人でない場合もこちら）",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `${v.site}の登録リストを確認してください` : "登録リストを確認してください"),
+      preheader: (v: { waiting: number }) => `これまでに${people(v.waiting)}が登録しています。あなたのリストであることを確認してください。`,
+      tag: "確認待ち",
+      heading: "あなたのリストに登録が集まっています。",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site}の` : "ある"}登録フォームが、${v.email}のためにsendm8でリストを管理しています。これまでに${people(v.waiting)}が登録しています。`,
+      scriptedHeading: "あなたのための登録リストが設定されました。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `AIアシスタントまたはセットアップ用のスクリプトが、${on(v.site)}登録リスト（ウェイティングリストやニュースレターの登録欄など）をあなたのために設定し、テスト用のアドレスを登録しました。sendm8はこのリストを${v.email}のために保管し、エクスポートできるようにしています。`,
+      claimedSite: (v: { site: string }) => `設定した人によると、このリストは${v.site}用です。この点は確認していません。`,
+      button: "リストを確認する",
+      notExpecting: (v: { notMe: string }) =>
+        `お心当たりがない場合は、リンクを開いて「${v.notMe}」を選んでください。リストを停止して登録内容を削除し、この件で今後メールをお送りすることはありません。`,
+      noEmail:
+        "sendm8がリストの登録者にメールを送ることはありません。このアドレスでサインインすると、誰が登録したかを確認し、お使いのメール配信ツール用にリストをエクスポートできます。",
+      footer: "登録フォームでこのアドレスがリストの所有者として指定されたため、このメールを一度だけお送りしています。リンクの有効期限は24時間です。",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `sendm8のリスト：新しい登録${pl(v.total, { other: `${v.total}件` })}`,
+      preheader: (v: { total: number }) => `過去24時間に新しい登録が${pl(v.total, { other: `${v.total}件` })}ありました。`,
+      heading: (v: { total: number }) => `新しい登録が${pl(v.total, { other: `${v.total}件` })}あります。`,
+      intro: "過去24時間のリストの増え方です。",
+      growth: (v: { added: string; total: string }) => `新規${v.added}件・合計${v.total}件`,
+      open: "リストを開く",
+      unclaimed: (v: { email: string }) => `${v.email}でサインインすると、誰が登録したかを確認し、リストをエクスポートできます。無料です。`,
+      signIn: "サインインしてリストを見る",
+      noEmail: "sendm8がリストの登録者にメールを送ることはありません。リストをエクスポートして、お使いのメール配信ツールから連絡してください。",
+      footer: "このメールは1日1通まで、登録があった日にだけお送りします。",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `まだ受け取り待ちです：${on(v.site)}${messages(v.waiting)}`,
@@ -142,6 +173,20 @@ export const ja: Messages = {
       yes: "はい、届けてください",
       no: "私ではありません（停止する）",
     },
+    confirmList: {
+      title: "登録リストの確認",
+      heading: "このリストはあなたのものですか？",
+      lead: (v: { email: string }) => `ウェブサイトの登録フォームが、${v.email}のために登録者のリストを保管しています。`,
+      yes: "はい、私のリストです",
+    },
+    confirmedList: {
+      heading: "完了です。リストが有効になりました。",
+      body: (v: { email: string }) =>
+        `このリストは${v.email}のものになりました。登録があった日には、短いまとめをお送りします。sendm8がリストの登録者にメールを送ることはありません。`,
+      pitch:
+        "このメールアドレスでサインインすると、誰が登録したかを確認したり、希望した人を削除したり、お使いのメール配信ツール用にリストをCSVでエクスポートしたりできます。無料で、GoogleかGitHubならワンクリックです。",
+      signIn: "サインインしてリストを見る",
+    },
     declined: {
       title: "停止しました",
       heading: "完了。停止しました。",
@@ -204,6 +249,12 @@ export const ja: Messages = {
     inbox_declined: "このメールアドレスの所有者から、フォームの送信内容を送らないよう依頼されています。ご本人の場合は、このアドレスでsendm8にログインしてフォームを設定してください。",
     internal_error: "こちら側で問題が発生しました。もう一度お試しください。",
     invalid_email: "有効なメールアドレスを入力してください。",
+    list_not_found: "この登録リストは存在しません。フォームのaction URLを確認してください。",
+    list_paused: "このリストは現在、登録を受け付けていません。",
+    list_full: "このリストは定員に達したため、新しい登録を受け付けていません。",
+    list_waiting: "このリストは新しいため、所有者が確認するまで登録を受け付けられません。しばらくしてからもう一度お試しください。",
+    email_required: "メールアドレスを入力してください。",
+    disposable_email: (v: { domain: string }) => `${v.domain}のアドレスは一時的なものです。今後も使うアドレスを入力してください。`,
     payload_too_large: (v: { size: string }) => `送信できるサイズは${v.size}までです。`,
     field_too_large: (v: { field: string; size: string }) => `「${v.field}」欄が長すぎます（上限${v.size}）。`,
     file_too_large: (v: { file: string; size: string }) => `「${v.file}」は大きすぎます。ファイルは${v.size}までです。`,
@@ -220,6 +271,11 @@ export const ja: Messages = {
     body: "サイトの運営者にお渡ししました。返信が必要な場合は、ご入力いただいた連絡先に連絡があります。",
     bodyNamed: "{name}にお渡ししました。返信が必要な場合は、ご入力いただいた連絡先に連絡があります。",
     pending: "メッセージは安全に保存されています。このフォームは新しいため、サイトの運営者がメールアドレスを確認しだい、お届けします。",
+    listSent: "登録しました",
+    listHeading: "リストに登録されました。",
+    listBody: "ご登録ありがとうございます。",
+    listBodyNamed: "{name}へのご登録ありがとうございます。",
+    listPosition: "あなたは{n}番目です。",
     back: "戻る",
     backTo: "{host}に戻る",
     received: "受信：{time}",

@@ -33,6 +33,10 @@ export type Limits = {
   queriesPerInvocation: number;
   submissionRetentionDays: number;
   pendingFormRetentionDays: number;
+  subscribersPerList: number;
+  subscribersPerUnclaimedList: number;
+  subscribersPerUnconfirmedList: number;
+  subscribersPerUser: number;
   opsAlertsPerTypePerDay: number;
   errorEventsPerDay: number;
   errorRetentionDays: number;
@@ -137,6 +141,21 @@ export const LIMITS: Limits = {
    * messages and files. Owners who confirm do so within minutes. 0 keeps them.
    */
   pendingFormRetentionDays: 30,
+
+  // ── Lists (/l/): sign-ups are stored, never emailed ──
+  // A subscriber row is about 0.5 KB with its indexes (2.5 KB at most, with every field at its cap), so an
+  // account's lists at their cap take about 12 MB of D1's 500 MB, and every list sign-up is one row written.
+  /** People on one list in an account. Past it, new sign-ups are refused; people already on it still get their place. */
+  subscribersPerList: 10_000,
+  /** People on one list that isn't in an account yet. Signing in lifts it to subscribersPerList. */
+  subscribersPerUnclaimedList: 1_000,
+  /**
+   * Sign-ups a no-account list takes before its owner confirms it. Nobody has vouched for such a list, and a
+   * script can open them for addresses it doesn't own, so this bounds what one can store meanwhile.
+   */
+  subscribersPerUnconfirmedList: 100,
+  /** People across all of one account's lists. */
+  subscribersPerUser: 25_000,
 
   // ── Operator alerts and error tracking (ALERT_WEBHOOK_URL, /app/admin) ──
   /** Alerts of one kind (sign-ups, new forms, held submissions…) posted per day. The rest are muted until tomorrow (UTC). */
