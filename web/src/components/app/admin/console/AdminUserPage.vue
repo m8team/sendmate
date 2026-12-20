@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * /app/admin/user?id=…: one account. Email, sign-up, recent sessions (time and browser; session IPs
- * aren't shown), how they heard about sendm8, their forms with volumes, and suspend / lift.
+ * aren't shown), how they heard about sendm8, their forms with volumes and their lists with people against
+ * each list's cap and the account's, apart, and suspend / lift.
  */
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import type { AdminUserDetailDto } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
@@ -14,7 +15,7 @@ import { ago, languageName } from '../pulse';
 import { formStatusTag } from '../adminRules';
 import { useAdminAction } from '../useAdminAction';
 import AdminFrame from './AdminFrame.vue';
-import { browserHint, formLink, FORM_STATUS_LABELS, KIND_LABELS } from './consoleRules';
+import { browserHint, fillLevel, formLink, FORM_STATUS_LABELS, ofCap } from './consoleRules';
 
 const id = ref('');
 const detail = ref<AdminUserDetailDto | null>(null);
@@ -24,6 +25,8 @@ const suspending = ref(false);
 const reason = ref('');
 const { busy, run } = useAdminAction();
 const when = (at: number | null) => (at ? `${new Date(at).toISOString().replace('T', ' ').slice(0, 16)} UTC` : '—');
+const formRows = computed(() => (detail.value?.forms ?? []).filter((f) => f.kind !== 'list'));
+const listRows = computed(() => (detail.value?.forms ?? []).filter((f) => f.kind === 'list'));
 const heard = (s: string | null) => (s ? (HEARD_FROM_LABELS[s as keyof typeof HEARD_FROM_LABELS] ?? s) : 'Not asked yet');
 
 async function load() {
@@ -111,16 +114,14 @@ onMounted(() => {
       </section>
 
       <section class="office-section" aria-labelledby="ud-forms">
-        <h2 id="ud-forms" class="office-title">
-          Forms ({{ detail.forms.filter((f) => f.kind !== 'list').length }})<template v-if="detail.forms.some((f) => f.kind === 'list')"> and lists ({{ detail.forms.filter((f) => f.kind === 'list').length }})</template>
-        </h2>
-        <p v-if="!detail.forms.length" class="office-empty">No forms or lists.</p>
+        <h2 id="ud-forms" class="office-title">Forms ({{ formRows.length }})</h2>
+        <p v-if="!formRows.length" class="office-empty">No forms.</p>
         <div v-else class="table-wrap">
           <table class="table office-stack">
-            <caption class="sr-only">Forms and lists. A list's figures are sign-ups: people on it, and its newest sign-up.</caption>
+            <caption class="sr-only">Forms, with submissions this month and in the last 30 days</caption>
             <thead>
               <tr>
-                <th scope="col">Form or list</th>
+                <th scope="col">Form</th>
                 <th scope="col">Status</th>
                 <th scope="col" class="num">Month</th>
                 <th scope="col" class="num">30 days</th>
@@ -128,23 +129,58 @@ onMounted(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="f in detail.forms" :key="f.id">
+              <tr v-for="f in formRows" :key="f.id">
                 <td>
                   <a :href="formLink(f.id)">{{ f.name }}</a><br />
-                  <span class="mono muted ud-id">
-                    <span class="tag" :class="f.kind === 'list' ? 'tag-kind-list' : 'tag-plain'">{{ KIND_LABELS[f.kind] }}</span> {{ f.id }}<template v-if="f.kind !== 'list'"> · {{ f.channels }} channel{{ f.channels === 1 ? '' : 's' }}</template>
-                  </span>
+                  <span class="mono muted ud-id">{{ f.id }} · {{ f.channels }} channel{{ f.channels === 1 ? '' : 's' }}</span>
                 </td>
                 <td data-label="Status"><span class="tag" :class="formStatusTag[f.status]">{{ FORM_STATUS_LABELS[f.status] }}</span></td>
-                <template v-if="f.kind === 'list'">
-                  <td class="num tabular" data-label="People" colspan="2">{{ (f.people ?? 0).toLocaleString('en-GB') }} {{ f.people === 1 ? 'person' : 'people' }}</td>
-                  <td class="muted" data-label="Last sign-up">{{ f.lastSignUpAt ? ago(f.lastSignUpAt, clock) : '—' }}</td>
-                </template>
-                <template v-else>
-                  <td class="num tabular" data-label="Month">{{ f.submissionsMonth }}</td>
-                  <td class="num tabular" data-label="30 days">{{ f.submissions30d }}</td>
-                  <td class="muted" data-label="Last">{{ f.lastSubmissionAt ? ago(f.lastSubmissionAt, clock) : '—' }}</td>
-                </template>
+                <td class="num tabular" data-label="Month">{{ f.submissionsMonth }}</td>
+                <td class="num tabular" data-label="30 days">{{ f.submissions30d }}</td>
+                <td class="muted" data-label="Last">{{ f.lastSubmissionAt ? ago(f.lastSubmissionAt, clock) : '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="office-section" aria-labelledby="ud-lists">
+        <h2 id="ud-lists" class="office-title">Lists ({{ listRows.length }})</h2>
+        <p v-if="listRows.length" class="ud-total tabular">
+          {{ ofCap(detail.lists.people, detail.lists.cap) }} people across their lists, the most an account’s lists can hold together<span
+            v-if="fillLevel(detail.lists.people, detail.lists.cap) !== 'ok'"
+            class="tag ud-fill"
+            :class="fillLevel(detail.lists.people, detail.lists.cap) === 'full' ? 'tag-signal' : 'tag-warn'"
+            >{{ fillLevel(detail.lists.people, detail.lists.cap) === 'full' ? 'Full' : 'Near the cap' }}</span
+          >. Counts only: who signed up is theirs.
+        </p>
+        <p v-if="!listRows.length" class="office-empty">No lists.</p>
+        <div v-else class="table-wrap">
+          <table class="table office-stack">
+            <caption class="sr-only">Lists, with people against each list's cap and sign-ups in the last 7 days</caption>
+            <thead>
+              <tr>
+                <th scope="col">List</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="num">People</th>
+                <th scope="col" class="num">7 days</th>
+                <th scope="col">Newest</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="f in listRows" :key="f.id">
+                <td>
+                  <a :href="formLink(f.id)">{{ f.name }}</a><br />
+                  <span class="mono muted ud-id">{{ f.id }}</span>
+                </td>
+                <td data-label="Status"><span class="tag" :class="formStatusTag[f.status]">{{ FORM_STATUS_LABELS[f.status] }}</span></td>
+                <td class="num tabular" data-label="People">
+                  {{ ofCap(f.people ?? 0, f.cap ?? 0) }}<span v-if="fillLevel(f.people ?? 0, f.cap ?? 0) !== 'ok'" class="muted">
+                    · {{ fillLevel(f.people ?? 0, f.cap ?? 0) === 'full' ? 'full' : 'near cap' }}</span
+                  >
+                </td>
+                <td class="num tabular" data-label="7 days">{{ (f.signUps7d ?? 0).toLocaleString('en-GB') }}</td>
+                <td class="muted" data-label="Newest">{{ f.lastSignUpAt ? ago(f.lastSignUpAt, clock) : '—' }}</td>
               </tr>
             </tbody>
           </table>
@@ -194,5 +230,13 @@ onMounted(() => {
 }
 .ud-id {
   font-size: var(--fs-2xs);
+}
+.ud-total {
+  margin-bottom: var(--s-3);
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+}
+.ud-fill {
+  margin-inline-start: var(--s-2);
 }
 </style>

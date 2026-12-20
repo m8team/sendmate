@@ -59,8 +59,8 @@ function onBackdrop(e: MouseEvent) {
         <input :id="reasonId" v-model="reason" class="input" maxlength="200" autocomplete="off" placeholder="plus-alias flood, 19 Dec" />
       </div>
       <p class="sheet-note">
-        Blocks refuse new submissions; they don’t touch what’s stored. An email block covers its +tags on any domain, though on a few mail hosts a +tag is a separate mailbox. A website block matches the
-        Origin and Referer headers, which browsers send honestly but scripts can fake or leave out, so it stops a form on that site, not a
+        Blocks refuse new submissions and sign-ups; they don’t touch what’s stored. An email block covers its +tags on any domain, though on a few mail hosts a +tag is a separate mailbox. A website block matches the
+        Origin and Referer headers, which browsers send honestly but scripts can fake or leave out, so it stops a form or list on that site, not a
         determined attacker.
       </p>
     </div>

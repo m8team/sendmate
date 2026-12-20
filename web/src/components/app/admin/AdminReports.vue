@@ -5,7 +5,7 @@ import Icon from '../../ui/Icon.vue';
 import { api } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
 import { ago, dayMonth } from '../InboxUtils';
-import { disableReasonFor, formStatusTag, reasonTag } from './adminRules';
+import { disableReasonFor, formStatusTag, reasonTag, reportsAbout } from './adminRules';
 import { useAdminAction } from './useAdminAction';
 
 /** 02 Abuse reports: resolve them, disable the form or list with a reason, or restore it. Each says which it's about. */
@@ -70,7 +70,9 @@ onMounted(loadReports);
 <template>
   <section class="office-section" aria-labelledby="office-reports">
     <div class="office-bar">
-      <h2 id="office-reports" class="office-title">{{ showAll ? 'All reports' : 'Open reports' }}</h2>
+      <h2 id="office-reports" class="office-title">
+        {{ showAll ? 'All reports' : 'Open reports' }}<span v-if="reports.length" class="muted office-about"> · {{ reportsAbout(reports) }}</span>
+      </h2>
       <label class="office-toggle">
         <input v-model="showAll" type="checkbox" class="switch" @change="loadReports" />
         <span>Include resolved</span>
@@ -220,5 +222,9 @@ onMounted(loadReports);
   .office-actions {
     justify-content: flex-start;
   }
+}
+.office-about {
+  font-weight: 400;
+  font-size: var(--fs-xs);
 }
 </style>
