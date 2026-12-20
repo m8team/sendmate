@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * /app/admin/live: newest submissions or new forms, with every request detail on the row, filters that
+ * /app/admin/live: "Right now" (is something spiking?) and the emergency switch first, since this is
+ * the page to act from; then the feed: newest submissions or new forms, with every request detail on the row, filters that
  * live in the URL (so a filtered view can be shared or bookmarked), the biggest groups in the window,
  * and the bulk disable for a flood of unconfirmed no-account forms.
  */
@@ -12,6 +13,8 @@ import { friendlyError } from '../../../../lib/api/errors';
 import { ago } from '../pulse';
 import { formStatusTag } from '../adminRules';
 import AdminFrame from './AdminFrame.vue';
+import NowStrip from './NowStrip.vue';
+import EmergencySwitch from './EmergencySwitch.vue';
 import BlockButton from './BlockButton.vue';
 import BulkDisable from './BulkDisable.vue';
 import OffenderList from './OffenderList.vue';
@@ -199,8 +202,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <AdminFrame page="live" title="Live activity" sub="Newest first, with everything each request told us. Tap a value to filter by it.">
+  <AdminFrame page="live" title="Live" sub="What’s happening right now, the emergency switch, and the newest activity with everything each request told us.">
+    <div class="lv-now">
+      <NowStrip />
+      <EmergencySwitch />
+    </div>
+    <h2 id="lv-activity" class="office-title lv-title">Activity</h2>
     <p class="lv-intro">
+      Newest first. Tap a value to filter by it.
       Only what was stored: submissions kept (including spam and held ones) and forms created. A request that was refused, such as one through
       Tor, from a blocked IP, inbox or site, over a limit or while new forms were paused, stores nothing, so it never appears here; nor does
       honeypot spam, or spam while load shedding is on. Country, IP hash, site and domain filters look back 7 days at most.
@@ -390,6 +399,15 @@ onMounted(() => {
 <style scoped src="../admin-section.css"></style>
 <style scoped src="./console.css"></style>
 <style scoped>
+.lv-now > :deep(.es) {
+  margin-top: var(--s-5);
+}
+.lv-title {
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+  margin-bottom: var(--s-2);
+}
 .lv-intro {
   max-width: 70ch;
   margin-bottom: var(--s-4);

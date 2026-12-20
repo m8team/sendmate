@@ -92,7 +92,7 @@ onMounted(async () => {
       <div class="notice-body">
         <p>
           Switched off {{ since(now.pause.since, now.at) }}<template v-if="now.pause.by"> by {{ now.pause.by }}</template><template v-if="now.pause.reason">: “{{ now.pause.reason }}”</template>.
-          Existing forms and account forms still work. <a href="/app/admin#switch">Turn it back on</a>
+          Existing forms and account forms still work. <a href="/app/admin/live#switch">Turn it back on</a>
         </p>
       </div>
     </div>
