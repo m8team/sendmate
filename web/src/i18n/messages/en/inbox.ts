@@ -87,6 +87,8 @@ export const inbox = {
     backToInbox: 'Back to the inbox',
     refreshFailed: (v: { reason: string }) => `Couldn’t refresh: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `Couldn’t load more: ${v.reason}`,
+    /** Toast when an email’s “View submission” link can’t open it (deleted, or not this form’s). */
+    openLinkFailed: (v: { reason: string }) => `Couldn’t open the linked submission: ${v.reason}`,
   },
 
   /** The shortcut cheat sheet under the list. Each word follows its key: "j k move", "↵ open". */

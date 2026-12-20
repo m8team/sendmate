@@ -60,6 +60,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: '받은편지함으로 돌아가기',
     refreshFailed: (v: { reason: string }) => `새로고침하지 못했어요: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `더 불러오지 못했어요: ${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `링크된 제출을 열지 못했어요: ${v.reason}`,
   },
 
   keys: { move: '이동', open: '열기', star: '별표', select: '선택', search: '검색' },

@@ -10,7 +10,9 @@ interface Props {
 }
 const { sponsorUrl } = Astro.props;
 
-const faqs = [
+type Faq = { q: string; a: string[]; link?: { href: string; label: string; external?: boolean } };
+
+const faqs: Faq[] = [
   {
     q: 'Right, what’s the catch?',
     a: [
@@ -21,7 +23,7 @@ const faqs = [
   {
     q: 'So how do you pay for it?',
     a: [
-      'sendm8 is built to run on Cloudflare’s free plan and free email allowances, which is exactly why the limits exist. The real costs are a domain name and our time.',
+      'sendm8 is built to run on Cloudflare’s free plan and a fixed email allowance, which is exactly why the limits exist. The real costs are a paid Resend plan for the notification emails, a domain name and our time.',
       'If it ever outgrows the free plans, Cloudflare’s next step up is a few dollars a month. Donations and sponsors cover that. There are no ads, investors or data deals behind it.',
     ],
   },
@@ -62,14 +64,19 @@ const faqs = [
       'If you need the data to stay in a particular place, self-hosting lets you choose your own Cloudflare account and settings.',
     ],
   },
-  {
-    q: 'Can I sponsor it?',
-    a: [
-      'Yes please, and thank you. Sponsorship pays for the running costs and gives us time to work on it. You don’t get more limits for it: the plan is the same for everyone, sponsor or not.',
-      'Can’t spare money? Reporting bugs, fixing docs and telling a mate about it helps just as much.',
-    ],
-    link: { href: sponsorUrl, label: 'Sponsor sendm8 on GitHub', external: true },
-  },
+  // Only with somewhere to send the money: site.sponsorUrl is empty until the Sponsors profile exists.
+  ...(sponsorUrl
+    ? [
+        {
+          q: 'Can I sponsor it?',
+          a: [
+            'Yes please, and thank you. Sponsorship pays for the running costs and gives us time to work on it. You don’t get more limits for it: the plan is the same for everyone, sponsor or not.',
+            'Can’t spare money? Reporting bugs, fixing docs and telling a mate about it helps just as much.',
+          ],
+          link: { href: sponsorUrl, label: 'Sponsor sendm8 on GitHub', external: true },
+        },
+      ]
+    : []),
 ];
 ---
 

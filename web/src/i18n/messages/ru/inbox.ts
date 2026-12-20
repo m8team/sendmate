@@ -66,6 +66,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: 'Назад во входящие',
     refreshFailed: (v: { reason: string }) => `Не удалось обновить: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `Не удалось загрузить ещё: ${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `Не удалось открыть заявку по ссылке: ${v.reason}`,
   },
 
   keys: { move: 'листать', open: 'открыть', star: 'в избранное', select: 'выбрать', search: 'поиск' },

@@ -90,12 +90,12 @@ Every feature and every limit. There’s one plan, so this is all of it.
 | No. | Contents | Qty / limit | Value |
 |:---|:---|:---|---:|
 | 001 | **Forms and a dashboard inbox.** Search, star, filter, bulk-tidy, and a spam folder to double-check. | 100 forms<br>1,000 / form / month | 0.00 |
-| 002 | **Email notifications.** Instant up to the daily cap, then one tidy digest instead of forty pings. | 10 instant / day<br>∞ with your own key | 0.00 |
+| 002 | **Email notifications.** Instant up to the daily cap, then one tidy digest instead of forty pings. | 50 instant / day<br>∞ with your own key | 0.00 |
 | 003 | **Discord, Slack, Telegram and signed webhooks.** Automatic retries and a “send test” button on every channel. | ∞ | 0.00 |
 | 004 | **Spam and abuse protection.** Five layers, a phishing guard, a public report page. | 5 layers | 0.00 |
 | 005 | **File uploads** to R2, with hard storage caps. | 5 MB / file | 0.00 |
 | 006 | **CSV and JSON export.** It’s your data. There’s no fee to get it back. | ∞ | 0.00 |
-| 007 | **Zero-signup endpoints** you can claim later. | 100 / month until claimed | 0.00 |
+| 007 | **Zero-signup endpoints** you can claim later. | 200 / month until claimed | 0.00 |
 | 008 | **The source code.** All of it, self-hostable in one click. | AGPL-3.0 | 0.00 |
 | | | **Total** | **0.00** |
 

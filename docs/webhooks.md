@@ -24,10 +24,13 @@ X-Sendm8-Signature: t=1757930400,v1=5f2b…
     "subject": null,
     "replyTo": "ada@example.com",
     "referrer": "https://yoursite.com/contact",
-    "country": "GB"
+    "country": "GB",
+    "files": []
   }
 }
 ```
+
+`files` lists uploaded files, each with `field`, `name`, `size`, `type` and a signed download `url` that expires. It's empty when nothing was uploaded.
 
 The **Send test** button sends the same shape with `"event": "test"`.
 

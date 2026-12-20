@@ -74,6 +74,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: 'חזרה לדואר הנכנס',
     refreshFailed: (v: { reason: string }) => `לא הצלחנו לרענן: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `לא הצלחנו לטעון עוד: ${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `לא הצלחנו לפתוח את ההודעה מהקישור: ${v.reason}`,
   },
 
   keys: { move: 'מעבר', open: 'פתיחה', star: 'כוכב', select: 'בחירה', search: 'חיפוש' },

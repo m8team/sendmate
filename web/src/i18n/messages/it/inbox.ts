@@ -69,6 +69,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: 'Torna alla posta in arrivo',
     refreshFailed: (v: { reason: string }) => `Impossibile aggiornare: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `Impossibile caricarne altri: ${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `Impossibile aprire il messaggio collegato: ${v.reason}`,
   },
 
   keys: { move: 'scorri', open: 'apri', star: 'stella', select: 'seleziona', search: 'cerca' },
