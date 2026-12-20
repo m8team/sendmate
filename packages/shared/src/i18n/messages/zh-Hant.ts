@@ -118,12 +118,12 @@ export const zhHant: Messages = {
       heading: "您的檔案儲存空間快滿了。",
       lead: (v: { used: string; limit: string; account: boolean }) =>
         v.account
-          ? `透過您的表單上傳的檔案占用了帳戶 ${v.limit} 空間中的 ${v.used}。`
-          : `透過您的表單上傳的檔案占用了無帳戶表單 ${v.limit} 空間中的 ${v.used}。`,
+          ? `透過您的表單上傳的檔案占用了帳號 ${v.limit} 空間中的 ${v.used}。`
+          : `透過您的表單上傳的檔案占用了無帳號表單 ${v.limit} 空間中的 ${v.used}。`,
       atCap: "存滿後，訊息仍會照常送達，但隨附的檔案不會保存。",
       fixAccount: "刪除不再需要的訊息，其檔案也會一併刪除，進而釋出空間。",
       fixUnclaimed: (v: { email: string; accountLimit: string }) =>
-        `用 ${v.email} 免費登入後，新檔案將計入帳戶的 ${v.accountLimit} 空間。您也可以在那裡刪除舊訊息，釋出其檔案占用的空間。`,
+        `用 ${v.email} 免費登入後，新檔案將計入帳號的 ${v.accountLimit} 空間。您也可以在那裡刪除舊訊息，釋出其檔案占用的空間。`,
       buttonAccount: "開啟您的表單",
       buttonUnclaimed: "登入",
       footer: "儲存空間使用超過 80% 期間，這封郵件每月最多寄送一次。",
@@ -139,7 +139,7 @@ export const zhHant: Messages = {
       settings: "電子郵件設定",
       instantCap: (v: { perDay: number }) =>
         `為什麼是摘要？您一天內的即時郵件達到了 ${v.perDay} 封，這是 sendm8 共用寄件服務的每日上限，所以其餘訊息都彙整到這封郵件裡。`,
-      instantCapFix: "使用您自己的 Resend 金鑰即可解除上限（主控台中的「Email & BYOK」）。Discord、Slack、Telegram 和 Webhook 從不受限。",
+      instantCapFix: "使用您自己的 Resend 金鑰即可解除上限（儀表板中的「Email & BYOK」）。Discord、Slack、Telegram 和 Webhook 從不受限。",
       instantCapFixUnclaimed: "免費登入後，您可以加入自己的 Resend 金鑰來解除上限，或透過從不受限的 Discord、Slack、Telegram 或 Webhook 接收每一則訊息。",
     },
   },
@@ -210,7 +210,7 @@ export const zhHant: Messages = {
       undo: "復原",
       stuckHeading: "這則訊息無法在這裡移動。",
       stuckBody: "它正在等待審核，或已經不在收件匣或垃圾訊息匣裡。請登入查看。",
-      expired: "標記訊息的連結有效期為一個月。請登入後在主控台中移動它。",
+      expired: "標記訊息的連結有效期為一個月。請登入後在儀表板中移動它。",
       signIn: "登入",
     },
     formEmails: {
@@ -224,7 +224,7 @@ export const zhHant: Messages = {
       onHeading: (v: { form: string }) => `${v.form} 的郵件已重新開啟。`,
       onBody: (v: { email: string }) => `新訊息會重新寄到 ${v.email}。郵件關閉期間收到的訊息沒有寄出：用這個信箱登入即可查看。`,
       signIn: "登入查看訊息",
-      claimedHeading: "這個表單現在已屬於一個帳戶。",
+      claimedHeading: "這個表單現在已屬於一個帳號。",
       claimedBody: "登入後，可在表單的通知設定中開啟或關閉它的郵件。",
       settings: "開啟通知設定",
     },
