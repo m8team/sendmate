@@ -463,6 +463,18 @@ export interface AdminHostsDto {
   total: { submissions30d: number; forms30d: number; submissions: number; forms: number };
 }
 
+/**
+ * Submissions sendm8 refused, per error code and day, split by whether a browser or a script sent them.
+ * Only requests that got past the rate limiter count, and each count stops at `cap` a day.
+ */
+export interface AdminRefusedDto {
+  /** UTC days, oldest first. */
+  days: string[];
+  cap: number;
+  /** Most refused first. `counts` lines up with `days`. */
+  rows: { code: string; kind: "browser" | "script"; counts: number[]; total: number }[];
+}
+
 export type ErrorSource = "worker" | "browser";
 
 /** One grouped error, like an issue in Sentry: every occurrence with the same fingerprint counts here. */

@@ -25,6 +25,7 @@ import { requestLocale, visitorMessage } from "../lib/i18n";
 import { isEmail } from "../pipeline/deliver";
 import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
+import { countRefusal, refusalKind } from "../pipeline/refusals";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
 import { isTestFlag, TEST_HEADER, testReport, wouldDeliver, type CaptchaCheck, type TestFacts } from "../pipeline/test-submission";
@@ -104,6 +105,7 @@ submitRoutes.post("/:formId", async (c) => {
   const testHeader = isTestFlag(c.req.header(TEST_HEADER));
   let json = testHeader || wantsJson(c.req.raw);
   let form: FormRow | undefined;
+  let admitted = false;
 
   try {
     // No submissions through Tor, which Cloudflare reports as the country "T1". The Dec 2026 subscription
@@ -121,6 +123,24 @@ submitRoutes.post("/:formId", async (c) => {
       .trim()
       .toLowerCase()
       .replace(/^([^@]*@.*?)\.+$/, "$1");
+
+    const db = getDb(env);
+    const ip = clientIp(c.req.raw);
+    const ipHash = await hashIp(env.IP_HASH_SECRET, ip);
+    // New no-account endpoints are counted per network: an IPv6 /64 is one "IP" (see ipNetwork).
+    const networkHash = ip && ipNetwork(ip) !== ip ? await hashIp(env.IP_HASH_SECRET, ipNetwork(ip)) : ipHash;
+
+    const [ipBurst, formBurst] = await Promise.all([
+      env.RL_SUBMIT_IP?.limit({ key: `${endpoint}:${ipHash ?? "unknown"}` }),
+      env.RL_SUBMIT_FORM?.limit({ key: endpoint }),
+    ]);
+    if (ipBurst?.success === false || formBurst?.success === false) {
+      throw new SubmitError(429, "rate_limited", "Whoa, slow down. Too many submissions, try again in a minute.");
+    }
+    // Refusals from here on are counted (pipeline/refusals.ts): the limiter, checked before anything else
+    // about the endpoint for this reason, bounds how many there can be.
+    admitted = true;
+
     const zeroSignupEmail = endpoint.includes("@") ? endpoint : null;
     if (zeroSignupEmail && !isEmail(zeroSignupEmail)) {
       throw new SubmitError(404, "form_not_found", "That isn't a valid email endpoint. Use /f/you@example.com or a form ID.");
@@ -152,20 +172,6 @@ submitRoutes.post("/:formId", async (c) => {
         "undeliverable_endpoint",
         `Email endpoints need a real address you own. ${reserved} is reserved for examples, so nothing can be delivered there.`,
       );
-    }
-
-    const db = getDb(env);
-    const ip = clientIp(c.req.raw);
-    const ipHash = await hashIp(env.IP_HASH_SECRET, ip);
-    // New no-account endpoints are counted per network: an IPv6 /64 is one "IP" (see ipNetwork).
-    const networkHash = ip && ipNetwork(ip) !== ip ? await hashIp(env.IP_HASH_SECRET, ipNetwork(ip)) : ipHash;
-
-    const [ipBurst, formBurst] = await Promise.all([
-      env.RL_SUBMIT_IP?.limit({ key: `${endpoint}:${ipHash ?? "unknown"}` }),
-      env.RL_SUBMIT_FORM?.limit({ key: endpoint }),
-    ]);
-    if (ipBurst?.success === false || formBurst?.success === false) {
-      throw new SubmitError(429, "rate_limited", "Whoa, slow down. Too many submissions, try again in a minute.");
     }
 
     const parsed = await parseSubmission(c.req.raw, limits, { uploads: Boolean(env.FILES) });
@@ -461,10 +467,11 @@ submitRoutes.post("/:formId", async (c) => {
     // Whoever posts as JSON to a form that waits (in practice the assistant that set it up) can check on it.
     const statusLink = pending && json ? await statusUrl(env, form.id, now) : null;
     return success(c, form, id, next, pending, statusLink);
-  } catch (error) {
-    if (error instanceof SubmitError) return failure(c, json, form, error);
-    c.executionCtx.waitUntil(captureError(c.env, error, { where: "submit", formId: form?.id }));
-    return failure(c, json, form, new SubmitError(500, "internal_error", "Something went wrong on our end. Please try again."));
+  } catch (caught) {
+    if (!(caught instanceof SubmitError)) c.executionCtx.waitUntil(captureError(c.env, caught, { where: "submit", formId: form?.id }));
+    const error = caught instanceof SubmitError ? caught : new SubmitError(500, "internal_error", "Something went wrong on our end. Please try again.");
+    if (admitted) c.executionCtx.waitUntil(countRefusal(c.env, error.code, refusalKind(c.req.raw.headers)));
+    return failure(c, json, form, error);
   }
 });
 
