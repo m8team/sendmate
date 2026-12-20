@@ -71,7 +71,7 @@ describe("a burst of sign-ups", () => {
     expect(alert.description).toContain(`${step} people signed up in 12 minutes`);
     expect(alert.description).toContain("Nothing has been stopped");
     expect(field(alert, "List")).toBe(`Launch waitlist (/l/${list.id})`);
-    expect(field(alert, "People")).toBe(`${step} of ${getLimits(env).subscribersPerList}`);
+    expect(field(alert, "People")).toBe(`${step} of ${getLimits(env).subscribersPerList.toLocaleString("en-GB")}`);
     // Three IP hashes seeded, plus this request's (none in tests, where IPs aren't hashed, or one).
     expect(field(alert, "IP addresses")).toMatch(new RegExp(`^[34] behind the last ${step}$`));
     expect(field(alert, "Named no page")).toBe(`${step - 1 - Math.floor((step - 1) / 4)} of ${step}`);

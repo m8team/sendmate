@@ -252,7 +252,7 @@ export function alertListSurge(
       // A no-account list is named after its owner's address, so only the endpoint is shown.
       { name: "List", value: list.userId ? `${plain(list.name, 100)} (${listEndpoint(list.id)})` : listEndpoint(list.id) },
       { name: "Owner", value: maskEmail(burst.ownerEmail) },
-      { name: "People", value: `${burst.people} of ${burst.cap}` },
+      { name: "People", value: `${burst.people.toLocaleString("en-GB")} of ${burst.cap.toLocaleString("en-GB")}` },
       { name: "IP addresses", value: `${burst.networks} behind the last ${burst.signUps}` },
       { name: "Named no page", value: `${burst.noPage} of ${burst.signUps}` },
       ...(burst.site ? [{ name: "Mostly from", value: plain(burst.site, 100) }] : []),
