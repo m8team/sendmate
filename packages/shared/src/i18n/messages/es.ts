@@ -142,6 +142,16 @@ export const es: Messages = {
       title: "Enlace caducado",
       heading: "Ese enlace ya no sirve.",
       body: "Los enlaces de confirmación duran 24 horas y solo funcionan una vez. Con el próximo envío te llegará uno nuevo.",
+      resendBody: "Los enlaces de confirmación duran 24 horas. Podemos enviar uno nuevo a la misma dirección.",
+      resend: "Envíame un enlace nuevo",
+    },
+    resend: {
+      title: "Enlace nuevo enviado",
+      heading: "Revisa tu bandeja de entrada.",
+      body: "Hemos enviado un nuevo enlace de confirmación a la misma dirección. Dura 24 horas. Si no lo ves en unos minutos, mira en la carpeta de spam.",
+      failedTitle: "Enlace no enviado",
+      failedHeading: "No hemos podido enviar un enlace nuevo.",
+      failedBody: "Vuelve a intentarlo mañana. O inicia sesión en sendm8 con esta dirección: el formulario pasará a tu cuenta y te llegarán los mensajes que esperan.",
     },
     confirm: {
       title: "Confirmar envíos del formulario",

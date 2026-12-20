@@ -165,6 +165,16 @@ export const fr: Messages = {
       title: "Lien expiré",
       heading: "Ce lien a fait son temps.",
       body: "Les liens de confirmation sont valables 24 heures et ne servent qu’une fois. Un nouveau lien sera envoyé avec le prochain message.",
+      resendBody: "Les liens de confirmation sont valables 24 heures. Nous pouvons en envoyer un nouveau à la même adresse.",
+      resend: "M’envoyer un nouveau lien",
+    },
+    resend: {
+      title: "Nouveau lien envoyé",
+      heading: "Consultez votre boîte de réception.",
+      body: "Nous avons envoyé un nouveau lien de confirmation à la même adresse. Il est valable 24 heures. S’il n’est pas arrivé d’ici quelques minutes, regardez dans les spams.",
+      failedTitle: "Lien non envoyé",
+      failedHeading: "Impossible d’envoyer un nouveau lien.",
+      failedBody: "Réessayez demain. Ou connectez-vous à sendm8 avec cette adresse : le formulaire passe dans votre compte et les messages en attente vous parviennent.",
     },
     confirm: {
       title: "Confirmer la réception des messages",

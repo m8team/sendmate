@@ -133,6 +133,18 @@ export const en = {
       title: "Link expired",
       heading: "That link's gone stale.",
       body: "Confirmation links last 24 hours and work once. A fresh one is sent with the next submission.",
+      /** Instead of body, when a fresh link can go to the same address (the address's form still waits). */
+      resendBody: "Confirmation links last 24 hours. We can email a new one to the same address.",
+      resend: "Email me a new link",
+    },
+    /** Asking for a fresh confirmation link from the expired-link page. */
+    resend: {
+      title: "New link sent",
+      heading: "Check your inbox.",
+      body: "We've emailed a new confirmation link to the same address. It lasts 24 hours. If it isn't there in a few minutes, look in spam.",
+      failedTitle: "Link not sent",
+      failedHeading: "We couldn't send a new link.",
+      failedBody: "Try again tomorrow. Or sign in to sendm8 with this address: its form moves into your account and the waiting messages arrive.",
     },
     confirm: {
       title: "Confirm form submissions",

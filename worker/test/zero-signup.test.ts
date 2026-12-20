@@ -9,7 +9,8 @@ import { channels, emailAddresses, forms, submissions, usageDaily } from "../src
 import { dayKey, hourKey } from "../src/lib/time";
 import { cleanup } from "../src/cron";
 import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation, statedSite } from "../src/pipeline/zero-signup";
-import { addAddress, api, createForm, createUser, db, getSubmission, listSubmissions, mockFetch, postForm, postJson, signIn, waitFor } from "./helpers";
+import { suppress } from "../src/email/suppression";
+import { addAddress, api, createForm, createUser, db, getSubmission, listSubmissions, mockFetch, postForm, postJson, randomIp, signIn, waitFor } from "./helpers";
 
 type Data<T> = { data: T };
 
@@ -524,6 +525,116 @@ describe("confirming", () => {
       body: new URLSearchParams({ "cf-turnstile-response": "tok" }),
     });
     await confirmationToken(http, email);
+  });
+});
+
+describe("an expired confirmation link", () => {
+  const day = 24 * 3600_000;
+  const expire = (email: string) => db().update(emailAddresses).set({ tokenSentAt: Date.now() - day - 60_000 }).where(eq(emailAddresses.email, email));
+  const resend = (token: string, ip = randomIp()) =>
+    SELF.fetch(`https://sendm8.test/confirm/${token}/resend`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": ip },
+      body: new URLSearchParams({ lang: "en" }),
+    });
+  const sentTo = (http: ReturnType<typeof mockFetch>, email: string) => http.emails().filter((e) => e.to[0] === email);
+
+  it("offers a button that emails a fresh link to the same address, once per link", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    await postJson(email, { message: "Setup test" }, { "user-agent": "curl/8.7.1" });
+    const { token } = await confirmationToken(http, email);
+    await expire(email);
+
+    // Opening the link sends nothing: the page asks for a click, which a mail scanner doesn't make.
+    const page = await SELF.fetch(`https://sendm8.test/confirm/${token}`);
+    expect(page.status).toBe(400);
+    const html = await page.text();
+    expect(html).toContain("We can email a new one to the same address.");
+    expect(html).toContain(`<form method="POST" action="/confirm/${token}/resend"`);
+    expect(html).toContain("Email me a new link");
+    expect(html).not.toContain(email);
+    // A confirm or decline sent after the link expired gets the same offer.
+    expect(await (await postConfirm(token, "confirm")).text()).toContain("Email me a new link");
+    expect(sentTo(http, email)).toHaveLength(1);
+
+    const sent = await resend(token);
+    expect(sent.status).toBe(200);
+    expect(await sent.text()).toContain("We&#39;ve emailed a new confirmation link to the same address.");
+    const fresh = await waitFor(async () => sentTo(http, email)[1]);
+    // Worded from the submission that set the form up.
+    expect(fresh.text).toContain("An AI assistant or a setup script has set up a form for you");
+    const freshToken = fresh.text.match(/\/confirm\/([\w-]+)/)![1]!;
+    expect(freshToken).not.toBe(token);
+
+    // The old link is spent: no button, and no second email from it.
+    expect(await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text()).not.toContain("Email me a new link");
+    expect((await resend(token)).status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sentTo(http, email)).toHaveLength(2);
+
+    // And the fresh one confirms.
+    expect((await postConfirm(freshToken, "confirm")).status).toBe(200);
+    expect((await formFor(email))?.status).toBe("active");
+  });
+
+  it("stays within the inbox's daily cap and keeps the link for another day, saying nothing of why", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    await postJson(email, { message: "hello" });
+    const { token } = await confirmationToken(http, email);
+    await expire(email);
+    const cap = getLimits(env).confirmationEmailsPerInboxPerDay;
+    await db()
+      .insert(usageDaily)
+      .values({ scope: "confirm_inbox", scopeId: email, day: dayKey(Date.now()), emails: cap })
+      .onConflictDoUpdate({ target: [usageDaily.scope, usageDaily.scopeId, usageDaily.day], set: { emails: cap } });
+
+    const refused = await resend(token);
+    const text = await refused.text();
+    expect(text).toContain("We couldn&#39;t send a new link.");
+    expect(text).toContain("Try again tomorrow.");
+    expect(sentTo(http, email)).toHaveLength(1);
+    // Nothing was spent, so the link still offers a fresh one.
+    expect(await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text()).toContain("Email me a new link");
+  });
+
+  it("never emails an address whose confirmation bounced, and reads the same as any other refusal", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    await postJson(email, { message: "hello" });
+    const { token } = await confirmationToken(http, email);
+    await expire(email);
+    await suppress(db(), email, "bounce", "mailbox does not exist");
+
+    expect(await (await resend(token)).text()).toContain("We couldn&#39;t send a new link.");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sentTo(http, email)).toHaveLength(1);
+  });
+
+  it("offers nothing for an unknown link, or once the form is confirmed or claimed", async () => {
+    const http = mockFetch();
+    expect(await (await SELF.fetch("https://sendm8.test/confirm/not-a-real-token")).text()).not.toContain("Email me a new link");
+    expect((await resend("not-a-real-token")).status).toBe(400);
+
+    const email = uniqueEmail();
+    await postJson(email, { message: "hello" });
+    const { token } = await confirmationToken(http, email);
+    await expire(email);
+    // The owner signed in with the address meanwhile, so the form is in an account.
+    await db().update(forms).set({ userId: (await createUser()).id, status: "active" }).where(eq(forms.ownerEmail, email));
+    expect(await (await SELF.fetch(`https://sendm8.test/confirm/${token}`)).text()).not.toContain("Email me a new link");
+    expect((await resend(token)).status).toBe(400);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sentTo(http, email)).toHaveLength(1);
+  });
+
+  it("is rate-limited per IP like other public actions", async () => {
+    mockFetch();
+    const ip = "198.51.100.77";
+    let limited = false;
+    for (let i = 0; i < 12 && !limited; i++) limited = (await resend("not-a-real-token", ip)).status === 429;
+    expect(limited).toBe(true);
   });
 });
 

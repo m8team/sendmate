@@ -132,6 +132,16 @@ export const tr: Messages = {
       title: "Bağlantının süresi doldu",
       heading: "Bu bağlantı bayatlamış.",
       body: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Yenisi bir sonraki gönderimle birlikte gelir.",
+      resendBody: "Onay bağlantıları 24 saat geçerlidir. Aynı adrese yeni bir bağlantı gönderebiliriz.",
+      resend: "Bana yeni bağlantı gönder",
+    },
+    resend: {
+      title: "Yeni bağlantı gönderildi",
+      heading: "Gelen kutunuza bakın.",
+      body: "Aynı adrese yeni bir onay bağlantısı gönderdik. 24 saat geçerlidir. Birkaç dakika içinde gelmezse istenmeyen e-posta klasörüne bakın.",
+      failedTitle: "Bağlantı gönderilmedi",
+      failedHeading: "Yeni bir bağlantı gönderemedik.",
+      failedBody: "Yarın tekrar deneyin. Ya da bu adresle sendm8'de oturum açın: form hesabınıza taşınır ve bekleyen mesajlar size ulaşır.",
     },
     confirm: {
       title: "Form gönderimlerini onaylayın",

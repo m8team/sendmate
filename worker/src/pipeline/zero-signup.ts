@@ -10,7 +10,7 @@ import { claimConfirmationEmail, claimCount, claimCounter, confirmationEmailBloc
 import { isSuppressed } from "../email/suppression";
 import { sendSystemEmail } from "../email/sender";
 import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templates";
-import { findByToken } from "../email/verification";
+import { findByToken, findTokenAddress, tokenExpired } from "../email/verification";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
 import { sha256Hex } from "../lib/crypto";
 import { inboxKey, ownDomain, ownedInbox, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
@@ -388,6 +388,40 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
     idempotencyKey: `confirm:${tokenHash}`,
   });
   return result.ok;
+}
+
+/**
+ * The form an expired confirmation link was for, when a fresh link to the same address could still help:
+ * the link is still the address's latest (so each link brings at most one fresh one), the address isn't
+ * confirmed or in an account, and its form still waits. Null otherwise, and for a link that still works.
+ */
+export async function formForExpiredLink(env: Env, token: string, now = Date.now()): Promise<FormRow | null> {
+  const db = getDb(env);
+  const address = await findTokenAddress(db, token);
+  if (!address || address.userId !== null || address.verifiedAt || !tokenExpired(address, now)) return null;
+  if (disposableDomain(address.email) || undeliverableDomain(address.email)) return null;
+  const form = await db
+    .select()
+    .from(forms)
+    .where(and(isNull(forms.userId), eq(forms.ownerEmail, address.email), eq(forms.status, "pending_confirmation")))
+    .get();
+  return form ?? null;
+}
+
+/**
+ * Sends a fresh confirmation link for a form whose link expired, when its owner asks on the expired-link
+ * page. It's a confirmation email like any other, so sendOwnerConfirmation's 24-hour cooldown, bounce and
+ * "Not me" checks and the per-inbox daily cap all apply. It's worded from the submission that set the form up.
+ */
+export async function resendConfirmation(env: Env, form: FormRow, now = Date.now()): Promise<boolean> {
+  const first = await getDb(env)
+    .select({ meta: submissions.meta })
+    .from(submissions)
+    .where(and(eq(submissions.formId, form.id), eq(submissions.status, "ok")))
+    .orderBy(asc(submissions.id))
+    .limit(1)
+    .get();
+  return sendOwnerConfirmation(env, form, first ? originOf(first.meta) : null, now);
 }
 
 /** What happens after an `ok` submission is stored: deliver it, or ask the owner to confirm first. */

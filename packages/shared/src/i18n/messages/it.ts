@@ -165,6 +165,16 @@ export const it: Messages = {
       title: "Link scaduto",
       heading: "Questo link ha fatto il suo tempo.",
       body: "I link di conferma durano 24 ore e funzionano una sola volta. Te ne arriverà uno nuovo con il prossimo messaggio.",
+      resendBody: "I link di conferma durano 24 ore. Possiamo inviarne uno nuovo allo stesso indirizzo.",
+      resend: "Inviami un nuovo link",
+    },
+    resend: {
+      title: "Nuovo link inviato",
+      heading: "Controlla la tua casella di posta.",
+      body: "Abbiamo inviato un nuovo link di conferma allo stesso indirizzo. Dura 24 ore. Se tra qualche minuto non lo trovi, guarda nello spam.",
+      failedTitle: "Link non inviato",
+      failedHeading: "Non siamo riusciti a inviare un nuovo link.",
+      failedBody: "Riprova domani. Oppure accedi a sendm8 con questo indirizzo: il modulo passa nel tuo account e i messaggi in attesa ti arrivano.",
     },
     confirm: {
       title: "Conferma la ricezione dei messaggi",

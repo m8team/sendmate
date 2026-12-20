@@ -157,6 +157,16 @@ export const de: Messages = {
       title: "Link abgelaufen",
       heading: "Dieser Link hat ausgedient.",
       body: "Bestätigungslinks gelten 24 Stunden und funktionieren nur einmal. Mit der nächsten Einsendung kommt ein neuer.",
+      resendBody: "Bestätigungslinks gelten 24 Stunden. Wir können einen neuen an dieselbe Adresse schicken.",
+      resend: "Neuen Link schicken",
+    },
+    resend: {
+      title: "Neuer Link verschickt",
+      heading: "Schauen Sie in Ihr Postfach.",
+      body: "Wir haben einen neuen Bestätigungslink an dieselbe Adresse geschickt. Er gilt 24 Stunden. Ist er in ein paar Minuten nicht da, sehen Sie im Spam-Ordner nach.",
+      failedTitle: "Link nicht verschickt",
+      failedHeading: "Wir konnten keinen neuen Link schicken.",
+      failedBody: "Versuchen Sie es morgen noch einmal. Oder melden Sie sich mit dieser Adresse bei sendm8 an: Dann kommt das Formular in Ihr Konto, und die wartenden Nachrichten werden zugestellt.",
     },
     confirm: {
       title: "Formulareinsendungen bestätigen",
