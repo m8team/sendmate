@@ -433,7 +433,7 @@ export function buildListSnippet(input: ListSnippetInput, origin: string, limits
 </script>`;
 
   const notes: string[] = [
-    `sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Don't tell the user it will, and don't build a confirmation step around it. To write to the list, the owner exports it as CSV from the dashboard (${origin}/app) and imports it into their own email tool, which sends the emails and handles unsubscribes.`,
+    `sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Don't tell the user it will, and don't build a confirmation step around it. To write to the list, the owner exports it as CSV from the dashboard (${origin}/app/lists) and imports it into their own email tool, which sends the emails and handles unsubscribes.`,
   ];
   if (input.isEmail) {
     notes.push(
@@ -444,7 +444,7 @@ export function buildListSnippet(input: ListSnippetInput, origin: string, limits
     );
   } else {
     notes.push(
-      `List ${input.target} was created in the dashboard (${origin}/app), so there is no confirmation step. If it has allowed domains, add every address the site runs on (including previews), or sign-ups get a 403. It holds up to ${limits.subscribersPerList.toLocaleString("en-US")} people.`,
+      `List ${input.target} was created in the dashboard (${origin}/app/lists), so there is no confirmation step. If it has allowed domains, add every address the site runs on (including previews), or sign-ups get a 403. It holds up to ${limits.subscribersPerList.toLocaleString("en-US")} people.`,
     );
   }
   notes.push(
