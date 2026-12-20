@@ -25,7 +25,14 @@ const rows: Row[] = [
     allowance: `${fmt.n(limits.submissionsPerFormPerMonth)} per form, a month`,
     href: '#fair-use',
   },
-  { cls: 'Pigeonholes', name: 'Forms', desc: 'One per site, per page, per whim.', allowance: fmt.n(limits.forms) },
+  { cls: 'Pigeonholes', name: 'Forms', desc: 'One per site, per page, per whim. Sign-up lists share the same allowance.', allowance: fmt.n(limits.forms) },
+  {
+    cls: 'Poste restante',
+    name: 'Sign-up lists',
+    desc: 'Waitlists and newsletter boxes. We keep who signed up for you to export, and never email them.',
+    allowance: `${fmt.n(limits.subscribersPerList)} people a list`,
+    href: '#fair-use',
+  },
   {
     cls: 'First class',
     name: 'Email notifications',

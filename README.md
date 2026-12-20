@@ -8,6 +8,7 @@
 <p align="center">
   <b>A form backend in one line of HTML.</b><br>
   Point any HTML form at sendm8 and submissions land in your inbox, Discord, Slack, Telegram or your own webhook.<br>
+  Or point a waitlist at it, and it keeps the sign-ups for you to export.<br>
   Open source, and yours to self-host.
 </p>
 
@@ -68,14 +69,32 @@
 >
 > **Want JSON back instead of a redirect?** Send `Accept: application/json`. See the [AJAX guide](https://sendm8.com/docs#ajax).
 
+## Waitlists and newsletters: sign-up lists
+
+A form sends you what people write. A **sign-up list** keeps the addresses people sign up with: post to `/l/` instead of `/f/`.
+
+```html
+<form action="https://sendm8.com/l/you@example.com" method="POST">
+  <input name="email" type="email" required>
+  <input type="text" name="_gotcha" style="display:none">
+  <button>Join the waitlist</button>
+</form>
+```
+
+- Each person gets a place on the list. With `Accept: application/json` the answer is `{ "ok": true, "position": 1204, "count": 1204 }`, so your page can say “You’re number 1,204”.
+- **sendm8 never emails anyone on a list**: no welcome email, no double opt-in, no newsletter. You see the people in the dashboard, remove anyone who asks, and export the list as CSV for the tool you send with.
+- A `_consent` field keeps what each person agreed to, with the time and the page, as their consent record.
+
+The [lists docs](https://sendm8.com/docs/lists/) have the rest: responses and error codes, the public count, spam protection, export and limits.
+
 ## Let your AI set it up
 
 There’s no account or API key to get, so a coding agent or site builder can add a working form on its own.
 
-- **Claude Code:** `/plugin install sendm8 --marketplace m8team/sendmate` adds a contact-form skill and the MCP server.
+- **Claude Code:** `/plugin install sendm8 --marketplace m8team/sendmate` adds contact-form and waitlist skills and the MCP server.
 - **Any MCP client:** `https://sendm8.com/mcp` (no sign-in). It returns form code for your framework, sign-up list code, the docs and the limits.
 - **Lovable, Bolt and v0:** each [guide](https://sendm8.com/guides/) has a prompt to paste into the builder’s chat.
-- **Everything else:** point it at [sendm8.com/llms.txt](https://sendm8.com/llms.txt).
+- **Everything else:** point it at [sendm8.com/llms.txt](https://sendm8.com/llms.txt), or straight at [setup.md](https://sendm8.com/setup.md) for a contact form and [setup-waitlist.md](https://sendm8.com/setup-waitlist.md) for a waitlist.
 
 ## What’s in the box
 
@@ -184,7 +203,7 @@ Checked against each service’s own pricing and docs on 28 Oct 2026; Web3Forms�
 
 | Path | What |
 |---|---|
-| `worker/` | Cloudflare Worker: submission endpoint, delivery, dashboard API, auth, cron jobs |
+| `worker/` | Cloudflare Worker: form and sign-up list endpoints, delivery, dashboard API, auth, cron jobs |
 | `web/` | Astro + Vue site and dashboard, served by the Worker as static assets |
 | `wrangler.jsonc` | Worker config (at the root so "Deploy to Cloudflare" works) |
 | `packages/shared/` | Limits and API types shared by both |

@@ -1,0 +1,212 @@
+---
+/**
+ * Lists, part 3: what a list keeps from a sign-up (worker/src/pipeline/sign-up.ts), recording consent, and
+ * which spam checks a list runs (worker/src/routes/lists.ts) and which it doesn't.
+ */
+import CodeBlock from '../../ui/CodeBlock.astro';
+import Callout from '../Callout.astro';
+import DocsSection from './DocsSection.astro';
+import { limits, fmt } from '../../../config/site';
+import { LIST } from './docsSections';
+
+const newsletterCode = `
+<form action="${LIST}" method="POST">
+  <label>Name <input name="name"></label>
+  <label>Email <input name="email" type="email" required></label>
+  <label>
+    <input type="checkbox" name="_consent" value="Send me the Studio newsletter. I can unsubscribe at any time." required>
+    Send me the Studio newsletter. I can unsubscribe at any time.
+  </label>
+  <input type="hidden" name="_next" value="https://yourstudio.com/subscribed">
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button>Subscribe</button>
+</form>`;
+
+const extraCode = `
+<label>
+  What will you use it for?
+  <select name="use">
+    <option>Work</option>
+    <option>Personal</option>
+  </select>
+</label>`;
+
+const turnstileCode = `
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<form action="${LIST}" method="POST">
+  <label>Your email <input name="email" type="email" required></label>
+  <!-- Adds a hidden cf-turnstile-response field once the check passes -->
+  <div class="cf-turnstile" data-sitekey="0x4AAAAAAAyour-site-key"></div>
+  <button>Join the waitlist</button>
+</form>`;
+---
+
+<DocsSection id="list-fields" kicker="Lists · what’s kept">
+  <div class="prose">
+    <p>A list keeps a small, fixed record for each person. Anything else the sign-up form sends is used, if sendm8 knows it, and then dropped.</p>
+  </div>
+
+  <h3 class="ds-h3" id="list-fields-kept">What a list keeps</h3>
+  <div class="table-wrap wide">
+    <table class="table">
+      <caption class="sr-only">What a list keeps from each sign-up</caption>
+      <thead>
+        <tr>
+          <th scope="col">Field</th>
+          <th scope="col">Kept</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><code>email</code></th>
+          <td>Required. Kept as the person typed it. Addresses on throwaway email services, such as <code>yopmail.com</code>, are refused.</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>name</code></th>
+          <td>Optional, up to 200 characters.</td>
+        </tr>
+        <tr>
+          <th scope="row">Other fields</th>
+          <td>
+            Up to 10, at 500 characters each. A field with several values, such as a group of checkboxes, is kept as one value separated by commas.
+          </td>
+        </tr>
+        <tr>
+          <th scope="row"><code>_consent</code></th>
+          <td>Optional: the wording the person agreed to, up to 1,000 characters.</td>
+        </tr>
+        <tr>
+          <th scope="row">Added by sendm8</th>
+          <td>The time of the sign-up, the page it came from, and a one-way hash of the person’s IP address. The IP address itself is never stored.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>
+      <code>email</code> and <code>name</code> are matched in any case, so a form copied from Mailchimp with <code>name="EMAIL"</code> works as it is.
+      Line breaks and other control characters are turned into spaces.
+    </p>
+    <p>A list never keeps:</p>
+    <ul>
+      <li>
+        Underscore fields, such as <code>_next</code>, <code>_gotcha</code>, <code>_site</code> and <code>_test</code>. sendm8 uses the ones it knows and
+        drops the rest.
+      </li>
+      <li>Fields whose names look like they ask for a password or a card number.</li>
+      <li>Files. A list drops them without reading them.</li>
+    </ul>
+    <p>To ask people something extra, add a normal field. It shows up as its own column in the export:</p>
+  </div>
+  <CodeBlock code={extraCode} lang="html" filename="waitlist.html" compact class="wide" />
+
+  <h3 class="ds-h3" id="list-fields-consent">Keep a record of consent</h3>
+  <div class="prose">
+    <p>
+      For a newsletter, you usually need to show what each person agreed to. Send that wording in a <code>_consent</code> field. A checkbox works well:
+      it only sends its <code>value</code> when it’s ticked, and <code>required</code> stops the form going without it.
+    </p>
+  </div>
+  <CodeBlock code={newsletterCode} lang="html" filename="newsletter.html" highlight={[5]} class="wide" />
+  <div class="prose">
+    <p>
+      sendm8 keeps the <code>_consent</code> text with the time of the sign-up, the page it came from and the hash of the IP address. That’s the consent
+      record. You see it next to each person in the dashboard, and it’s in the CSV export. A waitlist that you’ll only email about your launch can leave{' '}
+      <code>_consent</code> out.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-fields-spam">Spam protection</h3>
+  <div class="prose">
+    <p>A list runs the checks that suit a form with one email field. A sign-up either joins the list or is refused: there’s no spam folder.</p>
+  </div>
+  <div class="table-wrap wide">
+    <table class="table">
+      <caption class="sr-only">Spam checks on a list</caption>
+      <thead>
+        <tr>
+          <th scope="col">Check</th>
+          <th scope="col">On a list</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Honeypot</th>
+          <td>
+            On. A sign-up that fills in <code>_gotcha</code> gets a normal-looking success and isn’t stored. To use another field name, set it in the
+            list’s settings on the <strong>Spam</strong> tab.
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Rate limits</th>
+          <td>
+            On: {limits.ratePerIpPerMinute} sign-ups a minute from one visitor to one list, and {fmt.n(limits.ratePerFormPerMinute)} a minute to one list.
+            They also slow down anyone trying addresses one by one to find out who is on a list.
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Throwaway addresses</th>
+          <td>Refused, with a <code>disposable_email</code> field error.</td>
+        </tr>
+        <tr>
+          <th scope="row">Allowed domains</th>
+          <td>
+            Optional. Add your site’s domains in the list’s settings on the <strong>General</strong> tab, and sign-ups from anywhere else get a{' '}
+            <code>403</code>, as do sign-ups that say no page at all, such as one sent with <code>curl</code>. Pages on <code>localhost</code> always get
+            through, so you can test before you publish.
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Cloudflare Turnstile</th>
+          <td>
+            Optional, with your own widget. Put it in your sign-up form and paste its secret key into the list’s settings on the <strong>Spam</strong> tab.
+            Sign-ups without a valid token get a <code>403</code>.
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Blocklists and Tor</th>
+          <td>On, the same as for forms.</td>
+        </tr>
+        <tr>
+          <th scope="row">Spam score, AI score, challenge page</th>
+          <td>
+            Not used. They judge a message’s text, and a sign-up has none. A list has no challenge page either: use your own Turnstile widget.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={turnstileCode} lang="html" filename="waitlist.html" highlight={[1, 5]} class="wide" />
+  <div class="prose">
+    <p>
+      The Turnstile widget comes from the Cloudflare dashboard: open <strong>Turnstile</strong>, add a widget for your site’s hostname, then use its site key
+      in the form and its secret key in sendm8. <a href="/docs/spam/#spam-turnstile">Spam protection</a> has the same steps for forms.
+    </p>
+  </div>
+
+  <Callout title="A bot can’t use your list to email anyone" kind="info" icon="shield">
+    <p>
+      Because sendm8 never emails anyone on a list, a bot that signs up strangers’ addresses can’t use your list to send them anything. What it can do is
+      add addresses that count towards your list’s limit. Remove them before you export, and add Turnstile or allowed domains to stop it.
+    </p>
+  </Callout>
+</DocsSection>
+
+<style>
+  .wide {
+    max-width: 100%;
+  }
+  .table th[scope='row'] {
+    text-align: left;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+  .table td {
+    vertical-align: top;
+  }
+  @media (max-width: 640px) {
+    .table th[scope='row'] {
+      white-space: normal;
+    }
+  }
+</style>

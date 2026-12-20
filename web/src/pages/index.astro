@@ -1,12 +1,14 @@
 ---
 /**
  * The homepage. Concept: "HTML in, mail out". The page shows the trip from one line of HTML
- * to the message that lands, and puts a checkable fact beside every claim.
+ * to the message that lands, and puts a checkable fact beside every claim. Sign-up lists, the
+ * second thing sendm8 does, get their own section after the form setup.
  */
 import Marketing from '../layouts/Marketing.astro';
 import Hero from '../components/home/Hero.astro';
 import TryIt from '../components/home/TryIt.astro';
 import Setup from '../components/home/Setup.astro';
+import Lists from '../components/home/Lists.astro';
 import WithAI from '../components/home/WithAI.astro';
 import Plan from '../components/home/Plan.astro';
 import Bill from '../components/home/Bill.astro';
@@ -33,6 +35,7 @@ const softwareLd = {
   <Hero />
   <TryIt />
   <Setup />
+  <Lists />
   <WithAI />
   <Plan />
   <Bill />

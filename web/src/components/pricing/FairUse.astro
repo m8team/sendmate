@@ -56,6 +56,18 @@ const clauses = [
     fix: 'How the spam layers work',
     fixHref: '/docs/#spam',
   },
+  {
+    no: '2.5',
+    figure: fmt.n(limits.subscribersPerList),
+    unit: 'people a list',
+    scope: `On a sign-up list in your account. ${fmt.n(limits.subscribersPerUser)} across all your lists`,
+    why: 'Everyone on a waitlist or newsletter list is a row in the same database as everybody’s submissions. The caps stop one list, or a script filling it with made-up addresses, from crowding out everyone else.',
+    outcome: 'Turned away',
+    tone: 'signal',
+    then: `New sign-ups get a clear error (JSON gets a 409 with list_full), and nobody already on the list is removed. Someone already on it who signs up again still gets their place. A list started without an account holds ${fmt.n(limits.subscribersPerUnclaimedList)} until you sign in.`,
+    fix: 'List limits, and what’s kept',
+    fixHref: '/docs/list-limits/',
+  },
 ];
 ---
 
@@ -67,7 +79,7 @@ const clauses = [
       <h2 id="fair-title" class="h1">The small print, <br /><span class="muted">in large print.</span></h2>
       <div class="fair-intro">
         <p>
-          Free doesn’t mean bottomless. sendm8 runs on free allowances that everyone shares, so there are four limits. Here’s each one, why it’s there,
+          Free doesn’t mean bottomless. sendm8 runs on free allowances that everyone shares, so there are five limits. Here’s each one, why it’s there,
           and exactly what happens if you reach it.
         </p>
         <p class="muted">No surprise bills, no features that quietly switch off, no “upgrade to continue”. There’s nothing to upgrade to.</p>

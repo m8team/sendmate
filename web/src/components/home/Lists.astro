@@ -1,0 +1,136 @@
+---
+/**
+ * The second thing sendm8 does: sign-up lists. A list keeps who signed up and never emails them, so this
+ * section says how it differs from a form before it shows the code. The facts are the Lists docs'.
+ */
+import CodeBlock from '../ui/CodeBlock.astro';
+import Icon from '../ui/Icon.astro';
+import { site, limits, fmt } from '../../config/site';
+
+const code = `
+<form action="${site.url}/l/you@example.com" method="POST">
+  <label>Your email <input name="email" type="email" required></label>
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button>Join the waitlist</button>
+</form>`;
+---
+
+<section class="rl" id="lists" aria-labelledby="rl-title">
+  <div class="wrap rl-grid">
+    <div class="rl-copy">
+      <p class="label label-lg rl-kicker">Also: sign-up lists</p>
+      <h2 id="rl-title" class="rl-h">A waitlist, in the same one line.</h2>
+      <p class="rl-lede">
+        Point a sign-up form at <code>/l/</code> instead of <code>/f/</code> and sendm8 keeps everyone who signs up, with their place on the list. It never
+        emails them. When you’re ready to write, export the list to the tool you send with.
+      </p>
+
+      <dl class="rl-diff">
+        <div class="rl-row">
+          <dt>A form <code>/f/</code></dt>
+          <dd>Sends you what people write, by email, Discord, Slack, Telegram or webhook.</dd>
+        </div>
+        <div class="rl-row">
+          <dt>A list <code>/l/</code></dt>
+          <dd>Keeps the addresses people sign up with. You get a daily count, the people in your dashboard and a CSV export.</dd>
+        </div>
+      </dl>
+
+      <div class="rl-links">
+        <a class="btn btn-outline" href="/waitlist-form/">How lists work <Icon name="arrow-right" size={18} /></a>
+        <a class="rl-link" href="/docs/lists/">Read the lists docs</a>
+      </div>
+    </div>
+
+    <div class="rl-code">
+      <CodeBlock code={code} lang="html" filename="waitlist.html" highlight={[1]} />
+      <ul class="rl-facts mono" role="list">
+        <li>Each sign-up gets a place: “You’re number 1,204”</li>
+        <li>{fmt.n(limits.subscribersPerList)} people a list, free</li>
+        <li>A consent record for every sign-up</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .rl {
+    padding-block: clamp(3.5rem, 7vw, 6rem);
+    border-bottom: var(--bw-strong) solid var(--line-strong);
+  }
+  .rl-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+  .rl-kicker {
+    color: var(--signal-text);
+  }
+  .rl-h {
+    margin-top: var(--s-3);
+    font-family: var(--font-display);
+    font-weight: 850;
+    font-stretch: 72%;
+    font-size: var(--fs-h2);
+    line-height: 0.98;
+    max-width: 14ch;
+  }
+  .rl-lede {
+    margin-top: var(--s-5);
+    max-width: 46ch;
+    font-size: var(--fs-lg);
+    line-height: 1.5;
+  }
+  .rl-diff {
+    margin-top: var(--s-6);
+    border-top: var(--bw-strong) solid var(--line-strong);
+  }
+  .rl-row {
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .rl-row dt {
+    font: 750 var(--fs-md) / 1.3 var(--font-display);
+    font-stretch: var(--stretch-semi);
+  }
+  .rl-row dt code {
+    margin-left: 0.3rem;
+    font-size: var(--fs-sm);
+  }
+  .rl-row dd {
+    margin: var(--s-1) 0 0;
+    color: var(--fg-muted);
+    max-width: 46ch;
+  }
+  .rl-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+    margin-top: var(--s-5);
+  }
+  .rl-link {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .rl-code {
+    min-width: 0;
+  }
+  .rl-facts {
+    display: grid;
+    gap: var(--s-2);
+    margin-top: var(--s-4);
+    font-size: var(--fs-xs);
+    color: var(--fg-muted);
+  }
+  .rl-facts li::before {
+    content: '→ ';
+    color: var(--signal-text);
+  }
+  @media (max-width: 960px) {
+    .rl-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

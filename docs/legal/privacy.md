@@ -40,7 +40,7 @@ The list belongs to the list owner, and we process it for them: they can see it,
 
 ### Zero-signup email endpoints
 
-If a form posts to `sendm8.com/f/<your email>`, or a sign-up list to `sendm8.com/l/<your email>`, we store that address and email it **once** to ask whether you want the submissions or the list. If you choose "Not me", the form or list is disabled, its stored messages or sign-ups are deleted, and we won't email you about it again.
+If a form posts to `sendm8.com/f/<your email>`, or a sign-up list to `sendm8.com/l/<your email>`, we store that address and email it to ask whether you want the submissions or the list. We send it **at most one of these emails a day**, and stop once you answer. If you choose "Not me", the form or list is disabled, its stored messages or sign-ups are deleted, and we won't email you about it again.
 
 ### Visiting sendm8.com
 

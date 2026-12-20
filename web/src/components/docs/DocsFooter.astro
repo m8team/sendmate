@@ -1,22 +1,30 @@
 ---
 /**
- * End of the quickstart: where to go next, the edit link and back to top.
+ * End of the docs: where to go next, the edit link and back to top. On a list's page, "next" is making a
+ * list rather than a form.
  */
 import Icon from '../ui/Icon.astro';
+import type { DocsGroupId } from './sections/docsSections';
 
 interface Props {
   editUrl: string;
+  /** The group of the page this ends. The combined /docs page leaves it out. */
+  group?: DocsGroupId;
 }
-const { editUrl } = Astro.props;
+const { editUrl, group } = Astro.props;
+const next =
+  group === 'lists'
+    ? { href: '/app/lists', title: 'Make a list', desc: 'Name it, copy its endpoint, paste the sign-up form into your page.' }
+    : { href: '/app/onboarding', title: 'Create your first form', desc: 'Name it, choose where submissions go, copy the snippet.' };
 ---
 
 <footer class="docs-foot">
-  <p class="label muted">You’ve reached the end of the quickstart</p>
+  <p class="label muted">{group ? 'You’ve reached the end of this section' : 'You’ve reached the end of the docs'}</p>
   <div class="next">
-    <a class="next-card next-main" href="/app/onboarding">
+    <a class="next-card next-main" href={next.href}>
       <span class="label">Next</span>
-      <span class="next-title">Create your first form</span>
-      <span class="next-desc">Name it, choose where submissions go, copy the snippet.</span>
+      <span class="next-title">{next.title}</span>
+      <span class="next-desc">{next.desc}</span>
       <Icon name="arrow-right" size={24} class="next-arrow" />
     </a>
     <a class="next-card" href="/pricing/">
@@ -34,7 +42,7 @@ const { editUrl } = Astro.props;
   </div>
   <div class="foot-meta">
     <a href={editUrl} rel="noopener" target="_blank"><Icon name="github" size={16} /> Edit this page on GitHub</a>
-    <span class="mono muted">Last updated 14 Sep 2026</span>
+    <span class="mono muted">Last updated 20 Dec 2026</span>
     <a href="#main">Back to top ↑</a>
   </div>
 </footer>

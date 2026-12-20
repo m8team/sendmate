@@ -1,0 +1,306 @@
+---
+/**
+ * /waitlist-form: sign-up lists for people searching "waitlist form" and "newsletter signup form". A working
+ * sign-up form first, then how a list works, what it keeps, what sendm8 doesn't do, limits and an FAQ (also
+ * published as FAQPage JSON-LD). Same layout as /form-to-email. Every fact here is in the Lists docs, which
+ * are checked against worker/src/routes/lists.ts; never call a list a form or a sign-up a submission.
+ */
+import Marketing from '../layouts/Marketing.astro';
+import CodeBlock from '../components/ui/CodeBlock.astro';
+import Callout from '../components/docs/Callout.astro';
+import Icon from '../components/ui/Icon.astro';
+import { fmt, limits, site } from '../config/site';
+
+const LIST = `${site.url}/l/you@example.com`;
+
+const formCode = `
+<form action="${LIST}" method="POST">
+  <label>Your email <input name="email" type="email" required></label>
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button>Join the waitlist</button>
+</form>`;
+
+const placeCode = `
+const form = document.querySelector("form");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const res = await fetch(form.action, {
+    method: "POST",
+    body: new FormData(form),
+    headers: { Accept: "application/json" },
+  });
+  const result = await res.json();
+  // { "ok": true, "position": 1204, "count": 1204 }
+  if (result.ok) form.replaceWith(\`You're number \${result.position.toLocaleString()} on the waitlist.\`);
+  else alert(result.error.message);
+});`;
+
+const countCode = `
+<p><span id="signups">Lots of</span> people are on the waitlist.</p>
+
+<script>
+  fetch("${LIST}/count")
+    .then((res) => res.json())
+    .then((result) => {
+      if (result.ok) document.querySelector("#signups").textContent = result.count.toLocaleString();
+    });
+</script>`;
+
+const consentCode = `
+<label>
+  <input type="checkbox" name="_consent" value="Send me the Studio newsletter. I can unsubscribe at any time." required>
+  Send me the Studio newsletter. I can unsubscribe at any time.
+</label>`;
+
+const faq = [
+  {
+    q: 'How do I add a waitlist to a static site?',
+    a: 'Point a sign-up form’s action at a list endpoint, such as https://sendm8.com/l/you@example.com, with method POST and an input named email. sendm8 keeps each address with its place on the list. No server code or database is needed.',
+  },
+  {
+    q: 'Does sendm8 send my newsletter or a welcome email?',
+    a: 'No. sendm8 never emails anyone on a list: no welcome email, no double opt-in and no newsletter. You export the list as CSV and send from your own email tool, which also handles unsubscribes.',
+  },
+  {
+    q: 'Is it free?',
+    a: `Yes. There’s no paid plan. A list in your account holds up to ${fmt.n(limits.subscribersPerList)} people, and ${fmt.n(limits.subscribersPerUser)} across all your lists. A list you start without an account holds ${fmt.n(limits.subscribersPerUnclaimedList)} until you sign in.`,
+  },
+  {
+    q: 'Do I need to sign up?',
+    a: 'No. Put your address in the URL and confirm the list once, from the email sendm8 sends you. Sign in with the same address when you want to see, remove or export the people on it.',
+  },
+  {
+    q: 'How do people get taken off the list?',
+    a: 'They ask you, and you remove them in the dashboard. There’s no public “remove me” link, because it would let anyone remove anyone and show who is on your list. Unsubscribes from your emails happen in the tool you send with.',
+  },
+  {
+    q: 'Will my email address be visible in the page source?',
+    a: 'Yes, with the email-in-the-URL endpoint. To keep it private, sign in, make a list in the dashboard and use its id in the URL instead.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+
+<Marketing
+  title="Waitlist form: a free sign-up list for any site"
+  description="Add a waitlist or newsletter sign-up form to any site with one line of HTML. sendm8 keeps the list and shows people their place. It never emails them."
+>
+  <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+
+  <article class="wrap wl">
+    <header>
+      <p class="label label-lg muted">Sign-up lists</p>
+      <h1 class="wl-h1">A waitlist form with no backend.</h1>
+      <p class="lede">
+        Copy this sign-up form, change <code>you@example.com</code> to your address, and put it on any page. sendm8 keeps everyone who signs up, with
+        their place on the list. When you’re ready to write to them, you export the list. No server, no database and no account.
+      </p>
+    </header>
+
+    <CodeBlock code={formCode} lang="html" filename="waitlist.html" highlight={[1, 2]} class="wl-code" />
+
+    <div class="wl-cta">
+      <a class="btn btn-signal btn-lg" href="/app/lists">Or make a list in the dashboard <Icon name="arrow-right" /></a>
+      <a class="btn btn-ghost btn-lg" href="/docs/lists/">Read the docs</a>
+    </div>
+
+    <div class="wl-body">
+      <h2 class="wl-h2">How it works</h2>
+      <ol class="prose wl-steps">
+        <li>
+          <strong>The sign-up form posts to sendm8.</strong> Your list’s endpoint is at <code>/l/</code>, so the form needs no code of yours behind it.
+        </li>
+        <li>
+          <strong>You confirm the list once.</strong> The first sign-up creates the list and emails you one link. Click it, say the list is yours, and it’s
+          live. Sign-ups that came in meanwhile are kept.
+        </li>
+        <li>
+          <strong>Each person gets a place.</strong> The first is number 1. Someone who signs up twice keeps their first place, so the list holds each
+          inbox once.
+        </li>
+        <li>
+          <strong>You see the list and take it with you.</strong> Sign in with the same address to see who signed up, remove anyone who asks, and export
+          the list as CSV. On days people sign up, you get one email with the count.
+        </li>
+      </ol>
+
+      <Callout title="sendm8 never emails the people on your list" kind="signal" icon="mail">
+        <p>
+          There’s no welcome email, no double opt-in and no newsletter editor. A sign-up form accepts any address, so if sendm8 wrote to it, anyone could
+          use your form to send email to strangers. Import the export into the tool you send with, such as Buttondown, Mailchimp or Resend: it sends your
+          emails and handles unsubscribes.
+        </p>
+      </Callout>
+
+      <h2 class="wl-h2">Show people their place</h2>
+      <div class="prose">
+        <p>
+          Send the sign-up with <code>fetch</code> and the response gives the person’s place on the list, so your page can say “You’re number 1,204”.
+          Without JavaScript, sendm8’s thank-you page shows it instead, or a hidden <code>_next</code> field sends people to your own page.
+        </p>
+      </div>
+      <CodeBlock code={placeCode} lang="js" filename="waitlist.js" highlight={[11]} />
+      <div class="prose">
+        <p>To show how many people have signed up, any page can read the list’s count. It’s cached for a minute.</p>
+      </div>
+      <CodeBlock code={countCode} lang="html" filename="count.html" highlight={[4]} />
+
+      <h2 class="wl-h2">For a newsletter: a record of consent</h2>
+      <div class="prose">
+        <p>
+          Add a checkbox that sends what the person agrees to as <code>_consent</code>. sendm8 keeps that wording with the time, the page they signed up on
+          and a one-way hash of their IP address, and it’s in the export.
+        </p>
+      </div>
+      <CodeBlock code={consentCode} lang="html" filename="newsletter.html" highlight={[2]} />
+      <div class="prose">
+        <p>
+          A list keeps the address, a <code>name</code> if you ask for one and up to 10 other fields. Fields that look like they ask for a password or a card
+          number are never kept, and nor are files.
+        </p>
+      </div>
+
+      <h2 class="wl-h2">Spam and fake sign-ups</h2>
+      <div class="prose">
+        <p>
+          The hidden <code>_gotcha</code> honeypot in the form above stops most bots, and they’re never told they failed. Each visitor can sign up{' '}
+          {limits.ratePerIpPerMinute} times a minute at most, and throwaway email addresses are refused. Signed in, you can limit the list to your own
+          domains and add a Cloudflare Turnstile widget. A bot can’t use your list to email anyone, because nobody on it is ever emailed.
+        </p>
+      </div>
+
+      <h2 class="wl-h2">Limits</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">How many people a list holds</caption>
+          <thead>
+            <tr>
+              <th scope="col">List</th>
+              <th scope="col">People on it</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">In your account</th>
+              <td>{fmt.n(limits.subscribersPerList)} per list, {fmt.n(limits.subscribersPerUser)} across all your lists</td>
+            </tr>
+            <tr>
+              <th scope="row">With your email in the URL</th>
+              <td>{fmt.n(limits.subscribersPerUnclaimedList)} once confirmed, {fmt.n(limits.subscribersPerUnconfirmedList)} before</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="prose">
+        <p>It’s free, and there isn’t a paid plan. <a href="/pricing/">Pricing</a> has the rest of the limits.</p>
+      </div>
+
+      <Callout title="Want messages, not sign-ups?" kind="accent" icon="zap">
+        <p>
+          For a contact or enquiry form, where you read what people write, use a form instead: it posts to <code>/f/</code> and delivers each message to you
+          by email, Discord, Slack, Telegram or webhook. See <a href="/form-to-email/">form to email</a>.
+        </p>
+      </Callout>
+
+      <section aria-labelledby="wl-faq">
+        <h2 id="wl-faq" class="wl-h2">Questions</h2>
+        <dl class="faq">
+          {
+            faq.map((f) => (
+              <div class="faq-item">
+                <dt class="faq-q">{f.q}</dt>
+                <dd class="faq-a">{f.a}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+    </div>
+  </article>
+</Marketing>
+
+<style>
+  .wl {
+    padding-block: clamp(2.5rem, 6vw, 5rem);
+  }
+  .wl-h1 {
+    margin-top: var(--s-3);
+    max-width: 16ch;
+    font-family: var(--font-display);
+    font-stretch: 64%;
+    font-weight: 900;
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    line-height: 0.9;
+  }
+  .lede {
+    margin-top: var(--s-5);
+    max-width: 62ch;
+    font-size: var(--fs-lg);
+    line-height: 1.5;
+    color: var(--fg-muted);
+  }
+  :global(.wl-code) {
+    margin-top: var(--s-6);
+    max-width: 78ch;
+  }
+  .wl-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+    margin-top: var(--s-5);
+  }
+  .wl-body {
+    display: grid;
+    gap: var(--s-4);
+    max-width: 78ch;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    padding-top: var(--s-5);
+    border-top: var(--bw-heavy) solid var(--line-strong);
+  }
+  .wl-body > :global(*) {
+    min-width: 0;
+  }
+  .wl-h2 {
+    margin-top: var(--s-5);
+    font-family: var(--font-display);
+    font-stretch: var(--stretch-semi);
+    font-weight: 850;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+  }
+  .wl-steps li + li {
+    margin-top: var(--s-3);
+  }
+  .table th[scope='row'] {
+    text-align: left;
+    vertical-align: top;
+  }
+  .faq {
+    margin-top: var(--s-4);
+    border-top: 1px solid var(--line);
+  }
+  .faq-item {
+    padding-block: var(--s-4);
+    border-bottom: 1px dashed var(--line);
+  }
+  .faq-q {
+    font-family: var(--font-display);
+    font-stretch: var(--stretch-semi);
+    font-weight: 800;
+    font-size: 1.1rem;
+  }
+  .faq-a {
+    margin-top: var(--s-2);
+    color: var(--fg-muted);
+    line-height: 1.6;
+  }
+  @media (max-width: 520px) {
+    .wl-cta .btn {
+      flex: 1 1 100%;
+    }
+  }
+</style>

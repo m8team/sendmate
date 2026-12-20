@@ -433,18 +433,18 @@ export function buildListSnippet(input: ListSnippetInput, origin: string, limits
 </script>`;
 
   const notes: string[] = [
-    `sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Don't tell the user it will, and don't build a confirmation step around it. To write to the list, the owner exports it as CSV from the dashboard (${origin}/app/lists) and imports it into their own email tool, which sends the emails and handles unsubscribes.`,
+    `sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Don't tell the user it will, and don't build a confirmation step around it. To write to the list, the owner exports it as CSV from the dashboard (${origin}/app) and imports it into their own email tool, which sends the emails and handles unsubscribes.`,
   ];
   if (input.isEmail) {
     notes.push(
       `${input.target} must be the site owner's own address: it owns the list, and only it is ever emailed. The first sign-up creates the list and emails ${input.target} one confirmation link. Sign-ups are kept while it waits, up to ${limits.subscribersPerUnconfirmedList.toLocaleString("en-US")}; past that, new ones get 429 list_waiting.`,
-      `Before you finish, send one test sign-up to the endpoint with \`Accept: application/json\`, the owner's own address in \`email\`, and the site's domain in \`_site\` (like \`yourstudio.com\`) so the confirmation email can say which site the list is for. Then end your reply to the user with this step, in plain words: open the email from sendm8 titled "Confirm your sign-up list" at ${input.target} (check spam too), click "Confirm the list", then "Yes, it's mine". Until they do, the list has no public count. The test sign-up stays on the list as number 1, and they can remove it once they've signed in.`,
+      `Before you finish, send one real sign-up to the endpoint (not a \`_test\` one: a test sign-up never creates the list) with \`Accept: application/json\`, the owner's own address in \`email\`, and the site's domain in \`_site\` (like \`yourstudio.com\`) so the confirmation email can say which site the list is for. Then end your reply to the user with this step, in plain words: open the email from sendm8 titled "Confirm your sign-up list" at ${input.target} (check spam too), click "Confirm the list", then "Yes, it's mine". Until they do, the list has no public count. That sign-up stays on the list as number 1, and they can remove it once they've signed in.`,
       `To see whether they've confirmed, GET the \`status_url\` from the test's response instead of signing up again. Its \`status\` turns from "pending" to "active".`,
       `Limits: a no-account list holds ${limits.subscribersPerUnclaimedList.toLocaleString("en-US")} people once confirmed. Signing in at ${origin}/app with the same address moves it into an account (${limits.subscribersPerList.toLocaleString("en-US")} per list), and is how the owner sees, removes and exports people.`,
     );
   } else {
     notes.push(
-      `List ${input.target} was created in the dashboard (${origin}/app/lists), so there is no confirmation step. If it has allowed domains, add every address the site runs on (including previews), or sign-ups get a 403. It holds up to ${limits.subscribersPerList.toLocaleString("en-US")} people.`,
+      `List ${input.target} was created in the dashboard (${origin}/app/lists), so there is no confirmation step. If it has allowed domains, add every address the site runs on (including previews), or sign-ups get a 403. It holds up to ${limits.subscribersPerList.toLocaleString("en-US")} people. To check the form without adding anyone, send a sign-up with \`_test=1\` (or the header \`X-Sendm8-Test: 1\`): it's checked like a real one and answers with \`"test": true\`.`,
     );
   }
   notes.push(
