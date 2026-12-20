@@ -10,7 +10,7 @@ import { claimConfirmationEmail, claimCount, claimCounter, confirmationEmailBloc
 import { isSuppressed } from "../email/suppression";
 import { sendSystemEmail } from "../email/sender";
 import { zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../email/templates";
-import { findByToken, findTokenAddress, tokenExpired } from "../email/verification";
+import { findByToken, findTokenAddress, tokenExpired, VERIFICATION_TTL_MS } from "../email/verification";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
 import { sha256Hex } from "../lib/crypto";
 import { inboxKey, ownDomain, ownedInbox, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
@@ -19,7 +19,7 @@ import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
 import { dayKey, hourKey } from "../lib/time";
 import { urls } from "../lib/urls";
-import { withQueryBudget } from "../lib/query-budget";
+import { withQueryBudget, type QueryBudget } from "../lib/query-budget";
 import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
 import { disposableDomain, fromBrowser } from "./spam";
 import { deliverSubmission, type EmailChannelConfig } from "./deliver";
@@ -607,6 +607,46 @@ export async function declineZeroSignup(env: Env, token: string, now = Date.now(
   ]);
   await deleteSubmissionFiles(env, withFiles);
   return { email: address.email, formIds };
+}
+
+const PENDING_PURGE_BATCH = 10;
+const PENDING_PURGE_BATCHES = 3;
+/** Queries one batch can spend: picking the forms, finding their files, the delete, and releasing storage (one global, one per form). */
+const QUERIES_PER_PENDING_PURGE = 4 + PENDING_PURGE_BATCH;
+
+/**
+ * Deletes no-account forms left waiting for confirmation for longer than pendingFormRetentionDays, with
+ * their submissions (by cascade) and stored files, a few small batches a day. Never while a link emailed
+ * to the owner still works, so a fresh link never leads to a deleted form. The address's own record stays,
+ * so its 24-hour cooldown still holds if someone posts to it again. Returns how many forms went.
+ */
+export async function deleteExpiredPendingForms(env: Env, now: number, budget: QueryBudget): Promise<number> {
+  const days = getLimits(env).pendingFormRetentionDays;
+  if (days <= 0) return 0;
+  const db = getDb(budget.env);
+  const expired = and(
+    eq(forms.status, "pending_confirmation"),
+    isNull(forms.userId),
+    lt(forms.createdAt, now - days * 86_400_000),
+    sql`NOT EXISTS (SELECT 1 FROM email_addresses a WHERE a.email = ${forms.ownerEmail} AND a.user_id IS NULL AND a.token_sent_at >= ${now - VERIFICATION_TTL_MS})`,
+  );
+
+  let deleted = 0;
+  for (let batch = 0; batch < PENDING_PURGE_BATCHES && budget.has(QUERIES_PER_PENDING_PURGE); batch++) {
+    const ids = (await db.select({ id: forms.id }).from(forms).where(expired).orderBy(asc(forms.createdAt)).limit(PENDING_PURGE_BATCH).all()).map((f) => f.id);
+    if (ids.length === 0) break;
+    const withFiles = await db
+      .select({ formId: submissions.formId, meta: submissions.meta })
+      .from(submissions)
+      .where(sql`${inArray(submissions.formId, ids)} AND json_extract(${submissions.meta}, '$.files') IS NOT NULL`)
+      .all();
+    // The same conditions again as it deletes: the owner may have confirmed or signed in meanwhile.
+    const gone = new Set((await db.delete(forms).where(and(inArray(forms.id, ids), expired)).returning({ id: forms.id })).map((f) => f.id));
+    await deleteSubmissionFiles(budget.env, withFiles.filter((s) => gone.has(s.formId)));
+    deleted += gone.size;
+    if (ids.length < PENDING_PURGE_BATCH) break;
+  }
+  return deleted;
 }
 
 /**

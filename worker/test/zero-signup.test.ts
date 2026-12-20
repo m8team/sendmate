@@ -5,7 +5,8 @@ import { env } from "cloudflare:workers";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLimits } from "../src/config";
-import { channels, emailAddresses, forms, submissions, usageDaily } from "../src/db/schema";
+import { channels, emailAddresses, forms, storageUsage, submissions, usageDaily } from "../src/db/schema";
+import { newId } from "../src/lib/ids";
 import { dayKey, hourKey } from "../src/lib/time";
 import { cleanup } from "../src/cron";
 import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation, statedSite } from "../src/pipeline/zero-signup";
@@ -751,6 +752,61 @@ describe("the status link", () => {
     }
     expect(limited).toBeDefined();
     expect((await limited!.json<{ error: { code: string } }>()).error.code).toBe("rate_limited");
+  });
+});
+
+describe("forms nobody confirmed", () => {
+  const day = 24 * 3600_000;
+  const meta = { ipHash: null, country: null, userAgent: null, referrer: null, special: {}, spamReasons: [] };
+
+  /** A no-account form made `age` days ago, its address last emailed `sentDaysAgo` days ago, holding one message with a stored file. */
+  async function waitingForm(age: number, sentDaysAgo = age) {
+    const email = uniqueEmail();
+    const form = await createForm({ userId: null, ownerEmail: email, ownerInbox: email, status: "pending_confirmation", createdAt: Date.now() - age * day });
+    await db().insert(emailAddresses).values({ id: newId(), userId: null, email, tokenHash: `t-${email}`, tokenSentAt: Date.now() - sentDaysAgo * day, createdAt: form.createdAt });
+    const id = newId();
+    const key = `f/${form.id}/${id}/file1`;
+    await env.FILES!.put(key, "hello");
+    const files = [{ id: "file1", field: "cv", name: "cv.txt", size: 5, type: "text/plain", key }];
+    await db().insert(submissions).values({ id, formId: form.id, data: { message: "hi" }, meta: { ...meta, files, storageScope: `form:${form.id}` }, status: "ok", createdAt: form.createdAt });
+    await db().insert(storageUsage).values({ scope: "form", scopeId: form.id, bytes: 5 });
+    return { form, email, id, key };
+  }
+  const bytes = async (formId: string) => (await db().select().from(storageUsage).where(and(eq(storageUsage.scope, "form"), eq(storageUsage.scopeId, formId))).get())?.bytes;
+
+  it("deletes them after 30 days, with their messages and files, and keeps the rest", async () => {
+    const old = await waitingForm(31);
+    const recent = await waitingForm(29);
+    // A link sent an hour ago still works, so its form waits another day.
+    const live = await waitingForm(40, 1 / 24);
+    const confirmed = await waitingForm(45);
+    await db().update(forms).set({ status: "active" }).where(eq(forms.id, confirmed.form.id));
+    const claimed = await waitingForm(45);
+    await db().update(forms).set({ userId: (await createUser()).id }).where(eq(forms.id, claimed.form.id));
+
+    await cleanup(env, Date.now());
+
+    expect(await formFor(old.email)).toBeUndefined();
+    expect(await getSubmission(old.id)).toBeUndefined();
+    expect(await env.FILES!.get(old.key)).toBeNull();
+    expect(await bytes(old.form.id)).toBe(0);
+    // The address's record stays, so its cooldown still holds if someone posts to it again.
+    expect(await db().select().from(emailAddresses).where(eq(emailAddresses.email, old.email)).get()).toBeDefined();
+
+    for (const kept of [recent, live, confirmed, claimed]) {
+      expect(await formFor(kept.email), kept.email).toBeDefined();
+      expect(await getSubmission(kept.id)).toBeDefined();
+      expect(await env.FILES!.get(kept.key)).not.toBeNull();
+      expect(await bytes(kept.form.id)).toBe(5);
+    }
+  });
+
+  it("keeps them when pendingFormRetentionDays is 0", async () => {
+    const old = await waitingForm(90);
+    await cleanup({ ...env, LIMITS_JSON: '{"pendingFormRetentionDays": 0}' } as Env, Date.now());
+    expect(await formFor(old.email)).toBeDefined();
+    await cleanup(env, Date.now());
+    expect(await formFor(old.email)).toBeUndefined();
   });
 });
 
