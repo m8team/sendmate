@@ -18,7 +18,11 @@ export const site = {
   repoShort: 'github.com/m8team/sendmate',
   deployUrl: 'https://deploy.workers.cloudflare.com/?url=https://github.com/m8team/sendmate',
   license: 'AGPL-3.0',
-  sponsorUrl: 'https://github.com/sponsors/m8team',
+  /**
+   * Where the Sponsor links go. Empty hides them. Restore 'https://github.com/sponsors/m8team' once that GitHub
+   * Sponsors profile exists: until then the link only redirects to the organisation page.
+   */
+  sponsorUrl: '',
   abuseEmail: 'abuse@sendm8.com',
   helloEmail: 'hello@sendm8.com',
   /**
