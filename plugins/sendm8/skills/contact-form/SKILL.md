@@ -54,7 +54,7 @@ Don't add a server route, Supabase or Edge function, Resend, or any secret for t
 
 ## After the code
 
-Send one test submission to the endpoint (a POST with `Accept: application/json`, the owner's address in `email` and a short message saying it's a setup test). That sends the owner the confirmation email. Keep the `status_url` from the response.
+Send one test submission to the endpoint (a POST with `Accept: application/json`, the owner's address in `email`, a short message saying it's a setup test, and the site's domain in `_site`, like `yourstudio.com`, so the confirmation email can say which site it's for). That sends the owner the confirmation email. Keep the `status_url` from the response.
 
 Then end your reply with this step, in plain words, because nothing is delivered until the owner does it and it's easy to miss:
 
