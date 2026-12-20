@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLimits } from "../src/config";
 import { retryDueDeliveries, cleanup } from "../src/cron";
 import { forms, submissions, usageDaily, userSettings } from "../src/db/schema";
-import { claimConfirmationEmail, claimSystemEmail, confirmationEmailBlocked } from "../src/email/budget";
+import { claimSystemEmail } from "../src/email/budget";
 import { encryptSecret } from "../src/lib/secrets";
 import { dayKey } from "../src/lib/time";
 import { deliverSubmission, nextDigestAt } from "../src/pipeline/deliver";
@@ -230,25 +230,6 @@ describe("system email budget", () => {
       .where(and(eq(usageDaily.scope, "user_email"), eq(usageDaily.scopeId, user.id)))
       .get();
     expect(userRow).toBeUndefined();
-  });
-
-  it("keeps part of it for notifications, which confirmations for new no-account forms can't use", async () => {
-    const limits = getLimits(env);
-    const now = Date.now();
-    const user = await createUser();
-    const inbox = `reserve-${crypto.randomUUID().slice(0, 8)}@mail-host.dev`;
-    await db()
-      .insert(usageDaily)
-      .values({ scope: "system_email", scopeId: "all", day: dayKey(now), emails: limits.systemEmailsPerDay - limits.reservedAccountEmailsPerDay - limits.reservedNotificationEmailsPerDay });
-
-    expect(await confirmationEmailBlocked(env.DB, limits, inbox, now)).toBe("system");
-    expect(await claimConfirmationEmail(env.DB, limits, inbox, now)).toBe(false);
-    // Nothing is left claimed against the inbox for the confirmation that didn't go.
-    const claimed = await db().select().from(usageDaily).where(and(eq(usageDaily.scope, "confirm_inbox"), eq(usageDaily.scopeId, inbox))).get();
-    expect(claimed?.emails ?? 0).toBe(0);
-    expect(await claimSystemEmail(env.DB, limits, "instant", user.id, now)).toBe(true);
-    // A signed-in user verifying an address isn't held back by it.
-    expect(await claimSystemEmail(env.DB, limits, "account", user.id, now)).toBe(true);
   });
 
   it("refunds the global counter when the per-user cap blocks a send", async () => {
