@@ -85,6 +85,9 @@ export function ownPageAddress(value: string, referrer: string | null | undefine
 const GENERATED_COMPANY = /^[A-Z][a-z]+ - [A-Z][a-z]+$/;
 const COMPANY_FIELD = /company|organi[sz]ation|business/i;
 
+/** Field names forms use for the sender's name, in a few languages. */
+export const NAME_FIELD = /^(full[ _-]?)?name$|^(first|last)[ _-]?name$|^(your[ _-]?)?name$|^naam$|^nombre$|^nom$|^navn$|^namn$|^имя$/i;
+
 /**
  * The "your item sold, verify to get paid" scam that marketplace sellers get. A group tested it through
  * sendm8 into their own inbox (20 Nov 2026), and the AI check was down, so nothing caught it. It needs all

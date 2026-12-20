@@ -7,7 +7,7 @@ import { plusBase } from "../lib/email-address";
 import { parseHttpUrl } from "../lib/http";
 import { dayKey } from "../lib/time";
 import { captureError } from "../ops/errors";
-import { ownPageAddress, submitterEmail } from "./spam";
+import { NAME_FIELD, ownPageAddress, submitterEmail } from "./spam";
 
 /**
  * Cloudflare retired the 8B model this used on 20 Nov 2026. On 134 past submissions this one caught the
@@ -136,9 +136,6 @@ export function mostlyNonLatin(data: SubmissionRow["data"]): boolean {
     .join(" ");
   return (nonLatinShare(text) ?? 0) >= 0.5;
 }
-
-/** Field names forms use for the sender's name, in a few languages. */
-const NAME_FIELD = /^(full[ _-]?)?name$|^(first|last)[ _-]?name$|^(your[ _-]?)?name$|^naam$|^nombre$|^nom$|^navn$|^namn$|^имя$/i;
 
 /**
  * The model is small and judges mostly English well, but it scored ordinary Persian and Chinese
