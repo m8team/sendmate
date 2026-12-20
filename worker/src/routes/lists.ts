@@ -311,35 +311,48 @@ listRoutes.post("/:listId", async (c) => {
       };
       return c.json(body, 200, corsHeaders(c, list));
     }
-    const place = existing
-      ? { position: existing.position, count: list.subscriberCount }
-      : await addSubscriber(c, {
-          list,
-          newList,
-          signUp,
-          source,
-          ipHash,
-          networkHash,
-          shedding: (shedRows[0]?.level ?? 0) > 0,
-          accountTotal: accountRows[0]?.total ?? 0,
-          now,
-        });
-    if ("list" in place && place.list) list = place.list;
+    const target = list;
+    const store = async () => {
+      const place = existing
+        ? { position: existing.position, count: target.subscriberCount }
+        : await addSubscriber(c, {
+            list: target,
+            newList,
+            signUp,
+            source,
+            ipHash,
+            networkHash,
+            shedding: (shedRows[0]?.level ?? 0) > 0,
+            accountTotal: accountRows[0]?.total ?? 0,
+            now,
+          });
+      const stored = "list" in place && place.list ? place.list : target;
+      // Read before the confirmation goes, since sending it moves the timestamp the note reports.
+      const note = stored.status === "pending_confirmation" ? await pendingConfirmationNote(env, stored, now) : null;
+      return { place, stored, note };
+    };
+    const signedUp = store();
+    // To the owner address on the list's row, at most once a day (sendOwnerConfirmation), never to the sign-up's.
+    // Handed to waitUntil before the write starts, as a form's dispatch is (routes/submit.ts): a client that
+    // hangs up during the write doesn't stop the confirmation of a list it opened. A refused or failed
+    // sign-up sends nothing; the handler below answers it.
+    const origin = { referrer: source, userAgent: c.req.header("user-agent") ?? null, site: stated };
+    c.executionCtx.waitUntil(
+      signedUp.then(
+        ({ stored }) =>
+          stored.status === "pending_confirmation"
+            ? sendOwnerConfirmation(env, stored, origin).catch((error) => captureError(env, error, { where: "list confirmation", listId: stored.id }))
+            : undefined,
+        () => {},
+      ),
+    );
+    const { place, stored, note: pending } = await signedUp;
+    list = stored;
     // A form that asks for password-like or other sensitive-looking fields is noted for the operator (names only).
     const sensitive = sensitiveFields(signUp);
     if (sensitive.refused.length || sensitive.watch.length) {
       const watched = list;
       c.executionCtx.waitUntil(noteSensitiveFields(env, watched, sensitive, source, now).catch((error) => captureError(env, error, { where: "list field watch", listId: watched.id })));
-    }
-
-    let pending: string | null = null;
-    if (list.status === "pending_confirmation") {
-      // Read before the confirmation goes, since sending it moves the timestamp the note reports.
-      pending = await pendingConfirmationNote(env, list, now);
-      // To the owner address on the list's row, at most once a day (sendOwnerConfirmation), never to the sign-up's.
-      const waiting = list;
-      const origin = { referrer: source, userAgent: c.req.header("user-agent") ?? null, site: stated };
-      c.executionCtx.waitUntil(sendOwnerConfirmation(env, waiting, origin).catch((error) => captureError(env, error, { where: "list confirmation", listId: waiting.id })));
     }
 
     // Whoever posts as JSON to a list that waits (in practice the assistant that set it up) can check on it.

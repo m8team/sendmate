@@ -428,38 +428,50 @@ submitRoutes.post("/:formId", async (c) => {
               set: { submissions: sql`${usageDaily.submissions} + 1` },
             }),
         ] as BatchItem[] as BatchList);
-      try {
+      const store = async () => {
         try {
-          await write();
+          try {
+            await write();
+          } catch (error) {
+            // Two first submissions to a new email endpoint (a double-click, a retry) race to create its form,
+            // and the owner address is unique, so the loser's insert fails. Its submission belongs in the
+            // winner's form: store it there instead of failing the visitor.
+            const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(and(eq(forms.ownerEmail, newZeroSignup.ownerEmail!), eq(forms.kind, "form"))).get() : undefined;
+            if (!winner || uploads.files.length) throw error;
+            if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
+            if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
+            // The winner made the endpoint, so this request's per-IP and hourly counts go back.
+            await Promise.all([releaseZeroSignupSlot(env, networkHash, now), releaseZeroSignupHour(env, now)]);
+            newZeroSignup = undefined;
+            form = winner;
+            formId = winner.id;
+            await write();
+          }
         } catch (error) {
-          // Two first submissions to a new email endpoint (a double-click, a retry) race to create its form,
-          // and the owner address is unique, so the loser's insert fails. Its submission belongs in the
-          // winner's form: store it there instead of failing the visitor.
-          const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(and(eq(forms.ownerEmail, newZeroSignup.ownerEmail!), eq(forms.kind, "form"))).get() : undefined;
-          if (!winner || uploads.files.length) throw error;
-          if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
-          if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
-          // The winner made the endpoint, so this request's per-IP and hourly counts go back.
-          await Promise.all([releaseZeroSignupSlot(env, networkHash, now), releaseZeroSignupHour(env, now)]);
-          newZeroSignup = undefined;
-          form = winner;
-          formId = winner.id;
-          await write();
+          // Don't leave orphaned files (or reserved bytes) behind if the row never made it.
+          if (uploads.files.length) await deleteSubmissionFiles(env, [{ meta: fileMeta as SubmissionMeta }]);
+          throw error;
         }
-      } catch (error) {
-        // Don't leave orphaned files (or reserved bytes) behind if the row never made it.
-        if (uploads.files.length) await deleteSubmissionFiles(env, [{ meta: fileMeta as SubmissionMeta }]);
-        throw error;
-      }
-
-      // Read before dispatch runs, since dispatch may send the confirmation and move its timestamp.
-      if (status === "ok") pending = await pendingConfirmationNote(env, form, now);
+        // Read before dispatch runs, since dispatch may send the confirmation and move its timestamp.
+        return status === "ok" ? pendingConfirmationNote(env, form!, now) : null;
+      };
+      const stored = store();
       if (status === "ok") {
         // A page with `Referrer-Policy: no-referrer` sends no Referer, but a browser still sends Origin with a
         // cross-site post: that is a page too, not a script, and it names the site just as well.
-        const pageAddress = c.req.header("referer") ?? c.req.header("origin") ?? null;
-        c.executionCtx.waitUntil(dispatchStored(env, form, id, { referrer: pageAddress, userAgent: c.req.header("user-agent") ?? null, site: stated }).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
+        const origin = { referrer: c.req.header("referer") ?? c.req.header("origin") ?? null, userAgent: c.req.header("user-agent") ?? null, site: stated };
+        // Handed to waitUntil before the write starts, not after it: a client that hangs up while the write is
+        // under way can cancel this handler, but work given to waitUntil runs on for up to 30 seconds. So a
+        // message that was stored is dispatched (delivered, or its first confirmation sent) all the same.
+        // A write that failed dispatches nothing; the handler below reports it.
+        c.executionCtx.waitUntil(
+          stored.then(
+            () => dispatchStored(env, form!, id, origin).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })),
+            () => {},
+          ),
+        );
       }
+      pending = await stored;
       if (newZeroSignup) alertFormCreated(env, newZeroSignup, { ownerEmail: newZeroSignup.ownerEmail, endpoint: "email", site: submittingHost });
       if (status === "held") alertSubmissionHeld(env, form, reasons);
     }

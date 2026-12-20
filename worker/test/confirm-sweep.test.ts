@@ -1,15 +1,17 @@
 import type { SubmissionStatus } from "@sendm8/shared";
+import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { and, eq, isNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleScheduled, RETRY_CRON } from "../src/cron";
+import worker from "../src/index";
 import { emailAddresses, forms, submissions, subscribers, usageDaily } from "../src/db/schema";
 import { suppress } from "../src/email/suppression";
 import { newId } from "../src/lib/ids";
 import { withQueryBudget } from "../src/lib/query-budget";
 import { dayKey } from "../src/lib/time";
 import { DECLINED_REASON, REMIND_WITHIN_MS, sendMissedConfirmations, SWEEP_SCOPE } from "../src/pipeline/zero-signup";
-import { createForm, createUser, db, mockFetch, postJson, waitFor } from "./helpers";
+import { createForm, createUser, db, mockFetch, postJson, randomIp, waitFor } from "./helpers";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -269,5 +271,87 @@ describe("the minute job", () => {
     expect(mailTo(http, older.email)).toHaveLength(0);
     await run(Date.UTC(2026, 11, 20, 10, 30));
     expect(mailTo(http, older.email)).toHaveLength(1);
+  });
+});
+
+describe("a request that hangs up during its write", () => {
+  /**
+   * An env whose second batch (the write that stores the message or sign-up; the first is the request's reads)
+   * waits until `release()`, so the test can look at the request while the write is under way.
+   */
+  function heldWrite(fail = false) {
+    let batches = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const DB = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === "batch") {
+          return async (statements: D1PreparedStatement[]) => {
+            if (++batches === 2) {
+              await gate;
+              if (fail) throw new Error("D1_ERROR: the write failed");
+            }
+            return target.batch(statements);
+          };
+        }
+        const value = Reflect.get(target, prop);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    return { env: { ...env, DB } as Env, writing: () => batches >= 2, release };
+  }
+
+  async function post(path: string, body: unknown, opts: { fail?: boolean } = {}) {
+    const held = heldWrite(opts.fail);
+    const ctx = createExecutionContext();
+    const handed = vi.spyOn(ctx, "waitUntil");
+    const response = worker.fetch(
+      new Request(`https://sendm8.test${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": randomIp(), "user-agent": "node" },
+        body: JSON.stringify(body),
+      }),
+      held.env,
+      ctx,
+    );
+    await waitFor(async () => held.writing());
+    // Handed over while the write is still under way: if the client hung up now, the work given to waitUntil
+    // is what would still run.
+    const before = handed.mock.calls.map(([promise]) => promise);
+    held.release();
+    return { handed: before, response: await response };
+  }
+
+  it("has already handed a form's dispatch to waitUntil, which sends the first confirmation", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const { handed } = await post(`/f/${email}`, { name: "Visitor", message: "A real question about your opening hours." });
+    expect(handed).toHaveLength(1);
+    await handed[0];
+    expect(mailTo(http, email)).toHaveLength(1);
+  });
+
+  it("has already handed a new list's confirmation to waitUntil", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const { handed } = await post(`/l/${email}`, { email: "fan@people.dev" });
+    expect(handed).toHaveLength(1);
+    await handed[0];
+    expect(mailTo(http, email)).toHaveLength(1);
+    expect(mailTo(http, email)[0]!.text).toContain("/l/");
+  });
+
+  it("dispatches nothing when the write fails", async () => {
+    const http = mockFetch();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const kind of ["f", "l"]) {
+      const email = uniqueEmail();
+      const body = kind === "f" ? { name: "Visitor", message: "A real question about your opening hours." } : { email: "fan@people.dev" };
+      const { handed, response } = await post(`/${kind}/${email}`, body, { fail: true });
+      expect(response.status).toBe(500);
+      // The dispatch handed over first, and the error report.
+      await Promise.all(handed);
+      expect(mailTo(http, email)).toHaveLength(0);
+    }
   });
 });
