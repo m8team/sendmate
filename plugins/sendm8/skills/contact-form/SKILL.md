@@ -54,11 +54,11 @@ Don't add a server route, Supabase or Edge function, Resend, or any secret for t
 
 ## After the code
 
-Send one test submission to the endpoint (a POST with `Accept: application/json`, the owner's address in `email`, a short message saying it's a setup test, and the site's domain in `_site`, like `yourstudio.com`, so the confirmation email can say which site it's for). That sends the owner the confirmation email. Keep the `status_url` from the response.
+Send one test submission to the endpoint (a POST with `Accept: application/json`, `"_test": 1`, the owner's address in `email`, a short message saying it's a setup test, and the site's domain in `_site`, like `yourstudio.com`, so the confirmation email can say which site it's for). That sets the form up and sends the owner the confirmation email, without leaving a test message in their inbox. Check `outcome` in the response: for a new endpoint it should be `"waiting"`. If it's `"refused"`, `"held"` or `"spam"`, `message` says why and nothing was set up: fix it and test again. Keep the `status_url` from the response.
 
 Then end your reply with this step, in plain words, because nothing is delivered until the owner does it and it's easy to miss:
 
-> Check OWNER_EMAIL for an email from sendm8 titled "Confirm form submissions" (look in spam too). Click "Confirm and deliver", then "Yes, deliver them". Your test message and anything sent before then will arrive straight after.
+> Check OWNER_EMAIL for an email from sendm8 titled "Confirm form submissions" (look in spam too). Click "Confirm and deliver", then "Yes, deliver them". Anything sent through the form before then will arrive straight after.
 
 To find out whether they've confirmed, `GET` the `status_url` rather than sending another test. It answers with JSON:
 

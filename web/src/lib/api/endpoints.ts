@@ -7,6 +7,7 @@ import type {
   AdminFormListItem,
   AdminNewFormItem,
   AdminNowDto,
+  AdminRefusedDto,
   AdminOffendersDto,
   AdminSubmissionContents,
   AdminSubmissionItem,
@@ -202,6 +203,7 @@ export const api = {
   removeBlock: (entry: { type: BlocklistType; value: string }) => request<void>('/api/admin/blocklist', { method: 'DELETE', body: { type: entry.type, value: entry.value } }),
   // The console (pages under /app/admin/…)
   adminNow: () => request<AdminNowDto>('/api/admin/now'),
+  adminRefused: () => request<AdminRefusedDto>('/api/admin/refused'),
   adminSubmissionContents: (id: string, reveal = false) =>
     request<AdminSubmissionContents>(`/api/admin/submissions/${enc(id)}/contents`, { query: reveal ? { reveal: 1 } : {} }),
   pauseNewEndpoints: (on: boolean, reason?: string) =>

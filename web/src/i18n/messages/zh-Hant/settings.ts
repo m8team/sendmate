@@ -260,6 +260,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: '已複製蜜罐欄位',
     ai: 'AI 垃圾訊息檢查',
     aiDesc: '閱讀通過其他檢查的回覆，從用字遣詞揪出垃圾訊息。',
+    serverPosts: '由我的伺服器或 App 送出',
+    serverPostsDesc: '如果是你自己的伺服器、指令碼或 App 向這個表單送出，請開啟。這樣，不是來自瀏覽器的回覆就不會被當成垃圾訊息的跡象。',
     on: '開啟',
     off: '關閉',
     phishing: '釣魚檢查',

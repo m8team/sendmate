@@ -273,6 +273,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: 'Honeypot kopiert',
     ai: 'KI-Spam-Prüfung',
     aiDesc: 'Liest Einsendungen, die die anderen Prüfungen bestehen, und erkennt Spam an der Formulierung.',
+    serverPosts: 'Mein Server oder meine App sendet',
+    serverPostsDesc: 'Schalten Sie das ein, wenn Ihr eigener Server, ein Skript oder Ihre App an dieses Formular sendet. Dann gilt eine Einsendung, die nicht aus einem Browser kommt, nicht als Spam-Anzeichen.',
     on: 'An',
     off: 'Aus',
     phishing: 'Phishing-Prüfung',

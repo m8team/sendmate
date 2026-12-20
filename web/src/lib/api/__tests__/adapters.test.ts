@@ -155,7 +155,7 @@ describe('formatters', () => {
 describe('forms', () => {
   it('maps a FormDto into the view model', () => {
     const f = toForm(
-      formDto({ settings: { notifyMode: 'digest', honeypotField: 'website', challenge: 'always', aiSpamScoring: true }, flaggedReason: 'phishing' }),
+      formDto({ settings: { notifyMode: 'digest', honeypotField: 'website', challenge: 'always', aiSpamScoring: true, serverPosts: true }, flaggedReason: 'phishing' }),
       [
         { day: '2026-09-13', submissions: 2 },
         { day: '2026-09-14', submissions: 5 },
@@ -168,6 +168,7 @@ describe('forms', () => {
       challenge: 'always',
       turnstile: 'always',
       aiSpamScoring: true,
+      serverPosts: true,
       daily: [2, 5],
       monthCount: 12,
       lastReceivedAt: 1_700_000_500_000,
@@ -178,7 +179,7 @@ describe('forms', () => {
 
   it('uses defaults for empty settings and accepts plain number stats', () => {
     const f = toForm(formDto(), [1, 2, 3]);
-    expect(f).toMatchObject({ notify: 'instant', honeypotField: '', challenge: 'suspicious', turnstile: 'challenge', aiSpamScoring: false, daily: [1, 2, 3] });
+    expect(f).toMatchObject({ notify: 'instant', honeypotField: '', challenge: 'suspicious', turnstile: 'challenge', aiSpamScoring: false, serverPosts: false, daily: [1, 2, 3] });
     expect(toForm(formDto()).daily).toEqual([]);
   });
 
@@ -202,6 +203,7 @@ describe('buildFormPatch', () => {
     turnstile: form.turnstile,
     turnstileSecret: '',
     aiSpamScoring: form.aiSpamScoring,
+    serverPosts: form.serverPosts,
     ...over,
   });
 
@@ -212,13 +214,13 @@ describe('buildFormPatch', () => {
   it('sends only what changed, with settings grouped', () => {
     const { patch, turnstile } = buildFormPatch(
       form,
-      draftOf({ name: '  New name ', redirectUrl: 'https://example.com/thanks', allowedOrigins: ['example.com', 'b.com'], notify: 'off', honeypotField: 'url', aiSpamScoring: true, turnstile: 'always' }),
+      draftOf({ name: '  New name ', redirectUrl: 'https://example.com/thanks', allowedOrigins: ['example.com', 'b.com'], notify: 'off', honeypotField: 'url', aiSpamScoring: true, serverPosts: true, turnstile: 'always' }),
     );
     expect(patch).toEqual({
       name: 'New name',
       redirectUrl: 'https://example.com/thanks',
       allowedOrigins: ['example.com', 'b.com'],
-      settings: { notifyMode: 'off', honeypotField: 'url', aiSpamScoring: true, challenge: 'always' },
+      settings: { notifyMode: 'off', honeypotField: 'url', aiSpamScoring: true, serverPosts: true, challenge: 'always' },
     });
     expect(turnstile).toBeNull();
   });

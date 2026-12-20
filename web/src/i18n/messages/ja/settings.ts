@@ -260,6 +260,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: 'ハニーポットをコピーしました',
     ai: 'AIスパムチェック',
     aiDesc: 'ほかのチェックを通過した送信を読み、文面からスパムを見抜きます。',
+    serverPosts: '自分のサーバーやアプリから送信',
+    serverPostsDesc: '自分のサーバー、スクリプト、アプリからこのフォームに送信する場合はオンにします。ブラウザ以外からの送信がスパムの兆候として扱われなくなります。',
     on: 'オン',
     off: 'オフ',
     phishing: 'フィッシングチェック',

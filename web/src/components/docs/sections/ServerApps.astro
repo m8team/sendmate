@@ -1,0 +1,103 @@
+---
+/**
+ * Bay 13, from a server or app: notifications to yourself (order notices, shift reports, app events).
+ */
+import CodeBlock from '../../ui/CodeBlock.astro';
+import CodeTabs from '../../ui/CodeTabs.astro';
+import Callout from '../Callout.astro';
+import DocsSection from './DocsSection.astro';
+import { limits } from '../../../config/site';
+import { FORM } from './docsSections';
+
+const curlCode = `
+curl ${FORM} \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json" \\
+  -d '{
+    "_subject": "Order 1042 paid",
+    "reply_to": "ana@moreno.dev",
+    "order": "1042",
+    "total": "€48.00",
+    "items": [{ "sku": "MUG-01", "qty": 2 }]
+  }'`;
+
+const nodeCode = `
+const res = await fetch("${FORM}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Accept: "application/json" },
+  body: JSON.stringify({
+    _subject: "Order 1042 paid",
+    reply_to: "ana@moreno.dev",
+    order: "1042",
+    total: "€48.00",
+    items: [{ sku: "MUG-01", qty: 2 }],
+  }),
+});
+
+const result = await res.json();
+if (!result.ok) console.error(result.error.code, result.error.message);`;
+
+const okResponse = `
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{ "ok": true, "id": "01K53N7XQ2R8M4DE7Q2K9F4X3M" }`;
+---
+
+<DocsSection id="server" kicker="Notify yourself">
+  <div class="prose">
+    <p>
+      A form endpoint also works as a way to send yourself a notification from your own code: an order notice from a shop backend, a shift report from
+      a till, an event from an app. Post JSON to the form, and it arrives like any other submission, by email and in every channel the form has.
+    </p>
+  </div>
+
+  <CodeTabs
+    class="wide"
+    name="Server examples"
+    tabs={[
+      { label: 'curl', lang: 'sh', filename: 'terminal', code: curlCode },
+      { label: 'Node.js', lang: 'js', filename: 'notify.js', code: nodeCode },
+    ]}
+  />
+  <CodeBlock code={okResponse} lang="http" filename="200 OK" compact class="wide" />
+
+  <div class="prose">
+    <p>
+      Send <code>Accept: application/json</code>, as the examples do. Without it you still get JSON, since only a browser’s own form post gets a
+      redirect, but a post that looks suspicious would be sent to the Turnstile challenge page, which only a person in a browser can pass. A 4xx or 5xx
+      comes with <code>{'{ "ok": false, "error": { "code", "message" } }'}</code>, as in <a href="/docs/ajax/">AJAX / fetch</a>.
+    </p>
+    <ul>
+      <li>
+        Notifications always go to the form’s owner. A <code>to</code> field doesn’t change that: it’s kept as an ordinary field of the message.
+      </li>
+      <li>
+        <code>reply_to</code> and <code>replyTo</code> work like <code>_replyto</code>: hitting reply on the email answers that address. It must be a valid
+        email address.
+      </li>
+      <li>
+        Numbers and booleans arrive as text. Nested objects and arrays are shown as JSON text, like <code>{'{"sku":"MUG-01","qty":2}'}</code>, in the
+        email, the inbox and webhooks.
+      </li>
+      <li>
+        Each IP can post {limits.ratePerIpPerMinute} times a minute to one form, and a form takes {limits.ratePerFormPerMinute} a minute in all. Send a
+        summary rather than one post per event if you need more.
+      </li>
+      <li>Add <code>"_test": 1</code> to check a request without sending anything. <a href="/docs/ajax/">AJAX / fetch</a> shows the report you get.</li>
+    </ul>
+  </div>
+
+  <Callout title="Turn on “Posts from my server or app”" kind="info">
+    <p>
+      A post with no browser behind it is a small sign of spam, since most bots are scripts too. For a form in your account, turn on <strong>Form
+      settings → Spam → Posts from my server or app</strong>, and posts without a browser stop counting against that form. The other spam checks still run.
+    </p>
+  </Callout>
+</DocsSection>
+
+<style>
+  .wide {
+    max-width: 100%;
+  }
+</style>

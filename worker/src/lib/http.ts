@@ -1,4 +1,5 @@
-export function wantsJson(request: Request): boolean {
+/** The request says outright that it wants JSON: an `Accept` or body of JSON, or an XMLHttpRequest. */
+export function asksForJson(request: Request): boolean {
   const accept = request.headers.get("accept") ?? "";
   const contentType = request.headers.get("content-type") ?? "";
   return (
@@ -6,6 +7,16 @@ export function wantsJson(request: Request): boolean {
     contentType.includes("application/json") ||
     request.headers.get("x-requested-with")?.toLowerCase() === "xmlhttprequest"
   );
+}
+
+/**
+ * Answer in JSON rather than with a redirect or a page: when the request asks for JSON, and whenever it
+ * doesn't ask for HTML. A browser submitting a form always sends `Accept: text/html,…`; curl, a server's
+ * HTTP client or a script sends `*\/*` or nothing, and would otherwise get a 303 to a thank-you page it
+ * reads as success, never seeing that the form waits for its owner to confirm.
+ */
+export function wantsJson(request: Request): boolean {
+  return asksForJson(request) || !(request.headers.get("accept") ?? "").toLowerCase().includes("text/html");
 }
 
 export function clientIp(request: Request): string | null {

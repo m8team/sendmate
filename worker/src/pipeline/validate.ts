@@ -14,7 +14,9 @@ export function validateFields(parsed: ParsedSubmission): SubmitFieldError[] {
   for (const field of EMAIL_FIELDS) {
     const raw = field.startsWith("_") ? parsed.special[field] : parsed.fields[field];
     const values = (Array.isArray(raw) ? raw : [raw]).map((v) => v?.trim()).filter(Boolean);
-    if (values.some((v) => !isEmail(v))) errors.push({ field, code: "invalid_email", message: "Enter a valid email address." });
+    // A reply-to sent as `reply_to` or `replyTo` is reported under the name it was sent as.
+    const name = field === "_replyto" ? (parsed.replyToAlias ?? field) : field;
+    if (values.some((v) => !isEmail(v))) errors.push({ field: name, code: "invalid_email", message: "Enter a valid email address." });
   }
   return errors;
 }

@@ -11,6 +11,7 @@ const form = {
   turnstile: 'byo',
   turnstileConfigured: true,
   aiSpamScoring: true,
+  serverPosts: true,
 } as Form;
 
 describe('draftFromForm', () => {
@@ -24,6 +25,7 @@ describe('draftFromForm', () => {
       turnstile: 'byo',
       turnstileSecret: '',
       aiSpamScoring: true,
+      serverPosts: true,
     });
   });
 

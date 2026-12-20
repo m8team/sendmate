@@ -65,6 +65,27 @@ describe("POST /f/:formId", () => {
     expect(row?.meta.special).toEqual({ _subject: "New lead", _replyto: "a@b.co" });
   });
 
+  it("reads reply_to and replyTo as _replyto, but never `to`", async () => {
+    const form = await createForm();
+    await postJson(form.id, { message: "Order 1042 shipped", reply_to: "buyer@shop.co", to: "someone-else@else.co" });
+    await postJson(form.id, { message: "Shift report", replyTo: "lead@cafe.co" });
+    await postJson(form.id, { message: "Both", _replyto: "first@cafe.co", reply_to: "second@cafe.co" });
+    const rows = (await listSubmissions(form.id)).sort((a, b) => a.id.localeCompare(b.id));
+
+    expect(rows[0]?.meta.special._replyto).toBe("buyer@shop.co");
+    // `to` is only a field of the message: delivery goes to the form's owner.
+    expect(rows[0]?.data).toEqual({ message: "Order 1042 shipped", to: "someone-else@else.co" });
+    expect(rows[1]?.meta.special._replyto).toBe("lead@cafe.co");
+    expect(rows[1]?.data).toEqual({ message: "Shift report" });
+    // `_replyto` itself wins, and the alias stays an ordinary field.
+    expect(rows[2]?.meta.special._replyto).toBe("first@cafe.co");
+    expect(rows[2]?.data).toEqual({ message: "Both", reply_to: "second@cafe.co" });
+
+    const bad = await postJson(form.id, { message: "x", replyTo: "not an address" });
+    expect(bad.status).toBe(422);
+    expect(await bad.json()).toMatchObject({ ok: false, errors: [{ field: "replyTo", code: "invalid_email" }] });
+  });
+
   it("refuses _next redirects to other sites (no open redirect)", async () => {
     const form = await createForm();
     const res = await postForm(form.id, { email: "a@b.co", _next: "https://evil.example/phish" }, { origin: "https://mysite.com" });
@@ -90,6 +111,29 @@ describe("POST /f/:formId", () => {
     expect(res.status).toBe(404);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(await res.text()).toContain("doesn&#39;t exist");
+  });
+
+  it("answers JSON to a caller that doesn't ask for HTML, as curl and server code don't", async () => {
+    const form = await createForm();
+    for (const accept of ["*/*", ""]) {
+      const res = await postForm(form.id, { message: "From curl" }, { accept, "user-agent": "curl/8.7.1" });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+      expect(await res.json()).toMatchObject({ ok: true, id: expect.any(String) });
+    }
+    // `_next` comes back as a field to follow, not a redirect.
+    const next = await postForm(form.id, { message: "hi", _next: "https://mysite.com/thanks" }, { accept: "*/*", origin: "https://mysite.com" });
+    expect(await next.json()).toMatchObject({ ok: true, next: "https://mysite.com/thanks" });
+
+    const missing = await postForm("zzzzzzzzzz", { a: "b" }, { accept: "*/*" });
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({ ok: false, error: { code: "form_not_found" } });
+  });
+
+  it("tells a curl post to a waiting email endpoint that it waits, with a status link", async () => {
+    const res = await postForm("curl-owner@gmail.com", { message: "Test from the assistant" }, { accept: "*/*", "user-agent": "curl/8.7.1" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, pending: "confirmation", status_url: expect.stringContaining("/f/status/") });
   });
 
   it("rejects disabled and paused forms", async () => {
@@ -201,6 +245,18 @@ describe("POST /f/:formId", () => {
     expect(real?.meta.spamReasons).toEqual([]);
     expect(scripted).toMatchObject({ status: "ok", spamScore: 0.15 });
     expect(scripted?.meta.spamReasons).toEqual(["no_browser"]);
+  });
+
+  it("skips the no-browser sign for a form whose owner says their server posts to it, in an account only", async () => {
+    const script = { "user-agent": "node" };
+    const claimed = await createForm({ settings: { serverPosts: true } });
+    await postJson(claimed.id, { event: "order.created", order: "1042" }, script);
+    expect((await listSubmissions(claimed.id))[0]?.meta.spamReasons).toEqual([]);
+
+    // A form outside an account can't be given the setting; one that has it anyway is ignored.
+    const unclaimed = await createForm({ userId: null, ownerEmail: "ops@cafe.co", status: "active", settings: { serverPosts: true } });
+    await postJson(unclaimed.id, { event: "order.created", order: "1043" }, script);
+    expect((await listSubmissions(unclaimed.id))[0]?.meta.spamReasons).toEqual(["no_browser"]);
   });
 
   it("does not flag an ordinary message with a link", async () => {

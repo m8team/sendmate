@@ -43,6 +43,10 @@ export function listSubmissions(formId: string) {
 
 type Body = Record<string, string | string[]>;
 
+/** What a browser sends with a form post. Without `text/html` in it, sendm8 answers in JSON. */
+export const BROWSER_ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
+/** Posts form fields the way a browser's form does (pass `accept` in headers to be something else). */
 export function postForm(formId: string, body: Body, headers: Record<string, string> = {}) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(body)) {
@@ -51,7 +55,7 @@ export function postForm(formId: string, body: Body, headers: Record<string, str
   return SELF.fetch(`https://sendm8.test/f/${formId}`, {
     method: "POST",
     redirect: "manual",
-    headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": randomIp(), ...headers },
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: BROWSER_ACCEPT, "cf-connecting-ip": randomIp(), ...headers },
     body: params,
   });
 }

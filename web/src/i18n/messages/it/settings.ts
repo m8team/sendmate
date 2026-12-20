@@ -274,6 +274,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: 'Honeypot copiato',
     ai: 'Controllo spam AI',
     aiDesc: 'Legge i messaggi che superano gli altri controlli e riconosce lo spam da come è scritto.',
+    serverPosts: 'Invii dal mio server o dalla mia app',
+    serverPostsDesc: 'Attivalo se il tuo server, uno script o la tua app inviano a questo modulo. Così un invio che non arriva da un browser non conta come segnale di spam.',
     on: 'Attivo',
     off: 'Disattivo',
     phishing: 'Controllo phishing',

@@ -125,9 +125,10 @@ const utcTime = (ms: number) => `${new Date(ms).toISOString().slice(11, 16)} UTC
 /**
  * What to tell whoever just posted to a form that's waiting for its owner to confirm. Without this,
  * a developer testing with curl sees `ok: true` every time and can't tell why nothing arrives.
- * Call it before the submission's own dispatch runs: it predicts what that dispatch will do.
+ * Call it before the submission's own dispatch runs: it predicts what that dispatch will do. With `test`,
+ * it's worded for a test submission, which isn't stored.
  */
-export async function pendingConfirmationNote(env: Env, form: FormRow, now = Date.now()): Promise<string | null> {
+export async function pendingConfirmationNote(env: Env, form: FormRow, now = Date.now(), opts: { test?: boolean } = {}): Promise<string | null> {
   if (form.status !== "pending_confirmation" || !form.ownerEmail) return null;
   const confirmation = await env.DB.prepare(
     `SELECT a.token_sent_at AS sentAt, ${CONFIRMATION_BOUNCED} AS bounced
@@ -137,9 +138,10 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
     .bind(form.id)
     .first<{ sentAt: number | null; bounced: number }>();
   const to = maskEmail(form.ownerEmail);
+  const stored = opts.test ? "Test received, nothing stored." : "Stored.";
   if (confirmation?.bounced) {
     return (
-      `Stored, but the confirmation email to ${to} bounced: that address can't receive mail, so nothing will be delivered to it. ` +
+      `${opts.test ? "Test received, nothing stored, but" : "Stored, but"} the confirmation email to ${to} bounced: that address can't receive mail, so nothing will be delivered to it. ` +
       `Check the address with the site's owner, and if it's wrong, post to the endpoint for the right one.`
     );
   }
@@ -149,17 +151,17 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
     const blocked = await confirmationEmailBlocked(env.DB, getLimits(env), formInbox(form)!, now);
     if (blocked === "inbox") {
       return (
-        `Stored. Delivery starts once the owner confirms, but ${to} has already had today's confirmation emails, so no new link was sent. ` +
+        `${stored} Delivery starts once the owner confirms, but ${to} has already had today's confirmation emails, so no new link was sent. ` +
         `Ask the owner to use a link we sent earlier (check spam), or post again after 00:00 UTC to send a new one.`
       );
     }
     if (blocked === "system") {
-      return `Stored. Delivery starts once the owner confirms, but we can't send confirmation emails right now, so no link went to ${to}. Post again after 00:00 UTC to send one.`;
+      return `${stored} Delivery starts once the owner confirms, but we can't send confirmation emails right now, so no link went to ${to}. Post again after 00:00 UTC to send one.`;
     }
-    return `Stored. Delivery starts once the owner confirms: we're emailing a confirmation link to ${to} now. If it doesn't arrive, check spam.`;
+    return `${stored} Delivery starts once the owner confirms: we're emailing a confirmation link to ${to} now. If it doesn't arrive, check spam.`;
   }
   return (
-    `Stored. Delivery starts once the owner clicks the confirmation link we emailed ${to} at ${utcTime(sentAt)}. ` +
+    `${stored} Delivery starts once the owner clicks the confirmation link we emailed ${to} at ${utcTime(sentAt)}. ` +
     `Check spam. We send one link per 24 hours, so the next can go after ${utcTime(sentAt + CONFIRM_COOLDOWN_MS)}.`
   );
 }
@@ -438,7 +440,8 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
       site: claimedSite ? null : (parseHttpUrl(origin?.referrer)?.hostname ?? null),
       claimedSite,
       scripted: fromScript(origin),
-      waiting: Math.max(waiting?.n ?? 0, 1),
+      // None when a test submission (`_test`), which isn't stored, set the form up.
+      waiting: waiting?.n ?? 0,
       confirmUrl: urls.confirmForm(env.APP_URL, token),
       formEndpoint: `${env.APP_URL}/f/${form.id}`,
       locale: form.settings.locale,

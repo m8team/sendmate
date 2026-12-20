@@ -22,6 +22,7 @@ import ConnectDiscord from '../../components/docs/sections/ConnectDiscord.astro'
 import ConnectResend from '../../components/docs/sections/ConnectResend.astro';
 import Webhooks from '../../components/docs/sections/Webhooks.astro';
 import Formspree from '../../components/docs/sections/Formspree.astro';
+import ServerApps from '../../components/docs/sections/ServerApps.astro';
 import { docsSections, type DocsSectionId } from '../../components/docs/sections/docsSections';
 import { site } from '../../config/site';
 
@@ -38,6 +39,7 @@ const components = {
   byok: ConnectResend,
   webhooks: Webhooks,
   formspree: Formspree,
+  server: ServerApps,
 };
 
 export function getStaticPaths() {
