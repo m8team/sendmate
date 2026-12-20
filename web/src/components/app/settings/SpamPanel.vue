@@ -82,6 +82,17 @@ const riskyFields = computed(() => findRisky(fieldNames.value));
 
     <div class="row">
       <div class="row-text">
+        <label class="row-title" for="fs-server">{{ t.settings.spam.serverPosts }}</label>
+        <p class="row-desc">{{ t.settings.spam.serverPostsDesc }}</p>
+      </div>
+      <div class="row-control switchrow">
+        <input id="fs-server" v-model="draft.serverPosts" type="checkbox" class="switch" />
+        <span>{{ draft.serverPosts ? t.settings.spam.on : t.settings.spam.off }}</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-text">
         <p class="row-title">{{ t.settings.spam.phishing }} <span class="tag tag-ok">{{ t.settings.spam.alwaysOn }}</span></p>
         <p class="row-desc" v-html="t.settings.spam.phishingDesc"></p>
       </div>

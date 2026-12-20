@@ -261,6 +261,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: '허니팟을 복사했어요',
     ai: 'AI 스팸 검사',
     aiDesc: '다른 검사를 통과한 제출을 읽고 문구를 보고 스팸을 잡아내요.',
+    serverPosts: '내 서버나 앱에서 보내요',
+    serverPostsDesc: '내 서버, 스크립트, 앱이 이 폼으로 보낸다면 켜 주세요. 브라우저가 아닌 곳에서 온 제출을 스팸 신호로 보지 않아요.',
     on: '켜짐',
     off: '꺼짐',
     phishing: '피싱 검사',

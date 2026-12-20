@@ -274,6 +274,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: 'Campo trampa copiado',
     ai: 'Filtro de spam con IA',
     aiDesc: 'Lee los envíos que pasan los demás filtros y detecta el spam por cómo está redactado.',
+    serverPosts: 'Envíos desde mi servidor o app',
+    serverPostsDesc: 'Actívalo si tu propio servidor, script o app envía a este formulario. Así, un envío que no llega desde un navegador no cuenta como señal de spam.',
     on: 'Activado',
     off: 'Desactivado',
     phishing: 'Filtro de phishing',

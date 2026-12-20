@@ -351,6 +351,9 @@ export const settings = {
     honeypotCopied: 'Honeypot copied',
     ai: 'AI spam check',
     aiDesc: 'Reads submissions that pass the other checks and catches spam by its wording.',
+    /** The switch for forms a server or app posts to, not a page in a browser. */
+    serverPosts: 'Posts from my server or app',
+    serverPostsDesc: 'Turn this on if your own server, script or app posts to this form. A post that doesn’t come from a browser then isn’t counted as a sign of spam.',
     /** Next to the switch. */
     on: 'On',
     off: 'Off',

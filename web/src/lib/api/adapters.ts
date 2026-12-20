@@ -143,6 +143,7 @@ export function toForm(dto: FormDto, stats?: DailyStat[] | number[]): Form {
     honeypotField: dto.settings.honeypotField ?? '',
     strictOrigin: dto.settings.strictOrigin ?? true,
     aiSpamScoring: dto.settings.aiSpamScoring ?? false,
+    serverPosts: dto.settings.serverPosts ?? false,
     daily,
     monthCount: dto.submissionsThisMonth,
     monthlyLimit: dto.monthlyLimit,
@@ -161,6 +162,7 @@ export interface SettingsDraft {
   turnstile: TurnstileMode;
   turnstileSecret: string;
   aiSpamScoring: boolean;
+  serverPosts: boolean;
 }
 
 export type TurnstileChange = { action: 'put'; secretKey: string } | { action: 'delete' } | null;
@@ -183,6 +185,7 @@ export function buildFormPatch(form: Form, draft: SettingsDraft): { patch: Updat
   if (honeypot && honeypot !== form.honeypotField) settings.honeypotField = honeypot;
   else if (!honeypot && form.honeypotField) settings.honeypotField = null;
   if (draft.aiSpamScoring !== form.aiSpamScoring) settings.aiSpamScoring = draft.aiSpamScoring;
+  if (draft.serverPosts !== form.serverPosts) settings.serverPosts = draft.serverPosts;
   if (draft.turnstile !== 'byo') {
     const challenge = challengeFor(draft.turnstile);
     if (challenge !== form.challenge) settings.challenge = challenge;

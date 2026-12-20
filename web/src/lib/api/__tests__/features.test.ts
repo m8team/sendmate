@@ -86,6 +86,7 @@ describe('new DTO fields', () => {
       turnstile: form.turnstile,
       turnstileSecret: '',
       aiSpamScoring: false,
+      serverPosts: false,
     };
     expect(buildFormPatch(form, draft).patch).toEqual({ settings: { honeypotField: null } });
     // Nothing to clear when there was no custom honeypot.

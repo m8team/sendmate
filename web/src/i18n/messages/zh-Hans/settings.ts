@@ -260,6 +260,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: '蜜罐字段已复制',
     ai: 'AI 垃圾信息检查',
     aiDesc: '阅读通过了其他检查的提交，根据措辞识别垃圾信息。',
+    serverPosts: '由我的服务器或应用提交',
+    serverPostsDesc: '如果是你自己的服务器、脚本或应用向这个表单提交，请打开。这样，不是来自浏览器的提交就不会被当作垃圾信息的迹象。',
     on: '开',
     off: '关',
     phishing: '钓鱼检查',

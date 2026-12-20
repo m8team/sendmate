@@ -275,6 +275,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: 'Honeypot copiado',
     ai: 'Verificação de spam por IA',
     aiDesc: 'Lê os envios que passam pelas outras verificações e pega o spam pelo texto.',
+    serverPosts: 'Envios do meu servidor ou app',
+    serverPostsDesc: 'Ative se o seu próprio servidor, script ou app envia para este formulário. Assim, um envio que não vem de um navegador não conta como sinal de spam.',
     on: 'Ligada',
     off: 'Desligada',
     phishing: 'Verificação de phishing',

@@ -26,6 +26,7 @@ export const draftFromForm = (f: Form): SettingsDraft => ({
   turnstile: f.turnstile,
   turnstileSecret: '',
   aiSpamScoring: f.aiSpamScoring,
+  serverPosts: f.serverPosts,
 });
 
 export function validateName(name: string): string | undefined {

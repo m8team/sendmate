@@ -275,6 +275,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: 'Champ piège copié',
     ai: 'Contrôle antispam par IA',
     aiDesc: 'Lit les messages qui ont passé les autres contrôles et repère le spam à sa formulation.',
+    serverPosts: 'Envois depuis mon serveur ou mon app',
+    serverPostsDesc: 'Activez cette option si votre propre serveur, script ou app envoie à ce formulaire. Un envoi qui ne vient pas d’un navigateur ne compte alors plus comme un signe de spam.',
     on: 'Activé',
     off: 'Désactivé',
     phishing: 'Contrôle anti-hameçonnage',

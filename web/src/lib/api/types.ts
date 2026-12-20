@@ -33,6 +33,8 @@ export interface Form {
   strictOrigin: boolean;
   /** Workers AI double-check on submissions that passed the heuristics. */
   aiSpamScoring: boolean;
+  /** The owner's server or app posts to the form, so a post from no browser isn't a spam sign. */
+  serverPosts: boolean;
   /** Daily submission counts, oldest first. Empty until stats have loaded. */
   daily: number[];
   monthCount: number;
