@@ -14,7 +14,7 @@ export const fr: Messages = {
     /** The link in the footer to the page where an owner picks their language. */
     changeLanguage: "Modifier",
     notification: {
-      subject: (v: { form: string }) => `Nouveau message : ${v.form}`,
+      subject: (v: { form: string }) => `Nouveau message\u{202f}: ${v.form}`,
       testPrefix: "[Test]",
       testTag: "Test",
       preheader: (v: { form: string }) => `${v.form} a reçu un nouveau message.`,
@@ -47,21 +47,21 @@ export const fr: Messages = {
       button: "Confirmer et recevoir",
       notMe: "Ce n’est pas moi",
       notExpecting: (v: { notMe: string }) =>
-        `Vous n’attendiez pas cet e-mail ? Ouvrez le lien et choisissez « ${v.notMe} ». Nous arrêterons le formulaire et ne vous écrirons plus jamais à son sujet.`,
+        `Vous n’attendiez pas cet e-mail\u{202f}? Ouvrez le lien et choisissez «\u{202f}${v.notMe}\u{202f}». Nous arrêterons le formulaire et ne vous écrirons plus jamais à son sujet.`,
       tip: (v: { endpoint: string }) =>
-        `Astuce : pour que votre adresse n’apparaisse pas dans le code source de votre page, utilisez plutôt ${v.endpoint} comme action du formulaire.`,
+        `Astuce\u{202f}: pour que votre adresse n’apparaisse pas dans le code source de votre page, utilisez plutôt ${v.endpoint} comme action du formulaire.`,
       footer: "Vous recevez cet e-mail une seule fois, parce qu’un message envoyé via un formulaire désignait cette adresse. Le lien expire dans 24 heures.",
       linkLabel: "Confirmer (ou indiquer que ce n’est pas vous)",
     },
     reminder: {
-      subject: (v: { waiting: number; site: string | null }) => `Toujours en attente : ${messages(v.waiting)}${v.site ? ` sur ${v.site}` : ""}`,
+      subject: (v: { waiting: number; site: string | null }) => `Toujours en attente\u{202f}: ${messages(v.waiting)}${v.site ? ` sur ${v.site}` : ""}`,
       preheader: (v: { waiting: number }) => `${waiting(v.waiting)}. ${receiveThem(v.waiting)} C’est le seul rappel.`,
       tag: "Rappel",
       heading: "Le courrier de votre formulaire s’accumule.",
       lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
         `Le ${v.date}, nous avons demandé si ${v.email} devait recevoir les messages d’un formulaire${v.site ? ` sur ${v.site}` : ""}. Nous n’avons pas eu de réponse, et ${waiting(v.waiting)}.`,
       notYours: (v: { notMe: string }) =>
-        `Ce formulaire n’est pas à vous ? Ouvrez le lien et choisissez « ${v.notMe} » : il sera arrêté définitivement.`,
+        `Ce formulaire n’est pas à vous\u{202f}? Ouvrez le lien et choisissez «\u{202f}${v.notMe}\u{202f}»\u{202f}: il sera arrêté définitivement.`,
       footer: "C’est le seul rappel que nous enverrons pour ce formulaire. Le lien expire dans 24 heures.",
     },
     limit: {
@@ -77,7 +77,7 @@ export const fr: Messages = {
       heading: (v: { full: boolean }) => (v.full ? "Votre formulaire a atteint sa limite mensuelle." : "Votre formulaire a du succès."),
       lead: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
         v.full
-          ? `Votre formulaire sendm8${v.site ? ` sur ${v.site}` : ""} a utilisé ses ${v.limit} messages gratuits du mois : les nouveaux messages sont donc refusés jusqu’au 1er du mois prochain, ou jusqu’à ce que vous vous connectiez.`
+          ? `Votre formulaire sendm8${v.site ? ` sur ${v.site}` : ""} a utilisé ses ${v.limit} messages gratuits du mois\u{202f}: les nouveaux messages sont donc refusés jusqu’au 1er du mois prochain, ou jusqu’à ce que vous vous connectiez.`
           : `Votre formulaire sendm8${v.site ? ` sur ${v.site}` : ""} a utilisé ${v.used} des ${v.limit} messages gratuits auxquels un formulaire sans compte a droit chaque mois. Une fois ce seuil atteint, les nouveaux messages sont refusés.`,
       fix: (v: { email: string; accountLimit: string }) =>
         `La connexion avec ${v.email} est gratuite, prend une minute (Google ou GitHub) et relève la limite à ${v.accountLimit} messages par mois. Votre formulaire rejoint un tableau de bord avec tous ses messages, la recherche et l’export CSV, et peut aussi publier sur Discord, Slack, Telegram ou un webhook.`,
@@ -88,8 +88,8 @@ export const fr: Messages = {
         })} Les autres arrivent regroupés dans un récapitulatif à ${v.hour}.`,
       button: "Se connecter et relever la limite",
       otherAddress:
-        "Impossible de vous connecter avec cette adresse ? Connectez-vous avec une autre, puis ajoutez la première dans « Email & BYOK ». Dès qu’elle est vérifiée, le formulaire rejoint votre compte.",
-      footer: "Nous envoyons cet e-mail au plus deux fois par formulaire et par mois : une fois à l’approche de la limite, une fois quand elle est atteinte.",
+        "Impossible de vous connecter avec cette adresse\u{202f}? Connectez-vous avec une autre, puis ajoutez la première dans «\u{202f}Email & BYOK\u{202f}». Dès qu’elle est vérifiée, le formulaire rejoint votre compte.",
+      footer: "Nous envoyons cet e-mail au plus deux fois par formulaire et par mois\u{202f}: une fois à l’approche de la limite, une fois quand elle est atteinte.",
     },
     spam: {
       subject: (v: { total: number }) =>
@@ -115,10 +115,10 @@ export const fr: Messages = {
             })
           : v.borderline === 1
             ? pl(v.total, {
-                one: "C’était un cas limite : mieux vaut y jeter un œil.",
-                other: "L’un d’eux était un cas limite : mieux vaut y jeter un œil.",
+                one: "C’était un cas limite\u{202f}: mieux vaut y jeter un œil.",
+                other: "L’un d’eux était un cas limite\u{202f}: mieux vaut y jeter un œil.",
               })
-            : `${v.borderline} étaient des cas limites : mieux vaut y jeter un œil.`,
+            : `${v.borderline} étaient des cas limites\u{202f}: mieux vaut y jeter un œil.`,
       inSpam: (v: { n: number }) => `${v.n} en spam`,
       closeCalls: (v: { n: number }) => pl(v.n, { one: `${v.n} cas limite`, other: `${v.n} cas limites` }),
       reviewFolder: "Voir le dossier spam de ce formulaire",
@@ -133,14 +133,14 @@ export const fr: Messages = {
         `Vous recevez cet e-mail au plus une fois par semaine, et seulement quand quelque chose atterrit en spam. Les spams sont conservés ${pl(v.days, { one: `${v.days} jour`, other: `${v.days} jours` })}, puis supprimés.`,
     },
     digest: {
-      subject: (v: { total: number }) => `Votre récapitulatif sendm8 : ${newMessages(v.total)}`,
+      subject: (v: { total: number }) => `Votre récapitulatif sendm8\u{202f}: ${newMessages(v.total)}`,
       preheader: (v: { total: number }) => `${newMessages(v.total)} aujourd’hui.`,
       heading: (v: { total: number }) => `${newMessages(v.total)}.`,
       intro: "Voici ce qui est arrivé depuis votre dernier récapitulatif.",
       more: (v: { n: number }) =>
         pl(v.n, { one: `…et ${v.n} autre dans votre tableau de bord.`, other: `…et ${v.n} autres dans votre tableau de bord.` }),
       noFields: "(aucun champ)",
-      footer: "Vous les voulez en temps réel ? Ajoutez votre propre clé Resend pour des e-mails instantanés illimités.",
+      footer: "Vous les voulez en temps réel\u{202f}? Ajoutez votre propre clé Resend pour des e-mails instantanés illimités.",
       settings: "Paramètres e-mail",
     },
   },
@@ -148,10 +148,10 @@ export const fr: Messages = {
   page: {
     languagePage: {
       title: "Langue des e-mails",
-      heading: "Dans quelle langue vous écrire ?",
+      heading: "Dans quelle langue vous écrire\u{202f}?",
       lead: (v: { email: string }) => `Choisissez la langue des e-mails que sendm8 envoie à ${v.email} pour les formulaires qui ne sont pas encore dans un compte.`,
       saved: "C’est enregistré. Nous vous écrirons désormais dans cette langue.",
-      none: "Rien à modifier ici : les formulaires de cette adresse sont désormais dans un compte, et les e-mails des comptes sont pour l’instant en anglais.",
+      none: "Rien à modifier ici\u{202f}: les formulaires de cette adresse sont désormais dans un compte, et les e-mails des comptes sont pour l’instant en anglais.",
     },
     poweredBy: (v: { sendm8: string }) => `Propulsé par ${v.sendm8}`,
     language: "Langue",
@@ -164,7 +164,7 @@ export const fr: Messages = {
     },
     confirm: {
       title: "Confirmer la réception des messages",
-      heading: "Vous transmettre ces messages ?",
+      heading: "Vous transmettre ces messages\u{202f}?",
       lead: (v: { email: string }) => `Un formulaire de site web souhaite envoyer ses messages à ${v.email}.`,
       yes: "Oui, les recevoir",
       no: "Ce n’est pas moi, tout arrêter",
@@ -175,12 +175,23 @@ export const fr: Messages = {
       body: (v: { email: string }) =>
         `Ce formulaire ne peut plus rien envoyer à ${v.email} et nous ne vous écrirons plus à son sujet. Les messages en attente ont été supprimés.`,
     },
+    unsubscribe: {
+      title: "Se désabonner",
+      heading: "Ne plus envoyer les messages des formulaires à cette adresse\u{202f}?",
+      lead: (v: { email: string }) =>
+        `sendm8 n’enverra plus à ${v.email} les messages que reçoivent vos formulaires. Ils restent conservés, et vous pourrez réactiver ces e-mails dans les réglages du formulaire une fois connecté.`,
+      stop: "Arrêter les e-mails",
+      done: "C’est fait. Plus d’e-mails pour les messages.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 n’enverra plus les messages des formulaires à ${v.email}. Ils restent conservés\u{202f}: connectez-vous avec cette adresse pour les lire ou réactiver les e-mails.`,
+      stopForm: "Arrêter ce formulaire\u{202f}?",
+    },
     confirmed: {
       title: "Confirmé",
       heading: "C’est réglé. Le courrier arrive.",
       body: (v: { email: string }) => `Les messages arriveront désormais à ${v.email}, à commencer par ceux qui étaient en attente.`,
       pitch:
-        "Connectez-vous avec cette adresse e-mail et le formulaire rejoint un compte : tous les messages réunis au même endroit, un dossier spam à consulter et, si vous le souhaitez, des alertes sur Discord, Slack ou Telegram. C’est gratuit, et un clic suffit avec Google ou GitHub.",
+        "Connectez-vous avec cette adresse e-mail et le formulaire rejoint un compte\u{202f}: tous les messages réunis au même endroit, un dossier spam à consulter et, si vous le souhaitez, des alertes sur Discord, Slack ou Telegram. C’est gratuit, et un clic suffit avec Google ou GitHub.",
       signIn: "Se connecter pour voir vos messages",
     },
     challenge: {
@@ -197,12 +208,12 @@ export const fr: Messages = {
       expiredBody: "Retournez sur le formulaire et renvoyez votre message.",
     },
     ownForm: {
-      title: "Du spam via votre formulaire ?",
-      heading: "Vous recevez du spam via votre formulaire ?",
-      lead: "Ce lien vient d’un e-mail de sendm8 concernant un message envoyé via votre formulaire. Signaler un abus signale le formulaire lui-même, pas la personne qui l’a rempli : cela n’arrêtera donc pas le spam.",
-      fix: "Connectez-vous avec l’adresse qui reçoit ces e-mails. C’est gratuit, et vous y trouverez votre formulaire avec un dossier spam : déplacez-y le spam et nous repérerons plus vite cet expéditeur la prochaine fois. Vous pouvez aussi recevoir ces e-mails en résumé quotidien, ou les désactiver.",
+      title: "Du spam via votre formulaire\u{202f}?",
+      heading: "Vous recevez du spam via votre formulaire\u{202f}?",
+      lead: "Ce lien vient d’un e-mail de sendm8 concernant un message envoyé via votre formulaire. Signaler un abus signale le formulaire lui-même, pas la personne qui l’a rempli\u{202f}: cela n’arrêtera donc pas le spam.",
+      fix: "Connectez-vous avec l’adresse qui reçoit ces e-mails. C’est gratuit, et vous y trouverez votre formulaire avec un dossier spam\u{202f}: déplacez-y le spam et nous repérerons plus vite cet expéditeur la prochaine fois. Vous pouvez aussi recevoir ces e-mails en résumé quotidien, ou les désactiver.",
       signIn: "Se connecter pour régler ça",
-      misused: "Le formulaire lui-même sert-il au phishing, à des arnaques ou à d’autres abus ?",
+      misused: "Le formulaire lui-même sert-il au phishing, à des arnaques ou à d’autres abus\u{202f}?",
       report: "Signaler le formulaire",
     },
     error: {
@@ -213,7 +224,7 @@ export const fr: Messages = {
   },
 
   visitor: {
-    rate_limited: "Doucement ! Trop d’envois, réessayez dans une minute.",
+    rate_limited: "Doucement\u{202f}! Trop d’envois, réessayez dans une minute.",
     form_not_found: "Ce formulaire n’existe pas. Vérifiez l’URL d’action du formulaire.",
     form_disabled: "Ce formulaire a été désactivé.",
     form_paused: "Ce formulaire n’accepte pas de messages pour le moment.",
@@ -232,8 +243,8 @@ export const fr: Messages = {
     internal_error: "Un problème est survenu de notre côté. Veuillez réessayer.",
     invalid_email: "Saisissez une adresse e-mail valide.",
     payload_too_large: (v: { size: string }) => `Les envois sont limités à ${v.size}.`,
-    field_too_large: (v: { field: string; size: string }) => `Le champ « ${v.field} » est trop long (${v.size} maximum).`,
-    file_too_large: (v: { file: string; size: string }) => `« ${v.file} » est trop volumineux. Les fichiers sont limités à ${v.size}.`,
+    field_too_large: (v: { field: string; size: string }) => `Le champ «\u{202f}${v.field}\u{202f}» est trop long (${v.size} maximum).`,
+    file_too_large: (v: { file: string; size: string }) => `«\u{202f}${v.file}\u{202f}» est trop volumineux. Les fichiers sont limités à ${v.size}.`,
     too_many_files: (v: { n: number }) =>
       pl(v.n, { one: `Les envois sont limités à ${v.n} fichier.`, other: `Les envois sont limités à ${v.n} fichiers.` }),
   },
@@ -247,10 +258,10 @@ export const fr: Messages = {
     heading: "Votre message est en route.",
     body: "Il a été transmis à la personne qui gère le site. Si elle doit vous répondre, elle utilisera les coordonnées que vous avez indiquées.",
     bodyNamed: "Il a été transmis à {name}. Pour vous répondre, {name} utilisera les coordonnées que vous avez indiquées.",
-    pending: "Il est bien enregistré. Ce formulaire est nouveau : votre message sera transmis dès que la personne qui gère le site aura confirmé son adresse e-mail.",
+    pending: "Il est bien enregistré. Ce formulaire est nouveau\u{202f}: votre message sera transmis dès que la personne qui gère le site aura confirmé son adresse e-mail.",
     back: "Retour",
     backTo: "Retour à {host}",
-    received: "Reçu : {time}",
+    received: "Reçu\u{202f}: {time}",
     justNow: "à l’instant",
     ref: "Réf.",
     poweredBy: "Propulsé par {sendm8}",

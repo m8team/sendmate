@@ -136,6 +136,17 @@ export const ko: Messages = {
       body: (v: { email: string }) =>
         `이제 그 폼은 ${v.email} 주소로 아무것도 보낼 수 없고, 이 건으로 다시 메일을 보내지 않을게요. 대기 중이던 메시지는 삭제했어요.`,
     },
+    unsubscribe: {
+      title: "수신 거부",
+      heading: "이 주소로 폼 제출 메일을 그만 보낼까요?",
+      lead: (v: { email: string }) =>
+        `sendm8이 폼으로 들어온 메시지를 더 이상 ${v.email} 주소로 보내지 않아요. 메시지는 계속 보관되고, 로그인한 뒤 폼 설정에서 메일을 다시 켤 수 있어요.`,
+      stop: "메일 중지하기",
+      done: "완료. 더 이상 제출 메일을 보내지 않아요.",
+      doneBody: (v: { email: string }) =>
+        `sendm8이 이제 폼 제출 내용을 ${v.email} 주소로 보내지 않아요. 제출 내용은 계속 보관돼요. 이 주소로 로그인하면 읽거나 메일을 다시 켤 수 있어요.`,
+      stopForm: "이 폼을 중지할까요?",
+    },
     confirmed: {
       title: "확인됨",
       heading: "됐어요. 메일이 가고 있어요.",

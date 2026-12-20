@@ -152,6 +152,17 @@ export const pt: Messages = {
       body: (v: { email: string }) =>
         `Esse formulário não pode mais enviar nada para ${v.email}, e não vamos mandar mais e-mails sobre ele. As mensagens que estavam esperando foram apagadas.`,
     },
+    unsubscribe: {
+      title: "Cancelar inscrição",
+      heading: "Parar de enviar os envios dos formulários para cá?",
+      lead: (v: { email: string }) =>
+        `O sendm8 vai parar de enviar para ${v.email} as mensagens que seus formulários recebem. Elas continuam guardadas, e você pode reativar os e-mails nas configurações do formulário depois de entrar.`,
+      stop: "Parar os e-mails",
+      done: "Pronto. Sem mais e-mails de envios.",
+      doneBody: (v: { email: string }) =>
+        `O sendm8 não vai mais enviar os envios dos formulários para ${v.email}. Eles continuam guardados: entre com este endereço para lê-los ou reativar os e-mails.`,
+      stopForm: "Desativar este formulário?",
+    },
     confirmed: {
       title: "Confirmado",
       heading: "Tudo certo. As mensagens estão a caminho.",

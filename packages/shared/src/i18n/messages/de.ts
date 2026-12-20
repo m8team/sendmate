@@ -167,6 +167,17 @@ export const de: Messages = {
       body: (v: { email: string }) =>
         `Dieses Formular kann nichts mehr an ${v.email} senden, und wir schreiben Ihnen nicht mehr dazu. Wartende Nachrichten wurden gelöscht.`,
     },
+    unsubscribe: {
+      title: "Abmelden",
+      heading: "Keine Einsendungen mehr an diese Adresse mailen?",
+      lead: (v: { email: string }) =>
+        `sendm8 schickt dann keine Nachrichten Ihrer Formulare mehr an ${v.email}. Sie bleiben gespeichert, und Sie können die E-Mails nach der Anmeldung in den Einstellungen des Formulars wieder einschalten.`,
+      stop: "E-Mails stoppen",
+      done: "Erledigt. Keine E-Mails zu Einsendungen mehr.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 schickt keine Einsendungen mehr an ${v.email}. Sie bleiben gespeichert: Melden Sie sich mit dieser Adresse an, um sie zu lesen oder die E-Mails wieder einzuschalten.`,
+      stopForm: "Dieses Formular stoppen?",
+    },
     confirmed: {
       title: "Bestätigt",
       heading: "Alles klar. Die Post ist unterwegs.",

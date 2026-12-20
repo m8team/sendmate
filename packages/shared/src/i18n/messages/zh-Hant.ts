@@ -133,6 +133,17 @@ export const zhHant: Messages = {
       heading: "好了，已經停用。",
       body: (v: { email: string }) => `該表單無法再寄任何內容到 ${v.email}，我們也不會再為此寄信給您。等待中的訊息已刪除。`,
     },
+    unsubscribe: {
+      title: "取消訂閱",
+      heading: "不再把表單訊息寄到這個信箱？",
+      lead: (v: { email: string }) =>
+        `sendm8 將不再把您的表單收到的訊息寄到 ${v.email}。訊息仍會保留，登入後可在表單設定中重新開啟郵件。`,
+      stop: "停止寄送郵件",
+      done: "好了，不會再寄送訊息郵件。",
+      doneBody: (v: { email: string }) =>
+        `sendm8 不會再把表單訊息寄到 ${v.email}。訊息仍會保留：用這個信箱登入即可查看，或重新開啟郵件。`,
+      stopForm: "停止這個表單？",
+    },
     confirmed: {
       title: "已確認",
       heading: "搞定，信件正在路上。",

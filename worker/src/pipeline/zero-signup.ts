@@ -18,6 +18,7 @@ import { isLocalHost, parseHttpUrl } from "../lib/http";
 import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
 import { dayKey, hourKey } from "../lib/time";
+import { unsubscribeHeaders } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
 import { withQueryBudget } from "../lib/query-budget";
 import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
@@ -255,6 +256,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
         locale: isLocale(row.locale) ? row.locale : undefined,
         languageUrl: await languageUrl(env, row.email),
       }),
+      headers: await unsubscribeHeaders(env, "confirmation", row.id),
       idempotencyKey: `remind:${row.id}`,
     });
     if (result.ok) sent++;
@@ -336,6 +338,7 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, referrer: s
       locale: form.settings.locale,
       languageUrl: await languageUrl(env, address.email),
     }),
+    headers: await unsubscribeHeaders(env, "confirmation", address.id),
     idempotencyKey: `confirm:${tokenHash}`,
   });
   return result.ok;
@@ -474,10 +477,17 @@ export async function confirmZeroSignup(env: Env, token: string, now = Date.now(
 }
 
 export async function declineZeroSignup(env: Env, token: string, now = Date.now()) {
-  const db = getDb(env);
-  const address = await findByToken(db, token, now);
+  const address = await findByToken(getDb(env), token, now);
   if (!address || address.userId !== null) return null;
+  return declineAddress(env, address);
+}
 
+/**
+ * "Not me" for a no-account address: its forms are disabled for good, and what waited for it is deleted.
+ * Only for an address nobody has confirmed or claimed; callers check.
+ */
+export async function declineAddress(env: Env, address: { id: string; email: string }) {
+  const db = getDb(env);
   const owned = and(isNull(forms.userId), eq(forms.ownerEmail, address.email));
   const formIds = (await db.select({ id: forms.id }).from(forms).where(owned).all()).map((f) => f.id);
   const withFiles = await submissionsWithFiles(db, formIds);

@@ -152,6 +152,17 @@ export const es: Messages = {
       body: (v: { email: string }) =>
         `Ese formulario ya no puede enviar nada a ${v.email} y no volveremos a escribirte sobre él. Los mensajes que esperaban se han eliminado.`,
     },
+    unsubscribe: {
+      title: "Darse de baja",
+      heading: "¿Dejar de enviar aquí los mensajes de los formularios?",
+      lead: (v: { email: string }) =>
+        `sendm8 dejará de enviar a ${v.email} los mensajes que reciben tus formularios. Se siguen guardando, y puedes volver a activar los correos en los ajustes del formulario cuando inicies sesión.`,
+      stop: "Dejar de enviar correos",
+      done: "Hecho. No más correos de mensajes.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 ya no enviará los mensajes de los formularios a ${v.email}. Se siguen guardando: inicia sesión con esta dirección para leerlos o volver a activar los correos.`,
+      stopForm: "¿Detener este formulario?",
+    },
     confirmed: {
       title: "Confirmado",
       heading: "Listo. El correo va en camino.",

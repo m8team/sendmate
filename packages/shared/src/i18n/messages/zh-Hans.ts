@@ -133,6 +133,17 @@ export const zhHans: Messages = {
       heading: "好了，已经停掉了。",
       body: (v: { email: string }) => `该表单无法再向 ${v.email} 发送任何内容，我们也不会再为此给您发邮件。等待中的留言已删除。`,
     },
+    unsubscribe: {
+      title: "退订",
+      heading: "不再把表单留言发到这个邮箱？",
+      lead: (v: { email: string }) =>
+        `sendm8 将不再把您的表单收到的留言发送到 ${v.email}。留言仍会保留，登录后可在表单设置中重新开启邮件。`,
+      stop: "停止发送邮件",
+      done: "好了，不会再发送留言邮件。",
+      doneBody: (v: { email: string }) =>
+        `sendm8 不会再把表单留言发送到 ${v.email}。留言仍会保留：用这个邮箱登录即可查看，或重新开启邮件。`,
+      stopForm: "停止这个表单？",
+    },
     confirmed: {
       title: "已确认",
       heading: "搞定，邮件已在路上。",

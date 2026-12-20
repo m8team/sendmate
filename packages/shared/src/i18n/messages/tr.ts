@@ -142,6 +142,17 @@ export const tr: Messages = {
       body: (v: { email: string }) =>
         `Bu form artık ${v.email} adresine hiçbir şey gönderemez ve bu konuda size bir daha e-posta göndermeyiz. Bekleyen mesajlar silindi.`,
     },
+    unsubscribe: {
+      title: "Abonelikten çık",
+      heading: "Form gönderimleri artık bu adrese e-postayla gelmesin mi?",
+      lead: (v: { email: string }) =>
+        `sendm8, formlarınıza gelen mesajları artık ${v.email} adresine göndermeyecek. Mesajlar saklanmaya devam eder; giriş yaptıktan sonra e-postaları formun ayarlarından yeniden açabilirsiniz.`,
+      stop: "E-postaları durdur",
+      done: "Tamam. Artık gönderim e-postası yok.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 artık form gönderimlerini ${v.email} adresine göndermeyecek. Gönderimler saklanmaya devam eder: okumak ya da e-postaları yeniden açmak için bu adresle giriş yapın.`,
+      stopForm: "Bu form durdurulsun mu?",
+    },
     confirmed: {
       title: "Onaylandı",
       heading: "Tamamdır. Postanız yolda.",
