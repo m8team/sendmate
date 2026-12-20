@@ -151,6 +151,37 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
   );
 }
 
+export type ConfirmationStatus = "pending" | "active" | "paused" | "declined" | "disabled" | "deleted";
+
+/** What a form's status link answers (routes/status.ts). Nothing about the form or its owner beyond this. */
+export interface StatusReport {
+  status: ConfirmationStatus;
+  /** When the latest confirmation link was emailed, while the form waits for it. */
+  confirmation_sent_at: string | null;
+  /** While the form waits: when a new submission, or the owner on an expired link's page, can send a fresh link. */
+  can_resend_at: string | null;
+}
+
+const isoOrNull = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
+
+/** Where a form's confirmation stands, in one query. A form that no longer exists is "deleted". */
+export async function confirmationStatus(env: Env, formId: string, now = Date.now()): Promise<StatusReport> {
+  const row = await env.DB.prepare(
+    `SELECT f.status, f.flagged_reason AS flaggedReason, a.token_sent_at AS sentAt
+     FROM forms f LEFT JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
+     WHERE f.id = ?1`,
+  )
+    .bind(formId)
+    .first<{ status: FormRow["status"]; flaggedReason: string | null; sentAt: number | null }>();
+  if (!row) return { status: "deleted", confirmation_sent_at: null, can_resend_at: null };
+  if (row.status === "pending_confirmation") {
+    const resendAt = row.sentAt === null ? now : Math.max(now, row.sentAt + CONFIRM_COOLDOWN_MS);
+    return { status: "pending", confirmation_sent_at: isoOrNull(row.sentAt), can_resend_at: isoOrNull(resendAt) };
+  }
+  const status = row.status === "disabled" ? (row.flaggedReason === DECLINED_REASON ? "declined" : "disabled") : row.status;
+  return { status, confirmation_sent_at: null, can_resend_at: null };
+}
+
 /**
  * The first referrer that's a genuine public website, as a hostname. Not localhost, not an address you
  * can't send to (example.com, *.example, *.test…), and not sendm8 itself: all of those are free to forge.

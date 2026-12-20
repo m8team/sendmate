@@ -14,6 +14,7 @@ import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
 import { hostAndParents, siteBlockKeys } from "../lib/site-block";
+import { statusUrl } from "../lib/status-link";
 import { newEndpointsPause } from "../lib/switches";
 import { dayKey, hourKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
@@ -427,7 +428,9 @@ submitRoutes.post("/:formId", async (c) => {
     }
 
     if (challenge) return c.redirect(new URL(`/c/${id}`, env.APP_URL).toString(), 303);
-    return success(c, form, id, next, pending);
+    // Whoever posts as JSON to a form that waits (in practice the assistant that set it up) can check on it.
+    const statusLink = pending && json ? await statusUrl(env, form.id, now) : null;
+    return success(c, form, id, next, pending, statusLink);
   } catch (error) {
     if (error instanceof SubmitError) return failure(c, json, form, error);
     c.executionCtx.waitUntil(captureError(c.env, error, { where: "submit", formId: form?.id }));
@@ -483,9 +486,15 @@ export function thanksUrl(appUrl: string, referer: string | undefined): string {
   return thanks.toString();
 }
 
-function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: string | null): Response {
+function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: string | null, statusLink: string | null): Response {
   if (wantsJson(c.req.raw)) {
-    const body: SubmitSuccess = { ok: true, id, ...(next ? { next } : {}), ...(pending ? { pending: "confirmation" as const, message: pending } : {}) };
+    const body: SubmitSuccess = {
+      ok: true,
+      id,
+      ...(next ? { next } : {}),
+      ...(pending ? { pending: "confirmation" as const, message: pending } : {}),
+      ...(statusLink ? { status_url: statusLink } : {}),
+    };
     return c.json(body, 200, corsHeaders(c, form));
   }
   if (next) return c.redirect(next, 303);

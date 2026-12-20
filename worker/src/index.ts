@@ -17,6 +17,7 @@ import { fileRoutes } from "./routes/files";
 import { mcpRoutes } from "./routes/mcp";
 import { pageRoutes } from "./routes/pages";
 import { reportRoutes } from "./routes/report";
+import { statusRoutes } from "./routes/status";
 import { submitRoutes } from "./routes/submit";
 import { webhookRoutes } from "./routes/webhooks";
 import { signInPage } from "./routes/sign-in";
@@ -50,6 +51,8 @@ app.route("/api/webhooks", webhookRoutes);
 app.route("/api", apiRoutes);
 // Public MCP server for coding agents: no auth, no cookies, open CORS (routes/mcp.ts).
 app.route("/mcp", mcpRoutes);
+// A form's private status link (routes/status.ts). Two path segments, so it never meets a form endpoint.
+app.route("/f/status", statusRoutes);
 app.route("/f", submitRoutes);
 app.route("/c", challengeRoutes);
 app.route("/confirm", confirmRoutes);

@@ -10,6 +10,7 @@ import { dayKey, hourKey } from "../src/lib/time";
 import { cleanup } from "../src/cron";
 import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation, statedSite } from "../src/pipeline/zero-signup";
 import { suppress } from "../src/email/suppression";
+import { statusUrl } from "../src/lib/status-link";
 import { addAddress, api, createForm, createUser, db, getSubmission, listSubmissions, mockFetch, postForm, postJson, randomIp, signIn, waitFor } from "./helpers";
 
 type Data<T> = { data: T };
@@ -635,6 +636,89 @@ describe("an expired confirmation link", () => {
     let limited = false;
     for (let i = 0; i < 12 && !limited; i++) limited = (await resend("not-a-real-token", ip)).status === 429;
     expect(limited).toBe(true);
+  });
+});
+
+describe("the status link", () => {
+  type Pending = { ok: true; id: string; pending?: string; message?: string; status_url?: string };
+  const check = (url: string, ip = randomIp()) => SELF.fetch(url, { headers: { "cf-connecting-ip": ip } });
+  const hour = 3600_000;
+
+  it("comes with a JSON response while the form waits, and answers only where the confirmation stands", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const first = await (await postJson(email, { message: "Setup test" })).json<Pending>();
+    const form = (await formFor(email))!;
+    expect(first.status_url).toMatch(new RegExp(`^https://sendm8\\.test/f/status/${form.id}\\.[0-9a-z]+\\.[0-9a-f]{32}$`));
+    await confirmationToken(http, email);
+    const sentAt = (await db().select().from(emailAddresses).where(eq(emailAddresses.email, email)).get())!.tokenSentAt!;
+
+    const res = await check(first.status_url!);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({
+      status: "pending",
+      confirmation_sent_at: new Date(sentAt).toISOString(),
+      can_resend_at: new Date(sentAt + 24 * hour).toISOString(),
+    });
+    // Nothing about the owner: not the address, masked or whole.
+    expect(text).not.toContain("@");
+
+    // Confirmed: active, and nothing pending to send.
+    const { token } = await confirmationToken(http, email);
+    await postConfirm(token, "confirm");
+    expect(await (await check(first.status_url!)).json()).toEqual({ status: "active", confirmation_sent_at: null, can_resend_at: null });
+    // A live form's JSON response has no status link; nor does a browser's post, which gets a redirect.
+    expect((await (await postJson(email, { message: "live" })).json<Pending>()).status_url).toBeUndefined();
+    await waitFor(async () => http.emails().find((e) => e.text?.includes("live")));
+  });
+
+  it("says when the owner said 'Not me', and when the form is gone", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const { status_url } = await (await postJson(email, { message: "unwanted" })).json<Pending>();
+    const { token } = await confirmationToken(http, email);
+    await postConfirm(token, "decline");
+    expect(await (await check(status_url!)).json()).toEqual({ status: "declined", confirmation_sent_at: null, can_resend_at: null });
+
+    await db().delete(forms).where(eq(forms.ownerEmail, email));
+    expect(await (await check(status_url!)).json()).toEqual({ status: "deleted", confirmation_sent_at: null, can_resend_at: null });
+  });
+
+  it("works for its own form only, never by email address, and expires after a week", async () => {
+    mockFetch();
+    const email = uniqueEmail();
+    const { status_url } = await (await postJson(email, { message: "hi" })).json<Pending>();
+    const form = (await formFor(email))!;
+    const other = await createForm();
+    const [, expiry, signature] = status_url!.split("/").at(-1)!.split(".");
+
+    for (const forged of [`${other.id}.${expiry}.${signature}`, `${form.id}.${expiry}.${"0".repeat(32)}`, `${form.id}.zzzzzzzz.${signature}`, email, encodeURIComponent(email), form.id]) {
+      const res = await check(`https://sendm8.test/f/status/${forged}`);
+      expect(res.status, forged).toBe(404);
+      expect(await res.json()).toEqual({ error: { code: "not_found", message: "No such status link." } });
+    }
+
+    const old = await statusUrl(env, form.id, Date.now() - 7 * 24 * hour - 1);
+    const expired = await check(old);
+    expect(expired.status).toBe(410);
+    expect((await expired.json<{ error: { code: string } }>()).error.code).toBe("status_link_expired");
+    expect((await check(await statusUrl(env, form.id, Date.now() - 6 * 24 * hour))).status).toBe(200);
+  });
+
+  it("is rate-limited per IP like other public actions", async () => {
+    mockFetch();
+    const email = uniqueEmail();
+    const { status_url } = await (await postJson(email, { message: "hi" })).json<Pending>();
+    const ip = "198.51.100.78";
+    let limited: Response | undefined;
+    for (let i = 0; i < 12 && !limited; i++) {
+      const res = await check(status_url!, ip);
+      if (res.status === 429) limited = res;
+    }
+    expect(limited).toBeDefined();
+    expect((await limited!.json<{ error: { code: string } }>()).error.code).toBe("rate_limited");
   });
 });
 
