@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
- * /app/admin: the long-run picture, Pulse first. What's happening this minute and the emergency
+ * /app/admin: the long-run picture, Pulse first, then Lists on the same period. What's happening this minute and the emergency
  * switch are on the Live page; the frame still shows a banner on every page when the switch is off.
  */
 import AdminFrame from './AdminFrame.vue';
 import AdminPulse from '../AdminPulse.vue';
+import AdminListsPulse from '../AdminListsPulse.vue';
 import AdminGrowth from '../AdminGrowth.vue';
 import AdminUsage from '../AdminUsage.vue';
 import AdminHosts from '../AdminHosts.vue';
@@ -15,6 +16,7 @@ import AdminRefused from '../AdminRefused.vue';
   <AdminFrame page="overview" title="Admin" sub="How sendm8 is growing and what it’s using. For what’s happening right now, and the emergency switch, see Live.">
     <div class="console-stack">
       <AdminPulse />
+      <AdminListsPulse />
       <AdminUsage />
       <AdminRefused />
       <AdminGrowth />

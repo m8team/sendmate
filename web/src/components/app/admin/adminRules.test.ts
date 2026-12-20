@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminUsageDto } from '@sendm8/shared';
-import { blockConfirmation, blockTypes, disableReasonFor, errorContext, errorSourceLabel, meterPct, occurrences, usageTiles, validateBlock, validateSuspension } from './adminRules';
+import { blockConfirmation, blockTypes, disableReasonFor, errorContext, errorSourceLabel, meterPct, occurrences, reportsAbout, usageTiles, validateBlock, validateSuspension } from './adminRules';
 
 const usage: AdminUsageDto = {
   day: '2026-09-15',
   submissions: 1234,
+  signUps: 56,
   systemEmails: 45,
   systemEmailLimit: 100,
   estimatedWrites: 91_000,
   topForms: [],
+  topLists: [],
   storageBytes: 0,
   storageLimitBytes: 10 * 1024 ** 3,
   databaseBytes: 400 * 1024 ** 2,
@@ -17,27 +19,29 @@ const usage: AdminUsageDto = {
 
 describe('usageTiles', () => {
   it('builds the tiles in order', () => {
-    expect(usageTiles(usage).map((t) => t.key)).toEqual(['subs', 'writes', 'email', 'storage', 'database']);
+    expect(usageTiles(usage).map((t) => t.key)).toEqual(['subs', 'signUps', 'writes', 'email', 'storage', 'database']);
   });
 
   it('measures the database against its size cap, or shows a dash when D1 gave no size', () => {
-    expect(usageTiles(usage)[4]).toMatchObject({ pct: 80 });
-    expect(usageTiles({ ...usage, databaseBytes: null })[4]).toMatchObject({ value: '—', pct: null });
+    expect(usageTiles(usage)[5]).toMatchObject({ pct: 80 });
+    expect(usageTiles({ ...usage, databaseBytes: null })[5]).toMatchObject({ value: '—', pct: null });
   });
 
   it('shows submissions without a cap', () => {
     const [subs] = usageTiles(usage);
-    expect(subs).toMatchObject({ value: '1,234', of: '', pct: null, note: 'UTC day 2026-09-15' });
+    expect(subs).toMatchObject({ label: 'Form submissions today', value: '1,234', of: '', pct: null, note: 'UTC day 2026-09-15' });
+    // Lists' sign-ups beside them, apart.
+    expect(usageTiles(usage)[1]).toMatchObject({ label: 'List sign-ups today', value: '56', pct: null });
   });
 
   it('measures writes and emails against their caps', () => {
-    const [, writes, email] = usageTiles(usage);
+    const [, , writes, email] = usageTiles(usage);
     expect(writes).toMatchObject({ value: '91,000', of: '/100k', pct: 91 });
     expect(email).toMatchObject({ value: '45', of: '/100', pct: 45 });
   });
 
   it('formats storage in bytes', () => {
-    const storage = usageTiles(usage)[3];
+    const storage = usageTiles(usage)[4];
     expect(storage.pct).toBe(0);
     expect(storage.of).toMatch(/^\//);
   });
@@ -132,5 +136,15 @@ describe('validateSuspension', () => {
     expect(validateSuspension('u1', ' ')).toMatch(/Give a reason/);
     expect(validateSuspension('u1', 'phishing')).toBe('');
     expect(validateSuspension('u1', null)).toBe('');
+  });
+});
+
+describe('reportsAbout', () => {
+  const about = (kind: 'form' | 'list' | null) => ({ form: kind ? { id: 'x', name: 'x', kind, status: 'active' as const, flaggedReason: null, ownerEmail: null } : null });
+  it('counts reports about forms and lists apart', () => {
+    expect(reportsAbout([about('form'), about('form'), about('list')])).toBe('2 about forms · 1 about a list');
+    expect(reportsAbout([about('list'), about('list')])).toBe('2 about lists');
+    expect(reportsAbout([about('form'), about(null)])).toBe('1 about a form · 1 about one since deleted');
+    expect(reportsAbout([])).toBe('');
   });
 });

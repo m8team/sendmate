@@ -273,6 +273,12 @@ function onKey(event: KeyboardEvent) {
   white-space: nowrap;
   overflow: visible;
 }
+/* The last label is wider than its column: let it spill left, not past the
+   chart's edge, or a phone scrolls sideways. */
+.cols-axis span:last-child {
+  display: flex;
+  justify-content: flex-end;
+}
 .cols-data {
   margin-top: var(--s-2);
   font-size: var(--fs-xs);

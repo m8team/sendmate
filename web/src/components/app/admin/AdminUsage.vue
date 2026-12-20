@@ -5,8 +5,9 @@ import Icon from '../../ui/Icon.vue';
 import { api } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
 import { meterPct, usageTiles } from './adminRules';
+import { formLink } from './console/consoleRules';
 
-/** 01 Usage today: headroom against the free tiers, and the busiest forms. */
+/** 01 Usage today: headroom against the free tiers, and the busiest forms and lists, apart. */
 const usage = ref<AdminUsageDto | null>(null);
 const usageError = ref('');
 
@@ -32,7 +33,7 @@ onMounted(loadUsage);
     </div>
     <p v-if="usageError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ usageError }}</p>
     <div v-else-if="!usage" class="office-grid" aria-hidden="true">
-      <span v-for="n in 5" :key="n" class="skel" style="height: 7rem"></span>
+      <span v-for="n in 6" :key="n" class="skel" style="height: 7rem"></span>
     </div>
     <template v-else>
       <div class="office-tiles">
@@ -53,25 +54,47 @@ onMounted(loadUsage);
         </div>
       </div>
 
-      <div class="table-wrap office-table">
-        <table class="table office-stack">
-          <caption class="label">Busiest forms today</caption>
-          <thead>
-            <tr>
-              <th scope="col">Form id</th>
-              <th scope="col" class="num">Submissions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="f in usage.topForms" :key="f.formId">
-              <td class="mono office-value">{{ f.formId }}</td>
-              <td class="num tabular" data-label="Submissions">{{ f.submissions.toLocaleString('en-GB') }}</td>
-            </tr>
-            <tr v-if="!usage.topForms.length">
-              <td colspan="2" class="muted">No submissions yet today.</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="usage-tops">
+        <div class="table-wrap office-table">
+          <table class="table office-stack">
+            <caption class="label">Busiest forms today</caption>
+            <thead>
+              <tr>
+                <th scope="col">Form id</th>
+                <th scope="col" class="num">Submissions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="f in usage.topForms" :key="f.formId">
+                <td class="mono office-value"><a :href="formLink(f.formId)">{{ f.formId }}</a></td>
+                <td class="num tabular" data-label="Submissions">{{ f.submissions.toLocaleString('en-GB') }}</td>
+              </tr>
+              <tr v-if="!usage.topForms.length">
+                <td colspan="2" class="muted">No submissions yet today.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap office-table">
+          <table class="table office-stack">
+            <caption class="label">Busiest lists today</caption>
+            <thead>
+              <tr>
+                <th scope="col">List id</th>
+                <th scope="col" class="num">Sign-ups</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="l in usage.topLists" :key="l.listId">
+                <td class="mono office-value"><a :href="formLink(l.listId)">{{ l.listId }}</a></td>
+                <td class="num tabular" data-label="Sign-ups">{{ l.signUps.toLocaleString('en-GB') }}</td>
+              </tr>
+              <tr v-if="!usage.topLists.length">
+                <td colspan="2" class="muted">No sign-ups yet today.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </template>
   </section>
@@ -79,11 +102,12 @@ onMounted(loadUsage);
 
 <style scoped src="./admin-section.css"></style>
 <style scoped>
+/* Three tiles a row, two on a narrow screen. Each tile draws its own top and start borders and the grid is
+   pulled up and in by one pixel, so the borders between tiles come out single at any column count. */
 .office-grid,
 .office-tiles {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .office-grid {
   gap: var(--s-3);
@@ -99,9 +123,9 @@ onMounted(loadUsage);
   gap: 0.4rem;
   padding: var(--s-4);
   min-width: 0;
-}
-.office-tile + .office-tile {
-  border-left: 1px solid var(--line);
+  border-inline-start: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  margin: -1px 0 0 -1px;
 }
 .office-tile-label {
   color: var(--fg-muted);
@@ -122,31 +146,19 @@ onMounted(loadUsage);
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
-@media (max-width: 1100px) {
-  .office-tiles,
-  .office-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .office-tile:nth-child(3n + 1) {
-    border-left: 0;
-  }
-  .office-tile:nth-child(n + 4) {
-    border-top: 1px solid var(--line);
-  }
+.usage-tops {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-6);
 }
 @media (max-width: 900px) {
   .office-tiles,
   .office-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .office-tile:nth-child(3n + 1) {
-    border-left: 1px solid var(--line);
-  }
-  .office-tile:nth-child(odd) {
-    border-left: 0;
-  }
-  .office-tile:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
+  .usage-tops {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }
 </style>

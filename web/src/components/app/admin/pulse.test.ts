@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AdminPulseDto, PulseTotals } from '@sendm8/shared';
-import { change, funnelRows, tiles } from './pulse';
+import type { AdminListPulseDto, AdminPulseDto, PulseTotals } from '@sendm8/shared';
+import { change, funnelRows, listFunnelRows, listTiles, tiles } from './pulse';
 
 describe('change', () => {
   it('shows counts in percent and rates in points, coloured by whether up is good', () => {
@@ -45,5 +45,46 @@ describe('tiles', () => {
 
   it('gives each funnel step its share of the forms created', () => {
     expect(funnelRows(pulse.funnel).map((r) => r.note)).toEqual(['', '75%', '63%', '25%', '13%']);
+  });
+});
+
+describe('list pulse', () => {
+  const lists: AdminListPulseDto = {
+    days: 7,
+    allTime: { lists: 9, people: 1500, noAccountLists: 4, noAccountPeople: 300, nearCap: 2, full: 1 },
+    current: { lists: 4, listsNoAccount: 3, signUps: 120, activeLists: 5 },
+    previous: { lists: 2, listsNoAccount: 2, signUps: 0, activeLists: 1 },
+    daily: [
+      { day: '2026-12-19', lists: 1, listsNoAccount: 1, signUps: 20 },
+      { day: '2026-12-20', lists: 3, listsNoAccount: 2, signUps: 100 },
+    ],
+    funnel: { created: 4, confirmed: 3, signedUp: 2, sized: 1, claimed: 1 },
+    funnelSize: 10,
+    growing: [],
+    biggest: [],
+    nearCap: [],
+    sites: [],
+    languages: [],
+    recent: [],
+  };
+
+  it('has tiles of its own, set against the period before', () => {
+    const byKey = Object.fromEntries(listTiles(lists).map((t) => [t.key, t]));
+    expect(byKey.lists).toMatchObject({ value: '4', sub: '3 without an account', delta: { text: '+100%', good: true }, trend: [1, 3] });
+    expect(byKey.signUps).toMatchObject({ value: '120', sub: 'to 5 lists', delta: { text: 'new' }, trend: [20, 100] });
+    expect(byKey.active).toMatchObject({ value: '5', delta: { text: '+400%' } });
+    expect(byKey.confirmed).toMatchObject({ value: '75%', sub: '3 of 4 new lists' });
+    expect(byKey.people).toMatchObject({ value: '1,500', sub: '300 on 4 no-account lists' });
+    expect(byKey.nearCap).toMatchObject({ value: '2', sub: '1 full · 80% or more of what they can hold' });
+  });
+
+  it('builds the list funnel with shares of the lists created', () => {
+    expect(listFunnelRows(lists.funnel, 10).map((r) => [r.label, r.value, r.note])).toEqual([
+      ['Created', 4, ''],
+      ['Confirmed', 3, '75%'],
+      ['Got a sign-up', 2, '50%'],
+      ['10+ people', 1, '25%'],
+      ['Owner has account', 1, '25%'],
+    ]);
   });
 });
