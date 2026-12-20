@@ -3,6 +3,9 @@ import type { Limits } from "./limits";
 
 export type FormStatus = "active" | "paused" | "pending_confirmation" | "disabled";
 
+/** A form takes submissions at `/f/`; a list takes sign-ups at `/l/` and never emails the people on it. */
+export type FormKind = "form" | "list";
+
 export type SubmissionStatus = "ok" | "spam" | "held" | "pending_challenge";
 
 export type FieldValue = string | string[];

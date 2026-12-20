@@ -1,7 +1,7 @@
 import type { Locale } from "@sendm8/shared/i18n";
 import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
-import type { AbuseReason, ChannelTestResult, Delivery, FormSettings, FormStatus, SubmissionMeta, SubmissionStatus } from "@sendm8/shared";
+import type { AbuseReason, ChannelTestResult, Delivery, FormKind, FormSettings, FormStatus, SubmissionMeta, SubmissionStatus } from "@sendm8/shared";
 
 const timestamps = {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
@@ -95,10 +95,18 @@ export const forms = sqliteTable(
     /** Set when an admin has reviewed the form; skips the sensitive-field hold. */
     reviewedAt: integer("reviewed_at"),
     createdAt: integer("created_at").notNull(),
+    /**
+     * "form" takes submissions at /f/; "list" takes sign-ups at /l/ into `subscribers` and sends nothing
+     * to the people on it. Both share confirmation, claiming, allowed origins, Turnstile and the admin tools.
+     */
+    kind: text("kind").$type<FormKind>().notNull().default("form"),
+    /** Lists only: how many rows `subscribers` holds for it, kept in step in the same batch as each insert and delete. */
+    subscriberCount: integer("subscriber_count").notNull().default(0),
   },
   (t) => [
     index("forms_user_idx").on(t.userId),
-    uniqueIndex("forms_owner_email_idx").on(t.ownerEmail),
+    // One form and one list per owner address: /f/you@example.com and /l/you@example.com are separate endpoints.
+    uniqueIndex("forms_owner_email_kind_idx").on(t.ownerEmail, t.kind),
     index("forms_owner_inbox_idx").on(t.ownerInbox),
     // The admin console's new-forms feed reads forms newest first by time.
     index("forms_created_idx").on(t.createdAt),
@@ -177,6 +185,39 @@ export const submissions = sqliteTable(
     index("submissions_retry_idx").on(t.retryAt).where(sql`retry_at IS NOT NULL`),
     index("submissions_digest_idx").on(t.digestAt).where(sql`digest_at IS NOT NULL`),
   ],
+);
+
+/**
+ * People who signed up to a list (a `forms` row with kind "list"). sendm8 never emails them: the list's
+ * owner exports it and writes to them with their own tool. One row per inbox per list, so a repeat
+ * sign-up (or the same Gmail address with dots or a +tag) finds the row already there and changes nothing.
+ */
+export const subscribers = sqliteTable(
+  "subscribers",
+  {
+    /** ULID: sortable by time, so "signed up since" is a range on the primary key. */
+    id: text("id").primaryKey(),
+    listId: text("list_id")
+      .notNull()
+      .references(() => forms.id, { onDelete: "cascade" }),
+    /** The address as typed (trimmed). */
+    email: text("email").notNull(),
+    /** `inboxKey(email)`: what makes two spellings of one inbox the same subscriber. */
+    inbox: text("inbox").notNull(),
+    name: text("name"),
+    /** Any other fields the sign-up form sent, size-capped (lib/lists.ts). */
+    fields: text("fields", { mode: "json" }).$type<Record<string, string>>().notNull().default(sql`'{}'`),
+    /** 1 for the first sign-up, counting up. Never reused, so a deleted subscriber leaves a gap. */
+    position: integer("position").notNull(),
+    // The consent record: when (created_at), from where (ip_hash, source) and what they agreed to (consent).
+    /** The `_consent` text the page sent, saying what the person agreed to. */
+    consent: text("consent"),
+    /** The page the sign-up came from (Referer, or Origin when the page sends no Referer). */
+    source: text("source"),
+    ipHash: text("ip_hash"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("subscribers_list_inbox_idx").on(t.listId, t.inbox), uniqueIndex("subscribers_list_position_idx").on(t.listId, t.position)],
 );
 
 export const usageDaily = sqliteTable(
