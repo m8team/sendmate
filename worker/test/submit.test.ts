@@ -247,6 +247,18 @@ describe("POST /f/:formId", () => {
     expect(scripted?.meta.spamReasons).toEqual(["no_browser"]);
   });
 
+  it("skips the no-browser sign for a form whose owner says their server posts to it, in an account only", async () => {
+    const script = { "user-agent": "node" };
+    const claimed = await createForm({ settings: { serverPosts: true } });
+    await postJson(claimed.id, { event: "order.created", order: "1042" }, script);
+    expect((await listSubmissions(claimed.id))[0]?.meta.spamReasons).toEqual([]);
+
+    // A form outside an account can't be given the setting; one that has it anyway is ignored.
+    const unclaimed = await createForm({ userId: null, ownerEmail: "ops@cafe.co", status: "active", settings: { serverPosts: true } });
+    await postJson(unclaimed.id, { event: "order.created", order: "1043" }, script);
+    expect((await listSubmissions(unclaimed.id))[0]?.meta.spamReasons).toEqual(["no_browser"]);
+  });
+
   it("does not flag an ordinary message with a link", async () => {
     const form = await createForm();
     await postJson(form.id, { message: "Hey! Loved your post at https://blog.site/post. Want to collaborate?" });

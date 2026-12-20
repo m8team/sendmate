@@ -49,6 +49,7 @@ const settingsSchema = z
     strictOrigin: z.boolean().optional(),
     challenge: z.enum(["off", "suspicious", "always"]).optional(),
     aiSpamScoring: z.boolean().optional(),
+    serverPosts: z.boolean().optional(),
   })
   .strict();
 

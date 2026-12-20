@@ -95,6 +95,11 @@ describe("scoring a submission", () => {
     expect(assessSpam(parsed(real), {}, { userAgent: null, referrer: "https://yourstudio.com/contact" }).score).toBe(0);
   });
 
+  it("doesn't nudge a post with no browser when the form's owner says their server posts to it", () => {
+    const fromServer = assessSpam(parsed(real), {}, { userAgent: "node", referrer: null, serverPosts: true });
+    expect(fromServer).toMatchObject({ status: "ok", score: 0, reasons: [] });
+  });
+
   it("scores throwaway addresses and keyboard mash, but neither alone is spam", () => {
     const throwaway = assessSpam(parsed({ ...real, email: "bot@mailinator.com" }), {}, browser);
     expect(throwaway).toMatchObject({ status: "ok", score: 0.25, reasons: ["disposable_email:mailinator.com"] });

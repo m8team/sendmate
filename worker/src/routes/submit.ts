@@ -259,6 +259,8 @@ submitRoutes.post("/:formId", async (c) => {
       reviewed: form.reviewedAt !== null,
       referrer: c.req.header("referer") ?? null,
       userAgent: c.req.header("user-agent") ?? null,
+      // An owner's word, so only a form in an account can give it.
+      serverPosts: Boolean(form.userId && form.settings.serverPosts),
     });
     // After the spam check, so a honeypot hit still gets its silent fake success instead of a hint.
     const fieldErrors = verdict.drop ? [] : validateFields(parsed);

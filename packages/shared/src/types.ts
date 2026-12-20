@@ -22,6 +22,11 @@ export interface FormSettings {
   /** Ask Workers AI to double-check submissions that passed the heuristics. On for forms created from now on. */
   aiSpamScoring?: boolean;
   /**
+   * The owner's server or app posts to this form, so a post without a browser's user agent or page address
+   * isn't a sign of spam (`no_browser`). Off by default; only a form in an account can turn it on.
+   */
+  serverPosts?: boolean;
+  /**
    * The language emails to the owner are written in, while the form isn't in an account. Detected from its
    * first real submission (see i18n/detect.ts); the owner can change it from the confirm page.
    */
