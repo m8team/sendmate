@@ -10,6 +10,8 @@ export interface EmailMessage {
   text: string;
   /** Resend de-duplicates sends with the same key for 24h, so retries never double-send. */
   idempotencyKey?: string;
+  /** Extra headers, such as List-Unsubscribe. */
+  headers?: Record<string, string>;
 }
 
 export type SendResult =
@@ -54,6 +56,7 @@ export async function sendWithResend(apiKey: string, message: EmailMessage): Pro
         subject: message.subject,
         html: message.html,
         text: message.text,
+        ...(message.headers && { headers: message.headers }),
       }),
       signal: AbortSignal.timeout(8_000),
     });

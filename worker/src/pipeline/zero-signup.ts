@@ -1,4 +1,4 @@
-import type { SubmissionMeta } from "@sendm8/shared";
+import type { SubmissionMeta, SubmissionStatus } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
@@ -18,11 +18,12 @@ import { isLocalHost, parseHttpUrl } from "../lib/http";
 import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
 import { dayKey, hourKey } from "../lib/time";
+import { unsubscribeHeaders } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
 import { withQueryBudget, type QueryBudget } from "../lib/query-budget";
 import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
 import { disposableDomain, fromBrowser } from "./spam";
-import { deliverSubmission, type EmailChannelConfig } from "./deliver";
+import { DELIVERY_LEASE_MS, deliverSubmission, type EmailChannelConfig } from "./deliver";
 import { deliverMany, QUERIES_PER_DELIVERY } from "./deliver-many";
 
 /**
@@ -335,6 +336,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
         locale: isLocale(row.locale) ? row.locale : undefined,
         languageUrl: await languageUrl(env, row.email),
       }),
+      headers: await unsubscribeHeaders(env, "confirmation", row.id),
       idempotencyKey: `remind:${row.id}`,
     });
     if (result.ok) sent++;
@@ -442,6 +444,7 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
       locale: form.settings.locale,
       languageUrl: await languageUrl(env, address.email),
     }),
+    headers: await unsubscribeHeaders(env, "confirmation", address.id),
     idempotencyKey: `confirm:${tokenHash}`,
   });
   return result.ok;
@@ -479,6 +482,16 @@ export async function resendConfirmation(env: Env, form: FormRow, now = Date.now
     .limit(1)
     .get();
   return sendOwnerConfirmation(env, form, first ? originOf(first.meta) : null, now);
+}
+
+/**
+ * What to store as the retry time of a submission dispatchStored is about to deliver: queued for the cron
+ * a lease ahead, in the same write that stores it, so a dispatch cut off partway is still delivered.
+ * Delivering clears it, and so does binning it as spam. Nothing for a form waiting for confirmation (its
+ * messages wait for the owner) or with notifications off.
+ */
+export function dispatchRetryAt(form: Pick<FormRow, "status" | "settings">, status: SubmissionStatus, now: number): number | null {
+  return status === "ok" && form.status === "active" && form.settings.notifyMode !== "off" ? now + DELIVERY_LEASE_MS : null;
 }
 
 /** What happens after an `ok` submission is stored: deliver it, or ask the owner to confirm first. */
@@ -533,11 +546,24 @@ async function runBatch(db: Db, statements: BatchItem[]) {
   if (statements.length) await db.batch(statements as BatchList);
 }
 
-/** Delivers submissions that arrived before the owner confirmed. */
 /**
- * Delivers what arrived while a form waited for confirmation. Those submissions skipped the AI check
- * (it only runs for active forms), so it runs here first and spam is kept back. When the query budget
- * runs short, the rest are delivered unchecked rather than held: losing a real message is worse.
+ * Queues everything waiting on forms that are opening for the retry cron, a lease ahead. Batched with
+ * the statement that opens them, so nothing is left waiting if the request stops before deliverBacklog
+ * runs, and whatever deliverBacklog doesn't deliver itself, the cron does.
+ */
+function queueBacklog(db: Db, formIds: string[], now: number) {
+  return db
+    .update(submissions)
+    .set({ retryAt: now + DELIVERY_LEASE_MS })
+    .where(and(inArray(submissions.formId, formIds), eq(submissions.status, "ok"), sql`${submissions.deliveries} = '[]'`));
+}
+
+/**
+ * Delivers what arrived while a form waited for confirmation, starting with the oldest BACKLOG_LIMIT.
+ * Those submissions skipped the AI check (it only runs for active forms), so it runs here first and spam
+ * is kept back. Everything was already queued for the retry cron when the form opened (queueBacklog), so
+ * what doesn't fit this request's query budget goes out from there, and the cron runs the check first.
+ * Nothing is held back unchecked: if the check can't run (the day's AI checks are used up), it's delivered.
  */
 export async function deliverBacklog(env: Env, formIds: string[]) {
   if (formIds.length === 0) return;
@@ -557,8 +583,9 @@ export async function deliverBacklog(env: Env, formIds: string[]) {
   const scored = new Map(env.AI ? formRows.filter((f) => f.settings.aiSpamScoring).map((f) => [f.id, f]) : []);
   const deliver: string[] = [];
   for (const submission of waiting) {
-    // An AI check costs two queries; keep room to deliver this submission afterwards.
-    if (scored.has(submission.formId) && budget.has(AI_CHECK_QUERIES + QUERIES_PER_DELIVERY)) {
+    if (scored.has(submission.formId)) {
+      // No room to check it and deliver it afterwards: the cron does both.
+      if (!budget.has(AI_CHECK_QUERIES + QUERIES_PER_DELIVERY)) continue;
       if (await applyAiSpamCheck(budget.env, submission, scored.get(submission.formId))) continue;
     }
     deliver.push(submission.id);
@@ -583,17 +610,24 @@ export async function confirmZeroSignup(env: Env, token: string, now = Date.now(
 
   await runBatch(db, [
     db.update(emailAddresses).set({ verifiedAt: now, tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
-    ...(formIds.length ? [db.update(forms).set({ status: "active" }).where(inArray(forms.id, formIds))] : []),
+    ...(formIds.length ? [db.update(forms).set({ status: "active" }).where(inArray(forms.id, formIds)), queueBacklog(db, formIds, now)] : []),
     ...(await emailChannelStatements(env, db, formIds, address)),
   ]);
   return { email: address.email, formIds };
 }
 
 export async function declineZeroSignup(env: Env, token: string, now = Date.now()) {
-  const db = getDb(env);
-  const address = await findByToken(db, token, now);
+  const address = await findByToken(getDb(env), token, now);
   if (!address || address.userId !== null) return null;
+  return declineAddress(env, address);
+}
 
+/**
+ * "Not me" for a no-account address: its forms are disabled for good, and what waited for it is deleted.
+ * Only for an address nobody has confirmed or claimed; callers check.
+ */
+export async function declineAddress(env: Env, address: { id: string; email: string }) {
+  const db = getDb(env);
   const owned = and(isNull(forms.userId), eq(forms.ownerEmail, address.email));
   const formIds = (await db.select({ id: forms.id }).from(forms).where(owned).all()).map((f) => f.id);
   const withFiles = await submissionsWithFiles(db, formIds);
@@ -745,6 +779,7 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
     if (replace) statements.push(db.delete(emailAddresses).where(eq(emailAddresses.id, replace)));
   }
 
+  if (reopened.length) statements.push(queueBacklog(db, reopened, now));
   await runBatch(db, statements);
   return { formIds: unclaimed.map((f) => f.id), reopened };
 }

@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'die Adresse wurde aus Ihrem Konto entfernt',
+    channel_disabled: 'der Kanal wurde ausgeschaltet, bevor die Zusammenfassung verschickt wurde',
     recipient_unverified: 'die Adresse ist noch nicht bestätigt',
     byok_key_rejected: 'Resend hat Ihren API-Schlüssel abgelehnt, daher wartet sie auf die Zusammenfassung',
     instant_limit_reached: 'die Sofort-E-Mails für heute sind aufgebraucht, daher wartet sie auf die Zusammenfassung',

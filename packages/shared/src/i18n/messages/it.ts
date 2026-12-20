@@ -189,6 +189,17 @@ export const it: Messages = {
       body: (v: { email: string }) =>
         `Quel modulo non può più inviare nulla a ${v.email} e non ti scriveremo più a riguardo. I messaggi in attesa sono stati eliminati.`,
     },
+    unsubscribe: {
+      title: "Annulla iscrizione",
+      heading: "Non inviare più qui i messaggi dei moduli?",
+      lead: (v: { email: string }) =>
+        `sendm8 smetterà di inviare a ${v.email} i messaggi che ricevono i tuoi moduli. Restano salvati, e puoi riattivare le email nelle impostazioni del modulo dopo aver effettuato l’accesso.`,
+      stop: "Blocca le email",
+      done: "Fatto. Niente più email dei messaggi.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 non invierà più i messaggi dei moduli a ${v.email}. Restano salvati: accedi con questo indirizzo per leggerli o per riattivare le email.`,
+      stopForm: "Bloccare questo modulo?",
+    },
     confirmed: {
       title: "Confermato",
       heading: "Tutto a posto. La posta è in arrivo.",

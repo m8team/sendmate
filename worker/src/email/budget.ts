@@ -4,11 +4,21 @@ import { dayKey } from "../lib/time";
 /**
  * The sendm8 system sender has a small shared daily budget (Resend free = 100/day).
  * - account: verification emails. May use the whole budget, so they're effectively reserved.
- * - instant: per-submission notifications. Capped per user, and can't eat into the reserve.
+ * - confirmation: confirmation emails and reminders for no-account forms. They stop before the
+ *   notification reserve too (reservedNotificationEmailsPerDay), so a burst of new forms can't starve
+ *   notifications.
+ * - instant: per-submission notifications. Capped per user, and can't eat into the account reserve.
  * - digest: daily digests. Share the non-reserved pool but aren't counted per user.
  * BYOK sends never touch this budget.
  */
-export type EmailKind = "account" | "instant" | "digest";
+export type EmailKind = "account" | "confirmation" | "instant" | "digest";
+
+/** How far the day's shared system-email count may go for this kind of email. */
+function systemLimit(limits: Limits, kind: EmailKind): number {
+  if (kind === "account") return limits.systemEmailsPerDay;
+  const notifications = limits.systemEmailsPerDay - limits.reservedAccountEmailsPerDay;
+  return kind === "confirmation" ? notifications - limits.reservedNotificationEmailsPerDay : notifications;
+}
 
 const SYSTEM_SCOPE = "system_email";
 const USER_SCOPE = "user_email";
@@ -47,8 +57,7 @@ export async function release(db: D1Database, scope: string, scopeId: string, da
 
 export async function claimSystemEmail(db: D1Database, limits: Limits, kind: EmailKind, userId: string | null, now: number): Promise<boolean> {
   const day = dayKey(now);
-  const globalLimit = kind === "account" ? limits.systemEmailsPerDay : limits.systemEmailsPerDay - limits.reservedAccountEmailsPerDay;
-  if (!(await claimCounter(db, SYSTEM_SCOPE, "all", day, globalLimit))) return false;
+  if (!(await claimCounter(db, SYSTEM_SCOPE, "all", day, systemLimit(limits, kind)))) return false;
 
   if (kind === "instant" && userId) {
     if (!(await claimCounter(db, USER_SCOPE, userId, day, limits.instantEmailsPerUserPerDay))) {
@@ -61,13 +70,13 @@ export async function claimSystemEmail(db: D1Database, limits: Limits, kind: Ema
 
 /**
  * A confirmation-type email for a no-account form (the first confirmation, a daily re-send, the
- * reminder): one of the inbox's few a day across all its aliases, and an "account" email from the system
- * budget. Nothing is claimed unless all of it can be.
+ * reminder): one of the inbox's few a day across all its aliases, and a "confirmation" email from the
+ * system budget. Nothing is claimed unless all of it can be.
  */
 export async function claimConfirmationEmail(db: D1Database, limits: Limits, inbox: string, now: number): Promise<boolean> {
   const day = dayKey(now);
   if (!(await claimCounter(db, CONFIRM_INBOX_SCOPE, inbox, day, limits.confirmationEmailsPerInboxPerDay))) return false;
-  if (!(await claimSystemEmail(db, limits, "account", null, now))) {
+  if (!(await claimSystemEmail(db, limits, "confirmation", null, now))) {
     await release(db, CONFIRM_INBOX_SCOPE, inbox, day);
     return false;
   }
@@ -85,7 +94,7 @@ export async function confirmationEmailBlocked(db: D1Database, limits: Limits, i
     .all<{ scope: string; emails: number }>();
   const used = (scope: string) => results.find((r) => r.scope === scope)?.emails ?? 0;
   if (used(CONFIRM_INBOX_SCOPE) >= limits.confirmationEmailsPerInboxPerDay) return "inbox";
-  if (used(SYSTEM_SCOPE) >= limits.systemEmailsPerDay) return "system";
+  if (used(SYSTEM_SCOPE) >= systemLimit(limits, "confirmation")) return "system";
   return null;
 }
 

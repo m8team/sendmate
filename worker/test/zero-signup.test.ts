@@ -325,6 +325,8 @@ describe("first submission to an email endpoint", () => {
     expect(reminders[0]!.subject).toBe("Still waiting: 1 message on wedding-rsvp.dev");
     expect(reminders[0]!.text).toContain("only reminder");
     expect(reminders[0]!.text).toContain("Let them decide");
+    // Unsubscribing from it is "Not me" (see unsubscribe.test.ts).
+    expect(reminders[0]!.headers["List-Unsubscribe"]).toMatch(/^<https:\/\/sendm8\.test\/unsubscribe\/confirmation\./);
 
     // Never a second one, even days later.
     await ageConfirmation(waiting, 5 * day);

@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: '该地址已从您的账户中移除',
+    channel_disabled: '摘要发出前，该渠道已关闭',
     recipient_unverified: '该地址尚未验证',
     byok_key_rejected: 'Resend 拒绝了您的 API 密钥，因此改为等待摘要发送',
     instant_limit_reached: '今天的即时邮件额度已用完，因此改为等待摘要发送',

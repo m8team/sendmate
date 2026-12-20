@@ -158,6 +158,18 @@ export const en = {
       heading: "Done. It's stopped.",
       body: (v: { email: string }) => `That form can't send anything to ${v.email} and we won't email you about it again. Waiting messages were deleted.`,
     },
+    unsubscribe: {
+      title: "Unsubscribe",
+      heading: "Stop emailing form submissions here?",
+      lead: (v: { email: string }) =>
+        `sendm8 will stop emailing ${v.email} the messages your forms receive. They're still kept, and you can turn the emails back on in the form's settings once you sign in.`,
+      stop: "Stop the emails",
+      done: "Done. No more submission emails.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 won't email form submissions to ${v.email} any more. They're still kept: sign in with this address to read them or to turn the emails back on.`,
+      /** Heading of the page a confirmation email's unsubscribe link opens, above the confirm page's lead and its "Not me" button. */
+      stopForm: "Stop this form?",
+    },
     confirmed: {
       title: "Confirmed",
       heading: "Sorted. Mail's on its way.",

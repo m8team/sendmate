@@ -5,7 +5,7 @@ import { createRouter } from "../../app";
 import { getDb, type Db } from "../../db/client";
 import { forms, submissions } from "../../db/schema";
 import { deleteSubmissionFiles, fileResponse } from "../../files/storage";
-import { deliverSubmission } from "../../pipeline/deliver";
+import { DELIVERY_LEASE_MS, deliverSubmission } from "../../pipeline/deliver";
 import { deliverMany } from "../../pipeline/deliver-many";
 import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { toSubmissionDto } from "../../lib/dto";
@@ -61,18 +61,21 @@ submissionRoutes.patch("/submissions/:id", async (c) => {
   if (input.status !== undefined && row.status === "held") {
     throw new ApiError(403, "held_for_review", "This submission is held for review and can't be released from here.");
   }
+  // Rescued from spam: deliver it now, as it would have been.
+  const rescued = input.status === "ok" && row.status !== "ok" && row.deliveries.length === 0;
   const updated = await db
     .update(submissions)
     .set({
       ...(input.starred !== undefined && { starred: input.starred }),
       ...(input.status !== undefined && { status: input.status, meta: ownerVerdict(input.status === "spam" ? "spam" : "not_spam") }),
+      // Queued for the retry cron in the same write, in case the delivery below is cut off.
+      ...(rescued && { retryAt: Date.now() + DELIVERY_LEASE_MS }),
     })
     .where(eq(submissions.id, row.id))
     .returning()
     .get();
 
-  // Rescued from spam: deliver it now, as it would have been.
-  if (input.status === "ok" && row.status !== "ok" && row.deliveries.length === 0) {
+  if (rescued) {
     c.executionCtx.waitUntil(deliverSubmission(c.env, updated.id).catch((error) => captureError(c.env, error, { where: "rescue delivery", submissionId: updated.id })));
   }
   return c.json({ data: toSubmissionDto(updated) });

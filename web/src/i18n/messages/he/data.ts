@@ -26,6 +26,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'הכתובת הוסרה מהחשבון שלך',
+    channel_disabled: 'הערוץ כובה לפני שהסיכום נשלח',
     recipient_unverified: 'הכתובת עדיין לא אומתה',
     byok_key_rejected: 'Resend דחה את מפתח ה־API שלך, ולכן ההודעה ממתינה לסיכום',
     instant_limit_reached: 'המיילים המיידיים של היום נוצלו, ולכן ההודעה ממתינה לסיכום',

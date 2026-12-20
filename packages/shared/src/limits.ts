@@ -17,6 +17,7 @@ export type Limits = {
   instantEmailsPerUserPerDay: number;
   systemEmailsPerDay: number;
   reservedAccountEmailsPerDay: number;
+  reservedNotificationEmailsPerDay: number;
   burstPerIpPerFormPerMinute: number;
   burstPerFormPerMinute: number;
   spamRetentionDays: number;
@@ -90,8 +91,15 @@ export const LIMITS: Limits = {
   instantEmailsPerUserPerDay: 10,
   /** Platform-wide system email budget per day (Resend free = 100). */
   systemEmailsPerDay: 100,
-  /** Portion of the daily system budget reserved for verification/confirmation emails. */
+  /** Portion of the daily system budget that only verification emails for signed-in users can use. */
   reservedAccountEmailsPerDay: 30,
+  /**
+   * Portion of the daily system budget, below the account reserve, that notifications and digests can use
+   * but confirmation emails for no-account forms (and their reminders) can't. A burst of new forms then
+   * stops getting confirmations before notifications stop reaching owners. With the defaults, confirmations
+   * stop at 40 emails sent in the day, notifications at 70, verification emails at 100.
+   */
+  reservedNotificationEmailsPerDay: 30,
 
   /** Burst limits (per Cloudflare location, approximate). */
   burstPerIpPerFormPerMinute: 10,

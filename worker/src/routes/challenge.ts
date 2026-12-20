@@ -8,7 +8,7 @@ import { CHALLENGE_ACTION, TURNSTILE_SCRIPT, turnstileEnabled, verifyTurnstile }
 import { pageButton, renderPage } from "../pages/layout";
 import { rich, requestLocale, strong } from "../lib/i18n";
 import { DEFAULT_LOCALE, messagesFor, type Locale } from "@sendm8/shared/i18n";
-import { dispatchStored, originOf } from "../pipeline/zero-signup";
+import { dispatchRetryAt, dispatchStored, originOf } from "../pipeline/zero-signup";
 import { thanksUrl } from "./submit";
 import { captureError } from "../ops/errors";
 
@@ -92,7 +92,8 @@ challengeRoutes.post("/:id", async (c) => {
   // Conditional update so a double-submit can't release (and deliver) twice.
   const released = await getDb(env)
     .update(submissions)
-    .set({ status: "ok", meta })
+    // Queued for the retry cron in the same write, in case the dispatch below is cut off.
+    .set({ status: "ok", meta, retryAt: dispatchRetryAt(row.form, "ok", Date.now()) })
     .where(and(eq(submissions.id, row.submission.id), eq(submissions.status, "pending_challenge")))
     .returning({ id: submissions.id })
     .get();

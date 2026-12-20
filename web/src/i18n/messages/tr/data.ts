@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'adres hesabınızdan kaldırıldı',
+    channel_disabled: 'kanal, özet gönderilmeden önce kapatıldı',
     recipient_unverified: 'adres henüz doğrulanmadı',
     byok_key_rejected: 'Resend API anahtarınızı reddetti, bu yüzden özeti bekliyor',
     instant_limit_reached: 'bugünkü anlık e-postalar tükendi, bu yüzden özeti bekliyor',

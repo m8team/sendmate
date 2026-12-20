@@ -8,7 +8,8 @@ import { ulidFloor } from "./lib/ids";
 import { withQueryBudget, type QueryBudget } from "./lib/query-budget";
 import { dayKey } from "./lib/time";
 import { checkUsage } from "./lib/usage";
-import { deliverSubmission } from "./pipeline/deliver";
+import { AI_CHECK_QUERIES } from "./pipeline/ai-spam";
+import { DELIVERY_LEASE_MS, deliverSubmission } from "./pipeline/deliver";
 import { QUERIES_PER_DELIVERY } from "./pipeline/deliver-many";
 import { purgeOldErrors } from "./ops/errors";
 import { alertReportsWaiting } from "./ops/events";
@@ -34,21 +35,25 @@ const budgetFor = (env: Env) => withQueryBudget(env, getLimits(env).queriesPerIn
 
 export async function retryDueDeliveries(env: Env, now: number, budget: QueryBudget = budgetFor(env)) {
   const db = getDb(budget.env);
-  const due = await db
-    .select({ id: submissions.id })
-    .from(submissions)
-    .where(lte(submissions.retryAt, now))
-    .orderBy(asc(submissions.retryAt))
-    .limit(RETRY_BATCH)
-    .all();
+  // Found and leased to this run in one statement, so a run that overlaps it can't deliver them too.
+  const due = db.select({ id: submissions.id }).from(submissions).where(lte(submissions.retryAt, now)).orderBy(asc(submissions.retryAt)).limit(RETRY_BATCH);
+  const claimed = await db
+    .update(submissions)
+    .set({ retryAt: now + DELIVERY_LEASE_MS })
+    .where(inArray(submissions.id, due))
+    .returning({ id: submissions.id });
 
   let delivered = 0;
-  for (const { id } of due) {
-    // Stop before the invocation's query cap; the rest stay due for the next run.
-    if (!budget.has(QUERIES_PER_DELIVERY)) break;
-    await deliverSubmission(budget.env, id, now);
+  for (const { id } of claimed) {
+    // Stop before the invocation's query cap. Room for an AI check too, for a message whose first
+    // dispatch never got to it.
+    if (!budget.has(QUERIES_PER_DELIVERY + AI_CHECK_QUERIES)) break;
+    await deliverSubmission(budget.env, id, now, { screen: true });
     delivered++;
   }
+  // What didn't fit is due again at the next run. The budget's safety margin leaves room for this.
+  const rest = claimed.slice(delivered).map((row) => row.id);
+  if (rest.length) await db.update(submissions).set({ retryAt: now }).where(inArray(submissions.id, rest));
   return delivered;
 }
 
