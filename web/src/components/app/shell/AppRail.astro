@@ -1,7 +1,8 @@
 ---
 /**
  * The dashboard rail: Forms with each form nested under it (the open form shows its Inbox and
- * Settings), account Settings, Admin, and the account at the bottom.
+ * Settings), Lists with each list nested under it (the open list shows its People and Settings),
+ * account Settings, Admin, and the account at the bottom.
  * A sticky sidebar on wide screens, a drawer opened from the topbar's menu button below 960px.
  * Everything user-specific is filled in by the scripts below; the static build ships skeletons.
  */
@@ -15,7 +16,7 @@ import { en } from '../../../i18n/messages/en';
 const r = en.shell.rail;
 
 interface Props {
-  /** 'forms' | 'new' | 'email' | 'admin' | 'form' (the form is read from the URL) */
+  /** 'forms' | 'new' | 'lists' | 'email' | 'admin' | 'form' or 'list' (the form or list is read from the URL) */
   active: string;
 }
 const { active } = Astro.props;
@@ -36,7 +37,16 @@ const { active } = Astro.props;
       </a>
       <a class="rail-add" href="/app/onboarding" data-rail-section="new" aria-label={r.newForm} title={r.newForm} data-t-attr="aria-label:shell.rail.newForm,title:shell.rail.newForm" aria-current={active === 'new' ? 'page' : undefined}><Icon name="plus" size={14} /></a>
     </div>
-    <RailPigeonholes />
+    <RailPigeonholes kind="form" />
+
+    <div class="rail-group rail-group-next">
+      <a class="rail-link" href="/app/lists" data-rail-section="lists" aria-current={active === 'lists' ? 'page' : undefined}>
+        <Icon name="list" size={16} /> <span data-t="lists.rack.title">{en.lists.rack.title}</span>
+      </a>
+      {/* Opens the New list dialog on the Lists page. */}
+      <a class="rail-add" href="/app/lists?new=1" aria-label={en.lists.newList} title={en.lists.newList} data-t-attr="aria-label:lists.newList,title:lists.newList"><Icon name="plus" size={14} /></a>
+    </div>
+    <RailPigeonholes kind="list" />
 
     <a class="rail-link rail-gap" href="/app/account/email" data-rail-section="email" aria-current={active === 'email' ? 'page' : undefined}>
       <Icon name="settings" size={16} /> <span data-t="shell.rail.settings">{r.settings}</span>
@@ -136,6 +146,9 @@ const { active } = Astro.props;
   .rail-add[aria-current='page'] {
     background: var(--bg-sunk);
     color: var(--fg);
+  }
+  .rail-group-next {
+    margin-top: var(--s-1);
   }
   .rail-gap {
     margin-top: var(--s-2);
@@ -298,7 +311,7 @@ const { active } = Astro.props;
   const pigeonholes = mountPigeonholes();
   const account = mountAccount();
 
-  /** Mark the section link for the current URL. Forms in the list are handled by syncActive(). */
+  /** Mark the section link for the current URL. The forms and lists under them are handled by syncActive(). */
   function markSection() {
     const current = railSection(location.pathname);
     document.querySelectorAll<HTMLAnchorElement>('[data-rail-section]').forEach((a) => {
@@ -335,7 +348,7 @@ const { active } = Astro.props;
   /**
    * Once the browser is idle, fetch each dashboard page's scripts ahead of time (modulepreload), so the
    * first visit to a page in a session doesn't wait on its JavaScript. Form pages all share one shell,
-   * so one inbox and one settings page cover every form.
+   * so one inbox and one settings page cover every form, and the same goes for lists.
    */
   function warmPages() {
     const preloaded = new Set<string>();
@@ -347,11 +360,12 @@ const { active } = Astro.props;
       link.href = href;
       document.head.appendChild(link);
     };
-    const pages = new Set(['/app/', '/app/onboarding/', '/app/account/email/']);
-    const form = document.querySelector<HTMLElement>('[data-hole]')?.dataset.hole;
-    if (form) {
-      pages.add(`/app/forms/${form}`);
-      pages.add(`/app/forms/${form}/settings`);
+    const pages = new Set(['/app/', '/app/lists/', '/app/onboarding/', '/app/account/email/']);
+    for (const kind of ['forms', 'lists']) {
+      const id = document.querySelector<HTMLElement>(`[data-holes="${kind.slice(0, -1)}"] [data-hole]`)?.dataset.hole;
+      if (!id) continue;
+      pages.add(`/app/${kind}/${id}`);
+      pages.add(`/app/${kind}/${id}/settings`);
     }
     if (!document.querySelector<HTMLElement>('[data-admin-link]')?.hidden) pages.add('/app/admin/');
     pages.delete(location.pathname);
