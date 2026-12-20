@@ -38,6 +38,9 @@ export const he: Messages = {
       report: "דיווח על שימוש לרעה",
       markSpam: "לסמן כספאם",
       stopForm: "להפסיק את המיילים מהטופס הזה",
+      inviteHeading: "נראה שמבקרים מצאו את הטופס שלך.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `אפשר להתחבר בחינם עם ${v.email} (דקה, עם Google או GitHub), והטופס יעבור לחשבון: ${v.accountLimit} הודעות בחודש במקום ${v.limit}, תיבת דואר נכנס עם חיפוש וייצוא ל־CSV, תיקיית ספאם שאפשר לבדוק, ו־webhooks או התראות ב־Discord, ב־Slack או ב־Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `אישור קבלת הודעות מטופס באתר ${v.site}` : "אישור קבלת הודעות מטופס"),

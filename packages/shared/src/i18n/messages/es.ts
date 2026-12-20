@@ -34,6 +34,9 @@ export const es: Messages = {
       report: "Denunciar abuso",
       markSpam: "Marcar como spam",
       stopForm: "Dejar de recibir correos de este formulario",
+      inviteHeading: "Parece que los visitantes han encontrado tu formulario.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Inicia sesión gratis con ${v.email} (en un minuto, con Google o GitHub) y el formulario pasa a una cuenta: ${v.accountLimit} mensajes al mes en lugar de ${v.limit}, una bandeja de entrada con búsqueda y exportación a CSV, una carpeta de spam que puedes revisar, y webhooks o avisos en Discord, Slack o Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirma los envíos del formulario de ${v.site}` : "Confirma los envíos del formulario"),

@@ -31,6 +31,9 @@ export const ja: Messages = {
       report: "不正利用を報告",
       markSpam: "スパムにする",
       stopForm: "このフォームのメールを停止",
+      inviteHeading: "訪問者がフォームを見つけたようです。",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `${v.email}で無料でサインインすると（GoogleまたはGitHubで1分）、フォームがアカウントに移ります。受け付けは月${v.limit}件から${v.accountLimit}件に増え、検索とCSVエクスポートができる受信箱、確認できるスパムフォルダ、webhookやDiscord・Slack・Telegramへの通知が使えます。`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site}のフォーム送信を確認してください` : "フォーム送信を確認してください"),

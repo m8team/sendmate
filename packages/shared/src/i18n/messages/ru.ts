@@ -45,6 +45,9 @@ export const ru: Messages = {
       report: "Пожаловаться",
       markSpam: "Отметить как спам",
       stopForm: "Остановить письма этой формы",
+      inviteHeading: "Похоже, посетители нашли вашу форму.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Войдите бесплатно с адресом ${v.email} (минута, через Google или GitHub), и форма переедет в аккаунт: ${v.accountLimit} заявок в месяц вместо ${v.limit}, входящие с поиском и экспортом в CSV, папка «Спам», которую можно проверить, и вебхуки или уведомления в Discord, Slack или Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Подтвердите получение заявок с сайта ${v.site}` : "Подтвердите получение заявок"),

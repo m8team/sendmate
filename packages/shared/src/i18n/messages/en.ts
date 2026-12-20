@@ -41,6 +41,10 @@ export const en = {
       markSpam: "Mark as spam",
       /** A no-account form's link to turn off that one form's emails (page.formEmails). */
       stopForm: "Stop emails for this form",
+      /** Instead of claim, once per no-account form: the first message that looks like it came from someone other than whoever set it up. */
+      inviteHeading: "Looks like visitors have found your form.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Sign in with ${v.email}, free, in a minute with Google or GitHub, and the form moves into an account: ${v.accountLimit} messages a month instead of ${v.limit}, an inbox with search and CSV export, a spam folder you can check, and webhooks or alerts in Discord, Slack or Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirm form submissions on ${v.site}` : "Confirm form submissions"),

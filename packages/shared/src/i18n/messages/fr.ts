@@ -33,6 +33,9 @@ export const fr: Messages = {
       report: "Signaler un abus",
       markSpam: "Marquer comme spam",
       stopForm: "Arrêter les e-mails de ce formulaire",
+      inviteHeading: "On dirait que des visiteurs ont trouvé votre formulaire.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Connectez-vous gratuitement avec ${v.email} (une minute, avec Google ou GitHub) et le formulaire rejoint un compte\u{202f}: ${v.accountLimit} messages par mois au lieu de ${v.limit}, une boîte de réception avec recherche et export CSV, un dossier spam que vous pouvez consulter, et des webhooks ou des alertes sur Discord, Slack ou Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) =>

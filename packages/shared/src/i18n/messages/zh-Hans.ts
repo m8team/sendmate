@@ -34,6 +34,9 @@ export const zhHans: Messages = {
       report: "举报滥用",
       markSpam: "标记为垃圾信息",
       stopForm: "停止这个表单的邮件",
+      inviteHeading: "看起来已经有访客找到您的表单了。",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `用 ${v.email} 免费登录（用 Google 或 GitHub，一分钟搞定），表单就会移入账户：每月上限从 ${v.limit} 条提高到 ${v.accountLimit} 条，有可搜索、可导出 CSV 的收件箱，有可以查看的垃圾信息文件夹，还能用 webhook 或在 Discord、Slack、Telegram 里收到提醒。`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `确认接收 ${v.site} 上的表单提交` : "确认接收表单提交"),

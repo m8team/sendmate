@@ -33,6 +33,9 @@ export const ko: Messages = {
       report: "악용 신고",
       markSpam: "스팸으로 표시",
       stopForm: "이 폼의 메일 멈추기",
+      inviteHeading: "방문자들이 폼을 찾아온 것 같아요.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `${v.email} 주소로 무료 로그인하면(Google 또는 GitHub로 1분) 폼이 계정으로 옮겨져요. 한도는 월 ${v.limit}건에서 ${v.accountLimit}건으로 늘고, 검색과 CSV 내보내기가 되는 받은편지함, 확인할 수 있는 스팸함, webhook이나 Discord, Slack, Telegram 알림도 쓸 수 있어요.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site}의 폼 제출을 확인해 주세요` : "폼 제출을 확인해 주세요"),

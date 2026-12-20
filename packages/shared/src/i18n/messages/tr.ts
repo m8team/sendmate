@@ -35,6 +35,9 @@ export const tr: Messages = {
       report: "Kötüye kullanımı bildir",
       markSpam: "Spam olarak işaretle",
       stopForm: "Bu formun e-postalarını durdur",
+      inviteHeading: "Görünüşe göre ziyaretçiler formunuzu buldu.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `${v.email} adresiyle ücretsiz giriş yapın (bir dakika sürer, Google ya da GitHub ile), form bir hesaba taşınsın: ${v.limit} yerine ayda ${v.accountLimit} mesaj, arama ve CSV dışa aktarma içeren bir gelen kutusu, kontrol edebileceğiniz bir spam klasörü ve webhook'lar ya da Discord, Slack veya Telegram bildirimleri.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site} sitesindeki form gönderimlerini onaylayın` : "Form gönderimlerini onaylayın"),

@@ -31,6 +31,11 @@ export interface FormSettings {
    * first real submission (see i18n/detect.ts); the owner can change it from the confirm page.
    */
   locale?: Locale;
+  /**
+   * When a notification first showed this no-account form's owner what signing in adds, on the first message
+   * that looked like a visitor's rather than their own test (worker pipeline/claim-invite.ts). Shown once.
+   */
+  claimInviteAt?: number;
 }
 
 export interface SubmissionMeta {

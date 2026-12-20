@@ -34,6 +34,9 @@ export const it: Messages = {
       report: "Segnala un abuso",
       markSpam: "Segna come spam",
       stopForm: "Blocca le email di questo modulo",
+      inviteHeading: "Sembra che i visitatori abbiano trovato il tuo modulo.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Accedi gratis con ${v.email} (in un minuto, con Google o GitHub) e il modulo passa in un account: ${v.accountLimit} messaggi al mese invece di ${v.limit}, una posta in arrivo con ricerca ed esportazione CSV, una cartella spam da controllare e webhook o avvisi su Discord, Slack o Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) =>

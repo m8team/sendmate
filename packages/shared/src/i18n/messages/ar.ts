@@ -67,6 +67,9 @@ export const ar: Messages = {
       report: "الإبلاغ عن إساءة",
       markSpam: "ضعها في البريد العشوائي",
       stopForm: "أوقف رسائل هذا النموذج",
+      inviteHeading: "يبدو أن الزوار وجدوا نموذجك.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `سجّل الدخول مجانًا باستخدام ${v.email} (دقيقة واحدة عبر Google أو GitHub) لينتقل النموذج إلى حساب: ${v.accountLimit} رسالة شهريًا بدلًا من ${v.limit}، وصندوق وارد مع البحث والتصدير بصيغة CSV، ومجلد بريد عشوائي يمكنك مراجعته، وwebhooks أو تنبيهات على Discord أو Slack أو Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `تأكيد استلام رسائل النموذج على ${v.site}` : "تأكيد استلام رسائل النموذج"),

@@ -32,6 +32,9 @@ export const de: Messages = {
       report: "Missbrauch melden",
       markSpam: "Als Spam markieren",
       stopForm: "E-Mails für dieses Formular stoppen",
+      inviteHeading: "Sieht aus, als hätten Besucher Ihr Formular gefunden.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Melden Sie sich kostenlos mit ${v.email} an (in einer Minute, mit Google oder GitHub), dann zieht das Formular in ein Konto um: ${v.accountLimit} Einsendungen pro Monat statt ${v.limit}, ein Posteingang mit Suche und CSV-Export, ein Spam-Ordner zum Nachsehen sowie Webhooks oder Benachrichtigungen in Discord, Slack oder Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Formulareinsendungen auf ${v.site} bestätigen` : "Formulareinsendungen bestätigen"),

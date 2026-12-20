@@ -34,6 +34,9 @@ export const zhHant: Messages = {
       report: "檢舉濫用",
       markSpam: "標記為垃圾訊息",
       stopForm: "停止這個表單的郵件",
+      inviteHeading: "看來已經有訪客找到您的表單了。",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `使用 ${v.email} 免費登入（用 Google 或 GitHub，一分鐘搞定），表單就會移進帳號：每月上限從 ${v.limit} 筆提高到 ${v.accountLimit} 筆，有可搜尋、可匯出 CSV 的收件匣，有可以查看的垃圾訊息匣，還能用 webhook 或在 Discord、Slack、Telegram 收到通知。`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `確認接收 ${v.site} 的表單回覆` : "確認接收表單回覆"),

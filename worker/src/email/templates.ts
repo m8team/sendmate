@@ -195,12 +195,21 @@ export function notificationEmail(opts: {
   spamUrl?: string;
   /** For a form with no account: the page that turns this form's emails off, and back on. */
   stopFormUrl?: string;
+  /** With unclaimedEmail, once per form: what signing in adds, in place of the usual line (pipeline/claim-invite.ts). */
+  claimInvite?: { limit: number; accountLimit: number };
 }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.notification;
   const subject = oneLine(opts.subject || t.subject({ form: opts.formName }));
-  const claimText = opts.unclaimedEmail ? t.claim({ email: opts.unclaimedEmail }) : "";
-  const claimHtml = opts.unclaimedEmail ? rich(t.claim, { email: opts.unclaimedEmail }) : "";
+  const invite = opts.unclaimedEmail && opts.claimInvite
+    ? { email: opts.unclaimedEmail, limit: opts.claimInvite.limit.toLocaleString(intlTag(locale)), accountLimit: opts.claimInvite.accountLimit.toLocaleString(intlTag(locale)) }
+    : null;
+  const claimText = invite ? `${t.inviteHeading} ${t.invite(invite)}` : opts.unclaimedEmail ? t.claim({ email: opts.unclaimedEmail }) : "";
+  const claimHtml = invite
+    ? `<strong>${escapeHtml(t.inviteHeading)}</strong><br>${rich(t.invite, invite)}`
+    : opts.unclaimedEmail
+      ? rich(t.claim, { email: opts.unclaimedEmail })
+      : "";
   const received = t.received({ when: dateTime(locale, opts.submittedAt), site: opts.referrer });
   const files = opts.files ?? [];
   const side = textDirection(locale) === "rtl" ? "right" : "left";
