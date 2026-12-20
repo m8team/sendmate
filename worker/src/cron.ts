@@ -17,7 +17,7 @@ import { sendDueDigests } from "./pipeline/digest";
 import { sendListSummaries } from "./pipeline/list-summary";
 import { sendSpamSummaries } from "./pipeline/spam-summary";
 import { sendAccountLimitWarnings, sendLimitWarnings, sendStorageWarnings } from "./pipeline/limit-warnings";
-import { deleteExpiredPendingForms, sendConfirmationReminders } from "./pipeline/zero-signup";
+import { deleteExpiredPendingForms, REMIND_WITHIN_MS, sendConfirmationReminders, sendMissedConfirmations, SWEEP_RECENT_MS, SWEEP_WIDE_MINUTE } from "./pipeline/zero-signup";
 
 export const RETRY_CRON = "* * * * *";
 export const HOURLY_CRON = "0 * * * *";
@@ -92,6 +92,10 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
   const budget = budgetFor(env);
   if (controller.cron === RETRY_CRON) {
     await retryDueDeliveries(env, now, budget);
+    // Then a first confirmation that a request stopped before sending: from the last hour, and once an hour
+    // from the whole month, which is also when one the email budget held back gets its next try.
+    const lookBack = new Date(now).getUTCMinutes() === SWEEP_WIDE_MINUTE ? REMIND_WITHIN_MS : SWEEP_RECENT_MS;
+    await sendMissedConfirmations(env, now, lookBack, budget);
   } else if (controller.cron === HOURLY_CRON) {
     // Usage first: it's cheap and it's what warns you before limits bite.
     await checkUsage(budget.env, now);

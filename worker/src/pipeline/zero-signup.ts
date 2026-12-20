@@ -256,7 +256,7 @@ export function statedSite(value: string | undefined, ownHost: string): string |
 
 const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 /** Older than this and the owner has clearly moved on; a reminder would just be noise. */
-const REMIND_WITHIN_MS = 30 * 24 * 60 * 60 * 1000;
+export const REMIND_WITHIN_MS = 30 * 24 * 60 * 60 * 1000;
 const REMINDERS_PER_RUN = 5;
 /** Queries one reminder can spend: reserve, email budget (2 claims, and a release if the second fails), putting the reservation back, and the send's own bookkeeping. */
 const QUERIES_PER_REMINDER = 7;
@@ -404,6 +404,93 @@ async function sendReminder(env: Env, budget: QueryBudget, row: ReminderRow, kin
     idempotencyKey: `remind:${row.id}`,
   });
   return result.ok ? "sent" : "skipped";
+}
+
+/** How long a new endpoint is left to its own request, whose dispatch sends the first confirmation. */
+export const SWEEP_WAIT_MS = 2 * 60_000;
+/** How far back the minute job looks, except once an hour (SWEEP_WIDE_MINUTE), when it looks back REMIND_WITHIN_MS. */
+export const SWEEP_RECENT_MS = 60 * 60_000;
+/** The minute of each hour the sweep looks back over the whole month: away from :00, when the hourly job runs. */
+export const SWEEP_WIDE_MINUTE = 30;
+const SWEEPS_PER_RUN = 3;
+/** usage_daily scope of the sweep's one try per endpoint per day. */
+export const SWEEP_SCOPE = "confirm_sweep";
+/**
+ * Queries one try can spend: its daily count, the first message or sign-up, and sendOwnerConfirmation (the
+ * address, the endpoints waiting, suppression, "Not me", the reservation, the email budget with a release,
+ * putting the reservation back, the waiting count and the send's own suppression check).
+ */
+const QUERIES_PER_SWEEP = 15;
+
+/**
+ * The first confirmation for a no-account form or list whose request stopped before sending it. The request
+ * sends it after the write that stores the first message (dispatchStored, or the list route), so a client
+ * that hangs up right after that write can leave the endpoint waiting with no link ever sent, and nothing
+ * else would send one: the retry job only queues deliveries for active forms, and the reminder only follows
+ * a link that went. It's sent through sendOwnerConfirmation like any other, so its cooldown, the per-inbox and
+ * system email budgets, suppression and "Not me" all apply, and its conditional update stops a double send
+ * when the request's own dispatch is still running.
+ *
+ * Only for an endpoint that holds something for its owner: an `ok` message for a form, a sign-up for a list.
+ * A form whose only messages were held, binned as spam or never got past the challenge is left alone, as the
+ * request leaves it. Not in its first SWEEP_WAIT_MS, which belong to the request. Not past REMIND_WITHIN_MS,
+ * after which the owner has moved on and the form is soon deleted. Not for an inbox with more endpoints
+ * waiting than unconfirmedFormsPerInbox allows: only endpoints opened before that limit can be, and asking
+ * about each of them would repeat the Dec 2026 subscription bombing.
+ *
+ * One try per endpoint per UTC day (a SWEEP_SCOPE count in usage_daily), whatever comes of it. A try that
+ * sends nothing (a suppressed address, "Not me", our own domain, or today's email budgets used up) is tried
+ * again the next day, when the budgets are new, and after REMIND_WITHIN_MS no more: never every minute.
+ *
+ * `lookBack` is how far back to look: the minute job looks at the last hour, a small range on
+ * forms_created_idx, and once an hour at the whole month. Returns how many confirmations went.
+ */
+export async function sendMissedConfirmations(
+  outerEnv: Env,
+  now = Date.now(),
+  lookBack = SWEEP_RECENT_MS,
+  budget = withQueryBudget(outerEnv, getLimits(outerEnv).queriesPerInvocation),
+): Promise<number> {
+  if (!budget.has(1 + QUERIES_PER_SWEEP)) return 0;
+  const env = budget.env;
+  const limits = getLimits(env);
+  const since = now - Math.min(lookBack, REMIND_WITHIN_MS);
+  const { results } = await env.DB.prepare(
+    // CROSS JOIN keeps forms as the outer loop and the unary + keeps it off forms_user_idx, so the query reads
+    // the range of forms_created_idx: without table statistics SQLite would rather read every no-account form.
+    `SELECT f.id FROM forms f
+     CROSS JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
+     WHERE f.created_at BETWEEN ?1 AND ?2
+       AND +f.user_id IS NULL AND f.status = 'pending_confirmation'
+       AND a.token_sent_at IS NULL
+       AND CASE WHEN f.kind = 'list' THEN f.subscriber_count > 0
+                ELSE EXISTS (SELECT 1 FROM submissions s WHERE s.form_id = f.id AND s.status = 'ok') END
+       AND NOT EXISTS (SELECT 1 FROM usage_daily u WHERE u.scope = '${SWEEP_SCOPE}' AND u.scope_id = f.id AND u.day = ?3)
+       -- More than the inbox may have waiting: the OFFSET stops the count one row past the limit.
+       AND NOT EXISTS (SELECT 1 FROM forms w WHERE w.owner_inbox = f.owner_inbox AND w.user_id IS NULL
+                         AND w.status = 'pending_confirmation' AND w.created_at >= ?4 LIMIT 1 OFFSET ?5)
+     ORDER BY f.created_at
+     LIMIT ?6`,
+  )
+    .bind(since, now - SWEEP_WAIT_MS, dayKey(now), now - REMIND_WITHIN_MS, limits.unconfirmedFormsPerInbox, SWEEPS_PER_RUN)
+    .all<{ id: string }>();
+  if (results.length === 0) return 0;
+
+  const rows = await getDb(env)
+    .select()
+    .from(forms)
+    .where(and(inArray(forms.id, results.map((r) => r.id)), eq(forms.status, "pending_confirmation")))
+    .orderBy(asc(forms.createdAt))
+    .all();
+  let sent = 0;
+  for (const form of rows) {
+    if (!budget.has(QUERIES_PER_SWEEP)) break;
+    // Counted before trying, so a run that overlaps this one can't try it too.
+    if (!(await claimCounter(env.DB, SWEEP_SCOPE, form.id, dayKey(now), 1))) continue;
+    // Worded from the first message or sign-up, as a fresh link for an expired one is.
+    if (await resendConfirmation(env, form, now)) sent++;
+  }
+  return sent;
 }
 
 /** The language stored on the forms waiting for this address, if any. */

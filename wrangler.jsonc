@@ -72,7 +72,8 @@
   ],
 
   "triggers": {
-    // Every minute: delivery retries (a run with nothing due is one statement that writes nothing).
+    // Every minute: delivery retries and first confirmations a request didn't send (a run with nothing due
+    // is two statements that write nothing).
     // Hourly: due digests (+ daily cleanup at 03:00 UTC).
     "crons": ["* * * * *", "0 * * * *"]
   },
