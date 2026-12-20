@@ -44,6 +44,10 @@ import { limits, fmt } from '../../../config/site';
       waiting for confirmation answers <code>429 list_waiting</code> instead, until its owner confirms it.
     </p>
     <p>
+      sendm8 emails you, the owner, when a list reaches 80% of what it can hold, and again when it’s full, so you hear about it before people are
+      turned away. Each goes at most once a month per list.
+    </p>
+    <p>
       Lists and forms share the {fmt.n(limits.forms)} an account can have. A list has the same rate limits as a form: {limits.ratePerIpPerMinute}{' '}
       sign-ups a minute from one visitor, and {fmt.n(limits.ratePerFormPerMinute)} a minute in all. A sign-up can be {limits.bodyKb} KB at most.
     </p>
