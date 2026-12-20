@@ -1,0 +1,11 @@
+---
+import App from '../../../layouts/App.astro';
+import ListsRack from '../../../components/app/ListsRack.vue';
+import { en } from '../../../i18n/messages/en';
+
+/** The Lists page. /app/lists/* reaches the Worker first, which serves this page for /app/lists (routes/app-shell.ts). */
+---
+
+<App title={en.lists.rack.title} titleKey="lists.rack.title" active="lists" crumbs={[{ label: en.lists.rack.title, t: 'lists.rack.title' }]}>
+  <ListsRack client:load />
+</App>
