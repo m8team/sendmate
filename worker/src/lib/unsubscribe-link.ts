@@ -6,9 +6,13 @@ import { hmacHex } from "./crypto";
  * altered to reach another address. It doesn't expire: an unsubscribe link has to keep working. A mail
  * client sends it as a POST; a GET only shows a page with a button, so a link scanner changes nothing.
  *
- * - `notifications`: notification and digest emails. Stops every email channel sending to the address.
  * - `confirmation`: the confirmation email and its reminder to a no-account address. The same as "Not me"
- *   while the address is unconfirmed (pipeline/unsubscribe.ts).
+ *   while the address is unconfirmed (pipeline/unsubscribe.ts). These are the emails a stranger can cause,
+ *   so they carry the header: Unsubscribe is a better button for that reader than Report spam.
+ * - `notifications`: stops every email channel sending to the address. What a confirmation link does once
+ *   the address is confirmed. Notification and digest emails don't carry the header themselves: one click
+ *   in a mail client would silently stop every form's email, and an owner with no account has no dashboard
+ *   to turn it back on.
  */
 export type UnsubscribeKind = "notifications" | "confirmation";
 

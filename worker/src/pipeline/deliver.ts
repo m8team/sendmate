@@ -13,7 +13,6 @@ import { claimSystemEmail } from "../email/budget";
 import { byokUsable, sendByokEmail, sendSystemEmail, type OutgoingEmail } from "../email/sender";
 import { notificationEmail } from "../email/templates";
 import { decryptJson } from "../lib/secrets";
-import { unsubscribeHeaders } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
 import { captureError } from "../ops/errors";
 import { applyAiSpamCheck } from "./ai-spam";
@@ -119,8 +118,7 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
   const message: OutgoingEmail = {
     ...buildNotification(env, form, submission, false, input.files, form.userId ? { accountLocale: settings?.locale } : { languagePage: await languageUrl(env, recipient.email) }),
     to: [recipient.email],
-    // A copy to someone else would let them unsubscribe the recipient, so only a message to one address offers it.
-    ...(cc.length ? { cc } : { headers: await unsubscribeHeaders(env, "notifications", recipient.id) }),
+    ...(cc.length && { cc }),
     idempotencyKey: `notify:${submission.id}:${channel.id}`,
   };
 

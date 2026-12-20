@@ -59,30 +59,20 @@ describe("unsubscribe links", () => {
 });
 
 describe("notification emails", () => {
-  it("carry one-click unsubscribe headers", async () => {
+  it("carry no unsubscribe header: one click in a mail client would stop every form's email", async () => {
     const http = mockFetch();
-    const { form, address } = await setup();
+    const { form } = await setup();
     await submitAndSettle(form.id);
-    const [email] = http.emails();
-    expect(email.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
-    expect(unsubscribeLink(email)).toBe(await unsubscribeUrl(env, "notifications", address.id));
-  });
-
-  it("leave them off a message copied to someone else, who could otherwise unsubscribe the recipient", async () => {
-    const http = mockFetch();
-    const { form, owner } = await setup();
-    await addAddress(owner.id, "teammate@inbox.test");
-    await submitAndSettle(form.id, { message: "hi", _cc: "teammate@inbox.test" });
     expect(http.emails()[0].headers).toBeUndefined();
   });
 
   it("stop on one click, with no session, and only the email: the message is kept and Discord still gets it", async () => {
     const http = mockFetch();
-    const { form, channel } = await setup();
+    const { form, channel, address } = await setup();
     const other = await createForm({ userId: form.userId });
     const otherChannel = await addEmailChannel(other.id, (await db().select().from(emailAddresses).where(eq(emailAddresses.userId, form.userId!)).get())!.id);
     await submitAndSettle(form.id);
-    const link = unsubscribeLink(http.emails()[0])!;
+    const link = await unsubscribeUrl(env, "notifications", address.id);
 
     const res = await oneClick(link);
     expect(res.status).toBe(200);
@@ -102,7 +92,7 @@ describe("notification emails", () => {
     const http = mockFetch();
     const { form, channel, address } = await setup();
     await submitAndSettle(form.id);
-    const link = unsubscribeLink(http.emails()[0])!;
+    const link = await unsubscribeUrl(env, "notifications", address.id);
 
     const page = await SELF.fetch(link);
     const html = await page.text();
@@ -123,13 +113,12 @@ describe("notification emails", () => {
 });
 
 describe("digest emails", () => {
-  it("carry the same headers", async () => {
+  it("carry no unsubscribe header either", async () => {
     const http = mockFetch();
     const { form, address } = await setup({ notifyMode: "digest" });
     const row = await submitAndSettle(form.id);
     await sendDueDigests(env, row.digestAt! + 1);
-    const digest = http.emails().find((e) => e.to[0] === address.email);
-    expect(unsubscribeLink(digest)).toBe(await unsubscribeUrl(env, "notifications", address.id));
+    expect(http.emails().find((e) => e.to[0] === address.email)?.headers).toBeUndefined();
   });
 
   it("stop one already queued for the digest too", async () => {
