@@ -135,6 +135,23 @@ describe("webhooks", () => {
     expect(row.deliveries[0]).toMatchObject({ status: "skipped", error: "302 redirects aren't followed" });
   });
 
+  it("delivers to a Google Apps Script web app, which answers a POST it ran with a redirect, without following it", async () => {
+    const http = mockFetch((req) =>
+      new URL(req.url).hostname === "script.google.com" ? new Response(null, { status: 302, headers: { location: "https://script.googleusercontent.com/macros/echo?user_content_key=abc" } }) : undefined,
+    );
+    const { form } = await formWith("webhook", { url: "https://script.google.com/macros/s/AKfycbx123/exec", secret: "whsec_x" });
+    const row = await submitAndSettle(form.id);
+    expect(row.deliveries[0]).toMatchObject({ status: "sent", attempts: 1 });
+    expect(http.requests.map((r) => new URL(r.url).hostname)).toEqual(["script.google.com"]);
+  });
+
+  it("still fails an Apps Script web app that sends us to sign in", async () => {
+    mockFetch(() => new Response(null, { status: 302, headers: { location: "https://accounts.google.com/ServiceLogin?continue=x" } }));
+    const { form } = await formWith("webhook", { url: "https://script.google.com/macros/s/AKfycbx123/exec", secret: "whsec_x" });
+    const row = await submitAndSettle(form.id);
+    expect(row.deliveries[0]).toMatchObject({ status: "skipped", error: "302 redirects aren't followed" });
+  });
+
   it("refuses to send to a URL the guard now blocks", async () => {
     const http = mockFetch();
     const { form } = await formWith("webhook", { url: "https://10.0.0.5/hook", secret: "whsec_x" });
