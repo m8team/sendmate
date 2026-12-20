@@ -12,11 +12,13 @@ import { loadNow, now, nowError, nowStatus } from './nowStore';
 
 const loading = computed(() => nowStatus.value === 'loading');
 const LIVE: Record<string, string> = {
-  forms: '/app/admin/live?view=forms',
-  formsNoAccount: '/app/admin/live?view=forms&account=no',
+  forms: '/app/admin/live?view=forms&kind=form',
+  formsNoAccount: '/app/admin/live?view=forms&kind=form&account=no',
+  lists: '/app/admin/live?view=forms&kind=list',
+  listsNoAccount: '/app/admin/live?view=forms&kind=list&account=no',
   submissions: '/app/admin/live',
   spam: '/app/admin/live?status=spam',
-  signUps: '/app/admin/forms?kind=list',
+  signUps: '/app/admin/live?view=signups',
   confirmations: '/app/admin/live?view=forms&account=no',
   emails: '/app/admin/live?view=forms',
 };
@@ -53,7 +55,7 @@ onMounted(() => void loadNow());
     <template v-else>
     <div v-if="cap" class="ns-cap" :class="`is-${capState}`">
       <a :href="ADMIN_NEW_FORMS_LAST_HOUR" class="ns-cap-link">
-        <span class="ns-label">New no-account forms and lists this hour ({{ utcClock(cap.hourStart) }} to {{ utcClock(cap.hourStart + 3_600_000) }})</span>
+        <span class="ns-label">New no-account forms and lists this hour ({{ utcClock(cap.hourStart) }} to {{ utcClock(cap.hourStart + 3_600_000) }}): one cap for both, so it isn’t split</span>
         <span class="ns-line">
           <span class="ns-value tabular">{{ n(cap.opened) }} of {{ n(cap.cap) }}</span>
           <span v-if="capState === 'paused'" class="ns-flag"><Icon name="pause" :size="12" /> Paused until {{ utcClock(cap.pausedUntil ?? cap.hourStart + 3_600_000) }}</span>
@@ -96,7 +98,8 @@ onMounted(() => void loadNow());
     </ul>
     </template>
     <p v-if="now" class="ns-foot">
-      “Usually” is the average hour or day in the 7 days before the last 24 hours. Addresses sent a confirmation counts each address
+      “Usually” is the average hour or day in the 7 days before the last 24 hours. New forms and new lists are counted apart; the hourly cap
+      above counts both together, as sendm8 enforces it. Addresses sent a confirmation counts each address
       once, at its latest send, so it’s a floor on emails sent. System emails are only counted per UTC day, so today so far is set against a
       whole day.
     </p>
