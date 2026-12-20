@@ -23,6 +23,8 @@ const signedUp = (n: number) =>
 /** "3 новые записи". */
 const newSignUps = (n: number) =>
   pl(n, { one: `${n} новая запись`, few: `${n} новые записи`, many: `${n} новых записей`, other: `${n} новой записи` });
+/** "3 записи", nominative. */
+const signUps = (n: number) => pl(n, { one: `${n} запись`, few: `${n} записи`, many: `${n} записей`, other: `${n} записи` });
 const onSite = (site: string | null) => (site ? ` на сайте ${site}` : "");
 
 export const ru: Messages = {
@@ -102,6 +104,8 @@ export const ru: Messages = {
       signIn: "Войти и посмотреть список",
       noEmail: "sendm8 никогда не пишет людям из вашего списка: экспортируйте его и пишите им из своего сервиса рассылок.",
       footer: "Одно письмо в день и только в те дни, когда кто-то записался.",
+      /** A no-account list's footer link to turn its summaries off, and back on (page.listSummaries). */
+      stop: "Остановить эти сводки",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `Всё ещё ждут: ${messages(v.waiting)}${v.site ? ` с сайта ${v.site}` : ""}`,
@@ -112,6 +116,20 @@ export const ru: Messages = {
         `${v.date} мы спросили, нужно ли пересылать на ${v.email} заявки с формы${onSite(v.site)}. Ответа так и не было, а ${waiting(v.waiting)} доставки.`,
       notYours: (v: { notMe: string }) => `Не ваше? Откройте ссылку и выберите «${v.notMe}» — и форма остановится навсегда.`,
       footer: "Других напоминаний об этой форме не будет. Ссылка действует 24 часа.",
+    },
+    /** The one reminder for a no-account list whose confirmation went unanswered while people signed up. To the owner only. */
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) => `Всё ещё ждут: ${signUps(v.waiting)}${onSite(v.site)}`,
+      preheader: (v: { waiting: number }) => `Уже ${signedUp(v.waiting)}. Подтвердите, что это ваш список. Это единственное напоминание.`,
+      tag: "Напоминание",
+      heading: "Ваш список всё ещё ждёт вас.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `${v.date} мы спросили, принадлежит ли список записи${onSite(v.site)} владельцу адреса ${v.email}. Ответа так и не было, а уже ${signedUp(v.waiting)}.`,
+      /** The number comes formatted for the language. */
+      cap: (v: { limit: string }) =>
+        `Пока вы его не подтвердите, в списке может быть не больше ${v.limit} человек. Всех, кто попытается записаться после этого, попросят попробовать позже.`,
+      notYours: (v: { notMe: string }) => `Не ваш? Откройте ссылку и выберите «${v.notMe}». Мы остановим список и удалим все записи в нём.`,
+      footer: "Других напоминаний об этом списке не будет. Ссылка действует 24 часа.",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -186,6 +204,24 @@ export const ru: Messages = {
       buttonUnclaimed: "Войти",
       footer: "Мы присылаем это не чаще раза в месяц, пока хранилище заполнено больше чем на 80 %.",
     },
+    /** To a list's owner when it passes 80% of the most people it can hold, and again when it's full (pipeline/limit-warnings.ts). Numbers come formatted. */
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `Список ${v.list} заполнен` : `Список ${v.list} почти заполнен`),
+      preheader: (v: { full: boolean }): string => (v.full ? "Новые записи отклоняются." : "Когда он заполнится, новые записи начнут отклоняться."),
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "Заполнен" : `${v.count} из ${v.limit}`),
+      heading: (v: { full: boolean }): string => (v.full ? "Ваш список заполнен." : "Ваш список почти заполнен."),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `В списке ${v.list} записавшихся: ${v.limit}, это максимум. Новые записи отклоняются: тем, кто пытается записаться, сообщают, что список заполнен.`
+          : `В списке ${v.list} записавшихся: ${v.count} из ${v.limit} возможных. Дальше новые записи будут отклоняться: тем, кто попытается записаться, сообщат, что список заполнен.`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Войдите бесплатно с адресом ${v.email}, и список переедет в аккаунт, где в нём может быть до ${v.accountLimit} человек. Там же можно увидеть, кто записался, и экспортировать список.`,
+      fixAccount:
+        "Экспортируйте список и удалите тех, кому больше не нужно в нём быть, или перенесите его в свой сервис рассылок. Если нужен список побольше, sendm8 можно развернуть у себя без лимита.",
+      buttonUnclaimed: "Войти и снять лимит",
+      buttonAccount: "Открыть список",
+      footer: "Мы присылаем это не чаще двух раз в месяц для каждого списка: когда он почти заполнен и когда заполнен.",
+    },
     digest: {
       subject: (v: { total: number }) => `Ваша сводка sendm8: ${newSubmissions(v.total)}`,
       preheader: (v: { total: number }) => `Сегодня: ${newSubmissions(v.total)}.`,
@@ -220,6 +256,8 @@ export const ru: Messages = {
       body: "Ссылки для подтверждения действуют 24 часа и срабатывают один раз. Новую мы пришлём вместе со следующей заявкой.",
       resendBody: "Ссылки для подтверждения действуют 24 часа. Мы можем отправить новую на тот же адрес.",
       resend: "Прислать новую ссылку",
+      /** Instead of body, for a list's link. */
+      listBody: "Ссылки для подтверждения действуют 24 часа и срабатывают один раз. Новую мы пришлём вместе со следующей записью.",
     },
     resend: {
       title: "Новая ссылка отправлена",
@@ -228,6 +266,8 @@ export const ru: Messages = {
       failedTitle: "Ссылка не отправлена",
       failedHeading: "Не получилось отправить новую ссылку.",
       failedBody: "Попробуйте завтра. Или войдите в sendm8 с этим адресом: форма перейдёт в ваш аккаунт, и ожидающие сообщения придут.",
+      /** Instead of failedBody, for a list. */
+      failedBodyList: "Попробуйте завтра. Или войдите в sendm8 с этим адресом: список перейдёт в ваш аккаунт вместе со всеми, кто записался.",
     },
     confirm: {
       title: "Подтверждение получения заявок",
@@ -252,9 +292,16 @@ export const ru: Messages = {
     },
     declined: {
       title: "Остановлено",
-      heading: "Готово. Форма остановлена.",
+      heading: "Готово. Остановлено.",
       body: (v: { email: string }) =>
         `Эта форма больше ничего не сможет отправить на ${v.email}, и мы не будем вам о ней писать. Ожидавшие сообщения удалены.`,
+    },
+    /** Instead of declined.body when what stopped was a list, or forms and lists together. */
+    declinedList: {
+      body: (v: { email: string }) =>
+        `Этот список записи остановлен: он больше не принимает записи, и мы больше не будем писать на ${v.email} о нём. Собранные в нём записи удалены.`,
+      mixedBody: (v: { email: string }) =>
+        `Эти формы и списки записи остановлены, и мы больше не будем писать на ${v.email} о них. Ожидавшие сообщения и записи, собранные списками, удалены.`,
     },
     unsubscribe: {
       title: "Отписаться",
@@ -266,6 +313,17 @@ export const ru: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 больше не будет отправлять заявки с форм на ${v.email}. Они по-прежнему сохраняются: войдите с этим адресом, чтобы их прочитать или снова включить письма.`,
       stopForm: "Остановить эту форму?",
+      /** Instead of stopForm, when what waits for the address is a list. */
+      stopList: "Остановить этот список?",
+    },
+    /** The unsubscribe page once a no-account address has confirmed, when all it has are lists: what follows a list's confirmation is its daily summary. */
+    unsubscribeList: {
+      heading: "Больше не присылать ежедневные сводки?",
+      lead: (v: { email: string }) =>
+        `sendm8 перестанет отправлять на ${v.email} ежедневную сводку о том, сколько человек записалось в ваш список. Люди по-прежнему смогут записываться, и список их сохранит. Войдите с этим адресом, чтобы снова включить сводки.`,
+      done: "Готово. Ежедневных сводок больше не будет.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 больше не будет отправлять ежедневные сводки на ${v.email}. Люди по-прежнему могут записываться: войдите с этим адресом, чтобы посмотреть список или снова включить сводки.`,
     },
     verdict: {
       title: "Спам или нет",
@@ -301,6 +359,23 @@ export const ru: Messages = {
       claimedBody: "Включайте и выключайте её письма в настройках уведомлений формы после входа.",
       settings: "Открыть настройки уведомлений",
     },
+    /** A list summary's "Stop these summaries" link: one no-account list's daily summaries, off and back on (routes/unsubscribe.ts). */
+    listSummaries: {
+      title: "Ежедневные сводки этого списка",
+      stopHeading: (v: { list: string }) => `Остановить ежедневные сводки списка ${v.list}?`,
+      stopLead: (v: { list: string; email: string }) =>
+        `sendm8 перестанет отправлять на ${v.email} ежедневную сводку о том, сколько человек записалось в список ${v.list}. Люди по-прежнему смогут записываться, и список их сохранит, а эта же ссылка снова включит сводки.`,
+      stop: "Остановить эти сводки",
+      offHeading: (v: { list: string }) => `Ежедневные сводки списка ${v.list} выключены.`,
+      offBody: (v: { email: string }) =>
+        `Люди по-прежнему могут записываться, и список их сохраняет. Войдите с адресом ${v.email}, чтобы увидеть, кто записался. Передумали? Включите сводки снова здесь, в любой момент, по этой же ссылке.`,
+      resume: "Снова включить сводки",
+      onHeading: (v: { list: string }) => `Ежедневные сводки списка ${v.list} снова включены.`,
+      onBody: (v: { email: string }) => `В дни, когда кто-то записывается, на ${v.email} снова будет приходить сводка.`,
+      claimedHeading: "Этот список теперь в аккаунте.",
+      claimedBody: "Включайте и выключайте его ежедневную сводку в настройках списка после входа.",
+      dashboard: "Открыть панель управления",
+    },
     confirmed: {
       title: "Подтверждено",
       heading: "Готово. Почта уже в пути.",
@@ -335,6 +410,8 @@ export const ru: Messages = {
       title: "Сообщение не отправлено",
       heading: "Отправить не получилось.",
       slowDown: "Не так быстро.",
+      /** Instead of title, for a sign-up to a list. */
+      listTitle: "Запись не отправлена",
     },
   },
 
@@ -367,6 +444,23 @@ export const ru: Messages = {
     field_too_large: (v: { field: string; size: string }) => `Поле «${v.field}» слишком длинное (максимум ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `Файл «${v.file}» слишком большой. Максимальный размер файла — ${v.size}.`,
     too_many_files: (v: { n: number }) => `Можно приложить не больше ${pl(v.n, { one: `${v.n} файла`, other: `${v.n} файлов` })}.`,
+  },
+
+  /** The same refusals on a list's endpoint (`/l/`), worded for a sign-up. Codes not here read as in `visitor`. */
+  visitorList: {
+    rate_limited: "Ого, не так быстро. Слишком много записей, попробуйте через минуту.",
+    origin_not_allowed: "Этот список не принимает записи с этого сайта.",
+    blocked: "Эта запись заблокирована.",
+    site_blocked: "Записи с этого сайта заблокированы.",
+    tor_not_allowed: "Этот список не принимает записи через Tor. Попробуйте ещё раз без Tor.",
+    new_endpoints_paused: "Создание новых списков временно приостановлено, поэтому вас не записали. Попробуйте позже.",
+    too_many_new_forms: "Сейчас создаётся слишком много новых форм и списков, поэтому этот новый список пока не может начать работу, и вас не записали. Попробуйте завтра.",
+    new_forms_paused:
+      "За последний час на sendm8 создали слишком много новых форм и списков, поэтому создание новых приостановлено, и вас не записали. Попробуйте через час или войдите в sendm8, чтобы создать список сейчас.",
+    unconfirmed_forms_waiting:
+      "Для этого адреса уже есть новые формы или списки, которые ждут подтверждения. Подтвердите их по ссылкам из писем, которые мы на него отправили (проверьте спам), или войдите в sendm8 с этим адресом, а затем попробуйте снова.",
+    inbox_declined: "Владелец этого адреса попросил не вести для него списки записи. Если это вы, войдите в sendm8 с этим адресом, чтобы настроить список.",
+    payload_too_large: (v: { size: string }) => `Размер записи: не больше ${v.size}.`,
   },
 
   thanks: {

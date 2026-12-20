@@ -5,6 +5,7 @@ const messages = (n: number) => pl(n, { one: "1 message", other: `${n} messages`
 const isAre = (n: number) => `${messages(n)} ${n === 1 ? "is" : "are"}`;
 const signedUp = (n: number) => pl(n, { one: "1 person has signed up", other: `${n} people have signed up` });
 const newSignUps = (n: number) => pl(n, { one: "1 new sign-up", other: `${n} new sign-ups` });
+const signUps = (n: number) => pl(n, { one: "1 sign-up", other: `${n} sign-ups` });
 
 /**
  * The English wording, and the shape every other language follows: `Messages` is this object's type,
@@ -101,6 +102,8 @@ export const en = {
       signIn: "Sign in to see your list",
       noEmail: "sendm8 never emails the people on your list: export it and write to them from your own email tool.",
       footer: "One email a day, and only on days someone signs up.",
+      /** A no-account list's footer link to turn its summaries off, and back on (page.listSummaries). */
+      stop: "Stop these summaries",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `Still waiting: ${messages(v.waiting)}${v.site ? ` on ${v.site}` : ""}`,
@@ -111,6 +114,19 @@ export const en = {
         `On ${v.date} we asked whether ${v.email} should get submissions from a form${v.site ? ` on ${v.site}` : ""}. We haven't heard back, and ${isAre(v.waiting)} waiting.`,
       notYours: (v: { notMe: string }) => `Not yours? Open the link and choose ${v.notMe}, and the form stops for good.`,
       footer: "This is the only reminder we'll send about this form. The link expires in 24 hours.",
+    },
+    /** The one reminder for a no-account list whose confirmation went unanswered while people signed up. To the owner only. */
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) => `Still waiting: ${signUps(v.waiting)}${v.site ? ` on ${v.site}` : ""}`,
+      preheader: (v: { waiting: number }) => `${signedUp(v.waiting)} so far. Confirm the list is yours. This is the only reminder.`,
+      tag: "Reminder",
+      heading: "Your list is still waiting for you.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `On ${v.date} we asked whether a sign-up list${v.site ? ` on ${v.site}` : ""} belongs to ${v.email}. We haven't heard back, and ${signedUp(v.waiting)} so far.`,
+      /** The number comes formatted for the language. */
+      cap: (v: { limit: string }) => `Until you confirm it, the list keeps at most ${v.limit} people. After that, anyone else who signs up is asked to try again later.`,
+      notYours: (v: { notMe: string }) => `Not yours? Open the link and choose ${v.notMe}. We'll stop the list and delete its sign-ups.`,
+      footer: "This is the only reminder we'll send about this list. The link expires in 24 hours.",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -180,6 +196,23 @@ export const en = {
       buttonUnclaimed: "Sign in",
       footer: "We send this at most once a month, while storage is over 80% full.",
     },
+    /** To a list's owner when it passes 80% of the most people it can hold, and again when it's full (pipeline/limit-warnings.ts). Numbers come formatted. */
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `${v.list} is full` : `${v.list} is nearly full`),
+      preheader: (v: { full: boolean }): string => (v.full ? "New sign-ups are being turned away." : "When it's full, new sign-ups are turned away."),
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "Full" : `${v.count} of ${v.limit}`),
+      heading: (v: { full: boolean }): string => (v.full ? "Your list is full." : "Your list is nearly full."),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `${v.list} has ${v.limit} people on it, the most it can hold. New sign-ups are being turned away: people who try to sign up are told the list is full.`
+          : `${v.list} has ${v.count} people on it and can hold ${v.limit}. After that, new sign-ups are turned away: people who try to sign up are told the list is full.`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Sign in with ${v.email}, free, and the list moves into an account, where it can hold ${v.accountLimit} people. You can see who signed up there and export the list.`,
+      fixAccount: "Export the list and remove anyone who no longer needs to be on it, or move it to your own email tool. If you need a bigger list, sendm8 can be self-hosted without the limit.",
+      buttonUnclaimed: "Sign in and lift the limit",
+      buttonAccount: "Open your list",
+      footer: "We send this at most twice a month per list: once when it's nearly full, once when it's full.",
+    },
     digest: {
       subject: (v: { total: number }) => `Your sendm8 digest: ${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })}`,
       preheader: (v: { total: number }) => `${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })} today.`,
@@ -216,6 +249,8 @@ export const en = {
       /** Instead of body, when a fresh link can go to the same address (the address's form still waits). */
       resendBody: "Confirmation links last 24 hours. We can email a new one to the same address.",
       resend: "Email me a new link",
+      /** Instead of body, for a list's link. */
+      listBody: "Confirmation links last 24 hours and work once. A fresh one is sent with the next sign-up.",
     },
     /** Asking for a fresh confirmation link from the expired-link page. */
     resend: {
@@ -225,6 +260,8 @@ export const en = {
       failedTitle: "Link not sent",
       failedHeading: "We couldn't send a new link.",
       failedBody: "Try again tomorrow. Or sign in to sendm8 with this address: its form moves into your account and the waiting messages arrive.",
+      /** Instead of failedBody, for a list. */
+      failedBodyList: "Try again tomorrow. Or sign in to sendm8 with this address: its list moves into your account, with everyone who signed up.",
     },
     confirm: {
       title: "Confirm form submissions",
@@ -251,6 +288,11 @@ export const en = {
       heading: "Done. It's stopped.",
       body: (v: { email: string }) => `That form can't send anything to ${v.email} and we won't email you about it again. Waiting messages were deleted.`,
     },
+    /** Instead of declined.body when what stopped was a list, or forms and lists together. */
+    declinedList: {
+      body: (v: { email: string }) => `That sign-up list is stopped: it takes no more sign-ups and we won't email ${v.email} about it again. The sign-ups it gathered were deleted.`,
+      mixedBody: (v: { email: string }) => `Those forms and sign-up lists are stopped and we won't email ${v.email} about them again. Waiting messages and the sign-ups the lists gathered were deleted.`,
+    },
     unsubscribe: {
       title: "Unsubscribe",
       heading: "Stop emailing form submissions here?",
@@ -262,6 +304,16 @@ export const en = {
         `sendm8 won't email form submissions to ${v.email} any more. They're still kept: sign in with this address to read them or to turn the emails back on.`,
       /** Heading of the page a confirmation email's unsubscribe link opens, above the confirm page's lead and its "Not me" button. */
       stopForm: "Stop this form?",
+      /** Instead of stopForm, when what waits for the address is a list. */
+      stopList: "Stop this list?",
+    },
+    /** The unsubscribe page once a no-account address has confirmed, when all it has are lists: what follows a list's confirmation is its daily summary. */
+    unsubscribeList: {
+      heading: "Stop the daily summaries?",
+      lead: (v: { email: string }) =>
+        `sendm8 will stop emailing ${v.email} the daily count of people who signed up to your list. People can still sign up and the list keeps them. Sign in with this address to turn the summaries back on.`,
+      done: "Done. No more daily summaries.",
+      doneBody: (v: { email: string }) => `sendm8 won't email daily summaries to ${v.email} any more. People can still sign up: sign in with this address to see the list or to turn the summaries back on.`,
     },
     /** Where an email's "Mark as spam" and "Not spam" links land: one message, moved only by the page's button. */
     verdict: {
@@ -299,6 +351,22 @@ export const en = {
       claimedBody: "Turn its emails on or off in the form's notification settings, once you've signed in.",
       settings: "Open notification settings",
     },
+    /** A list summary's "Stop these summaries" link: one no-account list's daily summaries, off and back on (routes/unsubscribe.ts). */
+    listSummaries: {
+      title: "Daily summaries for this list",
+      stopHeading: (v: { list: string }) => `Stop daily summaries for ${v.list}?`,
+      stopLead: (v: { list: string; email: string }) =>
+        `sendm8 will stop emailing ${v.email} the daily count of people who signed up to ${v.list}. People can still sign up and the list keeps them, and this same link turns the summaries back on.`,
+      stop: "Stop these summaries",
+      offHeading: (v: { list: string }) => `Daily summaries for ${v.list} are off.`,
+      offBody: (v: { email: string }) => `People can still sign up and the list keeps them. Sign in with ${v.email} to see who signed up. Changed your mind? Turn the summaries back on here, any time, from this same link.`,
+      resume: "Turn summaries back on",
+      onHeading: (v: { list: string }) => `Daily summaries for ${v.list} are back on.`,
+      onBody: (v: { email: string }) => `${v.email} will get a summary again on days people sign up.`,
+      claimedHeading: "This list is in an account now.",
+      claimedBody: "Turn its daily summary on or off in the list's settings, once you've signed in.",
+      dashboard: "Open your dashboard",
+    },
     confirmed: {
       title: "Confirmed",
       heading: "Sorted. Mail's on its way.",
@@ -334,6 +402,8 @@ export const en = {
       title: "Submission not sent",
       heading: "That didn't go through.",
       slowDown: "Hold up a sec.",
+      /** Instead of title, for a sign-up to a list. */
+      listTitle: "Sign-up not sent",
     },
   },
 
@@ -367,6 +437,21 @@ export const en = {
     field_too_large: (v: { field: string; size: string }) => `The field "${v.field}" is too long (max ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `"${v.file}" is too big. Files are limited to ${v.size}.`,
     too_many_files: (v: { n: number }) => `Submissions are limited to ${v.n} files.`,
+  },
+
+  /** The same refusals on a list's endpoint (`/l/`), worded for a sign-up. Codes not here read as in `visitor`. */
+  visitorList: {
+    rate_limited: "Whoa, slow down. Too many sign-ups, try again in a minute.",
+    origin_not_allowed: "This list doesn't take sign-ups from this website.",
+    blocked: "This sign-up has been blocked.",
+    site_blocked: "Sign-ups from this website have been blocked.",
+    tor_not_allowed: "This list doesn't take sign-ups sent through Tor. Please try again without Tor.",
+    new_endpoints_paused: "New lists are paused for now, so you weren't signed up. Please try again later.",
+    too_many_new_forms: "Too many new forms and lists right now, so this new list can't start yet and you weren't signed up. Try again tomorrow.",
+    new_forms_paused: "Too many new forms and lists were opened on sendm8 in the last hour, so new ones are paused and you weren't signed up. Try again in an hour, or sign in to sendm8 to create a list now.",
+    unconfirmed_forms_waiting: "This email address already has new forms or lists waiting to be confirmed. Confirm them using the links in the emails we sent to it (check spam), or sign in to sendm8 with this address, then try again.",
+    inbox_declined: "The owner of this email address has asked us not to keep sign-up lists for it. If that's you, sign in to sendm8 with this address to set up a list.",
+    payload_too_large: (v: { size: string }) => `Sign-ups are limited to ${v.size}.`,
   },
 
   /** The default thank-you page. Plain strings: {name}, {host} and {time} are filled in by the page. */

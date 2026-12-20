@@ -8,7 +8,8 @@ import { ago, dayMonth } from '../InboxUtils';
 import { disableReasonFor, formStatusTag, reasonTag } from './adminRules';
 import { useAdminAction } from './useAdminAction';
 
-/** 02 Abuse reports: resolve them, disable the form with a reason, or restore it. */
+/** 02 Abuse reports: resolve them, disable the form or list with a reason, or restore it. Each says which it's about. */
+const kindOf = (r: AdminReportDto) => (r.form?.kind === 'list' ? 'list' : 'form');
 const now = ref(Date.now());
 const reports = ref<AdminReportDto[]>([]);
 const reportsLoading = ref(true);
@@ -46,7 +47,7 @@ async function confirmDisable(r: AdminReportDto) {
   if (!r.form) return;
   const reason = disableReason.value.trim();
   if (!reason) {
-    disableError.value = 'Say why. The owner sees this reason on their form.';
+    disableError.value = `Say why. The owner sees this reason on their ${kindOf(r)}.`;
     return document.getElementById(`office-reason-${r.id}`)?.focus();
   }
   if (await run(`disable:${r.id}`, () => api.disableForm(r.form!.id, reason), `Disabled “${r.form.name}”.`)) {
@@ -56,7 +57,11 @@ async function confirmDisable(r: AdminReportDto) {
 }
 async function restore(r: AdminReportDto) {
   if (!r.form) return;
-  if (await run(`restore:${r.id}`, () => api.restoreForm(r.form!.id), `Restored “${r.form.name}”. Held submissions went back to its inbox and its reports were resolved.`)) loadReports();
+  const done =
+    r.form.kind === 'list'
+      ? `Restored “${r.form.name}”. It takes sign-ups again and its reports were resolved.`
+      : `Restored “${r.form.name}”. Held submissions went back to its inbox and its reports were resolved.`;
+  if (await run(`restore:${r.id}`, () => api.restoreForm(r.form!.id), done)) loadReports();
 }
 
 onMounted(loadReports);
@@ -84,11 +89,12 @@ onMounted(loadReports);
             <span class="mono muted office-when">{{ ago(r.createdAt, now) }}</span>
           </p>
           <p v-if="r.form" class="office-form">
+            <span class="tag" :class="r.form.kind === 'list' ? 'tag-kind-list' : 'tag-plain'">{{ r.form.kind === 'list' ? 'List' : 'Form' }}</span>
             <a :href="`/app/admin/form?id=${encodeURIComponent(r.form.id)}`"><b>{{ r.form.name }}</b> <span class="mono">{{ r.form.id }}</span></a>
             <span class="tag" :class="formStatusTag[r.form.status]">{{ r.form.status.replace('_', ' ') }}</span>
             <span v-if="r.form.ownerEmail" class="muted">owner <span class="mono">{{ r.form.ownerEmail }}</span></span>
           </p>
-          <p v-else class="office-form muted">The form has been deleted.</p>
+          <p v-else class="office-form muted">The form or list has been deleted.</p>
           <p v-if="r.form?.flaggedReason" class="office-flag"><Icon name="flag" :size="14" /> Flagged: {{ r.form.flaggedReason }}</p>
           <p v-if="r.details" class="office-details">“{{ r.details }}”</p>
           <p v-if="r.reporterEmail" class="office-reporter muted">Reported by {{ r.reporterEmail }}</p>
@@ -110,7 +116,7 @@ onMounted(loadReports);
               <p v-if="disableError" :id="`office-reason-err-${r.id}`" class="field-error"><Icon name="alert" :size="14" /> {{ disableError }}</p>
               <div class="cluster">
                 <button type="button" class="btn btn-ghost btn-sm" @click="disabling = null">Cancel</button>
-                <button type="submit" class="btn btn-danger btn-sm" :aria-disabled="busy[`disable:${r.id}`] ? 'true' : undefined">Disable form</button>
+                <button type="submit" class="btn btn-danger btn-sm" :aria-disabled="busy[`disable:${r.id}`] ? 'true' : undefined">Disable {{ kindOf(r) }}</button>
               </div>
             </form>
           </template>
@@ -119,7 +125,7 @@ onMounted(loadReports);
               <Icon name="check" :size="16" /> Resolve
             </button>
             <button v-if="r.form && r.form.status !== 'disabled'" type="button" class="btn btn-danger btn-sm" @click="openDisable(r)">
-              <Icon name="lock" :size="16" /> Disable form
+              <Icon name="lock" :size="16" /> Disable {{ kindOf(r) }}
             </button>
             <button
               v-if="r.form && (r.form.status === 'disabled' || r.form.flaggedReason)"

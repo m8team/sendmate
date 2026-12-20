@@ -9,7 +9,7 @@ import { channels, emailAddresses, forms, submissions, subscribers } from "../db
 import { claimConfirmationEmail, claimCount, claimCounter, confirmationEmailBlocked, release } from "../email/budget";
 import { isSuppressed } from "../email/suppression";
 import { sendSystemEmail } from "../email/sender";
-import { zeroSignupConfirmEmail, zeroSignupListConfirmEmail, zeroSignupReminderEmail } from "../email/templates";
+import { zeroSignupConfirmEmail, zeroSignupListConfirmEmail, zeroSignupListReminderEmail, zeroSignupReminderEmail } from "../email/templates";
 import { findByToken, findTokenAddress, tokenExpired, VERIFICATION_TTL_MS } from "../email/verification";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
 import { sha256Hex } from "../lib/crypto";
@@ -261,16 +261,33 @@ const REMINDERS_PER_RUN = 5;
 /** Queries one reminder can spend: reserve, email budget (2 claims, and a release if the second fails), putting the reservation back, and the send's own bookkeeping. */
 const QUERIES_PER_REMINDER = 7;
 
+interface ReminderRow {
+  id: string;
+  email: string;
+  tokenHash: string | null;
+  inbox: string | null;
+  sentAt: number;
+  waiting: number;
+  referrers: string | null;
+  locale: string | null;
+}
+
 /**
  * Once, and only once, nudges an email endpoint's owner whose confirmation went unanswered for three
  * days while real submissions wait. A third of endpoints were sitting unconfirmed, some with genuine
  * messages, usually because the one confirmation went to spam. Safe by construction: it only reaches
  * addresses we've already emailed, never twice (`reminded_at`), and inside the system-email budget and
  * the inbox's daily allowance of confirmation emails.
+ *
+ * A list's owner gets the same one reminder, in a list's words, when real people signed up from a real
+ * website: until it's confirmed a list keeps at most subscribersPerUnconfirmedList people and then turns
+ * the rest away. It goes to the owner address on the list's row, never to anyone on the list. An address
+ * with forms waiting too gets the form reminder; the one link confirms both.
  */
 export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(), budget = withQueryBudget(outerEnv, getLimits(outerEnv).queriesPerInvocation)): Promise<number> {
   if (!budget.has(1 + QUERIES_PER_REMINDER)) return 0;
   const env = budget.env;
+  const ownSite = `%://${new URL(env.APP_URL).hostname}%`;
   const { results } = await env.DB.prepare(
     `SELECT a.id, a.email, a.token_hash AS tokenHash, a.token_sent_at AS sentAt,
             count(s.id) AS waiting,
@@ -301,55 +318,92 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
      LIMIT ?3`,
   )
     // The SQL only prefilters; realWebsite() below decides, so a reserved domain can't pass as a site.
-    .bind(now - REMIND_WITHIN_MS, now - REMIND_AFTER_MS, 25, `%://${new URL(env.APP_URL).hostname}%`)
-    .all<{ id: string; email: string; tokenHash: string | null; inbox: string | null; sentAt: number; waiting: number; referrers: string | null; locale: string | null }>();
+    .bind(now - REMIND_WITHIN_MS, now - REMIND_AFTER_MS, 25, ownSite)
+    .all<ReminderRow>();
 
-  const db = getDb(env);
   let sent = 0;
   for (const row of results) {
     if (sent >= REMINDERS_PER_RUN) break;
-    // Endpoints made before throwaway and reserved domains were refused still exist; never remind them.
-    if (disposableDomain(row.email) || undeliverableDomain(row.email) || ownDomain(row.email, env.APP_URL)) continue;
-    const site = realWebsite(row.referrers, new URL(env.APP_URL).hostname);
-    if (!site) continue;
-    if (!budget.has(QUERIES_PER_REMINDER)) break;
-    const token = randomToken();
-    const tokenHash = await sha256Hex(token);
-    // Reserved first and conditionally, so two overlapping runs can't both send it, and nothing is
-    // claimed from the email budget for a reminder another run is already sending.
-    const reserved = await db
-      .update(emailAddresses)
-      .set({ tokenHash, tokenSentAt: now, remindedAt: now })
-      .where(and(eq(emailAddresses.id, row.id), isNull(emailAddresses.remindedAt), isNull(emailAddresses.verifiedAt)))
-      .returning({ id: emailAddresses.id })
-      .get();
-    if (!reserved) continue;
-    // Today's confirmations for this inbox may be used up while the system budget isn't: put the
-    // reservation back, so the reminder is still due another day, and try the next.
-    if (!(await claimConfirmationEmail(env.DB, getLimits(env), row.inbox ?? inboxKey(row.email), now))) {
-      await db
-        .update(emailAddresses)
-        .set({ tokenHash: row.tokenHash, tokenSentAt: row.sentAt, remindedAt: null })
-        .where(and(eq(emailAddresses.id, row.id), eq(emailAddresses.tokenHash, tokenHash)));
-      continue;
-    }
-    const result = await sendSystemEmail(env, {
-      to: [row.email],
-      ...zeroSignupReminderEmail({
-        email: row.email,
-        site,
-        waiting: row.waiting,
-        confirmUrl: urls.confirmForm(env.APP_URL, token),
-        firstSentAt: row.sentAt,
-        locale: isLocale(row.locale) ? row.locale : undefined,
-        languageUrl: await languageUrl(env, row.email),
-      }),
-      headers: await unsubscribeHeaders(env, "confirmation", row.id),
-      idempotencyKey: `remind:${row.id}`,
-    });
-    if (result.ok) sent++;
+    const outcome = await sendReminder(env, budget, row, "form", now);
+    if (outcome === "stop") break;
+    if (outcome === "sent") sent++;
+  }
+
+  // Lists, the same way: a sign-up's page (its Referer, or the Origin a browser sends) stands in for a
+  // submission's referrer. Addresses already reminded above are left out by `reminded_at`.
+  if (sent >= REMINDERS_PER_RUN || !budget.has(1 + QUERIES_PER_REMINDER)) return sent;
+  const lists = await env.DB.prepare(
+    `SELECT a.id, a.email, a.token_hash AS tokenHash, a.token_sent_at AS sentAt,
+            f.subscriber_count AS waiting, json_extract(f.settings, '$.locale') AS locale, f.owner_inbox AS inbox,
+            (SELECT group_concat(DISTINCT x.source) FROM subscribers x WHERE x.list_id = f.id AND x.source LIKE 'http%') AS referrers
+     FROM email_addresses a
+     JOIN forms f ON f.owner_email = a.email AND f.user_id IS NULL AND f.status = 'pending_confirmation' AND f.kind = 'list'
+     WHERE a.user_id IS NULL AND a.verified_at IS NULL AND a.reminded_at IS NULL AND f.subscriber_count > 0
+       AND NOT EXISTS (SELECT 1 FROM email_suppressions z WHERE z.email = a.email)
+       AND NOT EXISTS (SELECT 1 FROM forms d WHERE d.owner_inbox = f.owner_inbox AND d.user_id IS NULL
+                       AND d.status = 'disabled' AND d.flagged_reason = '${DECLINED_REASON}')
+       AND a.token_sent_at BETWEEN ?1 AND ?2
+       AND EXISTS (SELECT 1 FROM subscribers w WHERE w.list_id = f.id
+                     AND w.source LIKE 'http%' AND w.source NOT LIKE '%localhost%' AND w.source NOT LIKE '%127.0.0.1%' AND w.source NOT LIKE ?4)
+     ORDER BY a.token_sent_at
+     LIMIT ?3`,
+  )
+    .bind(now - REMIND_WITHIN_MS, now - REMIND_AFTER_MS, 25, ownSite)
+    .all<ReminderRow>();
+  for (const row of lists.results) {
+    if (sent >= REMINDERS_PER_RUN) break;
+    const outcome = await sendReminder(env, budget, row, "list", now);
+    if (outcome === "stop") break;
+    if (outcome === "sent") sent++;
   }
   return sent;
+}
+
+/** One reminder: checks, reserves, claims the email budget and sends. "stop" when the query budget is spent. */
+async function sendReminder(env: Env, budget: QueryBudget, row: ReminderRow, kind: FormKind, now: number): Promise<"sent" | "skipped" | "stop"> {
+  // Endpoints made before throwaway and reserved domains were refused still exist; never remind them.
+  if (disposableDomain(row.email) || undeliverableDomain(row.email) || ownDomain(row.email, env.APP_URL)) return "skipped";
+  const site = realWebsite(row.referrers, new URL(env.APP_URL).hostname);
+  if (!site) return "skipped";
+  if (!budget.has(QUERIES_PER_REMINDER)) return "stop";
+  const db = getDb(env);
+  const token = randomToken();
+  const tokenHash = await sha256Hex(token);
+  // Reserved first and conditionally, so two overlapping runs can't both send it, and nothing is
+  // claimed from the email budget for a reminder another run is already sending.
+  const reserved = await db
+    .update(emailAddresses)
+    .set({ tokenHash, tokenSentAt: now, remindedAt: now })
+    .where(and(eq(emailAddresses.id, row.id), isNull(emailAddresses.remindedAt), isNull(emailAddresses.verifiedAt)))
+    .returning({ id: emailAddresses.id })
+    .get();
+  if (!reserved) return "skipped";
+  // Today's confirmations for this inbox may be used up while the system budget isn't: put the
+  // reservation back, so the reminder is still due another day, and try the next.
+  if (!(await claimConfirmationEmail(env.DB, getLimits(env), row.inbox ?? inboxKey(row.email), now))) {
+    await db
+      .update(emailAddresses)
+      .set({ tokenHash: row.tokenHash, tokenSentAt: row.sentAt, remindedAt: null })
+      .where(and(eq(emailAddresses.id, row.id), eq(emailAddresses.tokenHash, tokenHash)));
+    return "skipped";
+  }
+  const values = {
+    email: row.email,
+    site,
+    waiting: row.waiting,
+    confirmUrl: urls.confirmForm(env.APP_URL, token),
+    firstSentAt: row.sentAt,
+    locale: isLocale(row.locale) ? row.locale : undefined,
+    languageUrl: await languageUrl(env, row.email),
+  };
+  const result = await sendSystemEmail(env, {
+    // The owner address on the form's or list's own row: never anyone on a list.
+    to: [row.email],
+    ...(kind === "list" ? zeroSignupListReminderEmail({ ...values, cap: getLimits(env).subscribersPerUnconfirmedList }) : zeroSignupReminderEmail(values)),
+    headers: await unsubscribeHeaders(env, "confirmation", row.id),
+    idempotencyKey: `remind:${row.id}`,
+  });
+  return result.ok ? "sent" : "skipped";
 }
 
 /** The language stored on the forms waiting for this address, if any. */
@@ -390,6 +444,11 @@ export interface SubmissionOrigin {
   userAgent: string | null;
   /** The `_site` it named, already checked with statedSite(). */
   site?: string | null;
+  /**
+   * Whether a script set it up, when that's known some other way than from `userAgent`. A list's sign-ups
+   * keep no user agent, so a fresh link for a list says what is known and no more (resendConfirmation).
+   */
+  scripted?: boolean;
 }
 
 export const originOf = (meta: Pick<SubmissionMeta, "referrer" | "userAgent" | "special">): SubmissionOrigin => ({
@@ -458,7 +517,7 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
     email: address.email,
     site: claimedSite ? null : (parseHttpUrl(origin?.referrer)?.hostname ?? null),
     claimedSite,
-    scripted: fromScript(origin),
+    scripted: origin?.scripted ?? fromScript(origin),
     // None when a test submission (`_test`), which isn't stored, set a form up. A list always has its first sign-up.
     waiting: list ? Math.max(waiting?.n ?? 0, 1) : (waiting?.n ?? 0),
     confirmUrl: urls.confirmForm(env.APP_URL, token),
@@ -508,7 +567,9 @@ export async function resendConfirmation(env: Env, form: FormRow, now = Date.now
       .orderBy(asc(subscribers.position))
       .limit(1)
       .get();
-    return sendOwnerConfirmation(env, form, first ? { referrer: first.source, userAgent: null } : null, now);
+    // A sign-up keeps no user agent, so whether a script set the list up is only known when it named no page
+    // at all (a browser always sends one). With a page, the email doesn't claim a script did it.
+    return sendOwnerConfirmation(env, form, first ? { referrer: first.source, userAgent: null, scripted: !first.source } : null, now);
   }
   const first = await getDb(env)
     .select({ meta: submissions.meta })
@@ -660,13 +721,15 @@ export async function declineZeroSignup(env: Env, token: string, now = Date.now(
 }
 
 /**
- * "Not me" for a no-account address: its forms are disabled for good, and what waited for it is deleted.
- * Only for an address nobody has confirmed or claimed; callers check.
+ * "Not me" for a no-account address: its forms and lists are disabled for good, and what waited for it is
+ * deleted. Only for an address nobody has confirmed or claimed; callers check. Says how many were lists, so
+ * the page can say what stopped.
  */
 export async function declineAddress(env: Env, address: { id: string; email: string }) {
   const db = getDb(env);
   const owned = and(isNull(forms.userId), eq(forms.ownerEmail, address.email));
-  const formIds = (await db.select({ id: forms.id }).from(forms).where(owned).all()).map((f) => f.id);
+  const stopped = await db.select({ id: forms.id, kind: forms.kind }).from(forms).where(owned).all();
+  const formIds = stopped.map((f) => f.id);
   const withFiles = await submissionsWithFiles(db, formIds);
   await runBatch(db, [
     db.update(emailAddresses).set({ tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
@@ -680,7 +743,23 @@ export async function declineAddress(env: Env, address: { id: string; email: str
       : []),
   ]);
   await deleteSubmissionFiles(env, withFiles);
-  return { email: address.email, formIds };
+  return { email: address.email, formIds, lists: stopped.filter((f) => f.kind === "list").length };
+}
+
+/** What a page says stopped: only forms (or nothing known), only lists, or both. */
+export type StoppedKinds = "forms" | "lists" | "mixed";
+
+export const stoppedKinds = (total: number, lists: number): StoppedKinds => (lists === 0 ? "forms" : lists === total ? "lists" : "mixed");
+
+/**
+ * Whether the no-account forms and lists for this address are lists only, forms only or both, so a page
+ * about them can say which. Only rows still outside an account count. "forms" when there are none.
+ */
+export async function addressKinds(env: Env, email: string): Promise<StoppedKinds> {
+  const row = await env.DB.prepare("SELECT count(*) AS n, coalesce(sum(kind = 'list'), 0) AS lists FROM forms WHERE owner_email = ?1 AND user_id IS NULL")
+    .bind(email)
+    .first<{ n: number; lists: number }>();
+  return stoppedKinds(row?.n ?? 0, row?.lists ?? 0);
 }
 
 const PENDING_PURGE_BATCH = 10;

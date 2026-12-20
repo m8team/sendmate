@@ -24,13 +24,17 @@ export const requestLocale = (req: Request): Locale | null => fromAcceptLanguage
 /** A `lang` the page was asked for, in the query string or a form field. */
 export const askedLocale = (value: unknown): Locale | null => (isLocale(value) ? value : null);
 
+type VisitorMessages = Record<string, string | ((v: Record<string, string | number>) => string)>;
+
 /**
  * A submission error in the visitor's language: these reach people through a site's own form (fetch
- * handlers show `error.message` as it is). Codes without a translation keep their English message.
+ * handlers show `error.message` as it is). Codes without a translation keep their English message. With
+ * `list`, a sign-up to a list (`/l/`): its wording from `visitorList` where it has one, else `visitor`.
  */
-export function visitorMessage(locale: Locale, code: string, params: Record<string, string | number>, english: string): string {
+export function visitorMessage(locale: Locale, code: string, params: Record<string, string | number>, english: string, opts: { list?: boolean } = {}): string {
   if (locale === "en") return english;
-  const message = (messagesFor(locale).visitor as unknown as Record<string, string | ((v: Record<string, string | number>) => string)>)[code];
+  const all = messagesFor(locale);
+  const message = (opts.list ? (all.visitorList as unknown as VisitorMessages)[code] : undefined) ?? (all.visitor as unknown as VisitorMessages)[code];
   if (message === undefined) return english;
   return typeof message === "function" ? message(params) : message;
 }

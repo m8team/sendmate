@@ -47,6 +47,14 @@ export function tiles(p: AdminPulseDto): Tile[] {
       delta: change(c.forms, v.forms),
       trend: series((d) => d.forms),
     },
+    {
+      key: 'lists',
+      label: 'New lists',
+      value: n(c.lists),
+      sub: `${n(c.signUps)} ${c.signUps === 1 ? 'person' : 'people'} signed up`,
+      delta: change(c.lists, v.lists),
+      trend: series((d) => d.signUps),
+    },
     { key: 'accounts', label: 'New accounts', value: n(c.accounts), delta: change(c.accounts, v.accounts), trend: series((d) => d.accounts) },
     {
       key: 'active',

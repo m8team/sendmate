@@ -135,7 +135,9 @@ formRoutes.post("/", async (c) => {
 
   const existing = await db.select({ n: count() }).from(forms).where(eq(forms.userId, userId)).get();
   if ((existing?.n ?? 0) >= limits.maxFormsPerUser) {
-    throw new ApiError(409, "form_limit_reached", `You can have up to ${limits.maxFormsPerUser} forms.`);
+    // Forms and lists share the cap, so a list's refusal says so.
+    const what = input.kind === "list" ? `${limits.maxFormsPerUser} forms and lists in all` : `${limits.maxFormsPerUser} forms`;
+    throw new ApiError(409, "form_limit_reached", `You can have up to ${what}.`);
   }
 
   const form = await db
@@ -207,7 +209,7 @@ formRoutes.patch("/:formId", async (c) => {
   const form = await loadOwnedForm(db, c.get("user").id, c.req.param("formId"));
 
   if (input.status && (form.status === "disabled" || form.status === "pending_confirmation")) {
-    throw new ApiError(403, "status_locked", "This form's status can't be changed.");
+    throw new ApiError(403, "status_locked", form.kind === "list" ? "This list's status can't be changed." : "This form's status can't be changed.");
   }
 
   const changes = {

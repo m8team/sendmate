@@ -4,6 +4,7 @@ import type { Messages } from "./en";
 const pl = plural("ja");
 const messages = (n: number) => pl(n, { other: `${n}件のメッセージ` });
 const people = (n: number) => pl(n, { other: `${n}人` });
+const signUps = (n: number) => pl(n, { other: `登録${n}件` });
 const on = (site: string | null) => (site ? `${site}の` : "");
 
 export const ja: Messages = {
@@ -84,6 +85,8 @@ export const ja: Messages = {
       signIn: "サインインしてリストを見る",
       noEmail: "sendm8がリストの登録者にメールを送ることはありません。リストをエクスポートして、お使いのメール配信ツールから連絡してください。",
       footer: "このメールは1日1通まで、登録があった日にだけお送りします。",
+      /** A no-account list's footer link to turn its summaries off, and back on (page.listSummaries). */
+      stop: "このまとめの配信を停止",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `まだ受け取り待ちです：${on(v.site)}${messages(v.waiting)}`,
@@ -94,6 +97,19 @@ export const ja: Messages = {
         `${v.date}に、${v.email}で${on(v.site)}フォームの送信内容を受け取るかどうかをお尋ねしました。まだお返事がなく、${messages(v.waiting)}が受け取りを待っています。`,
       notYours: (v: { notMe: string }) => `お心当たりがなければ、リンクを開いて「${v.notMe}」を選んでください。フォームは完全に停止します。`,
       footer: "このフォームについてお送りするリマインダーはこれが最後です。リンクの有効期限は24時間です。",
+    },
+    /** The one reminder for a no-account list whose confirmation went unanswered while people signed up. To the owner only. */
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) => `まだ確認待ちです：${on(v.site)}${signUps(v.waiting)}`,
+      preheader: (v: { waiting: number }) => `これまでに${people(v.waiting)}が登録しています。あなたのリストであることを確認してください。リマインダーはこの1回だけです。`,
+      tag: "リマインダー",
+      heading: "リストがまだあなたの確認を待っています。",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `${v.date}に、${v.site ? `${v.site}の` : "ある"}登録リストが${v.email}のものかどうかをお尋ねしました。まだお返事がなく、これまでに${people(v.waiting)}が登録しています。`,
+      /** The number comes formatted for the language. */
+      cap: (v: { limit: string }) => `確認されるまで、このリストに登録できるのは最大${v.limit}人です。それを超えると、新たに登録しようとした人には、時間をおいてもう一度試すよう案内します。`,
+      notYours: (v: { notMe: string }) => `お心当たりがなければ、リンクを開いて「${v.notMe}」を選んでください。リストを停止し、登録内容を削除します。`,
+      footer: "このリストについてお送りするリマインダーはこれが最後です。リンクの有効期限は24時間です。",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -162,6 +178,23 @@ export const ja: Messages = {
       buttonUnclaimed: "ログイン",
       footer: "このメールは、保存容量が80%を超えている間、月に1回までお送りします。",
     },
+    /** To a list's owner when it passes 80% of the most people it can hold, and again when it's full (pipeline/limit-warnings.ts). Numbers come formatted. */
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `${v.list}が定員に達しました` : `${v.list}が定員に近づいています`),
+      preheader: (v: { full: boolean }): string => (v.full ? "新しい登録は受け付けられていません。" : "定員に達すると、新しい登録は受け付けられなくなります。"),
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "定員到達" : `${v.count}／${v.limit}人`),
+      heading: (v: { full: boolean }): string => (v.full ? "リストが定員に達しました。" : "リストが定員に近づいています。"),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `${v.list}には${v.limit}人が登録しており、これが登録できる上限です。新しい登録は受け付けられていません。登録しようとした人には、リストが定員に達したと表示されます。`
+          : `${v.list}には${v.count}人が登録しており、上限は${v.limit}人です。上限に達すると新しい登録は受け付けられなくなり、登録しようとした人には、リストが定員に達したと表示されます。`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `${v.email}で無料でサインインすると、リストがアカウントに移り、${v.accountLimit}人まで登録できるようになります。アカウントでは、誰が登録したかを確認し、リストをエクスポートできます。`,
+      fixAccount: "リストをエクスポートして、もう載せておく必要のない人を削除するか、リストをお使いのメール配信ツールに移してください。もっと大きなリストが必要な場合、sendm8は上限なしでセルフホストできます。",
+      buttonUnclaimed: "サインインして上限を引き上げる",
+      buttonAccount: "リストを開く",
+      footer: "このお知らせは1つのリストにつき月2回まで、定員が近づいたときと定員に達したときにお送りします。",
+    },
     digest: {
       subject: (v: { total: number }) => `sendm8ダイジェスト：新しい送信${pl(v.total, { other: `${v.total}件` })}`,
       preheader: (v: { total: number }) => `今日は新しい送信が${pl(v.total, { other: `${v.total}件` })}ありました。`,
@@ -196,6 +229,8 @@ export const ja: Messages = {
       body: "確認リンクの有効期限は24時間で、使えるのは1回だけです。次の送信があったときに、新しいリンクをお送りします。",
       resendBody: "確認リンクの有効期限は24時間です。同じアドレスに新しいリンクをお送りできます。",
       resend: "新しいリンクを送る",
+      /** Instead of body, for a list's link. */
+      listBody: "確認リンクの有効期限は24時間で、使えるのは1回だけです。次の登録があったときに、新しいリンクをお送りします。",
     },
     resend: {
       title: "新しいリンクを送信しました",
@@ -204,6 +239,8 @@ export const ja: Messages = {
       failedTitle: "リンクを送信できませんでした",
       failedHeading: "新しいリンクを送信できませんでした。",
       failedBody: "明日もう一度お試しください。または、このアドレスでsendm8にサインインしてください。フォームがあなたのアカウントに移り、届いていたメッセージが配信されます。",
+      /** Instead of failedBody, for a list. */
+      failedBodyList: "明日もう一度お試しください。または、このアドレスでsendm8にサインインしてください。リストが、これまでに登録した人とともにあなたのアカウントに移ります。",
     },
     confirm: {
       title: "フォーム送信の確認",
@@ -232,6 +269,12 @@ export const ja: Messages = {
       body: (v: { email: string }) =>
         `このフォームから${v.email}には何も届かなくなり、この件で今後メールをお送りすることもありません。受け取り待ちのメッセージは削除しました。`,
     },
+    /** Instead of declined.body when what stopped was a list, or forms and lists together. */
+    declinedList: {
+      body: (v: { email: string }) => `その登録リストは停止しました。新しい登録は受け付けず、この件で${v.email}宛てにメールをお送りすることもありません。集まった登録内容は削除しました。`,
+      mixedBody: (v: { email: string }) =>
+        `それらのフォームと登録リストは停止しました。この件で${v.email}宛てにメールをお送りすることはありません。受け取り待ちのメッセージと、リストに集まった登録内容は削除しました。`,
+    },
     unsubscribe: {
       title: "配信停止",
       heading: "このアドレスへのフォーム送信メールを停止しますか？",
@@ -242,6 +285,17 @@ export const ja: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8は今後、フォームの送信内容を${v.email}宛てに送りません。送信内容は引き続き保存されます。このアドレスでログインすると、確認やメールの再開ができます。`,
       stopForm: "このフォームを停止しますか？",
+      /** Instead of stopForm, when what waits for the address is a list. */
+      stopList: "このリストを停止しますか？",
+    },
+    /** The unsubscribe page once a no-account address has confirmed, when all it has are lists: what follows a list's confirmation is its daily summary. */
+    unsubscribeList: {
+      heading: "毎日のまとめを停止しますか？",
+      lead: (v: { email: string }) =>
+        `sendm8は、リストに登録した人数を毎日${v.email}宛てにお知らせするのをやめます。登録は引き続き受け付け、リストに保存されます。このアドレスでサインインすると、まとめを再開できます。`,
+      done: "完了。毎日のまとめは届かなくなります。",
+      doneBody: (v: { email: string }) =>
+        `sendm8は今後、毎日のまとめを${v.email}宛てに送りません。登録は引き続き受け付けます。このアドレスでサインインすると、リストの確認やまとめの再開ができます。`,
     },
     verdict: {
       title: "スパムかどうか",
@@ -277,6 +331,23 @@ export const ja: Messages = {
       claimedBody: "ログイン後、フォームの通知設定からメールのオン・オフを切り替えてください。",
       settings: "通知設定を開く",
     },
+    /** A list summary's "Stop these summaries" link: one no-account list's daily summaries, off and back on (routes/unsubscribe.ts). */
+    listSummaries: {
+      title: "このリストの毎日のまとめ",
+      stopHeading: (v: { list: string }) => `${v.list}の毎日のまとめを停止しますか？`,
+      stopLead: (v: { list: string; email: string }) =>
+        `sendm8は、${v.list}に登録した人数を毎日${v.email}宛てにお知らせするのをやめます。登録は引き続き受け付け、リストに保存されます。このリンクからいつでもまとめを再開できます。`,
+      stop: "このまとめの配信を停止",
+      offHeading: (v: { list: string }) => `${v.list}の毎日のまとめは停止中です。`,
+      offBody: (v: { email: string }) =>
+        `登録は引き続き受け付け、リストに保存されます。${v.email}でサインインすると、誰が登録したかを確認できます。気が変わったら、このリンクからいつでもまとめを再開できます。`,
+      resume: "まとめを再開する",
+      onHeading: (v: { list: string }) => `${v.list}の毎日のまとめを再開しました。`,
+      onBody: (v: { email: string }) => `登録があった日には、再び${v.email}宛てにまとめが届きます。`,
+      claimedHeading: "このリストはアカウントに移りました。",
+      claimedBody: "サインイン後、リストの設定から毎日のまとめのオン・オフを切り替えてください。",
+      dashboard: "ダッシュボードを開く",
+    },
     confirmed: {
       title: "確認しました",
       heading: "完了です。メールをお届けします。",
@@ -311,6 +382,8 @@ export const ja: Messages = {
       title: "送信できませんでした",
       heading: "うまく届きませんでした。",
       slowDown: "少しお待ちください。",
+      /** Instead of title, for a sign-up to a list. */
+      listTitle: "登録できませんでした",
     },
   },
 
@@ -343,6 +416,21 @@ export const ja: Messages = {
     field_too_large: (v: { field: string; size: string }) => `「${v.field}」欄が長すぎます（上限${v.size}）。`,
     file_too_large: (v: { file: string; size: string }) => `「${v.file}」は大きすぎます。ファイルは${v.size}までです。`,
     too_many_files: (v: { n: number }) => `送信できるファイルは${v.n}個までです。`,
+  },
+
+  /** The same refusals on a list's endpoint (`/l/`), worded for a sign-up. Codes not here read as in `visitor`. */
+  visitorList: {
+    rate_limited: "登録回数が多すぎます。1分ほどおいて、もう一度お試しください。",
+    origin_not_allowed: "このリストは、このウェブサイトからの登録を受け付けていません。",
+    blocked: "この登録はブロックされました。",
+    site_blocked: "このウェブサイトからの登録はブロックされています。",
+    tor_not_allowed: "このリストはTor経由の登録を受け付けていません。Torを使わずにもう一度お試しください。",
+    new_endpoints_paused: "新しいリストの作成は一時停止中のため、登録されませんでした。しばらくしてからもう一度お試しください。",
+    too_many_new_forms: "現在、新しいフォームとリストが多すぎるため、この新しいリストはまだ開始できず、登録されませんでした。明日もう一度お試しください。",
+    new_forms_paused: "この1時間にsendm8で新しいフォームとリストが多数作成されたため、新規作成を一時停止しており、登録されませんでした。1時間後にもう一度お試しいただくか、sendm8にログインして今すぐリストを作成してください。",
+    unconfirmed_forms_waiting: "このメールアドレスには、確認待ちの新しいフォームまたはリストがすでにあります。お送りしたメールのリンクから確認する（迷惑メールフォルダもご確認ください）か、このアドレスでsendm8にログインしてから、もう一度お試しください。",
+    inbox_declined: "このメールアドレスの所有者から、登録リストを保管しないよう依頼されています。ご本人の場合は、このアドレスでsendm8にログインしてリストを設定してください。",
+    payload_too_large: (v: { size: string }) => `登録できるサイズは${v.size}までです。`,
   },
 
   thanks: {

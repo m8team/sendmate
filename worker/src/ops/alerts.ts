@@ -14,10 +14,12 @@ export type AlertKind =
   | "signup"
   | "heard_from"
   | "form_created"
+  | "list_created"
   | "form_flagged"
   | "submission_held"
   | "system_email_failing"
   | "form_near_limit"
+  | "list_near_cap"
   | "email_suppressed"
   | "new_forms_surge"
   | "new_forms_paused"
@@ -44,10 +46,13 @@ const STYLE: Record<AlertKind, { emoji: string; colour: number }> = {
   signup: { emoji: "🎉", colour: 0x1f7a4a },
   heard_from: { emoji: "🧭", colour: 0x1f7a4a },
   form_created: { emoji: "📮", colour: 0x2b5fa8 },
+  // A list is a different product from a form, so it looks different in the channel at a glance.
+  list_created: { emoji: "📋", colour: 0x6b4fa8 },
   form_flagged: { emoji: "🚩", colour: 0xcc3117 },
   submission_held: { emoji: "✋", colour: 0xe0a100 },
   system_email_failing: { emoji: "📭", colour: 0xcc3117 },
   form_near_limit: { emoji: "📈", colour: 0xe0a100 },
+  list_near_cap: { emoji: "📋", colour: 0xe0a100 },
   email_suppressed: { emoji: "📪", colour: 0xe0a100 },
   new_forms_surge: { emoji: "🌊", colour: 0xe0a100 },
   new_forms_paused: { emoji: "🧯", colour: 0xcc3117 },

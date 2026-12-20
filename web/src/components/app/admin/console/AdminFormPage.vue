@@ -3,6 +3,9 @@
  * /app/admin/form?id=…: one form in full. Owner (linked account if any), status and why, channel
  * labels (never secrets), counts, reports, recent submissions with every request detail, and the
  * actions: disable, restore, block the owner, delete a no-account form.
+ *
+ * A sign-up list gets the same page with its own figures: people on it against its cap, sign-ups per day
+ * and the sites they came from, in place of submissions and channels it never has. Never who signed up.
  */
 import { computed, onMounted, ref } from 'vue';
 import type { AdminFormDetailDto, AdminSubmissionItem } from '@sendm8/shared';
@@ -10,7 +13,9 @@ import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
 import { setTitle } from '../../../../lib/page';
-import { ago } from '../pulse';
+import { ago, longDay, shortDay } from '../pulse';
+import Columns from '../charts/Columns.vue';
+import BarList from '../charts/BarList.vue';
 import { formStatusTag, reasonTag } from '../adminRules';
 import { useAdminAction } from '../useAdminAction';
 import AdminFrame from './AdminFrame.vue';
@@ -19,7 +24,7 @@ import RequestMeta from './RequestMeta.vue';
 import SubmissionContents from './SubmissionContents.vue';
 import { singleFlight } from './singleFlight';
 import { loadBlocks } from './blocks';
-import { bigProvider, domainOf, exactAddressBlockable, FORM_STATUS_LABELS, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
+import { bigProvider, domainOf, exactAddressBlockable, FORM_STATUS_LABELS, KIND_LABELS, kindWord, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
 
 const id = ref('');
 const detail = ref<AdminFormDetailDto | null>(null);
@@ -36,6 +41,12 @@ const { busy, run } = useAdminAction();
 
 const form = computed(() => detail.value?.form);
 const noAccount = computed(() => Boolean(form.value && !form.value.userId));
+const list = computed(() => detail.value?.list ?? null);
+/** "form" or "list", for the page's own wording. */
+const word = computed(() => kindWord(form.value?.kind));
+const n = (value: number) => value.toLocaleString('en-GB');
+const signUpsChart = computed(() => (list.value?.daily ?? []).map((d) => ({ key: d.day, label: shortDay(d.day), values: [d.signUps] })));
+const sites = computed(() => (list.value?.sites ?? []).map((s) => ({ label: s.site, value: s.signUps })));
 const when = (at: number | null) => (at ? `${new Date(at).toISOString().replace('T', ' ').slice(0, 16)} UTC` : '—');
 
 async function load() {
@@ -70,17 +81,18 @@ const more = singleFlight(async () => {
 });
 async function disable() {
   if (!disableReason.value.trim()) return document.getElementById('fd-reason')?.focus();
-  if (await run('disable', () => api.disableForm(id.value, disableReason.value), 'Form disabled.')) {
+  if (await run('disable', () => api.disableForm(id.value, disableReason.value), list.value ? 'List disabled. It takes no more sign-ups.' : 'Form disabled.')) {
     disabling.value = false;
     await load();
   }
 }
 async function restore() {
-  if (await run('restore', () => api.restoreForm(id.value), 'Form restored. Held submissions went to its inbox and its reports were resolved.')) await load();
+  const done = list.value ? 'List restored. It takes sign-ups again and its reports were resolved.' : 'Form restored. Held submissions went to its inbox and its reports were resolved.';
+  if (await run('restore', () => api.restoreForm(id.value), done)) await load();
 }
 async function remove() {
   if (deleteConfirm.value.trim() !== id.value) return document.getElementById('fd-delete')?.focus();
-  if (await run('delete', () => api.deleteUnclaimedForm(id.value), 'Form deleted.')) deleted.value = true;
+  if (await run('delete', () => api.deleteUnclaimedForm(id.value), list.value ? 'List deleted.' : 'Form deleted.')) deleted.value = true;
 }
 
 onMounted(() => {
@@ -94,7 +106,7 @@ onMounted(() => {
 <template>
   <AdminFrame page="forms" :title="form ? (form.owner ?? form.name) : 'Form'" :sub="form ? `${form.name} · ${form.id}` : undefined">
     <p v-if="deleted" class="notice notice-ok" role="status">
-      Deleted. <a href="/app/admin/forms">Back to forms</a>
+      Deleted. <a href="/app/admin/forms">Back to forms and lists</a>
     </p>
     <p v-else-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
     <div v-else-if="!detail || !form" class="skel" style="height: 16rem" aria-hidden="true"></div>
@@ -102,6 +114,11 @@ onMounted(() => {
       <section class="office-section" aria-labelledby="fd-about">
         <h2 id="fd-about" class="office-title">About</h2>
         <dl class="kv">
+          <dt>Kind</dt>
+          <dd>
+            <span class="tag" :class="form.kind === 'list' ? 'tag-kind-list' : 'tag-plain'">{{ KIND_LABELS[form.kind] }}</span>
+            <span class="muted">{{ form.kind === 'list' ? 'takes sign-ups at' : 'takes submissions at' }} <span class="mono">/{{ form.kind === 'list' ? 'l' : 'f' }}/{{ form.id }}</span></span>
+          </dd>
           <dt>Status</dt>
           <dd>
             <span class="tag" :class="formStatusTag[form.status]">{{ FORM_STATUS_LABELS[form.status] }}</span>
@@ -129,15 +146,27 @@ onMounted(() => {
           </template>
           <dt>Created</dt>
           <dd>{{ when(form.createdAt) }} ({{ ago(form.createdAt, clock) }})</dd>
-          <dt>Submissions</dt>
-          <dd class="tabular">
-            {{ detail.counts.ok }} delivered · {{ detail.counts.spam }} spam · {{ detail.counts.held }} held · {{ detail.counts.pending_challenge }} challenged · {{ detail.counts.month }} this month
-          </dd>
-          <dt>Channels</dt>
-          <dd>
-            <span v-if="!detail.channels.length" class="muted">{{ noAccount ? 'Email to the owner address' : 'None' }}</span>
-            <span v-for="ch in detail.channels" :key="ch.id" class="fd-channel"><span class="tag tag-plain">{{ ch.type }}</span> {{ ch.label }}<span v-if="!ch.enabled" class="muted"> (off)</span></span>
-          </dd>
+          <template v-if="list">
+            <dt>People</dt>
+            <dd class="tabular">
+              {{ n(list.people) }} of {{ n(list.cap) }} it can hold<span v-if="list.people >= list.cap" class="tag tag-signal fd-full">Full</span>
+            </dd>
+            <dt>Sign-ups</dt>
+            <dd class="tabular">
+              {{ n(list.last24h) }} in the last 24 hours · {{ n(list.last7d) }} in the last 7 days<template v-if="list.lastSignUpAt"> · last {{ ago(list.lastSignUpAt, clock) }}</template>
+            </dd>
+          </template>
+          <template v-else>
+            <dt>Submissions</dt>
+            <dd class="tabular">
+              {{ detail.counts.ok }} delivered · {{ detail.counts.spam }} spam · {{ detail.counts.held }} held · {{ detail.counts.pending_challenge }} challenged · {{ detail.counts.month }} this month
+            </dd>
+            <dt>Channels</dt>
+            <dd>
+              <span v-if="!detail.channels.length" class="muted">{{ noAccount ? 'Email to the owner address' : 'None' }}</span>
+              <span v-for="ch in detail.channels" :key="ch.id" class="fd-channel"><span class="tag tag-plain">{{ ch.type }}</span> {{ ch.label }}<span v-if="!ch.enabled" class="muted"> (off)</span></span>
+            </dd>
+          </template>
           <dt>Allowed sites</dt>
           <dd>
             <span v-if="!form.allowedOrigins.length" class="muted">Any</span>
@@ -171,14 +200,14 @@ onMounted(() => {
               !bigProvider(domainOf(form.owner)) && { type: 'email_domain', value: domainOf(form.owner) },
             ]"
           />
-          <a class="btn btn-ghost btn-sm" :href="liveLink({ form: form.id, window: '30d' })">Activity</a>
+          <a class="btn btn-ghost btn-sm" :href="liveLink({ form: form.id, window: '30d' }, form.kind === 'list' ? 'forms' : undefined)">Activity</a>
         </div>
         <form v-if="disabling" class="fd-reason" novalidate @submit.prevent="disable">
-          <label class="field-label" for="fd-reason">Why disable it? The owner sees this on their form.</label>
+          <label class="field-label" for="fd-reason">Why disable it? The owner sees this on their {{ word }}.</label>
           <input id="fd-reason" v-model="disableReason" class="input" maxlength="200" placeholder="phishing: collects bank logins" />
           <div class="cluster">
             <button type="button" class="btn btn-ghost btn-sm" @click="disabling = false">Cancel</button>
-            <button type="submit" class="btn btn-danger btn-sm" :aria-disabled="busy.disable ? 'true' : undefined">Disable form</button>
+            <button type="submit" class="btn btn-danger btn-sm" :aria-disabled="busy.disable ? 'true' : undefined">Disable {{ word }}</button>
           </div>
         </form>
       </section>
@@ -196,7 +225,16 @@ onMounted(() => {
         </ul>
       </section>
 
-      <section class="office-section" aria-labelledby="fd-subs">
+      <section v-if="list" class="office-section fd-list" aria-labelledby="fd-signups">
+        <h2 id="fd-signups" class="office-title">Sign-ups</h2>
+        <p class="fd-help">Counts only. Who signed up is the owner’s, and isn’t shown here. sendm8 never emails the people on a list.</p>
+        <div class="fd-list-charts">
+          <Columns title="Sign-ups per day, last 14 days" :series="[{ name: 'Sign-ups', color: 'var(--fg-muted)' }]" :rows="signUpsChart" :height="100" :format="longDay" />
+          <BarList title="Sites people signed up from" :rows="sites" empty="No sign-up named a website." />
+        </div>
+      </section>
+
+      <section v-else class="office-section" aria-labelledby="fd-subs">
         <h2 id="fd-subs" class="office-title">Recent submissions</h2>
         <p v-if="!subs.length" class="office-empty">None stored.</p>
         <ul v-else role="list" class="fd-subs">
@@ -218,12 +256,16 @@ onMounted(() => {
 
       <section v-if="noAccount" class="office-section" aria-labelledby="fd-delete-title">
         <h2 id="fd-delete-title" class="office-title">Delete</h2>
-        <p class="fd-help">
+        <p v-if="list" class="fd-help">
+          Deletes the list and everyone on it, the way an owner’s own delete does. Usually disabling is better: a disabled endpoint keeps
+          its address taken, so the same address can’t be opened again, and its history stays here.
+        </p>
+        <p v-else class="fd-help">
           Deletes the form, its submissions and stored files, the way an owner’s own delete does. Usually disabling is better: a disabled
           endpoint keeps its address taken, so the same address can’t be opened again, and its history stays here.
         </p>
         <form v-if="deleting" class="fd-reason" novalidate @submit.prevent="remove">
-          <label class="field-label" for="fd-delete">Type the form id <span class="mono">{{ form.id }}</span> to confirm</label>
+          <label class="field-label" for="fd-delete">Type the {{ word }} id <span class="mono">{{ form.id }}</span> to confirm</label>
           <input id="fd-delete" v-model="deleteConfirm" class="input mono" autocomplete="off" spellcheck="false" />
           <div class="cluster">
             <button type="button" class="btn btn-ghost btn-sm" @click="deleting = false">Cancel</button>
@@ -252,6 +294,20 @@ onMounted(() => {
   gap: 0.3rem;
   margin-inline-start: var(--s-2);
   color: var(--signal-text);
+}
+.fd-full {
+  margin-inline-start: var(--s-2);
+}
+.fd-list-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--s-5);
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .fd-list-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .fd-channel {
   display: inline-flex;

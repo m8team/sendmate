@@ -10,6 +10,7 @@ const newMessages = (n: number) => pl(n, { one: `${n} nuovo messaggio`, other: `
 /** After "Finora": "Finora si sono iscritte 3 persone." */
 const signedUp = (n: number) => pl(n, { one: `si è iscritta ${n} persona`, other: `si sono iscritte ${n} persone` });
 const newSignUps = (n: number) => pl(n, { one: `${n} nuova iscrizione`, other: `${n} nuove iscrizioni` });
+const signUps = (n: number) => pl(n, { one: `${n} iscrizione`, other: `${n} iscrizioni` });
 
 export const it: Messages = {
   languageName: "Italiano",
@@ -97,6 +98,7 @@ export const it: Messages = {
       signIn: "Accedi per vedere la tua lista",
       noEmail: "sendm8 non scrive mai alle persone della tua lista: esportala e scrivi loro dal tuo strumento di email.",
       footer: "Un’email al giorno, e solo nei giorni in cui qualcuno si iscrive.",
+      stop: "Disattiva questi riepiloghi",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `Ancora in attesa: ${messages(v.waiting)}${v.site ? ` su ${v.site}` : ""}`,
@@ -107,6 +109,18 @@ export const it: Messages = {
         `Il giorno ${v.date} ti abbiamo chiesto se ${v.email} dovesse ricevere i messaggi di un modulo${v.site ? ` su ${v.site}` : ""}. Non abbiamo avuto risposta e intanto ${thereAreWaiting(v.waiting)}.`,
       notYours: (v: { notMe: string }) => `Non è tuo? Apri il link e scegli «${v.notMe}»: il modulo verrà bloccato per sempre.`,
       footer: "È l’unico promemoria che invieremo per questo modulo. Il link scade tra 24 ore.",
+    },
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) => `Ancora in attesa: ${signUps(v.waiting)}${v.site ? ` su ${v.site}` : ""}`,
+      preheader: (v: { waiting: number }) => `Finora ${signedUp(v.waiting)}. Conferma che la lista è tua. Questo è l’unico promemoria.`,
+      tag: "Promemoria",
+      heading: "La tua lista ti sta ancora aspettando.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `Il giorno ${v.date} ti abbiamo chiesto se una lista di iscrizione${v.site ? ` su ${v.site}` : ""} fosse di ${v.email}. Non abbiamo avuto risposta e finora ${signedUp(v.waiting)}.`,
+      cap: (v: { limit: string }) =>
+        `Finché non la confermi, la lista accoglie al massimo ${v.limit} persone. Oltre quel numero, a chi prova a iscriversi viene chiesto di riprovare più tardi.`,
+      notYours: (v: { notMe: string }) => `Non è tua? Apri il link e scegli «${v.notMe}». Bloccheremo la lista e cancelleremo le sue iscrizioni.`,
+      footer: "È l’unico promemoria che invieremo per questa lista. Il link scade tra 24 ore.",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -204,6 +218,24 @@ export const it: Messages = {
       buttonUnclaimed: "Accedi",
       footer: "Ti mandiamo questa email al massimo una volta al mese, finché lo spazio è pieno oltre l’80%.",
     },
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `La lista ${v.list} è al completo` : `La lista ${v.list} è quasi al completo`),
+      preheader: (v: { full: boolean }): string =>
+        v.full ? "Le nuove iscrizioni vengono rifiutate." : "Quando sarà al completo, le nuove iscrizioni verranno rifiutate.",
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "Al completo" : `${v.count} su ${v.limit}`),
+      heading: (v: { full: boolean }): string => (v.full ? "La tua lista è al completo." : "La tua lista è quasi al completo."),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `La lista ${v.list} ha ${v.limit} persone, il massimo che può contenere. Le nuove iscrizioni vengono rifiutate: a chi prova a iscriversi viene detto che la lista è al completo.`
+          : `La lista ${v.list} ha ${v.count} persone e può contenerne ${v.limit}. Oltre quel numero, le nuove iscrizioni verranno rifiutate: a chi prova a iscriversi verrà detto che la lista è al completo.`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Accedi gratis con ${v.email} e la lista passa in un account, dove può contenere ${v.accountLimit} persone. Lì puoi vedere chi si è iscritto ed esportare la lista.`,
+      fixAccount:
+        "Esporta la lista e rimuovi chi non ha più bisogno di esserci, oppure spostala nel tuo strumento di email. Se ti serve una lista più grande, puoi ospitare sendm8 in proprio senza limite.",
+      buttonUnclaimed: "Accedi e alza il limite",
+      buttonAccount: "Apri la tua lista",
+      footer: "Inviamo questa email al massimo due volte al mese per lista: una quando è quasi al completo, una quando è al completo.",
+    },
     digest: {
       subject: (v: { total: number }) => `Il tuo riepilogo sendm8: ${newMessages(v.total)}`,
       preheader: (v: { total: number }) => `Oggi: ${newMessages(v.total)}.`,
@@ -239,6 +271,7 @@ export const it: Messages = {
       body: "I link di conferma durano 24 ore e funzionano una sola volta. Te ne arriverà uno nuovo con il prossimo messaggio.",
       resendBody: "I link di conferma durano 24 ore. Possiamo inviarne uno nuovo allo stesso indirizzo.",
       resend: "Inviami un nuovo link",
+      listBody: "I link di conferma durano 24 ore e funzionano una sola volta. Te ne arriverà uno nuovo con la prossima iscrizione.",
     },
     resend: {
       title: "Nuovo link inviato",
@@ -247,6 +280,7 @@ export const it: Messages = {
       failedTitle: "Link non inviato",
       failedHeading: "Non siamo riusciti a inviare un nuovo link.",
       failedBody: "Riprova domani. Oppure accedi a sendm8 con questo indirizzo: il modulo passa nel tuo account e i messaggi in attesa ti arrivano.",
+      failedBodyList: "Riprova domani. Oppure accedi a sendm8 con questo indirizzo: la lista passa nel tuo account, con tutte le persone che si sono iscritte.",
     },
     confirm: {
       title: "Conferma la ricezione dei messaggi",
@@ -275,6 +309,12 @@ export const it: Messages = {
       body: (v: { email: string }) =>
         `Quel modulo non può più inviare nulla a ${v.email} e non ti scriveremo più a riguardo. I messaggi in attesa sono stati eliminati.`,
     },
+    declinedList: {
+      body: (v: { email: string }) =>
+        `Quella lista di iscrizione è bloccata: non accetta più iscrizioni e non scriveremo più a ${v.email} a riguardo. Le iscrizioni raccolte sono state eliminate.`,
+      mixedBody: (v: { email: string }) =>
+        `Quei moduli e quelle liste di iscrizione sono bloccati e non scriveremo più a ${v.email} a riguardo. I messaggi in attesa e le iscrizioni raccolte dalle liste sono stati eliminati.`,
+    },
     unsubscribe: {
       title: "Annulla iscrizione",
       heading: "Non inviare più qui i messaggi dei moduli?",
@@ -285,6 +325,15 @@ export const it: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 non invierà più i messaggi dei moduli a ${v.email}. Restano salvati: accedi con questo indirizzo per leggerli o per riattivare le email.`,
       stopForm: "Bloccare questo modulo?",
+      stopList: "Bloccare questa lista?",
+    },
+    unsubscribeList: {
+      heading: "Disattivare i riepiloghi giornalieri?",
+      lead: (v: { email: string }) =>
+        `sendm8 smetterà di inviare a ${v.email} il conteggio giornaliero delle persone che si sono iscritte alla tua lista. Le persone possono ancora iscriversi e la lista le conserva. Accedi con questo indirizzo per riattivare i riepiloghi.`,
+      done: "Fatto. Niente più riepiloghi giornalieri.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 non invierà più riepiloghi giornalieri a ${v.email}. Le persone possono ancora iscriversi: accedi con questo indirizzo per vedere la lista o per riattivare i riepiloghi.`,
     },
     verdict: {
       title: "Spam o no",
@@ -320,6 +369,22 @@ export const it: Messages = {
       claimedBody: "Attiva o disattiva le sue email nelle impostazioni notifiche del modulo, dopo aver effettuato l’accesso.",
       settings: "Apri le impostazioni notifiche",
     },
+    listSummaries: {
+      title: "Riepiloghi giornalieri di questa lista",
+      stopHeading: (v: { list: string }) => `Disattivare i riepiloghi giornalieri di ${v.list}?`,
+      stopLead: (v: { list: string; email: string }) =>
+        `sendm8 smetterà di inviare a ${v.email} il conteggio giornaliero delle persone che si sono iscritte a ${v.list}. Le persone possono ancora iscriversi e la lista le conserva, e questo stesso link riattiva i riepiloghi.`,
+      stop: "Disattiva questi riepiloghi",
+      offHeading: (v: { list: string }) => `I riepiloghi giornalieri di ${v.list} sono disattivati.`,
+      offBody: (v: { email: string }) =>
+        `Le persone possono ancora iscriversi e la lista le conserva. Accedi con ${v.email} per vedere chi si è iscritto. Hai cambiato idea? Riattiva i riepiloghi qui quando vuoi, con questo stesso link.`,
+      resume: "Riattiva i riepiloghi",
+      onHeading: (v: { list: string }) => `I riepiloghi giornalieri di ${v.list} sono di nuovo attivi.`,
+      onBody: (v: { email: string }) => `${v.email} riceverà di nuovo un riepilogo nei giorni in cui qualcuno si iscrive.`,
+      claimedHeading: "Questa lista ora fa parte di un account.",
+      claimedBody: "Attiva o disattiva il suo riepilogo giornaliero nelle impostazioni della lista, dopo aver effettuato l’accesso.",
+      dashboard: "Apri la tua dashboard",
+    },
     confirmed: {
       title: "Confermato",
       heading: "Tutto a posto. La posta è in arrivo.",
@@ -354,6 +419,7 @@ export const it: Messages = {
       title: "Messaggio non inviato",
       heading: "Qualcosa non ha funzionato.",
       slowDown: "Un attimo.",
+      listTitle: "Iscrizione non inviata",
     },
   },
 
@@ -386,6 +452,24 @@ export const it: Messages = {
     field_too_large: (v: { field: string; size: string }) => `Il campo «${v.field}» è troppo lungo (max ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `«${v.file}» è troppo grande. I file non possono superare ${v.size}.`,
     too_many_files: (v: { n: number }) => `Puoi allegare al massimo ${v.n} file per invio.`,
+  },
+
+  visitorList: {
+    rate_limited: "Ehi, piano! Troppe iscrizioni, riprova tra un minuto.",
+    origin_not_allowed: "Questa lista non accetta iscrizioni da questo sito.",
+    blocked: "Questa iscrizione è stata bloccata.",
+    site_blocked: "Le iscrizioni da questo sito sono state bloccate.",
+    tor_not_allowed: "Questa lista non accetta iscrizioni fatte tramite Tor. Riprova senza Tor.",
+    new_endpoints_paused: "Le nuove liste sono in pausa per ora, quindi la tua iscrizione non è stata registrata. Riprova più tardi.",
+    too_many_new_forms:
+      "Troppi nuovi moduli e liste creati in questo momento, quindi questa nuova lista non può ancora partire e la tua iscrizione non è stata registrata. Riprova domani.",
+    new_forms_paused:
+      "Nell’ultima ora sono stati creati troppi nuovi moduli e liste su sendm8, quindi la creazione è in pausa e la tua iscrizione non è stata registrata. Riprova tra un’ora oppure accedi a sendm8 per creare subito una lista.",
+    unconfirmed_forms_waiting:
+      "Questo indirizzo email ha già nuovi moduli o liste in attesa di conferma. Confermali con i link nelle email che gli abbiamo inviato (controlla lo spam) oppure accedi a sendm8 con questo indirizzo, poi riprova.",
+    inbox_declined:
+      "Il titolare di questo indirizzo email ci ha chiesto di non gestire liste di iscrizione per suo conto. Se sei tu, accedi a sendm8 con questo indirizzo per configurare una lista.",
+    payload_too_large: (v: { size: string }) => `Le iscrizioni non possono superare ${v.size}.`,
   },
 
   thanks: {

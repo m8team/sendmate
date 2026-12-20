@@ -60,6 +60,17 @@ const newSignUps = (n: number) =>
     other: `${n} تسجيل جديد`,
   });
 
+/** "N sign-ups" as a subject (nominative). */
+const signUps = (n: number) =>
+  pl(n, {
+    zero: `${n} تسجيل`,
+    one: "تسجيل واحد",
+    two: "تسجيلان",
+    few: `${n} تسجيلات`,
+    many: `${n} تسجيلًا`,
+    other: `${n} تسجيل`,
+  });
+
 const on = (site: string | null) => (site ? ` على ${site}` : "");
 
 export const ar: Messages = {
@@ -139,6 +150,8 @@ export const ar: Messages = {
       signIn: "تسجيل الدخول لعرض قائمتك",
       noEmail: "لا يرسل sendm8 أي رسائل إلى المسجّلين في قائمتك: صدّرها وراسلهم من أداة البريد الإلكتروني الخاصة بك.",
       footer: "رسالة واحدة في اليوم، وفقط في الأيام التي يسجّل فيها أحد.",
+      /** A no-account list's footer link to turn its summaries off, and back on (page.listSummaries). */
+      stop: "أوقف هذه الملخصات",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `ما زالت بانتظارك: ${messages(v.waiting)}${on(v.site)}`,
@@ -149,6 +162,20 @@ export const ar: Messages = {
         `في ${v.date} سألنا ما إذا كان ينبغي أن يستلم العنوان ${v.email} الرسائل الواردة من نموذج${on(v.site)}. لم يصلنا ردّ بعد، و${waiting(v.waiting)}.`,
       notYours: (v: { notMe: string }) => `ليس لك؟ افتح الرابط واختر «${v.notMe}»، وسيتوقف النموذج نهائيًا.`,
       footer: "هذا هو التذكير الوحيد الذي سنرسله بشأن هذا النموذج. تنتهي صلاحية الرابط خلال 24 ساعة.",
+    },
+    /** The one reminder for a no-account list whose confirmation went unanswered while people signed up. To the owner only. */
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) => `ما زالت بانتظارك: ${signUps(v.waiting)}${on(v.site)}`,
+      preheader: (v: { waiting: number }) => `${signedUp(v.waiting)} حتى الآن. أكّد أن القائمة لك. هذا هو التذكير الوحيد.`,
+      tag: "تذكير",
+      heading: "قائمتك ما زالت بانتظارك.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `في ${v.date} سألنا ما إذا كانت قائمة تسجيل${on(v.site)} تخصّ ${v.email}. لم يصلنا ردّ بعد، و${signedUp(v.waiting)} حتى الآن.`,
+      /** The number comes formatted for the language. */
+      cap: (v: { limit: string }) =>
+        `إلى أن تؤكدها، يبقى الحد الأقصى لعدد المسجّلين في القائمة ${v.limit}. بعد ذلك يُطلب من أي شخص آخر يحاول التسجيل أن يحاول لاحقًا.`,
+      notYours: (v: { notMe: string }) => `ليست لك؟ افتح الرابط واختر «${v.notMe}». سنوقف القائمة ونحذف التسجيلات فيها.`,
+      footer: "هذا هو التذكير الوحيد الذي سنرسله بشأن هذه القائمة. تنتهي صلاحية الرابط خلال 24 ساعة.",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -249,6 +276,24 @@ export const ar: Messages = {
       buttonUnclaimed: "تسجيل الدخول",
       footer: "نرسل هذا مرة واحدة في الشهر على الأكثر، ما دامت المساحة ممتلئة بأكثر من 80%.",
     },
+    /** To a list's owner when it passes 80% of the most people it can hold, and again when it's full (pipeline/limit-warnings.ts). Numbers come formatted. */
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `امتلأت القائمة ${v.list}` : `أوشكت القائمة ${v.list} على الامتلاء`),
+      preheader: (v: { full: boolean }): string => (v.full ? "تُرفض التسجيلات الجديدة حاليًا." : "عندما تمتلئ القائمة، تُرفض التسجيلات الجديدة."),
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "ممتلئة" : `${v.count} من ${v.limit}`),
+      heading: (v: { full: boolean }): string => (v.full ? "امتلأت قائمتك." : "أوشكت قائمتك على الامتلاء."),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `بلغ عدد المسجّلين في القائمة ${v.list} ${v.limit}، وهو أقصى ما يمكنها استيعابه. تُرفض التسجيلات الجديدة حاليًا: يُقال لمن يحاول التسجيل إن القائمة ممتلئة.`
+          : `عدد المسجّلين في القائمة ${v.list} الآن ${v.count}، ويمكنها استيعاب ${v.limit}. بعد ذلك تُرفض التسجيلات الجديدة: يُقال لمن يحاول التسجيل إن القائمة ممتلئة.`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `سجّل الدخول مجانًا بـ ${v.email} لتنتقل القائمة إلى حساب، حيث يرتفع الحد الأقصى لعدد المسجّلين فيها إلى ${v.accountLimit}. ويمكنك هناك أن ترى من سجّل وتصدّر القائمة.`,
+      fixAccount:
+        "صدّر القائمة واحذف منها من لم يعد بحاجة إلى البقاء فيها، أو انقلها إلى أداة البريد الإلكتروني الخاصة بك. وإذا احتجت إلى قائمة أكبر، يمكنك استضافة sendm8 بنفسك من دون هذا الحدّ.",
+      buttonUnclaimed: "تسجيل الدخول ورفع الحد",
+      buttonAccount: "افتح قائمتك",
+      footer: "نرسل هذا مرتين على الأكثر في الشهر لكل قائمة: مرة عندما تقترب من الامتلاء، ومرة عندما تمتلئ.",
+    },
     digest: {
       subject: (v: { total: number }) => `ملخصك من sendm8: ${newMessages(v.total)}`,
       preheader: (v: { total: number }) => `${newMessages(v.total)} اليوم.`,
@@ -283,6 +328,8 @@ export const ar: Messages = {
       body: "روابط التأكيد صالحة لمدة 24 ساعة ولمرة واحدة فقط. سيُرسَل رابط جديد مع الرسالة التالية.",
       resendBody: "تبقى روابط التأكيد صالحة لمدة 24 ساعة. يمكننا إرسال رابط جديد إلى العنوان نفسه.",
       resend: "أرسلوا لي رابطًا جديدًا",
+      /** Instead of body, for a list's link. */
+      listBody: "روابط التأكيد صالحة لمدة 24 ساعة ولمرة واحدة فقط. سيُرسَل رابط جديد مع التسجيل التالي.",
     },
     resend: {
       title: "أُرسل رابط جديد",
@@ -291,6 +338,8 @@ export const ar: Messages = {
       failedTitle: "لم يُرسَل الرابط",
       failedHeading: "تعذّر علينا إرسال رابط جديد.",
       failedBody: "حاول مرة أخرى غدًا. أو سجّل الدخول إلى sendm8 بهذا العنوان: سينتقل النموذج إلى حسابك وستصلك الرسائل المنتظرة.",
+      /** Instead of failedBody, for a list. */
+      failedBodyList: "حاول مرة أخرى غدًا. أو سجّل الدخول إلى sendm8 بهذا العنوان: ستنتقل القائمة إلى حسابك مع كل من سجّل فيها.",
     },
     confirm: {
       title: "تأكيد استلام رسائل النموذج",
@@ -315,9 +364,16 @@ export const ar: Messages = {
     },
     declined: {
       title: "تم الإيقاف",
-      heading: "تم. أُوقف النموذج.",
+      heading: "تم. أُوقف.",
       body: (v: { email: string }) =>
         `لم يعد بإمكان هذا النموذج إرسال أي شيء إلى ${v.email}، ولن نراسلك بشأنه مرة أخرى. وحُذفت الرسائل التي كانت في الانتظار.`,
+    },
+    /** Instead of declined.body when what stopped was a list, or forms and lists together. */
+    declinedList: {
+      body: (v: { email: string }) =>
+        `أُوقفت قائمة التسجيل هذه: لم تعد تستقبل تسجيلات، ولن نراسل ${v.email} بشأنها مرة أخرى. وحُذفت التسجيلات التي جمعتها.`,
+      mixedBody: (v: { email: string }) =>
+        `أُوقفت هذه النماذج وقوائم التسجيل، ولن نراسل ${v.email} بشأنها مرة أخرى. وحُذفت الرسائل التي كانت في الانتظار والتسجيلات التي جمعتها القوائم.`,
     },
     unsubscribe: {
       title: "إلغاء الاشتراك",
@@ -329,6 +385,17 @@ export const ar: Messages = {
       doneBody: (v: { email: string }) =>
         `لن يرسل sendm8 رسائل النماذج إلى ${v.email} بعد الآن. ستبقى محفوظة: سجّل الدخول بهذا العنوان لقراءتها أو لإعادة تشغيل الرسائل.`,
       stopForm: "هل نوقف هذا النموذج؟",
+      /** Instead of stopForm, when what waits for the address is a list. */
+      stopList: "هل نوقف هذه القائمة؟",
+    },
+    /** The unsubscribe page once a no-account address has confirmed, when all it has are lists: what follows a list's confirmation is its daily summary. */
+    unsubscribeList: {
+      heading: "هل نوقف الملخصات اليومية؟",
+      lead: (v: { email: string }) =>
+        `سيتوقف sendm8 عن إرسال العدد اليومي للمسجّلين في قائمتك إلى ${v.email}. سيظل بإمكان الناس التسجيل، وستحتفظ بهم القائمة. سجّل الدخول بهذا العنوان لإعادة تشغيل الملخصات.`,
+      done: "تم. لن تصلك ملخصات يومية بعد الآن.",
+      doneBody: (v: { email: string }) =>
+        `لن يرسل sendm8 الملخصات اليومية إلى ${v.email} بعد الآن. سيظل بإمكان الناس التسجيل: سجّل الدخول بهذا العنوان لعرض القائمة أو لإعادة تشغيل الملخصات.`,
     },
     verdict: {
       title: "عشوائي أم لا",
@@ -364,6 +431,23 @@ export const ar: Messages = {
       claimedBody: "شغّل رسائله أو أوقفها من إعدادات الإشعارات الخاصة بالنموذج بعد تسجيل الدخول.",
       settings: "افتح إعدادات الإشعارات",
     },
+    /** A list summary's "Stop these summaries" link: one no-account list's daily summaries, off and back on (routes/unsubscribe.ts). */
+    listSummaries: {
+      title: "الملخصات اليومية لهذه القائمة",
+      stopHeading: (v: { list: string }) => `هل نوقف الملخصات اليومية للقائمة ${v.list}؟`,
+      stopLead: (v: { list: string; email: string }) =>
+        `سيتوقف sendm8 عن إرسال العدد اليومي للمسجّلين في القائمة ${v.list} إلى ${v.email}. سيظل بإمكان الناس التسجيل وستحتفظ بهم القائمة، ويعيد هذا الرابط نفسه تشغيل الملخصات.`,
+      stop: "أوقف هذه الملخصات",
+      offHeading: (v: { list: string }) => `الملخصات اليومية للقائمة ${v.list} متوقفة.`,
+      offBody: (v: { email: string }) =>
+        `سيظل بإمكان الناس التسجيل وستحتفظ بهم القائمة. سجّل الدخول بـ ${v.email} لترى من سجّل. غيّرت رأيك؟ أعد تشغيل الملخصات من هنا في أي وقت بالرابط نفسه.`,
+      resume: "أعد تشغيل الملخصات",
+      onHeading: (v: { list: string }) => `عادت الملخصات اليومية للقائمة ${v.list} إلى العمل.`,
+      onBody: (v: { email: string }) => `سيصل ملخص إلى ${v.email} من جديد في الأيام التي يسجّل فيها أحد.`,
+      claimedHeading: "أصبحت هذه القائمة ضمن حساب الآن.",
+      claimedBody: "شغّل ملخصها اليومي أو أوقفه من إعدادات القائمة بعد تسجيل الدخول.",
+      dashboard: "افتح لوحة التحكم",
+    },
     confirmed: {
       title: "تم التأكيد",
       heading: "تمام. البريد في طريقه إليك.",
@@ -398,6 +482,8 @@ export const ar: Messages = {
       title: "لم تُرسَل الرسالة",
       heading: "لم يتم الإرسال.",
       slowDown: "مهلًا لحظة.",
+      /** Instead of title, for a sign-up to a list. */
+      listTitle: "لم يُرسَل التسجيل",
     },
   },
 
@@ -438,6 +524,23 @@ export const ar: Messages = {
         many: `${v.n} ملفًا`,
         other: `${v.n} ملف`,
       })} بالرسالة.`,
+  },
+
+  /** The same refusals on a list's endpoint (`/l/`), worded for a sign-up. Codes not here read as in `visitor`. */
+  visitorList: {
+    rate_limited: "مهلًا! محاولات تسجيل كثيرة جدًا. يُرجى المحاولة بعد دقيقة.",
+    origin_not_allowed: "لا تقبل هذه القائمة تسجيلات من هذا الموقع.",
+    blocked: "تم حظر هذا التسجيل.",
+    site_blocked: "تم حظر التسجيلات المرسلة من هذا الموقع.",
+    tor_not_allowed: "لا تقبل هذه القائمة التسجيل عبر Tor. يُرجى المحاولة مرة أخرى بدون Tor.",
+    new_endpoints_paused: "تم إيقاف إنشاء القوائم الجديدة مؤقتًا، لذا لم يتم تسجيلك. يُرجى المحاولة لاحقًا.",
+    too_many_new_forms: "عدد كبير جدًا من النماذج والقوائم الجديدة حاليًا، لذا لا يمكن لهذه القائمة الجديدة أن تبدأ بعد، ولم يتم تسجيلك. يُرجى المحاولة غدًا.",
+    new_forms_paused:
+      "أُنشئ عدد كبير جدًا من النماذج والقوائم الجديدة على sendm8 خلال الساعة الأخيرة، لذا أُوقف إنشاء الجديد منها مؤقتًا، ولم يتم تسجيلك. حاول مرة أخرى بعد ساعة، أو سجّل الدخول إلى sendm8 لإنشاء قائمة الآن.",
+    unconfirmed_forms_waiting:
+      "لدى عنوان البريد الإلكتروني هذا نماذج أو قوائم جديدة بانتظار التأكيد. أكّدها عبر الروابط في الرسائل التي أرسلناها إليه (تحقّق من مجلد الرسائل غير المرغوب فيها)، أو سجّل الدخول إلى sendm8 بهذا العنوان، ثم حاول مرة أخرى.",
+    inbox_declined: "طلب صاحب عنوان البريد الإلكتروني هذا ألا نحتفظ بقوائم تسجيل من أجله. إن كنت أنت، فسجّل الدخول إلى sendm8 بهذا العنوان لإعداد قائمة.",
+    payload_too_large: (v: { size: string }) => `الحد الأقصى لحجم التسجيل ${v.size}.`,
   },
 
   thanks: {

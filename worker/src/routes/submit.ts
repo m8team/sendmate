@@ -594,11 +594,12 @@ function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pe
   return c.redirect(thanks.toString(), 303);
 }
 
-export function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError): Response {
+/** A failed post, as JSON or as a page. `list` for a sign-up to a list (`/l/`): its wording, never a form's. */
+export function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError, opts: { list?: boolean } = {}): Response {
   // Visitors' browsers say which language they read; scripts and agents send no Accept-Language and get English.
   const locale = requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
-  const fields = error.fields.map((f) => ({ ...f, message: visitorMessage(locale, f.code, error.params, f.message) }));
-  const message = error.code === "invalid_fields" ? [...new Set(fields.map((f) => f.message))].join(" ") : visitorMessage(locale, error.code, error.params, error.message);
+  const fields = error.fields.map((f) => ({ ...f, message: visitorMessage(locale, f.code, error.params, f.message, opts) }));
+  const message = error.code === "invalid_fields" ? [...new Set(fields.map((f) => f.message))].join(" ") : visitorMessage(locale, error.code, error.params, error.message, opts);
   if (json) {
     const body: SubmitFailure = { ok: false, error: { code: error.code, message }, ...(fields.length && { errors: fields }) };
     return new Response(JSON.stringify(body), {
@@ -611,7 +612,7 @@ export function failure(c: Ctx, json: boolean, form: FormRow | undefined, error:
   const page = renderPage({
     status: error.status,
     locale,
-    title: t.error.title,
+    title: opts.list ? t.error.listTitle : t.error.title,
     heading: error.status === 429 ? t.error.slowDown : t.error.heading,
     body: `<p>${escapeHtml(message)}</p>
 ${back ? `<div class="actions">${pageLink(t.goBack, back.toString())}</div>` : ""}`,

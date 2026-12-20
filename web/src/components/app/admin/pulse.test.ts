@@ -14,12 +14,12 @@ describe('change', () => {
 
 describe('tiles', () => {
   const totals = (over: Partial<PulseTotals> = {}): PulseTotals => ({
-    delivered: 0, spam: 0, forms: 0, formsNoAccount: 0, accounts: 0, activeForms: 0, liveForms: 0, emails: 0, bounces: 0, ...over,
+    delivered: 0, spam: 0, forms: 0, formsNoAccount: 0, lists: 0, signUps: 0, accounts: 0, activeForms: 0, liveForms: 0, emails: 0, bounces: 0, ...over,
   });
   const pulse: AdminPulseDto = {
     days: 7,
-    allTime: { accounts: 10, forms: 20, submissions: 300 },
-    current: totals({ delivered: 90, spam: 10, forms: 8, formsNoAccount: 6, emails: 100, bounces: 3 }),
+    allTime: { accounts: 10, forms: 20, submissions: 300, lists: 2, people: 40 },
+    current: totals({ delivered: 90, spam: 10, forms: 8, formsNoAccount: 6, lists: 2, signUps: 1, emails: 100, bounces: 3 }),
     previous: totals({ delivered: 60, spam: 15, forms: 4, emails: 80, bounces: 1 }),
     daily: [],
     weeklyActive: [],
@@ -34,6 +34,8 @@ describe('tiles', () => {
     const byKey = Object.fromEntries(tiles(pulse).map((t) => [t.key, t]));
     expect(byKey.delivered).toMatchObject({ value: '90', delta: { text: '+50%', good: true } });
     expect(byKey.forms).toMatchObject({ value: '8', sub: '6 without an account' });
+    // Lists apart from forms, with the people who signed up to any list.
+    expect(byKey.lists).toMatchObject({ value: '2', sub: '1 person signed up', delta: { text: 'new' } });
     // Spam 10 of 100 now, 15 of 75 before: the rate fell, which is good.
     expect(byKey.spam).toMatchObject({ value: '10.0%', delta: { up: false, good: true } });
     // Bounces 3 of 100 now against 1 of 80: up, which is bad.

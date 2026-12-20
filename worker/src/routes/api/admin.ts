@@ -40,7 +40,8 @@ adminRoutes.get("/growth", async (c) => {
   const [counts, sources, recent, named, via, mcp] = (await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT (SELECT count(*) FROM user) AS users, (SELECT count(*) FROM user WHERE created_at >= ?1) AS usersLast7d,
-              (SELECT count(*) FROM forms) AS forms, (SELECT count(*) FROM forms WHERE created_at >= ?1) AS formsLast7d`,
+              (SELECT count(*) FROM forms WHERE kind = 'form') AS forms, (SELECT count(*) FROM forms WHERE kind = 'form' AND created_at >= ?1) AS formsLast7d,
+              (SELECT count(*) FROM forms WHERE kind = 'list') AS lists, (SELECT count(*) FROM forms WHERE kind = 'list' AND created_at >= ?1) AS listsLast7d`,
     ).bind(week),
     c.env.DB.prepare(`SELECT heard_from AS source, count(*) AS count FROM user_settings WHERE heard_from IS NOT NULL GROUP BY heard_from ORDER BY count DESC`),
     c.env.DB.prepare(
@@ -83,7 +84,7 @@ adminRoutes.get("/growth", async (c) => {
     sites.set(row.host, site);
   }
 
-  const total = counts.results[0] as { users: number; usersLast7d: number; forms: number; formsLast7d: number };
+  const total = counts.results[0] as { users: number; usersLast7d: number; forms: number; formsLast7d: number; lists: number; listsLast7d: number };
   const data: AdminGrowthDto = {
     ...total,
     liveForms30d: new Set(live.map((r) => r.formId)).size,
@@ -144,7 +145,8 @@ adminRoutes.get("/pulse", async (c) => {
        FROM submissions WHERE id >= ?1 GROUP BY day`,
     ).bind(ulidFloor(prevStart)),
     db.prepare(
-      `SELECT ${dayOf("created_at")} AS day, count(*) AS forms, sum(owner_email IS NOT NULL) AS formsNoAccount
+      // Forms and lists apart: a list never gets a submission, so counted as a form it would look like a dud.
+      `SELECT ${dayOf("created_at")} AS day, sum(kind = 'form') AS forms, sum(kind = 'form' AND owner_email IS NOT NULL) AS formsNoAccount, sum(kind = 'list') AS lists
        FROM forms WHERE created_at >= ?1 GROUP BY day`,
     ).bind(prevStart),
     db.prepare(`SELECT ${dayOf("created_at")} AS day, count(*) AS accounts FROM user WHERE created_at >= ?1 GROUP BY day`).bind(prevStart),
@@ -155,6 +157,8 @@ adminRoutes.get("/pulse", async (c) => {
        WHERE scope = 'system_email' AND scope_id = 'all' AND day >= ?1 GROUP BY day`,
     ).bind(dayKey(prevStart)),
     db.prepare(`SELECT ${dayOf("created_at")} AS day, count(*) AS bounces FROM email_suppressions WHERE created_at >= ?1 GROUP BY day`).bind(prevStart),
+    // Sign-up ids are ULIDs too, so the period is a range on the primary key.
+    db.prepare(`SELECT ${dayOf("created_at")} AS day, count(*) AS signUps FROM subscribers WHERE id >= ?1 GROUP BY day`).bind(ulidFloor(prevStart)),
     // Delivered submissions with what's needed to tell a live form: the site and whether the owner sent it.
     db.prepare(
       `SELECT s.form_id AS formId, s.created_at AS createdAt, json_extract(s.meta, '$.referrer') AS referrer,
@@ -170,7 +174,7 @@ adminRoutes.get("/pulse", async (c) => {
     db.prepare(
       `SELECT id, status, user_id IS NOT NULL AS account,
               EXISTS (SELECT 1 FROM submissions s WHERE s.form_id = forms.id AND s.status = 'ok') AS submitted
-       FROM forms WHERE created_at >= ?1`,
+       FROM forms WHERE created_at >= ?1 AND kind = 'form'`,
     ).bind(start),
     db.prepare(
       `SELECT coalesce(json_extract(meta, '$.country'), '??') AS country, count(*) AS submissions
@@ -183,13 +187,15 @@ adminRoutes.get("/pulse", async (c) => {
     ).bind(start),
     db.prepare(
       `SELECT u.id, u.name, u.email, u.created_at AS createdAt,
-              (SELECT count(*) FROM forms f WHERE f.user_id = u.id) AS forms,
+              (SELECT count(*) FROM forms f WHERE f.user_id = u.id AND f.kind = 'form') AS forms,
+              (SELECT count(*) FROM forms f WHERE f.user_id = u.id AND f.kind = 'list') AS lists,
               (SELECT count(*) FROM channels ch JOIN forms f ON f.id = ch.form_id WHERE f.user_id = u.id) AS channels,
               us.heard_from AS heardFrom, us.heard_from_detail AS heardFromDetail, us.locale
        FROM user u LEFT JOIN user_settings us ON us.user_id = u.id ORDER BY u.created_at DESC LIMIT 12`,
     ),
     db.prepare(
-      `SELECT f.id, coalesce(u.email, f.owner_email) AS owner, f.user_id IS NOT NULL AS account, f.status, f.created_at AS createdAt,
+      `SELECT f.id, f.kind, coalesce(u.email, f.owner_email) AS owner, f.user_id IS NOT NULL AS account, f.status, f.created_at AS createdAt,
+              CASE WHEN f.kind = 'list' THEN f.subscriber_count END AS people,
               (SELECT count(*) FROM submissions s WHERE s.form_id = f.id AND s.status = 'ok') AS submissions,
               (SELECT json_extract(s.meta, '$.referrer') FROM submissions s WHERE s.form_id = f.id AND s.status = 'ok'
                  AND json_extract(s.meta, '$.referrer') IS NOT NULL AND json_extract(s.meta, '$.referrer') NOT LIKE '%localhost%'
@@ -199,21 +205,24 @@ adminRoutes.get("/pulse", async (c) => {
                  AND json_extract(s.meta, '$.special._via') IS NOT NULL LIMIT 1) AS via
        FROM forms f LEFT JOIN user u ON u.id = f.user_id ORDER BY f.created_at DESC LIMIT 12`,
     ),
-    db.prepare(`SELECT (SELECT count(*) FROM user) AS accounts, (SELECT count(*) FROM forms) AS forms, (SELECT count(*) FROM submissions WHERE status = 'ok') AS submissions`),
+    db.prepare(
+      `SELECT (SELECT count(*) FROM user) AS accounts, (SELECT count(*) FROM forms WHERE kind = 'form') AS forms, (SELECT count(*) FROM submissions WHERE status = 'ok') AS submissions,
+              (SELECT count(*) FROM forms WHERE kind = 'list') AS lists, (SELECT coalesce(sum(subscriber_count), 0) FROM forms WHERE kind = 'list') AS people`,
+    ),
   ])) as D1Result[];
   type Rows = Record<string, unknown>[];
-  const [subs, formsByDay, accounts, emails, bounces, delivered, weekly, created, countries, languages, recentAccounts, recentForms, allTime] = results.map(
+  const [subs, formsByDay, accounts, emails, bounces, signUps, delivered, weekly, created, countries, languages, recentAccounts, recentForms, allTime] = results.map(
     (r) => r.results as Rows,
-  ) as [Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows];
+  ) as [Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows];
 
   // Every day of both periods, zero-filled, so the chart has no gaps and the totals add up.
   type Day = AdminPulseDto["daily"][number];
   const byDay = new Map<string, Day>();
   for (let t = prevStart; t <= today; t += DAY) {
     const day = dayKey(t);
-    byDay.set(day, { day, delivered: 0, spam: 0, forms: 0, formsNoAccount: 0, accounts: 0, emails: 0, bounces: 0 });
+    byDay.set(day, { day, delivered: 0, spam: 0, forms: 0, formsNoAccount: 0, lists: 0, signUps: 0, accounts: 0, emails: 0, bounces: 0 });
   }
-  for (const rows of [subs, formsByDay, accounts, emails, bounces]) {
+  for (const rows of [subs, formsByDay, accounts, emails, bounces, signUps]) {
     for (const { day, ...counts } of rows) {
       const target = byDay.get(String(day));
       if (target) Object.assign(target, Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, Number(v) || 0])));
@@ -234,6 +243,8 @@ adminRoutes.get("/pulse", async (c) => {
       spam: sum("spam"),
       forms: sum("forms"),
       formsNoAccount: sum("formsNoAccount"),
+      lists: sum("lists"),
+      signUps: sum("signUps"),
       accounts: sum("accounts"),
       activeForms: formsIn(delivered as Sub[], from, to),
       liveForms: formsIn(live, from, to),
@@ -272,8 +283,9 @@ adminRoutes.get("/pulse", async (c) => {
     countries: countries as AdminPulseDto["countries"],
     languages: languages as AdminPulseDto["languages"],
     recentAccounts: recentAccounts as AdminPulseDto["recentAccounts"],
-    recentForms: (recentForms as RecentForm[]).map(({ referrer, account, ...form }) => ({
+    recentForms: (recentForms as RecentForm[]).map(({ referrer, account, people, ...form }) => ({
       ...form,
+      people: form.kind === "list" ? Number(people) || 0 : null,
       account: Boolean(account),
       site: publicHost(referrer, appHost),
     })),
@@ -399,7 +411,7 @@ adminRoutes.get("/reports", async (c) => {
     reporterEmail: report.reporterEmail,
     createdAt: report.createdAt,
     resolvedAt: report.resolvedAt,
-    form: form ? { id: form.id, name: form.name, status: form.status, flaggedReason: form.flaggedReason, ownerEmail: ownerEmail ?? form.ownerEmail } : null,
+    form: form ? { id: form.id, name: form.name, kind: form.kind, status: form.status, flaggedReason: form.flaggedReason, ownerEmail: ownerEmail ?? form.ownerEmail } : null,
   }));
   return c.json({ data });
 });
@@ -509,40 +521,50 @@ const entrySchema = z.object({
   confirm: z.string().trim().toLowerCase().max(254).optional(),
 });
 
-/** No-account forms on a domain: those a domain block would cut off. A scan of forms, which is small. */
-async function formsOnDomain(env: Env, domain: string) {
-  const row = await env.DB.prepare(`SELECT count(*) AS n FROM forms WHERE user_id IS NULL AND owner_inbox LIKE ?1 ESCAPE '!'`)
+/** No-account forms and lists on a domain: those a domain block would cut off. A scan of forms, which is small. */
+async function formsOnDomain(env: Env, domain: string): Promise<{ forms: number; lists: number }> {
+  const row = await env.DB.prepare(
+    `SELECT coalesce(sum(kind = 'form'), 0) AS forms, coalesce(sum(kind = 'list'), 0) AS lists FROM forms WHERE user_id IS NULL AND owner_inbox LIKE ?1 ESCAPE '!'`,
+  )
     .bind(`%@${domain.replace(/[!%_]/g, (ch) => `!${ch}`)}`)
-    .first<{ n: number }>();
-  return row?.n ?? 0;
+    .first<{ forms: number; lists: number }>();
+  return { forms: row?.forms ?? 0, lists: row?.lists ?? 0 };
 }
 
 /**
- * Forms that got a submission from `site` or a subdomain of it in the last 7 days: those a site block
- * would cut off. The same site rule as the console's site filter, over a week of submissions.
+ * Forms that got a submission from `site` or a subdomain of it in the last 7 days, and lists that got a
+ * sign-up from it: those a site block would cut off. The same site rule as the console's site filter, over
+ * a week of submissions and a week of sign-ups (a sign-up's page is its stored source).
  */
-async function formsFromSite(env: Env, site: string) {
+async function formsFromSite(env: Env, site: string): Promise<{ forms: number; lists: number }> {
+  const since = ulidFloor(Date.now() - 7 * DAY);
   const ref = "lower(json_extract(meta, '$.referrer'))";
-  const row = await env.DB.prepare(`SELECT count(DISTINCT form_id) AS n FROM submissions WHERE id >= ?1 AND instr(${ref}, ?2) > 0 AND '.' || ${hostSql(ref)} LIKE ?3`)
-    .bind(ulidFloor(Date.now() - 7 * DAY), site, `%.${site}`)
-    .first<{ n: number }>();
-  return row?.n ?? 0;
+  const source = "lower(source)";
+  const [forms, lists] = await env.DB.batch<{ n: number }>([
+    env.DB.prepare(`SELECT count(DISTINCT form_id) AS n FROM submissions WHERE id >= ?1 AND instr(${ref}, ?2) > 0 AND '.' || ${hostSql(ref)} LIKE ?3`).bind(since, site, `%.${site}`),
+    env.DB.prepare(`SELECT count(DISTINCT list_id) AS n FROM subscribers WHERE id >= ?1 AND instr(${source}, ?2) > 0 AND '.' || ${hostSql(source)} LIKE ?3`).bind(since, site, `%.${site}`),
+  ]);
+  return { forms: forms!.results[0]?.n ?? 0, lists: lists!.results[0]?.n ?? 0 };
 }
+
+/** ", and 2 lists" after a count of forms, or nothing when there are no lists. */
+const andLists = (n: number, what = "") => (n ? ` and ${n} ${what}${n === 1 ? "list" : "lists"}` : "");
 
 /**
  * What a block would cut off, for the Blocks page to show before it asks for confirmation: `domain=` for
- * an email domain (no-account forms on it), `site=` for a website (forms it sent submissions to this week).
+ * an email domain (no-account forms and lists on it), `site=` for a website (forms it sent submissions to,
+ * and lists it sent sign-ups to, this week). `forms` counts forms only; `lists` counts lists.
  */
 adminRoutes.get("/blocklist/impact", async (c) => {
   const rawSite = c.req.query("site");
   if (rawSite !== undefined) {
     const site = normaliseSite(rawSite);
     if (!site) throw new ApiError(422, "invalid_site", "Give a website hostname, like example.com or shop.example.com.");
-    return c.json({ data: { site, sharedSuffix: sharedHostingSuffix(site), forms: await formsFromSite(c.env, site) } });
+    return c.json({ data: { site, sharedSuffix: sharedHostingSuffix(site), ...(await formsFromSite(c.env, site)) } });
   }
   const domain = (c.req.query("domain") ?? "").trim().toLowerCase().replace(/^@/, "").replace(/\.+$/, "");
   if (!domain) throw new ApiError(422, "validation_failed", "domain: required");
-  return c.json({ data: { domain, bigProvider: bigMailProvider(domain), forms: await formsOnDomain(c.env, domain) } });
+  return c.json({ data: { domain, bigProvider: bigMailProvider(domain), ...(await formsOnDomain(c.env, domain)) } });
 });
 
 /**
@@ -566,20 +588,22 @@ adminRoutes.post("/blocklist", async (c) => {
   const value = await blockValue(c.env, input.type, input.value);
   // A big provider's domain would refuse a large share of honest traffic, so it has to be typed out twice.
   if (type === "email_domain" && bigMailProvider(value) && input.confirm?.replace(/^@/, "") !== value) {
-    const n = await formsOnDomain(c.env, value);
+    const { forms: n, lists } = await formsOnDomain(c.env, value);
     throw new ApiError(
       422,
       "confirm_required",
-      `${value} is a big mail provider. Blocking it cuts off ${n} no-account ${n === 1 ? "form" : "forms"} on it and refuses every visitor who gives a ${value} address. Send the domain again as "confirm" to block it anyway.`,
+      `${value} is a big mail provider. Blocking it cuts off ${n} no-account ${n === 1 ? "form" : "forms"}${andLists(lists, "no-account ")} on it and refuses every visitor who gives a ${value} address. Send the domain again as "confirm" to block it anyway.`,
     );
   }
   // A shared hosting suffix covers every unrelated site under it, so it's typed out twice too.
   if (type === "site" && sharedHostingSuffix(value) && input.confirm !== value) {
-    const n = await formsFromSite(c.env, value);
+    const { forms: n, lists } = await formsFromSite(c.env, value);
     throw new ApiError(
       422,
       "confirm_required",
-      `${value} is shared by many unrelated sites. Blocking it refuses submissions from every site on it: ${n} ${n === 1 ? "form" : "forms"} got one from there in the last 7 days. Send ${value} again as "confirm" to block it anyway.`,
+      lists
+        ? `${value} is shared by many unrelated sites. Blocking it refuses submissions and sign-ups from every site on it: ${n} ${n === 1 ? "form" : "forms"} got a submission and ${lists} ${lists === 1 ? "list" : "lists"} got a sign-up from there in the last 7 days. Send ${value} again as "confirm" to block it anyway.`
+        : `${value} is shared by many unrelated sites. Blocking it refuses submissions from every site on it: ${n} ${n === 1 ? "form" : "forms"} got one from there in the last 7 days. Send ${value} again as "confirm" to block it anyway.`,
     );
   }
   await getDb(c.env)

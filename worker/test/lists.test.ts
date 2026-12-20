@@ -402,7 +402,8 @@ const sources = import.meta.glob("../src/**/*.ts", { query: "?raw", import: "def
 
 describe("no code path from a subscriber's address to the email sender", () => {
   /** Modules that may both handle subscriber rows and send email, because they never read a subscriber's address. */
-  const MAY_SEND = ["../src/pipeline/zero-signup.ts", "../src/pipeline/list-summary.ts"];
+  // limit-warnings.ts reads only the page a list's latest sign-up came from (subscribers.source), for its cap warning.
+  const MAY_SEND = ["../src/pipeline/zero-signup.ts", "../src/pipeline/list-summary.ts", "../src/pipeline/limit-warnings.ts"];
   const SENDS = /from "(\.\.\/)+email\/(sender|resend)"|from "\.\/(sender|resend)"/;
   const READS_ADDRESS = /subscribers\.email\b|\bs\.email\b|subscribers\.\*|SELECT \* FROM subscribers/i;
 

@@ -53,7 +53,12 @@ export function alertHeardFrom(env: AlertEnv, user: { name: string }, source: He
   });
 }
 
-export function alertFormCreated(env: AlertEnv, form: Pick<FormRow, "id" | "name" | "ownerEmail">, via: { ownerEmail: string | null; endpoint: "dashboard" | "email"; site?: string | null }) {
+export function alertFormCreated(
+  env: AlertEnv,
+  form: Pick<FormRow, "id" | "name" | "ownerEmail" | "kind">,
+  via: { ownerEmail: string | null; endpoint: "dashboard" | "email"; site?: string | null },
+) {
+  if (form.kind === "list") return alertListCreated(env, form, via);
   const zeroSignup = via.endpoint === "email";
   notifyOpsLater(env, {
     kind: "form_created",
@@ -68,16 +73,43 @@ export function alertFormCreated(env: AlertEnv, form: Pick<FormRow, "id" | "name
   });
 }
 
-export function alertFormFlagged(env: AlertEnv, form: Pick<FormRow, "id" | "name">, reporters: number, reason: string) {
+/**
+ * A new sign-up list: its own kind, title and look, so the channel never shows a list as a form. A list
+ * keeps sign-ups and sends nothing, so the useful facts are its /l/ endpoint, its owner and where its first
+ * sign-up came from.
+ */
+function alertListCreated(env: AlertEnv, list: Pick<FormRow, "id" | "name">, via: { ownerEmail: string | null; endpoint: "dashboard" | "email"; site?: string | null }) {
+  const zeroSignup = via.endpoint === "email";
+  notifyOpsLater(env, {
+    kind: "list_created",
+    title: zeroSignup ? "New no-account sign-up list (waiting for confirmation)" : "New sign-up list",
+    fields: [
+      // A no-account list is named after its owner's address, so only the endpoint is shown.
+      { name: "List", value: zeroSignup ? listEndpoint(list.id) : `${plain(list.name, 100)} (${listEndpoint(list.id)})` },
+      { name: "Owner", value: maskEmail(via.ownerEmail) },
+      ...(via.site ? [{ name: "First sign-up from", value: plain(via.site, 100) }] : []),
+    ],
+    path: adminFormPath(list.id),
+  });
+}
+
+const listEndpoint = (id: string) => `/l/${id}`;
+
+/** How an alert names a form or a list: "List" or "Form", then its name (in an account) and id, or its endpoint. */
+function subjectField(form: Pick<FormRow, "id" | "name" | "kind"> & { userId?: string | null }, named = true) {
+  if (form.kind === "list") {
+    return { name: "List", value: named ? `${plain(form.name, 100)} (${listEndpoint(form.id)})` : listEndpoint(form.id) };
+  }
+  return { name: "Form", value: named ? `${plain(form.name, 100)} (${form.id})` : form.id };
+}
+
+export function alertFormFlagged(env: AlertEnv, form: Pick<FormRow, "id" | "name" | "kind">, reporters: number, reason: string) {
+  const list = form.kind === "list";
   notifyOpsLater(env, {
     kind: "form_flagged",
-    title: "Form flagged by abuse reports",
-    description: "Its submissions are held until an admin reviews it.",
-    fields: [
-      { name: "Form", value: `${plain(form.name, 100)} (${form.id})` },
-      { name: "Reporters", value: String(reporters) },
-      { name: "Latest reason", value: reason },
-    ],
+    title: list ? "Sign-up list flagged by abuse reports" : "Form flagged by abuse reports",
+    description: list ? "It takes no new sign-ups until an admin reviews it." : "Its submissions are held until an admin reviews it.",
+    fields: [subjectField(form), { name: "Reporters", value: String(reporters) }, { name: "Latest reason", value: reason }],
     path: ADMIN_PAGES.reports,
     dedupeKey: form.id,
   });
@@ -88,13 +120,13 @@ export function alertFormFlagged(env: AlertEnv, form: Pick<FormRow, "id" | "name
  * them never reaches three reporters, and three of those sat unseen for two weeks (Dec 2026).
  * Once per form per day, so a wave of reports about one form is one alert.
  */
-export function alertAbuseReport(env: AlertEnv, form: Pick<FormRow, "id" | "name" | "userId">, report: { reason: string; details: string | null }) {
+export function alertAbuseReport(env: AlertEnv, form: Pick<FormRow, "id" | "name" | "userId" | "kind">, report: { reason: string; details: string | null }) {
   notifyOpsLater(env, {
     kind: "abuse_report",
-    title: "New abuse report",
+    title: form.kind === "list" ? "New abuse report about a sign-up list" : "New abuse report",
     fields: [
-      // Forms outside an account are named after their owner's address, so only the id is shown.
-      { name: "Form", value: form.userId ? `${plain(form.name, 100)} (${form.id})` : form.id },
+      // Forms and lists outside an account are named after their owner's address, so only the id is shown.
+      subjectField(form, Boolean(form.userId)),
       { name: "Reason", value: report.reason },
       ...(report.details ? [{ name: "Details", value: plain(report.details, 300) }] : []),
     ],
@@ -177,6 +209,31 @@ export function alertFormNearLimit(env: AlertEnv, form: Pick<FormRow, "id" | "ow
   });
 }
 
+/**
+ * A no-account list is close to (or at) the most people it can hold. At the cap new sign-ups are turned
+ * away, the worst thing that can happen to a waitlist, so its owner has been emailed and a personal note
+ * could help. Once per list and level a day (the email itself goes at most twice a month).
+ */
+export function alertListNearCap(env: AlertEnv, list: { id: string; ownerEmail: string }, usage: { people: number; cap: number; level: 80 | 100; site: string | null }) {
+  notifyOpsLater(env, {
+    kind: "list_near_cap",
+    title: usage.level === 100 ? "No-account sign-up list is full" : "No-account sign-up list nearly full",
+    description:
+      usage.level === 100
+        ? "It's turning new sign-ups away. Its owner has been emailed that signing in lifts the cap. A personal note could help."
+        : "At the cap it turns new sign-ups away. Its owner has been emailed that signing in lifts the cap. A personal note could help.",
+    fields: [
+      { name: "List", value: listEndpoint(list.id) },
+      { name: "Owner", value: maskEmail(list.ownerEmail) },
+      { name: "People", value: `${usage.people} of ${usage.cap}` },
+      ...(usage.site ? [{ name: "Site", value: plain(usage.site, 100) }] : []),
+    ],
+    path: adminFormPath(list.id),
+    dedupeKey: `${list.id}:${usage.level}`,
+    dedupeWindow: "day",
+  });
+}
+
 /** An address bounced or complained, so we've stopped emailing it. If it's a real person, reach them another way. */
 export function alertEmailSuppressed(env: AlertEnv, address: string, reason: "bounce" | "complaint", detail: string | null) {
   notifyOpsLater(env, {
@@ -196,40 +253,72 @@ const utcHour = (hour: string) => `${hour.replace("T", " ")}:00 UTC`;
 const nextHour = (hour: string) => new Date(Date.parse(`${hour}:00:00Z`) + 3600_000).toISOString().slice(11, 16) + " UTC";
 
 /**
+ * How many of the no-account endpoints opened in this hour are lists. Forms and lists share the hourly
+ * allowance, so the surge and pause alerts split it out of the forms table (indexed by creation time):
+ * a flood of lists is someone filling sign-up boxes, a flood of forms someone sending messages. Null if the
+ * read fails, so the alert still goes.
+ */
+async function listsOpenedInHour(env: AlertEnv, hour: string): Promise<number | null> {
+  const start = Date.parse(`${hour}:00:00Z`);
+  const row = await env.DB.prepare("SELECT count(*) AS n FROM forms WHERE created_at >= ?1 AND created_at < ?2 AND kind = 'list' AND user_id IS NULL")
+    .bind(start, start + 3600_000)
+    .first<{ n: number }>()
+    .catch(() => null);
+  return row ? row.n : null;
+}
+
+const listsField = (lists: number | null) => (lists === null ? [] : [{ name: "Lists among them", value: String(lists) }]);
+
+/**
  * Half this hour's allowance of new no-account endpoints is used. Normal traffic is a handful an hour,
  * so this is the early sign of a flood (Dec 2026), before new endpoints pause. Sent by the one request
- * whose count reached halfway, so once an hour; the dedupe key is a second guard.
+ * whose count reached halfway, so once an hour; the dedupe key is a second guard. Forms and lists share
+ * the allowance, so it says how many of them are lists.
  */
 export function alertNewFormsSurge(env: AlertEnv, opened: number, limit: number, hour: string) {
-  notifyOpsLater(env, {
-    kind: "new_forms_surge",
-    title: "Surge of new email endpoints this hour",
-    description: `${opened} new no-account forms were opened in the hour from ${utcHour(hour)}, far more than usual. New ones pause for the rest of the hour at ${limit}. Check the newest forms for one inbox, site or pattern behind them.`,
-    fields: [
-      { name: "Opened this hour", value: String(opened) },
-      { name: "Pauses at", value: String(limit) },
-    ],
-    path: ADMIN_NEW_FORMS_LAST_HOUR,
-    dedupeKey: hour,
-  });
+  if (!env.ALERT_WEBHOOK_URL) return;
+  waitUntil(newFormsSurgeAlert(env, opened, limit, hour));
+}
+
+export async function newFormsSurgeAlert(env: AlertEnv, opened: number, limit: number, hour: string, now = Date.now()) {
+  const lists = await listsOpenedInHour(env, hour);
+  return notifyOps(
+    env,
+    {
+      kind: "new_forms_surge",
+      title: "Surge of new email endpoints this hour",
+      description: `${opened} new no-account forms and lists were opened in the hour from ${utcHour(hour)}, far more than usual. New ones pause for the rest of the hour at ${limit}. Check the newest forms and lists for one inbox, site or pattern behind them.`,
+      fields: [{ name: "Opened this hour", value: String(opened) }, ...listsField(lists), { name: "Pauses at", value: String(limit) }],
+      path: ADMIN_NEW_FORMS_LAST_HOUR,
+      dedupeKey: hour,
+    },
+    now,
+  );
 }
 
 /**
  * Once per hour it happens: so many new no-account endpoints opened this hour that new ones are refused
  * until the next. Normal traffic is a handful an hour, so this is almost always someone using sendm8 to
- * send confirmation emails to people who didn't ask for them (as in Dec 2026).
+ * send confirmation emails to people who didn't ask for them (as in Dec 2026). Forms and lists share the
+ * cap, so both are paused, and it says how many of them are lists.
  */
 export function alertNewFormsPaused(env: AlertEnv, limit: number, hour: string) {
-  notifyOpsLater(env, {
-    kind: "new_forms_paused",
-    title: "New email endpoints paused for the rest of the hour",
-    description: `${limit} new no-account forms were opened in the hour from ${utcHour(hour)}, the most allowed. New ones are refused until ${nextHour(hour)}; existing forms and forms in accounts are unaffected. Check the newest forms for one inbox, site or pattern behind them.`,
-    fields: [
-      { name: "Hour", value: utcHour(hour) },
-      { name: "Cap", value: String(limit) },
-      { name: "Resumes", value: nextHour(hour) },
-    ],
-    path: ADMIN_NEW_FORMS_LAST_HOUR,
-    dedupeKey: hour,
-  });
+  if (!env.ALERT_WEBHOOK_URL) return;
+  waitUntil(newFormsPausedAlert(env, limit, hour));
+}
+
+export async function newFormsPausedAlert(env: AlertEnv, limit: number, hour: string, now = Date.now()) {
+  const lists = await listsOpenedInHour(env, hour);
+  return notifyOps(
+    env,
+    {
+      kind: "new_forms_paused",
+      title: "New email endpoints paused for the rest of the hour",
+      description: `${limit} new no-account forms and lists were opened in the hour from ${utcHour(hour)}, the most allowed. New ones are refused until ${nextHour(hour)}; existing forms and lists, and those in accounts, are unaffected. Check the newest forms and lists for one inbox, site or pattern behind them.`,
+      fields: [{ name: "Hour", value: utcHour(hour) }, { name: "Cap", value: String(limit) }, ...listsField(lists), { name: "Resumes", value: nextHour(hour) }],
+      path: ADMIN_NEW_FORMS_LAST_HOUR,
+      dedupeKey: hour,
+    },
+    now,
+  );
 }

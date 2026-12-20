@@ -9,6 +9,7 @@ const these = (n: number) => (n === 1 ? "這則訊息" : "這些訊息");
 const on = (site: string | null) => (site ? ` ${site} 上` : "");
 const people = (n: number) => pl(n, { other: `${n} 人` });
 const newSignUps = (n: number) => pl(n, { other: `${n} 筆新登記` });
+const signUps = (n: number) => pl(n, { other: `${n} 筆登記` });
 
 export const zhHant: Messages = {
   languageName: "繁體中文",
@@ -86,6 +87,8 @@ export const zhHant: Messages = {
       signIn: "登入查看名單",
       noEmail: "sendm8 絕不會寄信給名單上的人：請匯出名單，再用您自己的電子郵件工具聯絡他們。",
       footer: "每天最多一封，只在有人登記的日子寄出。",
+      /** A no-account list's footer link to turn its summaries off, and back on (page.listSummaries). */
+      stop: "停止這些摘要",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `仍在等待：${v.site ? `${v.site} 上的 ` : ""}${messages(v.waiting)}`,
@@ -96,6 +99,19 @@ export const zhHant: Messages = {
         `我們在 ${v.date} 詢問過 ${v.email} 是否要接收${on(v.site)}某個表單的回覆，但一直沒收到答覆，目前已有 ${messages(v.waiting)}在等待。`,
       notYours: (v: { notMe: string }) => `不是您的？開啟連結並選擇「${v.notMe}」，該表單就會永久停用。`,
       footer: "這個表單我們只會提醒這一次。連結將於 24 小時後失效。",
+    },
+    /** The one reminder for a no-account list whose confirmation went unanswered while people signed up. To the owner only. */
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) => `仍在等待：${v.site ? `${v.site} 上的 ` : ""}${signUps(v.waiting)}`,
+      preheader: (v: { waiting: number }) => `目前已有 ${people(v.waiting)}登記。請確認這份名單是您的。這是唯一一次提醒。`,
+      tag: "提醒",
+      heading: "您的名單還在等您確認。",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `我們在 ${v.date} 詢問過${on(v.site)}某份登記名單是否屬於 ${v.email}，但一直沒收到答覆，目前已有 ${people(v.waiting)}登記。`,
+      /** The number comes formatted for the language. */
+      cap: (v: { limit: string }) => `在您確認之前，這份名單最多保留 ${v.limit} 人。超過之後，再來登記的人會被告知稍後再試。`,
+      notYours: (v: { notMe: string }) => `不是您的？開啟連結並選擇「${v.notMe}」，我們會停用這份名單並刪除其中的登記。`,
+      footer: "這份名單我們只會提醒這一次。連結將於 24 小時後失效。",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -162,6 +178,23 @@ export const zhHant: Messages = {
       buttonUnclaimed: "登入",
       footer: "儲存空間使用超過 80% 期間，這封郵件每月最多寄送一次。",
     },
+    /** To a list's owner when it passes 80% of the most people it can hold, and again when it's full (pipeline/limit-warnings.ts). Numbers come formatted. */
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `${v.list} 已額滿` : `${v.list} 快額滿了`),
+      preheader: (v: { full: boolean }): string => (v.full ? "新的登記目前會被拒收。" : "額滿之後，新的登記會被拒收。"),
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "已額滿" : `${v.count}/${v.limit}`),
+      heading: (v: { full: boolean }): string => (v.full ? "您的名單已額滿。" : "您的名單快額滿了。"),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `${v.list} 已有 ${v.limit} 人，達到它能容納的上限。新的登記目前會被拒收：想登記的人會看到名單已額滿的訊息。`
+          : `${v.list} 已有 ${v.count} 人，最多可容納 ${v.limit} 人。達到上限後，新的登記會被拒收：想登記的人會看到名單已額滿的訊息。`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `使用 ${v.email} 免費登入，名單就會移進帳號，最多可容納 ${v.accountLimit} 人。您可以在那裡查看誰登記了，並匯出名單。`,
+      fixAccount: "匯出名單，移除不再需要留在名單上的人，或把名單移到您自己的電子郵件工具。如果需要更大的名單，可以自行架設 sendm8，沒有這個上限。",
+      buttonUnclaimed: "登入並解除上限",
+      buttonAccount: "開啟您的名單",
+      footer: "每份名單每月最多寄送兩次這類通知：一次在快額滿時，一次在額滿時。",
+    },
     digest: {
       subject: (v: { total: number }) => `您的 sendm8 摘要：${responses(v.total)}`,
       preheader: (v: { total: number }) => `今天有 ${responses(v.total)}。`,
@@ -196,6 +229,8 @@ export const zhHant: Messages = {
       body: "確認連結的有效期限為 24 小時，且只能使用一次。下次有人送出表單時，會再寄一個新連結。",
       resendBody: "確認連結的有效期限為 24 小時。我們可以寄一個新連結到同一個地址。",
       resend: "寄給我新連結",
+      /** Instead of body, for a list's link. */
+      listBody: "確認連結的有效期限為 24 小時，且只能使用一次。下次有人登記時，會再寄一個新連結。",
     },
     resend: {
       title: "已寄出新連結",
@@ -204,6 +239,8 @@ export const zhHant: Messages = {
       failedTitle: "未寄出連結",
       failedHeading: "我們無法寄出新連結。",
       failedBody: "請明天再試一次。或是用這個地址登入 sendm8：表單會移到您的帳號中，等待中的訊息也會送達。",
+      /** Instead of failedBody, for a list. */
+      failedBodyList: "請明天再試一次。或是用這個地址登入 sendm8：名單會連同所有登記的人一起移到您的帳號中。",
     },
     confirm: {
       title: "確認接收表單回覆",
@@ -230,6 +267,11 @@ export const zhHant: Messages = {
       heading: "好了，已經停用。",
       body: (v: { email: string }) => `該表單無法再寄任何內容到 ${v.email}，我們也不會再為此寄信給您。等待中的訊息已刪除。`,
     },
+    /** Instead of declined.body when what stopped was a list, or forms and lists together. */
+    declinedList: {
+      body: (v: { email: string }) => `那份登記名單已停用：不再接受登記，我們也不會再為此寄信到 ${v.email}。它收集到的登記已刪除。`,
+      mixedBody: (v: { email: string }) => `那些表單和登記名單已停用，我們不會再為此寄信到 ${v.email}。等待中的訊息和名單收集到的登記已刪除。`,
+    },
     unsubscribe: {
       title: "取消訂閱",
       heading: "不再把表單訊息寄到這個信箱？",
@@ -240,6 +282,17 @@ export const zhHant: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 不會再把表單訊息寄到 ${v.email}。訊息仍會保留：用這個信箱登入即可查看，或重新開啟郵件。`,
       stopForm: "停止這個表單？",
+      /** Instead of stopForm, when what waits for the address is a list. */
+      stopList: "停止這份名單？",
+    },
+    /** The unsubscribe page once a no-account address has confirmed, when all it has are lists: what follows a list's confirmation is its daily summary. */
+    unsubscribeList: {
+      heading: "不再接收每日摘要？",
+      lead: (v: { email: string }) =>
+        `sendm8 將不再每天寄信到 ${v.email} 告知您名單的登記人數。大家仍然可以登記，名單會繼續保留他們。用這個地址登入即可重新開啟摘要。`,
+      done: "好了，不會再寄送每日摘要。",
+      doneBody: (v: { email: string }) =>
+        `sendm8 不會再寄每日摘要到 ${v.email}。大家仍然可以登記：用這個地址登入即可查看名單，或重新開啟摘要。`,
     },
     verdict: {
       title: "是否為垃圾訊息",
@@ -275,6 +328,22 @@ export const zhHant: Messages = {
       claimedBody: "登入後，可在表單的通知設定中開啟或關閉它的郵件。",
       settings: "開啟通知設定",
     },
+    /** A list summary's "Stop these summaries" link: one no-account list's daily summaries, off and back on (routes/unsubscribe.ts). */
+    listSummaries: {
+      title: "這份名單的每日摘要",
+      stopHeading: (v: { list: string }) => `停止 ${v.list} 的每日摘要？`,
+      stopLead: (v: { list: string; email: string }) =>
+        `sendm8 將不再每天寄信到 ${v.email} 告知 ${v.list} 的登記人數。大家仍然可以登記，名單會繼續保留他們，用這個連結也可以隨時重新開啟摘要。`,
+      stop: "停止這些摘要",
+      offHeading: (v: { list: string }) => `${v.list} 的每日摘要已關閉。`,
+      offBody: (v: { email: string }) => `大家仍然可以登記，名單會繼續保留他們。用 ${v.email} 登入即可查看誰登記了。改變主意了？隨時可以在這裡用同一個連結重新開啟摘要。`,
+      resume: "重新開啟摘要",
+      onHeading: (v: { list: string }) => `${v.list} 的每日摘要已重新開啟。`,
+      onBody: (v: { email: string }) => `有人登記的日子，${v.email} 會再次收到摘要。`,
+      claimedHeading: "這份名單現在已屬於一個帳號。",
+      claimedBody: "登入後，可在名單設定中開啟或關閉它的每日摘要。",
+      dashboard: "開啟儀表板",
+    },
     confirmed: {
       title: "已確認",
       heading: "搞定，信件正在路上。",
@@ -309,6 +378,8 @@ export const zhHant: Messages = {
       title: "未能送出",
       heading: "沒有送出成功。",
       slowDown: "請稍等一下。",
+      /** Instead of title, for a sign-up to a list. */
+      listTitle: "未能登記",
     },
   },
 
@@ -341,6 +412,21 @@ export const zhHant: Messages = {
     field_too_large: (v: { field: string; size: string }) => `「${v.field}」欄位過長（上限 ${v.size}）。`,
     file_too_large: (v: { file: string; size: string }) => `「${v.file}」太大了，每個檔案上限為 ${v.size}。`,
     too_many_files: (v: { n: number }) => pl(v.n, { other: `每次最多只能送出 ${v.n} 個檔案。` }),
+  },
+
+  /** The same refusals on a list's endpoint (`/l/`), worded for a sign-up. Codes not here read as in `visitor`. */
+  visitorList: {
+    rate_limited: "慢一點！登記太頻繁了，請一分鐘後再試。",
+    origin_not_allowed: "這份名單不接受從這個網站送出的登記。",
+    blocked: "這次登記已被封鎖。",
+    site_blocked: "來自此網站的登記已被封鎖。",
+    tor_not_allowed: "這份名單不接受透過 Tor 傳送的登記。請不使用 Tor 再試一次。",
+    new_endpoints_paused: "目前暫停建立新名單，所以你沒有登記成功。請稍後再試。",
+    too_many_new_forms: "目前新的表單和名單過多，這份新名單還無法啟用，你沒有登記成功。請明天再試。",
+    new_forms_paused: "過去一小時內 sendm8 上新開的表單和名單過多，新建已暫停，你沒有登記成功。請一小時後再試，或登入 sendm8 立即建立名單。",
+    unconfirmed_forms_waiting: "這個電子郵件地址已有等待確認的新表單或名單。請先透過我們寄給它的郵件中的連結確認（也請查看垃圾郵件），或用這個地址登入 sendm8，然後再試一次。",
+    inbox_declined: "這個電子郵件地址的擁有者已要求我們不要為他保存登記名單。如果是你本人，請用這個地址登入 sendm8 來設定名單。",
+    payload_too_large: (v: { size: string }) => `登記內容不得超過 ${v.size}。`,
   },
 
   thanks: {

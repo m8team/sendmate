@@ -1,8 +1,8 @@
 /** Pure rules for the admin console pages: filters in the URL, spike detection, labels. */
-import { ACTIVITY_WINDOWS, bigMailProvider, type ActivityFilters, type ActivityWindow, type AdminNowDto, type NowMetric } from '@sendm8/shared';
+import { ACTIVITY_WINDOWS, bigMailProvider, type ActivityFilters, type ActivityWindow, type AdminNowDto, type FormKind, type NowMetric } from '@sendm8/shared';
 import { ago, countryName } from '../pulse';
 
-export const FILTER_KEYS = ['window', 'status', 'country', 'ip', 'site', 'owner', 'account', 'form'] as const;
+export const FILTER_KEYS = ['window', 'status', 'country', 'ip', 'site', 'owner', 'account', 'form', 'kind'] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
 export const FILTER_LABELS: Record<FilterKey, string> = {
@@ -14,6 +14,7 @@ export const FILTER_LABELS: Record<FilterKey, string> = {
   owner: 'Owner',
   account: 'Account',
   form: 'Form',
+  kind: 'Kind',
 };
 
 /** Filters from a query string. Unknown keys and empty values are dropped; the API checks the rest. */
@@ -25,6 +26,7 @@ export function filtersFromQuery(search: string): ActivityFilters {
     if (value) out[key] = value;
   }
   if (out.window && !(ACTIVITY_WINDOWS as readonly string[]).includes(out.window)) delete out.window;
+  if (out.kind && !(out.kind in KIND_LABELS)) delete out.kind;
   return out as ActivityFilters;
 }
 
@@ -119,6 +121,11 @@ export function capLevel(cap: AdminNowDto['hourlyCap']): CapLevel {
 export const WINDOW_LABELS: Record<ActivityWindow, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '24 hours', '7d': '7 days', '30d': '30 days' };
 
 export const SUBMISSION_STATUS_LABELS: Record<string, string> = { ok: 'Delivered', spam: 'Spam', held: 'Held', pending_challenge: 'Challenged' };
+/** A form takes submissions at /f/; a list takes sign-ups at /l/ and delivers nothing. Every row says which. */
+export const KIND_LABELS: Record<FormKind, string> = { form: 'Form', list: 'List' };
+/** "form" or "list", for running text: "Open list", "Disable form". */
+export const kindWord = (kind: FormKind | undefined) => (kind === 'list' ? 'list' : 'form');
+
 export const FORM_STATUS_LABELS: Record<string, string> = { active: 'Live', pending_confirmation: 'Unconfirmed', paused: 'Paused', disabled: 'Disabled' };
 export const submissionStatusTag: Record<string, string> = { ok: 'tag-ok', spam: 'tag-signal', held: 'tag-warn', pending_challenge: '' };
 
