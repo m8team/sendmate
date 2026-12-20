@@ -44,6 +44,7 @@ export const tr: Messages = {
       scriptedHeading: "Sizin için bir form kuruldu.",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `Bir yapay zekâ asistanı ya da kurulum betiği sizin için ${v.site ? `${v.site} sitesinde ` : ""}bir form kurdu ve bir test mesajı gönderdi. Form, ziyaretçilerin form üzerinden gönderdiklerini size e-postayla ileten sendm8 hizmetini kullanıyor. Onaylarsanız sitenizden gelen mesajlar ${v.email} adresine ulaşır.`,
+      claimedSite: (v: { site: string }) => `Formu kuran kişiye göre form ${v.site} sitesi için. Bunu doğrulamadık.`,
       button: "Onayla ve teslim et",
       notMe: "Ben değilim",
       notExpecting: (v: { notMe: string }) =>

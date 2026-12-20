@@ -43,6 +43,7 @@ export const es: Messages = {
       scriptedHeading: "Te han configurado un formulario.",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `Un asistente de IA o un script de configuración acaba de configurarte un formulario${onSite(v.site)} y ha enviado un mensaje de prueba. El formulario usa sendm8, que te envía por correo lo que los visitantes mandan con él. Confirma y los mensajes de tu sitio llegarán a ${v.email}.`,
+      claimedSite: (v: { site: string }) => `Quien lo configuró dice que el formulario es para ${v.site}. No lo hemos comprobado.`,
       button: "Confirmar y entregar",
       notMe: "No soy yo",
       notExpecting: (v: { notMe: string }) =>

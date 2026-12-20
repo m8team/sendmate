@@ -47,6 +47,7 @@ export const fr: Messages = {
       scriptedHeading: "Un formulaire a été configuré pour vous.",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `Un assistant IA ou un script d’installation vient de configurer pour vous un formulaire${v.site ? ` sur ${v.site}` : ""} et a envoyé un message de test. Ce formulaire utilise sendm8, qui vous transmet par e-mail ce que les visiteurs y envoient. Confirmez, et les messages de votre site arriveront à ${v.email}.`,
+      claimedSite: (v: { site: string }) => `La personne qui l’a configuré indique que le formulaire est destiné à ${v.site}. Nous ne l’avons pas vérifié.`,
       button: "Confirmer et recevoir",
       notMe: "Ce n’est pas moi",
       notExpecting: (v: { notMe: string }) =>

@@ -47,6 +47,7 @@ export const he: Messages = {
       scriptedHeading: "הוגדר בשבילך טופס.",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `עוזר בינה מלאכותית או סקריפט התקנה הגדיר בשבילך טופס${on(v.site)} ושלח הודעת בדיקה. הטופס פועל דרך sendm8, ששולח לך במייל את מה שמבקרים שולחים דרכו. אחרי האישור, הודעות מהאתר שלך יגיעו אל ${v.email}.`,
+      claimedSite: (v: { site: string }) => `מי שהגדיר את הטופס ציין שהוא מיועד ל־${v.site}. לא בדקנו את זה.`,
       button: "לאשר ולהעביר",
       notMe: "זה לא אני",
       notExpecting: (v: { notMe: string }) =>

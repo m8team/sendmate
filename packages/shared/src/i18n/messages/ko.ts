@@ -42,6 +42,7 @@ export const ko: Messages = {
       scriptedHeading: "폼이 설정되어 있어요.",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `AI 어시스턴트나 설정 스크립트가 ${on(v.site)}폼을 설정하고 테스트 메시지를 보냈어요. 이 폼은 sendm8 서비스를 사용해서, 방문자가 폼으로 보낸 내용을 이메일로 전달해요. 확인하면 사이트에서 오는 메시지가 ${v.email} 주소로 도착해요.`,
+      claimedSite: (v: { site: string }) => `설정한 사람에 따르면 이 폼은 ${v.site} 사이트용이에요. 저희가 확인한 내용은 아니에요.`,
       button: "확인하고 받기",
       notMe: "제가 아니에요",
       notExpecting: (v: { notMe: string }) =>

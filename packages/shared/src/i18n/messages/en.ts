@@ -49,6 +49,8 @@ export const en = {
       scriptedHeading: "A form was set up for you.",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `An AI assistant or a setup script has set up a form${v.site ? ` on ${v.site}` : ""} for you and sent a test message. The form uses sendm8, which emails you what visitors send through it. Confirm, and messages from your site will arrive at ${v.email}.`,
+      /** A website named in the submission's `_site` field, when its request named none. Anyone can type one, so it's their word, not ours. */
+      claimedSite: (v: { site: string }) => `Whoever set it up says the form is for ${v.site}. We haven't checked that.`,
       button: "Confirm and deliver",
       /** The decline button's name, as the confirm page shows it. */
       notMe: "Not me",

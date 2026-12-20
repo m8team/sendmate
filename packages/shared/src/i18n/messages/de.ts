@@ -41,6 +41,7 @@ export const de: Messages = {
       scriptedHeading: "Für Sie wurde ein Formular eingerichtet.",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `Ein KI-Assistent oder ein Einrichtungsskript hat gerade ein Formular${v.site ? ` auf ${v.site}` : ""} für Sie eingerichtet und eine Testnachricht geschickt. Das Formular nutzt sendm8, das Ihnen per E-Mail weiterleitet, was Besucher darüber senden. Wenn Sie bestätigen, kommen Nachrichten von Ihrer Website an ${v.email} an.`,
+      claimedSite: (v: { site: string }) => `Laut der Person, die es eingerichtet hat, ist das Formular für ${v.site}. Das haben wir nicht geprüft.`,
       button: "Bestätigen und zustellen",
       notMe: "Das bin ich nicht",
       notExpecting: (v: { notMe: string }) =>

@@ -165,6 +165,30 @@ export function realWebsite(referrers: string | null, ownHost: string): string |
   return null;
 }
 
+/** A DNS label: letters, digits and inner hyphens, 1–63 long. */
+const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+/** A top-level domain that can be a public website's: letters, or an internationalised one. Never digits, so never an IP. */
+const TLD = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
+
+/**
+ * The website named in a submission's `_site` field, as a bare hostname: `example.com`, or the hostname of
+ * a URL like `https://example.com/contact`. Null for anything else: free text, an IP address, localhost, a
+ * domain that can't receive mail (example.com, *.test…) or sendm8's own. The confirmation email names it
+ * when the request's Referer names no website, as what whoever set the form up said, not as fact.
+ */
+export function statedSite(value: string | undefined, ownHost: string): string | null {
+  const raw = (value ?? "").trim().toLowerCase();
+  if (!raw || raw.length > 300 || /\s/.test(raw)) return null;
+  const url = parseHttpUrl(raw.includes("://") ? raw : `https://${raw}`);
+  if (!url || url.username || url.password) return null;
+  const host = url.hostname.replace(/\.$/, "");
+  const labels = host.split(".");
+  if (host.length > 253 || labels.length < 2 || !labels.every((label) => LABEL.test(label)) || !TLD.test(labels.at(-1)!)) return null;
+  const own = ownHost.toLowerCase();
+  if (isLocalHost(host) || host === own || host.endsWith(`.${own}`) || undeliverableDomain(`x@${host}`)) return null;
+  return host;
+}
+
 const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 /** Older than this and the owner has clearly moved on; a reminder would just be noise. */
 const REMIND_WITHIN_MS = 30 * 24 * 60 * 60 * 1000;
@@ -288,9 +312,15 @@ export async function setAddressLocale(env: Env, email: string, locale: Locale) 
 export interface SubmissionOrigin {
   referrer: string | null;
   userAgent: string | null;
+  /** The `_site` it named, already checked with statedSite(). */
+  site?: string | null;
 }
 
-export const originOf = (meta: Pick<SubmissionMeta, "referrer" | "userAgent">): SubmissionOrigin => ({ referrer: meta.referrer, userAgent: meta.userAgent });
+export const originOf = (meta: Pick<SubmissionMeta, "referrer" | "userAgent" | "special">): SubmissionOrigin => ({
+  referrer: meta.referrer,
+  userAgent: meta.userAgent,
+  site: meta.special?._site ?? null,
+});
 
 /**
  * Posted by a script rather than from a page in a browser: no browser user agent, or no Referer. Over half
@@ -340,11 +370,14 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
     .from(submissions)
     .where(and(eq(submissions.formId, form.id), eq(submissions.status, "ok")))
     .get();
+  // A site named in `_site` only stands in when the Referer names no real website (a script sends none).
+  const claimedSite = origin?.site && !realWebsite(origin.referrer, new URL(env.APP_URL).hostname) ? origin.site : null;
   const result = await sendSystemEmail(env, {
     to: [address.email],
     ...zeroSignupConfirmEmail({
       email: address.email,
-      site: parseHttpUrl(origin?.referrer)?.hostname ?? null,
+      site: claimedSite ? null : (parseHttpUrl(origin?.referrer)?.hostname ?? null),
+      claimedSite,
       scripted: fromScript(origin),
       waiting: Math.max(waiting?.n ?? 0, 1),
       confirmUrl: urls.confirmForm(env.APP_URL, token),

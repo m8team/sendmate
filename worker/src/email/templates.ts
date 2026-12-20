@@ -244,6 +244,8 @@ const agentNote = () => note(`<span lang="en" dir="ltr" style="display:block;tex
 export function zeroSignupConfirmEmail(opts: {
   email: string;
   site: string | null;
+  /** A website named by whoever set the form up (`_site`), shown as their word, when the request named none. */
+  claimedSite?: string | null;
   scripted?: boolean;
   waiting: number;
   confirmUrl: string;
@@ -257,6 +259,7 @@ export function zeroSignupConfirmEmail(opts: {
   const heading = opts.scripted ? t.scriptedHeading : t.heading;
   const lead = opts.scripted ? t.scriptedLead : t.lead;
   const inEnglish = opts.scripted ? ENGLISH.confirmScripted : ENGLISH.confirm;
+  const claimed = opts.claimedSite ?? null;
   const english = locale === "en" ? "" : `\n${inEnglish}\n`;
   return {
     subject: t.subject({ site: opts.site }),
@@ -266,7 +269,7 @@ export function zeroSignupConfirmEmail(opts: {
       tag: { label: t.tag, tone: "warn" },
       heading,
       body: `<p style="margin:0 0 16px;">${rich(lead, values, { email: strong(opts.email) })}</p>
-<p style="margin:0 0 24px;">${button(opts.confirmUrl, t.button)}</p>
+${claimed ? `<p style="margin:0 0 16px;">${rich(t.claimedSite, { site: claimed }, { site: strong(claimed) })}</p>\n` : ""}<p style="margin:0 0 24px;">${button(opts.confirmUrl, t.button)}</p>
 ${note(rich(t.notExpecting, { notMe: t.notMe }, { notMe: strong(t.notMe) }))}
 ${note(rich(t.tip, { endpoint: opts.formEndpoint }, { endpoint: code(opts.formEndpoint) }))}
 ${agentNote()}`,
@@ -274,7 +277,7 @@ ${agentNote()}`,
       english: inEnglish,
       languageUrl: opts.languageUrl,
     }),
-    text: `${heading}\n\n${lead(values)}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
+    text: `${heading}\n\n${lead(values)}${claimed ? `\n\n${t.claimedSite({ site: claimed })}` : ""}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
   };
 }
 

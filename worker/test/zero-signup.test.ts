@@ -8,7 +8,7 @@ import { getLimits } from "../src/config";
 import { channels, emailAddresses, forms, submissions, usageDaily } from "../src/db/schema";
 import { dayKey, hourKey } from "../src/lib/time";
 import { cleanup } from "../src/cron";
-import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation } from "../src/pipeline/zero-signup";
+import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation, statedSite } from "../src/pipeline/zero-signup";
 import { addAddress, api, createForm, createUser, db, getSubmission, listSubmissions, mockFetch, postForm, postJson, signIn, waitFor } from "./helpers";
 
 type Data<T> = { data: T };
@@ -162,6 +162,54 @@ describe("first submission to an email endpoint", () => {
       expect(sent.text).toContain(`Confirm, and messages from your site will arrive at ${email}.`);
       expect(sent.text).not.toContain("You've got mail waiting.");
       expect(sent.html).toContain("A form was set up for you.");
+    }
+  });
+
+  it("names the site given in _site when no page sent the post, as what whoever set it up said", async () => {
+    const http = mockFetch();
+    const email = uniqueEmail();
+    const res = await postJson(email, { message: "Setup test", _site: "https://Adas-Site.dev/contact?x=1" }, { "user-agent": "curl/8.7.1" });
+    expect(res.status).toBe(200);
+    const { email: sent } = await confirmationToken(http, email);
+    // Only the hostname, never a path, and never in the subject, which reads as fact.
+    expect(sent.subject).toBe("Confirm form submissions");
+    expect(sent.text).toContain("An AI assistant or a setup script has set up a form for you");
+    expect(sent.text).toContain("Whoever set it up says the form is for adas-site.dev. We haven't checked that.");
+    expect(sent.html).toContain("<strong>adas-site.dev</strong>");
+    expect(sent.text).not.toContain("/contact");
+
+    // It's a special field: kept with the submission's meta, never shown as one of the form's fields.
+    const [stored] = await listSubmissions((await formFor(email))!.id);
+    expect(stored!.data).toEqual({ message: "Setup test" });
+    expect(stored!.meta.special._site).toBe("adas-site.dev");
+  });
+
+  it("goes by the page the form was on over a _site, and ignores a _site that isn't a public website", async () => {
+    const http = mockFetch();
+    const fromPage = uniqueEmail();
+    await postJson(fromPage, { message: "hi", _site: "other-site.dev" }, { referer: "https://adas-site.dev/", "user-agent": BROWSER_UA });
+    const { email: sent } = await confirmationToken(http, fromPage);
+    expect(sent.subject).toBe("Confirm form submissions on adas-site.dev");
+    expect(sent.text).not.toContain("other-site.dev");
+
+    for (const site of ["Ada's bakery", "localhost:4321", "192.168.1.20", "https://example.com/", "shop.test", "sendm8.test", "javascript:alert(1)"]) {
+      const email = uniqueEmail();
+      await postJson(email, { message: "hi", _site: site });
+      const { email: mail } = await confirmationToken(http, email);
+      expect(mail.text, site).not.toContain("Whoever set it up says");
+      const [stored] = await listSubmissions((await formFor(email))!.id);
+      expect(stored!.meta.special._site, site).toBeUndefined();
+    }
+  });
+
+  it("only takes a plain public hostname from _site", () => {
+    const own = "sendm8.test";
+    expect(statedSite("adas-site.dev", own)).toBe("adas-site.dev");
+    expect(statedSite(" https://WWW.Adas-Site.dev:8443/contact#form ", own)).toBe("www.adas-site.dev");
+    expect(statedSite("http://xn--bcher-kva.example.de/", own)).toBe("xn--bcher-kva.example.de");
+    expect(statedSite("bücher.de", own)).toBe("xn--bcher-kva.de");
+    for (const bad of [undefined, "", "Ada's site", "ada site.dev", "adas-site", "10.0.0.1", "[::1]", "localhost", "app.localhost", "x.test", "example.org", "sendm8.test", "www.sendm8.test", "https://user:pw@adas-site.dev/", "ftp://adas-site.dev", "-bad-.dev", `${"a".repeat(64)}.dev`, "adas-site.123"]) {
+      expect(statedSite(bad, own), String(bad)).toBeNull();
     }
   });
 

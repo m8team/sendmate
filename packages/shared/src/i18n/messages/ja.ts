@@ -40,6 +40,7 @@ export const ja: Messages = {
       scriptedHeading: "あなたのためのフォームが設定されました。",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `AIアシスタントまたはセットアップ用のスクリプトが、${on(v.site)}フォームをあなたのために設定し、テストメッセージを送信しました。このフォームはsendm8を使っており、訪問者がフォームから送った内容をメールでお届けします。確認すると、サイトからのメッセージが${v.email}に届くようになります。`,
+      claimedSite: (v: { site: string }) => `設定した人によると、このフォームは${v.site}用です。この点は確認していません。`,
       button: "確認して受け取る",
       notMe: "私ではありません",
       notExpecting: (v: { notMe: string }) =>

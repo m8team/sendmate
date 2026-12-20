@@ -50,6 +50,7 @@ export const it: Messages = {
       scriptedHeading: "Qualcuno ha configurato un modulo per te.",
       scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
         `Un assistente IA o uno script di configurazione ha appena configurato un modulo${v.site ? ` su ${v.site}` : ""} per te e ha inviato un messaggio di prova. Il modulo usa sendm8, che ti inoltra via email quello che i visitatori inviano tramite il modulo. Conferma e i messaggi dal tuo sito arriveranno a ${v.email}.`,
+      claimedSite: (v: { site: string }) => `Chi l’ha configurato dice che il modulo è per ${v.site}. Non l’abbiamo verificato.`,
       button: "Conferma e ricevi",
       notMe: "Non sono io",
       notExpecting: (v: { notMe: string }) =>
