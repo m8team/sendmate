@@ -239,7 +239,8 @@ const agentNote = () => note(`<span lang="en" dir="ltr" style="display:block;tex
 /**
  * The one-off confirmation email for a no-account form. `scripted` when the submission that set it up came
  * from a script, not a page in a browser: then the owner is told plainly that an AI assistant or a setup
- * script made the form for them, since they may never have heard of sendm8.
+ * script made the form for them, since they may never have heard of sendm8. With nothing `waiting`, the
+ * form was set up by a test submission, which isn't stored: that's worded as a setup too, never as mail waiting.
  */
 export function zeroSignupConfirmEmail(opts: {
   email: string;
@@ -256,16 +257,17 @@ export function zeroSignupConfirmEmail(opts: {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.confirm;
   const values = { site: opts.site, email: opts.email, waiting: opts.waiting };
-  const heading = opts.scripted ? t.scriptedHeading : t.heading;
-  const lead = opts.scripted ? t.scriptedLead : t.lead;
-  const inEnglish = opts.scripted ? ENGLISH.confirmScripted : ENGLISH.confirm;
+  const scripted = opts.scripted || opts.waiting === 0;
+  const heading = scripted ? t.scriptedHeading : t.heading;
+  const lead = scripted ? t.scriptedLead : t.lead;
+  const inEnglish = scripted ? ENGLISH.confirmScripted : ENGLISH.confirm;
   const claimed = opts.claimedSite ?? null;
   const english = locale === "en" ? "" : `\n${inEnglish}\n`;
   return {
     subject: t.subject({ site: opts.site }),
     html: layout({
       locale,
-      preheader: t.preheader({ waiting: opts.waiting }),
+      preheader: opts.waiting === 0 ? t.scriptedHeading : t.preheader({ waiting: opts.waiting }),
       tag: { label: t.tag, tone: "warn" },
       heading,
       body: `<p style="margin:0 0 16px;">${rich(lead, values, { email: strong(opts.email) })}</p>

@@ -88,6 +88,17 @@ describe("translated emails", () => {
     expect(email.text).toContain("In English:");
   });
 
+  it("words a confirmation with no message waiting as a form set up for the owner, in every language", () => {
+    for (const locale of LOCALES) {
+      const t = messagesFor(locale).email.confirm;
+      const email = zeroSignupConfirmEmail({ email: "owner@example.sa", site: "shop.example.sa", waiting: 0, confirmUrl: "https://sendm8.test/confirm/x", formEndpoint: "https://sendm8.test/f/abc", locale });
+      expect(email.text, locale).toContain(t.scriptedHeading);
+      expect(email.text, locale).not.toContain(t.heading);
+      // The preview line in the inbox doesn't say "0 messages waiting".
+      expect(email.html, locale).not.toContain(t.preheader({ waiting: 0 }));
+    }
+  });
+
   it("keeps English emails free of the English summary line", () => {
     const email = notificationEmail({ formName: "Contact", data: { name: "Ada" }, submittedAt: Date.UTC(2026, 11, 8, 9, 14), referrer: null, submissionUrl: "u", settingsUrl: "s", reportUrl: "r" });
     expect(email.html).not.toContain("In English:");

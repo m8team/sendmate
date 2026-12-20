@@ -438,7 +438,8 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
       site: claimedSite ? null : (parseHttpUrl(origin?.referrer)?.hostname ?? null),
       claimedSite,
       scripted: fromScript(origin),
-      waiting: Math.max(waiting?.n ?? 0, 1),
+      // None when a test submission (`_test`), which isn't stored, set the form up.
+      waiting: waiting?.n ?? 0,
       confirmUrl: urls.confirmForm(env.APP_URL, token),
       formEndpoint: `${env.APP_URL}/f/${form.id}`,
       locale: form.settings.locale,
