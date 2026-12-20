@@ -41,7 +41,7 @@ async function load() {
 async function run() {
   if (running.value) return;
   if (!reason.value.trim()) {
-    error.value = 'Say why. It’s stored on each form.';
+    error.value = 'Say why. It’s stored on each form and list.';
     return;
   }
   running.value = true;
@@ -54,7 +54,7 @@ async function run() {
       progress.value += result.disabled;
       if (!result.more || result.disabled === 0) break;
     }
-    toast(`Disabled ${progress.value.toLocaleString('en-GB')} form${progress.value === 1 ? '' : 's'}.`, 4000);
+    toast(`Disabled ${progress.value.toLocaleString('en-GB')} ${progress.value === 1 ? 'form or list' : 'forms and lists'}.`, 4000);
     reason.value = '';
     emit('done');
     await load();
@@ -71,12 +71,13 @@ watch(() => JSON.stringify(props.filters), load, { immediate: true });
 <template>
   <section class="bk" :class="{ 'is-empty': preview && !preview.matching }" aria-labelledby="bk-title">
     <div class="bk-main">
-      <h2 id="bk-title" class="bk-title"><Icon name="zap" :size="16" /> Disable matching unconfirmed forms</h2>
+      <h2 id="bk-title" class="bk-title"><Icon name="zap" :size="16" /> Disable matching unconfirmed forms and lists</h2>
       <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
       <p v-else-if="!preview" class="muted bk-text">Counting…</p>
       <p v-else class="bk-text">
         <b class="tabular">{{ preview.matching.toLocaleString('en-GB') }}{{ preview.capped ? '+' : '' }}</b>
-        no-account form{{ preview.matching === 1 ? '' : 's' }} still waiting for confirmation match these filters.
+        no-account {{ preview.matching === 1 ? (preview.matchingLists ? 'list' : 'form') : 'forms and lists' }} still waiting for confirmation
+        {{ preview.matching === 1 ? 'matches' : 'match' }} these filters<template v-if="preview.matching > 1">: {{ (preview.matching - preview.matchingLists).toLocaleString('en-GB') }} form{{ preview.matching - preview.matchingLists === 1 ? '' : 's' }}, {{ preview.matchingLists.toLocaleString('en-GB') }} list{{ preview.matchingLists === 1 ? '' : 's' }}</template>.
         <template v-if="leftAlone">Left alone: {{ leftAlone }}.</template>
       </p>
       <p v-if="preview?.sample.length" class="bk-sample mono">
