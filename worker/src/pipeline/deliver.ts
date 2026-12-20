@@ -14,6 +14,7 @@ import { byokUsable, sendByokEmail, sendSystemEmail, type OutgoingEmail } from "
 import { notificationEmail } from "../email/templates";
 import { decryptJson } from "../lib/secrets";
 import { urls } from "../lib/urls";
+import { verdictUrl } from "../lib/verdict-link";
 import { captureError } from "../ops/errors";
 import { applyAiSpamCheck } from "./ai-spam";
 
@@ -65,6 +66,8 @@ export function buildNotification(
     languagePage?: string;
     /** The language an account holder picked in the dashboard. */
     accountLocale?: Locale | null;
+    /** The page that moves the message to spam, for a real (not test) notification. */
+    spamUrl?: string;
   } = {},
 ): OutgoingEmail {
   const replyTo = submission.meta.special._replyto ?? (typeof submission.data.email === "string" ? submission.data.email : undefined);
@@ -84,6 +87,7 @@ export function buildNotification(
     unclaimedEmail: form.userId ? undefined : (form.ownerEmail ?? undefined),
     locale,
     languageUrl: extra.languagePage,
+    spamUrl: extra.spamUrl,
   });
   return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
 }
@@ -115,8 +119,9 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e && e !== recipient.email && verified.has(e));
 
+  const spamUrl = await verdictUrl(env, "spam", submission.id, now);
   const message: OutgoingEmail = {
-    ...buildNotification(env, form, submission, false, input.files, form.userId ? { accountLocale: settings?.locale } : { languagePage: await languageUrl(env, recipient.email) }),
+    ...buildNotification(env, form, submission, false, input.files, form.userId ? { accountLocale: settings?.locale, spamUrl } : { languagePage: await languageUrl(env, recipient.email), spamUrl }),
     to: [recipient.email],
     ...(cc.length && { cc }),
     idempotencyKey: `notify:${submission.id}:${channel.id}`,

@@ -29,6 +29,7 @@ export const ja: Messages = {
       open: "sendm8で開く",
       settings: "通知設定",
       report: "不正利用を報告",
+      markSpam: "スパムにする",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site}のフォーム送信を確認してください` : "フォーム送信を確認してください"),

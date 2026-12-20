@@ -32,6 +32,7 @@ export const es: Messages = {
       open: "Abrir en sendm8",
       settings: "Ajustes de notificaciones",
       report: "Denunciar abuso",
+      markSpam: "Marcar como spam",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirma los envíos del formulario de ${v.site}` : "Confirma los envíos del formulario"),

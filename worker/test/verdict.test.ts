@@ -6,7 +6,7 @@ import type { SubmissionStatus } from "@sendm8/shared";
 import { emailAddresses, submissions, usageDaily } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
 import { readVerdictToken, VERDICT_LINK_TTL_DAYS, verdictUrl } from "../src/lib/verdict-link";
-import { addAddress, addEmailChannel, createForm, createUser, db, getSubmission, mockFetch, waitFor } from "./helpers";
+import { addAddress, addEmailChannel, createForm, createUser, db, getSubmission, mockFetch, postJson, waitFor } from "./helpers";
 
 beforeEach(async () => {
   await db().delete(usageDaily).where(eq(usageDaily.scope, "system_email"));
@@ -139,5 +139,23 @@ describe("verdict links", () => {
 
     await db().delete(submissions).where(eq(submissions.id, id));
     expect((await press(await verdictUrl(env, "spam", id))).status).toBe(400);
+  });
+});
+
+describe("notification emails", () => {
+  it("end with a Mark as spam link for that message, which marks it", async () => {
+    const http = mockFetch();
+    const owner = await createUser();
+    const form = await createForm({ userId: owner.id });
+    const address = await addAddress(owner.id, `${owner.id}@inbox.test`);
+    await addEmailChannel(form.id, address.id, address.email);
+    const { id } = await (await postJson(form.id, { message: "Cheap followers, 50% off" })).json<{ id: string }>();
+    const email = await waitFor(async () => http.emails()[0]);
+
+    const link = email.text.match(/Mark as spam: (\S+)/)?.[1];
+    expect(await readVerdictToken(env, link.split("/verdict/")[1])).toEqual({ action: "spam", submissionId: id });
+    expect(email.html).toContain(">Mark as spam</a>");
+    await press(link);
+    expect((await getSubmission(id))?.status).toBe("spam");
   });
 });

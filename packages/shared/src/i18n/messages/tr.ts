@@ -33,6 +33,7 @@ export const tr: Messages = {
       open: "sendm8'de aç",
       settings: "Bildirim ayarları",
       report: "Kötüye kullanımı bildir",
+      markSpam: "Spam olarak işaretle",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site} sitesindeki form gönderimlerini onaylayın` : "Form gönderimlerini onaylayın"),

@@ -43,6 +43,7 @@ export const ru: Messages = {
       open: "Открыть в sendm8",
       settings: "Настройки уведомлений",
       report: "Пожаловаться",
+      markSpam: "Отметить как спам",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Подтвердите получение заявок с сайта ${v.site}` : "Подтвердите получение заявок"),

@@ -31,6 +31,7 @@ export const fr: Messages = {
       open: "Ouvrir dans sendm8",
       settings: "Paramètres de notification",
       report: "Signaler un abus",
+      markSpam: "Marquer comme spam",
     },
     confirm: {
       subject: (v: { site: string | null }) =>

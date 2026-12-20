@@ -31,6 +31,7 @@ export const ko: Messages = {
       open: "sendm8에서 열기",
       settings: "알림 설정",
       report: "악용 신고",
+      markSpam: "스팸으로 표시",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site}의 폼 제출을 확인해 주세요` : "폼 제출을 확인해 주세요"),

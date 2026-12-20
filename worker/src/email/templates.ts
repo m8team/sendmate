@@ -189,6 +189,8 @@ export function notificationEmail(opts: {
   locale?: Locale;
   /** Where an owner without an account picks the language of their emails. */
   languageUrl?: string;
+  /** The page that moves this message to spam (lib/verdict-link.ts). Not for test emails. */
+  spamUrl?: string;
 }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.notification;
@@ -218,11 +220,11 @@ export function notificationEmail(opts: {
 ${filesHtml}
 ${claimHtml ? `<p class="e-sunk" style="margin:20px 0 0;padding:12px 14px;border-${side}:3px solid ${MARK};border-radius:4px;background:${BG};font-size:14px;line-height:1.5;">${claimHtml}</p>` : ""}
 <p style="margin:24px 0 0;">${button(opts.submissionUrl, action)}</p>`,
-      footer: `${link(opts.settingsUrl, t.settings)} · ${link(opts.reportUrl, t.report)}`,
+      footer: `${opts.spamUrl ? `${link(opts.spamUrl, t.markSpam)} · ` : ""}${link(opts.settingsUrl, t.settings)} · ${link(opts.reportUrl, t.report)}`,
       english: ENGLISH.notification,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${opts.spamUrl ? `${t.markSpam}: ${opts.spamUrl}\n` : ""}${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 

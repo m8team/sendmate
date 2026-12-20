@@ -32,6 +32,7 @@ export const zhHant: Messages = {
       open: "在 sendm8 開啟",
       settings: "通知設定",
       report: "檢舉濫用",
+      markSpam: "標記為垃圾訊息",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `確認接收 ${v.site} 的表單回覆` : "確認接收表單回覆"),

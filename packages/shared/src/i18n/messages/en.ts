@@ -37,6 +37,8 @@ export const en = {
       open: "Open in sendm8",
       settings: "Notification settings",
       report: "Report abuse",
+      /** A delivered message's link to the page that moves it to spam (routes/verdict.ts). */
+      markSpam: "Mark as spam",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirm form submissions on ${v.site}` : "Confirm form submissions"),

@@ -65,6 +65,7 @@ export const ar: Messages = {
       open: "فتح في sendm8",
       settings: "إعدادات الإشعارات",
       report: "الإبلاغ عن إساءة",
+      markSpam: "ضعها في البريد العشوائي",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `تأكيد استلام رسائل النموذج على ${v.site}` : "تأكيد استلام رسائل النموذج"),

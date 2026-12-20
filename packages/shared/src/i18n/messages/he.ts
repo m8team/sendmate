@@ -36,6 +36,7 @@ export const he: Messages = {
       open: "לפתוח ב־sendm8",
       settings: "הגדרות התראות",
       report: "דיווח על שימוש לרעה",
+      markSpam: "לסמן כספאם",
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `אישור קבלת הודעות מטופס באתר ${v.site}` : "אישור קבלת הודעות מטופס"),
