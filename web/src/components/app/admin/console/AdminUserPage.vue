@@ -14,7 +14,7 @@ import { ago, languageName } from '../pulse';
 import { formStatusTag } from '../adminRules';
 import { useAdminAction } from '../useAdminAction';
 import AdminFrame from './AdminFrame.vue';
-import { browserHint, formLink, FORM_STATUS_LABELS } from './consoleRules';
+import { browserHint, formLink, FORM_STATUS_LABELS, KIND_LABELS } from './consoleRules';
 
 const id = ref('');
 const detail = ref<AdminUserDetailDto | null>(null);
@@ -38,13 +38,13 @@ async function load() {
 }
 async function suspend() {
   if (!reason.value.trim()) return document.getElementById('ud-reason')?.focus();
-  if (await run('suspend', () => api.suspendUser(id.value, reason.value), 'Suspended. Their forms are disabled and they’ve been signed out.')) {
+  if (await run('suspend', () => api.suspendUser(id.value, reason.value), 'Suspended. Their forms and lists are disabled and they’ve been signed out.')) {
     suspending.value = false;
     await load();
   }
 }
 async function unsuspend() {
-  if (await run('unsuspend', () => api.unsuspendUser(id.value), 'Suspension lifted. Their forms stay disabled until you restore them.')) await load();
+  if (await run('unsuspend', () => api.unsuspendUser(id.value), 'Suspension lifted. Their forms and lists stay disabled until you restore them.')) await load();
 }
 
 onMounted(() => {
@@ -89,7 +89,7 @@ onMounted(() => {
           <button v-else-if="!suspending" type="button" class="btn btn-danger btn-sm" @click="suspending = true"><Icon name="lock" :size="16" /> Suspend…</button>
         </div>
         <form v-if="suspending" class="ud-reason" novalidate @submit.prevent="suspend">
-          <label class="field-label" for="ud-reason">Why? Their forms are disabled with this reason and they’re signed out.</label>
+          <label class="field-label" for="ud-reason">Why? Their forms and lists are disabled with this reason and they’re signed out.</label>
           <input id="ud-reason" v-model="reason" class="input" maxlength="200" placeholder="phishing kit" />
           <div class="cluster">
             <button type="button" class="btn btn-ghost btn-sm" @click="suspending = false">Cancel</button>
@@ -111,14 +111,16 @@ onMounted(() => {
       </section>
 
       <section class="office-section" aria-labelledby="ud-forms">
-        <h2 id="ud-forms" class="office-title">Forms ({{ detail.forms.length }})</h2>
-        <p v-if="!detail.forms.length" class="office-empty">No forms.</p>
+        <h2 id="ud-forms" class="office-title">
+          Forms ({{ detail.forms.filter((f) => f.kind !== 'list').length }})<template v-if="detail.forms.some((f) => f.kind === 'list')"> and lists ({{ detail.forms.filter((f) => f.kind === 'list').length }})</template>
+        </h2>
+        <p v-if="!detail.forms.length" class="office-empty">No forms or lists.</p>
         <div v-else class="table-wrap">
           <table class="table office-stack">
-            <caption class="sr-only">Forms</caption>
+            <caption class="sr-only">Forms and lists. A list's figures are sign-ups: people on it, and its newest sign-up.</caption>
             <thead>
               <tr>
-                <th scope="col">Form</th>
+                <th scope="col">Form or list</th>
                 <th scope="col">Status</th>
                 <th scope="col" class="num">Month</th>
                 <th scope="col" class="num">30 days</th>
@@ -127,11 +129,22 @@ onMounted(() => {
             </thead>
             <tbody>
               <tr v-for="f in detail.forms" :key="f.id">
-                <td><a :href="formLink(f.id)">{{ f.name }}</a><br /><span class="mono muted ud-id">{{ f.id }} · {{ f.channels }} channel{{ f.channels === 1 ? '' : 's' }}</span></td>
+                <td>
+                  <a :href="formLink(f.id)">{{ f.name }}</a><br />
+                  <span class="mono muted ud-id">
+                    <span class="tag" :class="f.kind === 'list' ? 'tag-kind-list' : 'tag-plain'">{{ KIND_LABELS[f.kind] }}</span> {{ f.id }}<template v-if="f.kind !== 'list'"> · {{ f.channels }} channel{{ f.channels === 1 ? '' : 's' }}</template>
+                  </span>
+                </td>
                 <td data-label="Status"><span class="tag" :class="formStatusTag[f.status]">{{ FORM_STATUS_LABELS[f.status] }}</span></td>
-                <td class="num tabular" data-label="Month">{{ f.submissionsMonth }}</td>
-                <td class="num tabular" data-label="30 days">{{ f.submissions30d }}</td>
-                <td class="muted" data-label="Last">{{ f.lastSubmissionAt ? ago(f.lastSubmissionAt, clock) : '—' }}</td>
+                <template v-if="f.kind === 'list'">
+                  <td class="num tabular" data-label="People" colspan="2">{{ (f.people ?? 0).toLocaleString('en-GB') }} {{ f.people === 1 ? 'person' : 'people' }}</td>
+                  <td class="muted" data-label="Last sign-up">{{ f.lastSignUpAt ? ago(f.lastSignUpAt, clock) : '—' }}</td>
+                </template>
+                <template v-else>
+                  <td class="num tabular" data-label="Month">{{ f.submissionsMonth }}</td>
+                  <td class="num tabular" data-label="30 days">{{ f.submissions30d }}</td>
+                  <td class="muted" data-label="Last">{{ f.lastSubmissionAt ? ago(f.lastSubmissionAt, clock) : '—' }}</td>
+                </template>
               </tr>
             </tbody>
           </table>

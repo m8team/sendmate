@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * What a request told us, in full: country, IP hash (short, tap to filter, copy button), site and
- * referrer, user agent and spam reasons. Values link to the live page filtered by them.
+ * referrer, user agent and spam reasons. Values link to the live page filtered by them. With `list`, it's
+ * a list's first sign-up, which keeps only its page and IP hash: no country or browser rows, and a line saying so.
  */
 import type { AdminRequestMeta } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
@@ -9,7 +10,7 @@ import { toast } from '../../../../lib/toast';
 import { isBlocked } from './blocks';
 import { browserHint, countryLabel, ipShort, liveLink } from './consoleRules';
 
-defineProps<{ meta: AdminRequestMeta; view?: 'forms' | 'submissions' }>();
+defineProps<{ meta: AdminRequestMeta; view?: 'forms' | 'submissions'; list?: boolean }>();
 
 async function copy(value: string) {
   try {
@@ -23,7 +24,11 @@ async function copy(value: string) {
 
 <template>
   <dl class="rm">
-    <div class="rm-row">
+    <div v-if="list" class="rm-row">
+      <dt>From</dt>
+      <dd class="muted">The first sign-up. Sign-ups keep only the page and an IP hash: no country or browser.</dd>
+    </div>
+    <div v-if="!list" class="rm-row">
       <dt>Where</dt>
       <dd>
         <a v-if="meta.country" :href="liveLink({ country: meta.country, window: '24h' }, view)">{{ countryLabel(meta.country) }}</a>
@@ -52,7 +57,7 @@ async function copy(value: string) {
         <span v-if="meta.referrer" class="rm-full mono">{{ meta.referrer }}</span>
       </dd>
     </div>
-    <div class="rm-row">
+    <div v-if="!list" class="rm-row">
       <dt>Browser</dt>
       <dd>
         {{ browserHint(meta.userAgent) }}

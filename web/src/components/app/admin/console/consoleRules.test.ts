@@ -10,6 +10,14 @@ describe('filters in the URL', () => {
     expect(liveLink({ ip: 'abcd1234' }, 'forms')).toBe('/app/admin/live?ip=abcd1234&view=forms');
   });
 
+  it('keep a kind of form or list, and drop any other kind', () => {
+    expect(filtersFromQuery('?kind=list&window=24h')).toEqual({ kind: 'list', window: '24h' });
+    expect(filtersToQuery({ kind: 'list' }, { view: 'forms' })).toBe('?kind=list&view=forms');
+    expect(filtersFromQuery('?kind=newsletter')).toEqual({});
+    // A kind alone doesn't narrow a bulk action: every list in the window would match.
+    expect(narrowed({ window: '1h', kind: 'list' })).toBe(false);
+  });
+
   it('knows when a bulk action is narrow enough', () => {
     expect(narrowed({ window: '1h', status: 'active' })).toBe(false);
     expect(narrowed({ window: '1h', country: 'T1' })).toBe(true);
