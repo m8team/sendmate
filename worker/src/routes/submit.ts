@@ -34,9 +34,9 @@ export const submitRoutes = createRouter();
 type Ctx = Context<AppEnv>;
 
 /** What Cloudflare puts in `cf.country` for requests from Tor exit nodes. */
-const TOR_COUNTRY = "T1";
+export const TOR_COUNTRY = "T1";
 
-function corsHeaders(c: Ctx, form?: Pick<FormRow, "allowedOrigins"> | null): Record<string, string> {
+export function corsHeaders(c: Ctx, form?: Pick<FormRow, "allowedOrigins"> | null): Record<string, string> {
   const origin = c.req.header("origin");
   const headers: Record<string, string> = { vary: "Origin" };
   if (!origin) return headers;
@@ -77,7 +77,7 @@ submitRoutes.get("/:formId", (c) => {
   });
 });
 
-function safeDecode(value: string): string {
+export function safeDecode(value: string): string {
   try {
     return decodeURIComponent(value);
   } catch {
@@ -470,7 +470,7 @@ export function viaLabel(value: string | undefined): string | null {
  * `_next` may only point at an allowed origin, or (when unrestricted) back to the site that
  * submitted, so sendm8 can't be abused as an open redirect. The owner-configured URL is trusted.
  */
-function resolveRedirect(next: string | undefined, form: FormRow, submittingHost: string | null): string | undefined {
+export function resolveRedirect(next: string | undefined, form: FormRow, submittingHost: string | null): string | undefined {
   const url = parseHttpUrl(next);
   if (url) {
     const host = url.hostname.toLowerCase();
@@ -507,7 +507,7 @@ function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pe
   return c.redirect(thanks.toString(), 303);
 }
 
-function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError): Response {
+export function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError): Response {
   // Visitors' browsers say which language they read; scripts and agents send no Accept-Language and get English.
   const locale = requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
   const fields = error.fields.map((f) => ({ ...f, message: visitorMessage(locale, f.code, error.params, f.message) }));
@@ -536,7 +536,7 @@ ${back ? `<div class="actions">${pageLink(t.goBack, back.toString())}</div>` : "
 const retryAfter = (error: SubmitError): Record<string, string> => (error.retryAfter ? { "retry-after": String(error.retryAfter) } : {});
 
 /** The insert lost a race for an email endpoint: another request created the form for that owner address first. */
-function isOwnerConflict(error: unknown): boolean {
+export function isOwnerConflict(error: unknown): boolean {
   const text = (e: unknown): string => (e instanceof Error ? `${e.message} ${text(e.cause)}` : "");
   return /UNIQUE constraint failed: forms\.owner_email/.test(text(error));
 }
