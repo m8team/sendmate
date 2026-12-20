@@ -416,14 +416,33 @@ export async function addressLocale(env: Env, email: string): Promise<Locale | n
   return isLocale(row?.locale) ? row.locale : null;
 }
 
+/** The no-account forms and lists still waiting for this address's confirmation, and how many of them are lists. */
+export async function endpointsWaiting(env: Env, email: string): Promise<{ ids: string[]; lists: number }> {
+  const { results } = await env.DB.prepare("SELECT id, kind FROM forms WHERE owner_email = ?1 AND user_id IS NULL AND status = 'pending_confirmation'")
+    .bind(email)
+    .all<{ id: string; kind: FormKind }>();
+  return { ids: results.map((r) => r.id), lists: results.filter((r) => r.kind === "list").length };
+}
+
+/**
+ * For an address its owner already confirmed: what they were asked about again, if anything. That's the
+ * form or list opened under it since, whether it still waits or they've said "Not me" to it. Forms only,
+ * lists only or both; null when there's nothing of the kind.
+ */
+export async function askedAgain(env: Env, email: string): Promise<StoppedKinds | null> {
+  const row = await env.DB.prepare(
+    `SELECT count(*) AS n, coalesce(sum(kind = 'list'), 0) AS lists FROM forms
+     WHERE owner_email = ?1 AND user_id IS NULL AND (status = 'pending_confirmation' OR (status = 'disabled' AND flagged_reason = ?2))`,
+  )
+    .bind(email, DECLINED_REASON)
+    .first<{ n: number; lists: number }>();
+  return row && row.n > 0 ? stoppedKinds(row.n, row.lists) : null;
+}
+
 /** True when everything waiting for this address's confirmation is a list, so the confirm page talks about a list. */
 export async function onlyListsWaiting(env: Env, email: string): Promise<boolean> {
-  const row = await env.DB.prepare(
-    "SELECT count(*) AS waiting, coalesce(sum(kind = 'list'), 0) AS lists FROM forms WHERE owner_email = ?1 AND user_id IS NULL AND status = 'pending_confirmation'",
-  )
-    .bind(email)
-    .first<{ waiting: number; lists: number }>();
-  return Boolean(row && row.waiting > 0 && row.lists === row.waiting);
+  const waiting = await endpointsWaiting(env, email);
+  return waiting.ids.length > 0 && waiting.lists === waiting.ids.length;
 }
 
 /** Whether any form sending to this address is still outside an account, so its emails follow a language choice. */
@@ -468,13 +487,20 @@ export const fromScript = (origin: SubmissionOrigin | null) => !fromBrowser(orig
 /**
  * Sends the one-off confirmation email, at most once per 24 hours per address, and within the inbox's
  * daily allowance across all its aliases.
+ *
+ * An address has one form and one list (`/f/you@…` and `/l/you@…`), and each is confirmed on its own: an
+ * owner who confirmed their form is asked again when a list opens under the same address, and the other
+ * way round. Whoever opened the second one may not be the owner, so it waits like any new endpoint.
  */
 export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: SubmissionOrigin | null, now = Date.now()): Promise<boolean> {
   const db = getDb(env);
   // Never email our own domain on a submitter's say-so (endpoints made before that was refused still exist).
   if (ownDomain(form.ownerEmail, env.APP_URL)) return false;
   const address = await unclaimedAddress(db, form.ownerEmail!);
-  if (!address || address.verifiedAt) return false;
+  if (!address) return false;
+  // A confirmed address is only asked about an endpoint that still waits. The row is read fresh: the owner
+  // may have confirmed it since `form` was.
+  if (address.verifiedAt && !(await endpointsWaiting(env, address.email)).ids.includes(form.id)) return false;
   // A hard bounce means nothing we send there arrives: don't spend a confirmation (or the cooldown) on it.
   if (await isSuppressed(env.DB, address.email)) return false;
   // "Not me" on any alias of this inbox means no more email to any of them.
@@ -537,12 +563,13 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
 /**
  * The form an expired confirmation link was for, when a fresh link to the same address could still help:
  * the link is still the address's latest (so each link brings at most one fresh one), the address isn't
- * confirmed or in an account, and its form still waits. Null otherwise, and for a link that still works.
+ * in an account, and a form or list of its still waits (an address confirmed for its form can still have a
+ * list waiting, and the other way round). Null otherwise, and for a link that still works.
  */
 export async function formForExpiredLink(env: Env, token: string, now = Date.now()): Promise<FormRow | null> {
   const db = getDb(env);
   const address = await findTokenAddress(db, token);
-  if (!address || address.userId !== null || address.verifiedAt || !tokenExpired(address, now)) return null;
+  if (!address || address.userId !== null || !tokenExpired(address, now)) return null;
   if (disposableDomain(address.email) || undeliverableDomain(address.email)) return null;
   const form = await db
     .select()
@@ -706,7 +733,8 @@ export async function confirmZeroSignup(env: Env, token: string, now = Date.now(
   const formIds = pending.map((f) => f.id);
 
   await runBatch(db, [
-    db.update(emailAddresses).set({ verifiedAt: now, tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
+    // An address confirmed before (for its form, and now its list, or the other way round) keeps its first date.
+    db.update(emailAddresses).set({ verifiedAt: address.verifiedAt ?? now, tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
     ...(formIds.length ? [db.update(forms).set({ status: "active" }).where(inArray(forms.id, formIds)), queueBacklog(db, formIds, now)] : []),
     // Lists deliver nothing, so they get no email channel: their daily summary goes to the owner address itself.
     ...(await emailChannelStatements(env, db, pending.filter((f) => f.kind === "form").map((f) => f.id), address)),
@@ -722,12 +750,14 @@ export async function declineZeroSignup(env: Env, token: string, now = Date.now(
 
 /**
  * "Not me" for a no-account address: its forms and lists are disabled for good, and what waited for it is
- * deleted. Only for an address nobody has confirmed or claimed; callers check. Says how many were lists, so
- * the page can say what stopped.
+ * deleted. Only for an address nobody has claimed; callers check. An address its owner has already
+ * confirmed (for a form, say) is only being asked about what still waits (the list someone opened under
+ * it), so only that stops: what they confirmed carries on, with everything it holds. Says how many were
+ * lists, so the page can say what stopped.
  */
-export async function declineAddress(env: Env, address: { id: string; email: string }) {
+export async function declineAddress(env: Env, address: { id: string; email: string; verifiedAt: number | null }) {
   const db = getDb(env);
-  const owned = and(isNull(forms.userId), eq(forms.ownerEmail, address.email));
+  const owned = and(isNull(forms.userId), eq(forms.ownerEmail, address.email), address.verifiedAt ? eq(forms.status, "pending_confirmation") : undefined);
   const stopped = await db.select({ id: forms.id, kind: forms.kind }).from(forms).where(owned).all();
   const formIds = stopped.map((f) => f.id);
   const withFiles = await submissionsWithFiles(db, formIds);

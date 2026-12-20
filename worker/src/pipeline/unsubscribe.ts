@@ -5,7 +5,7 @@ import { channels, emailAddresses, forms } from "../db/schema";
 import type { UnsubscribeKind } from "../lib/unsubscribe-link";
 import { decryptJson } from "../lib/secrets";
 import type { EmailChannelConfig } from "./deliver";
-import { addressKinds, declineAddress, stoppedKinds, type StoppedKinds } from "./zero-signup";
+import { addressKinds, askedAgain, declineAddress, stoppedKinds, type StoppedKinds } from "./zero-signup";
 
 type Address = typeof emailAddresses.$inferSelect;
 /** The links that act for an address (the others act for one form's channel, or one list). */
@@ -15,7 +15,10 @@ type AddressKind = Extract<UnsubscribeKind, "notifications" | "confirmation">;
  * What an unsubscribe link does for this address:
  *
  * - `decline`: "Not me", for a confirmation link while nobody has confirmed or claimed the address. Its
- *   forms stop for good and what waited for it is deleted, as on the confirm page.
+ *   forms stop for good and what waited for it is deleted, as on the confirm page. Also for a confirmed
+ *   address that was asked again (`askedAgain`: a list opened under an address confirmed for its form, or
+ *   the other way round): then the link is about that second one, and only what still waits stops. It
+ *   stays "decline" afterwards, so pressing the link twice never goes on to stop the emails they do want.
  * - `stop_emails`: turns off every email channel that sends to the address, on the forms it gets email for.
  *   Submissions are still stored, chat and webhook channels carry on, and the owner can turn the channels
  *   back on in the dashboard. For a notification or digest link; and for a confirmation link once the
@@ -23,9 +26,14 @@ type AddressKind = Extract<UnsubscribeKind, "notifications" | "confirmation">;
  *   For an address outside an account whose forms are all lists, what followed is the lists' daily summary,
  *   so that is what stops (the list's notifyMode goes "off"; signing in turns it back on).
  */
-export function unsubscribeAction(kind: AddressKind, address: Pick<Address, "userId" | "verifiedAt">): "decline" | "stop_emails" {
-  return kind === "confirmation" && address.userId === null && address.verifiedAt === null ? "decline" : "stop_emails";
+export function unsubscribeAction(kind: AddressKind, address: Pick<Address, "userId" | "verifiedAt">, askedAgain = false): "decline" | "stop_emails" {
+  if (kind !== "confirmation" || address.userId !== null) return "stop_emails";
+  return address.verifiedAt === null || askedAgain ? "decline" : "stop_emails";
 }
+
+/** What a confirmed, unclaimed address was asked about again, for a confirmation link (see unsubscribeAction). Null for any other link or address. */
+export const askedAgainFor = (env: Env, kind: AddressKind, address: Pick<Address, "email" | "userId" | "verifiedAt">): Promise<StoppedKinds | null> =>
+  kind === "confirmation" && address.userId === null && address.verifiedAt !== null ? askedAgain(env, address.email) : Promise.resolve(null);
 
 /**
  * Does what an unsubscribe link asks. Returns null when its address no longer exists. Doing it twice is
@@ -35,10 +43,11 @@ export async function unsubscribe(env: Env, kind: AddressKind, addressId: string
   const db = getDb(env);
   const address = await db.select().from(emailAddresses).where(eq(emailAddresses.id, addressId)).get();
   if (!address) return null;
-  const action = unsubscribeAction(kind, address);
+  const asked = await askedAgainFor(env, kind, address);
+  const action = unsubscribeAction(kind, address, asked !== null);
   if (action === "decline") {
     const declined = await declineAddress(env, address);
-    return { email: address.email, action, kinds: stoppedKinds(declined.formIds.length, declined.lists) };
+    return { email: address.email, action, kinds: asked ?? stoppedKinds(declined.formIds.length, declined.lists) };
   }
   if (!address.userId && (await addressKinds(env, address.email)) === "lists") {
     await db

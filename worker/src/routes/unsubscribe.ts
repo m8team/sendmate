@@ -8,7 +8,7 @@ import { requestLocale, rich, strong } from "../lib/i18n";
 import { readUnsubscribeToken } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
 import { pageButton, pageLink, renderPage } from "../pages/layout";
-import { formEmails, listSummaries, unsubscribe, unsubscribeAction, type FormEmails, type ListSummaries } from "../pipeline/unsubscribe";
+import { askedAgainFor, formEmails, listSummaries, unsubscribe, unsubscribeAction, type FormEmails, type ListSummaries } from "../pipeline/unsubscribe";
 import { addressKinds, addressLocale } from "../pipeline/zero-signup";
 import { declinedBody } from "./confirm";
 
@@ -123,10 +123,12 @@ unsubscribeRoutes.get("/:token", async (c) => {
   const t = messagesFor(locale).page;
   const email = { email: address.email };
   const bold = { email: strong(address.email) };
+  // A confirmed address asked again (about a list opened next to its form, say) is asked about that one.
+  const asked = await askedAgainFor(c.env, link.kind, address);
   // A list's owner is asked about the list: "Not me" stops it, and once confirmed it's the daily summary that stops.
-  const lists = !address.userId && (await addressKinds(c.env, address.email)) === "lists";
+  const lists = asked ? asked === "lists" : !address.userId && (await addressKinds(c.env, address.email)) === "lists";
   const [heading, lead, button] =
-    unsubscribeAction(link.kind, address) === "decline"
+    unsubscribeAction(link.kind, address, asked !== null) === "decline"
       ? lists
         ? [t.unsubscribe.stopList, rich(t.confirmList.lead, email, bold), t.confirm.no]
         : [t.unsubscribe.stopForm, rich(t.confirm.lead, email, bold), t.confirm.no]
