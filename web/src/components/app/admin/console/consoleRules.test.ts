@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bigProvider, browserHint, capLevel, countryLabel, exactAddressBlockable, filtersFromQuery, filtersToQuery, ipShort, level, liveLink, metricLevels, narrowed, usual, utcClock } from './consoleRules';
+import { bigProvider, browserHint, capLevel, countryLabel, exactAddressBlockable, filtersFromQuery, filtersToQuery, ipShort, kindCrumbs, level, liveLink, metricLevels, narrowed, usual, utcClock } from './consoleRules';
 
 describe('filters in the URL', () => {
   it('round-trip, dropping empty and unknown values', () => {
@@ -89,5 +89,13 @@ describe('exactAddressBlockable', () => {
     expect(exactAddressBlockable('Kim.Lee@googlemail.com', 'kimlee@gmail.com')).toBe(false);
     expect(exactAddressBlockable('kim@example.com', 'kim@example.com')).toBe(false);
     expect(exactAddressBlockable(null, null)).toBe(false);
+  });
+});
+
+describe('kindCrumbs', () => {
+  it("leads a list's page back to the lists, and a form's back to every form", () => {
+    expect(kindCrumbs('list')).toEqual([{ label: 'Lists', href: '/app/admin/forms?kind=list' }, { label: 'List' }]);
+    expect(kindCrumbs('form')).toEqual([{ label: 'Forms', href: '/app/admin/forms' }, { label: 'Form' }]);
+    expect(kindCrumbs(undefined)).toEqual(kindCrumbs('form'));
   });
 });
