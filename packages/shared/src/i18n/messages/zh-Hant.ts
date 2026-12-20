@@ -96,6 +96,8 @@ export const zhHant: Messages = {
       unclaimed: (v: { total: number }) => `使用這個電子郵件地址登入，即可查看${these(v.total)}，並將正常的訊息移回收件匣。`,
       signInButton: "登入查看",
       footer: (v: { days: number }) => `這封信每週最多寄一次，而且只在有訊息進入垃圾訊息匣時才會寄出。垃圾訊息會保留 ${v.days} 天，之後刪除。`,
+      notSpam: "不是垃圾訊息",
+      notSpamHint: "下面列出了最難判斷的幾則。其中有真正的訊息嗎？點它的「不是垃圾訊息」連結，它就會移回收件匣並寄給您。",
     },
     digest: {
       subject: (v: { total: number }) => `您的 sendm8 摘要：${responses(v.total)}`,

@@ -136,6 +136,8 @@ export const fr: Messages = {
       signInButton: "Se connecter pour vérifier",
       footer: (v: { days: number }) =>
         `Vous recevez cet e-mail au plus une fois par semaine, et seulement quand quelque chose atterrit en spam. Les spams sont conservés ${pl(v.days, { one: `${v.days} jour`, other: `${v.days} jours` })}, puis supprimés.`,
+      notSpam: "Pas du spam",
+      notSpamHint: "Les cas les plus serrés sont listés ci-dessous. Un vrai message parmi eux\u{202f}? Son lien «\u{202f}Pas du spam\u{202f}» le remet dans votre boîte de réception et vous le transmet.",
     },
     digest: {
       subject: (v: { total: number }) => `Votre récapitulatif sendm8\u{202f}: ${newMessages(v.total)}`,

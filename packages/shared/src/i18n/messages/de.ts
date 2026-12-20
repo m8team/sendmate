@@ -129,6 +129,8 @@ export const de: Messages = {
       signInButton: "Anmelden und prüfen",
       footer: (v: { days: number }) =>
         `Sie erhalten diese E-Mail höchstens einmal pro Woche und nur, wenn etwas im Spam landet. Spam wird ${pl(v.days, { one: `${v.days} Tag`, other: `${v.days} Tage` })} aufbewahrt und dann gelöscht.`,
+      notSpam: "Kein Spam",
+      notSpamHint: "Die knappsten Fälle stehen unten. Ist etwas Echtes dabei? Über „Kein Spam“ kommt es in Ihren Posteingang und wird Ihnen zugestellt.",
     },
     digest: {
       subject: (v: { total: number }) => `Ihre sendm8-Zusammenfassung: ${newSubmissions(v.total)}`,

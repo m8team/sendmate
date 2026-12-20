@@ -164,6 +164,8 @@ export const ar: Messages = {
           many: `${v.days} يومًا`,
           other: `${v.days} يوم`,
         })} ثم تُحذف.`,
+      notSpam: "ليست بريدًا عشوائيًا",
+      notSpamHint: "أقرب الحالات إلى الحدّ مذكورة أدناه. هل بينها رسالة حقيقية؟ رابط «ليست بريدًا عشوائيًا» ينقلها إلى صندوق الوارد ويرسلها إليك.",
     },
     digest: {
       subject: (v: { total: number }) => `ملخصك من sendm8: ${newMessages(v.total)}`,

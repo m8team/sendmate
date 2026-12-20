@@ -104,6 +104,8 @@ export const tr: Messages = {
       signInButton: "Giriş yap ve incele",
       footer: (v: { days: number }) =>
         `Bu e-postayı haftada en fazla bir kez ve yalnızca spam klasörüne bir şey düştüğünde alırsınız. Spam ${v.days} gün saklanır, ardından silinir.`,
+      notSpam: "Spam değil",
+      notSpamHint: "Kıl payı spam sayılanlar aşağıda. Aralarında gerçek bir mesaj mı var? “Spam değil” bağlantısı onu gelen kutunuza taşır ve size iletir.",
     },
     digest: {
       subject: (v: { total: number }) => `sendm8 özetiniz: ${newSubmissions(v.total)}`,

@@ -96,6 +96,8 @@ export const zhHans: Messages = {
       unclaimed: (v: { total: number }) => `用这个邮箱地址登录，即可查看${these(v.total)}，并把正常的留言移回收件箱。`,
       signInButton: "登录查看",
       footer: (v: { days: number }) => `这封邮件每周最多一封，且只在有内容进入垃圾信息文件夹时发送。垃圾信息保留 ${v.days} 天后删除。`,
+      notSpam: "不是垃圾信息",
+      notSpamHint: "下面列出了最拿不准的几条。其中有真实留言吗？点它的“不是垃圾信息”链接，它就会移回收件箱并发送给您。",
     },
     digest: {
       subject: (v: { total: number }) => `您的 sendm8 摘要：${submissions(v.total)}`,

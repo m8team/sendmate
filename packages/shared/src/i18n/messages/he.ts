@@ -118,6 +118,8 @@ export const he: Messages = {
           two: "יומיים",
           other: `${v.days} ימים`,
         })} ואז נמחק.`,
+      notSpam: "לא ספאם",
+      notSpamHint: "המקרים הגבוליים ביותר מופיעים למטה. יש ביניהם הודעה אמיתית? הקישור „לא ספאם” שלה יעביר אותה לדואר הנכנס וישלח אותה אליך.",
     },
     digest: {
       subject: (v: { total: number }) => `הסיכום שלך מ־sendm8: ${newMessages(v.total)}`,

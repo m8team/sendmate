@@ -106,6 +106,9 @@ export const en = {
       unclaimed: (v: { total: number }) => `Sign in with this email address to see ${v.total === 1 ? "it" : "them"} and move anything real back to your inbox.`,
       signInButton: "Sign in to review",
       footer: (v: { days: number }) => `You get this at most once a week, and only when something lands in spam. Spam is kept for ${v.days} days, then deleted.`,
+      /** A listed close call's link to the page that moves it to the inbox (routes/verdict.ts). */
+      notSpam: "Not spam",
+      notSpamHint: "The closest calls are listed below. Something real among them? Its Not spam link moves it to your inbox and sends it on to you.",
     },
     digest: {
       subject: (v: { total: number }) => `Your sendm8 digest: ${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })}`,

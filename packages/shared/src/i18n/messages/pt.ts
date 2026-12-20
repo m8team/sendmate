@@ -114,6 +114,8 @@ export const pt: Messages = {
       signInButton: "Entrar para revisar",
       footer: (v: { days: number }) =>
         `Você recebe isto no máximo uma vez por semana, e só quando algo cai no spam. O spam fica guardado por ${pl(v.days, { one: `${v.days} dia`, other: `${v.days} dias` })} e depois é apagado.`,
+      notSpam: "Não é spam",
+      notSpamHint: "Os casos mais duvidosos estão listados abaixo. Tem algo de verdade entre eles? O link “Não é spam” move a mensagem para a sua caixa de entrada e a envia para você.",
     },
     digest: {
       subject: (v: { total: number }) => `Seu resumo do sendm8: ${newSubmissions(v.total)}`,

@@ -98,6 +98,8 @@ export const ko: Messages = {
       unclaimed: (_v: { total: number }) => "이 이메일 주소로 로그인하면 내용을 확인하고, 진짜 메시지는 받은편지함으로 되돌릴 수 있어요.",
       signInButton: "로그인해서 확인",
       footer: (v: { days: number }) => `이 메일은 스팸이 들어왔을 때만, 일주일에 최대 한 번 보내요. 스팸은 ${v.days}일 동안 보관된 뒤 삭제돼요.`,
+      notSpam: "스팸 아님",
+      notSpamHint: "판정이 애매했던 메시지를 아래에 모았어요. 진짜 메시지가 있나요? ‘스팸 아님’ 링크를 누르면 받은편지함으로 옮겨지고 바로 전달돼요.",
     },
     digest: {
       subject: (v: { total: number }) => `sendm8 다이제스트: ${submissions(v.total)}`,

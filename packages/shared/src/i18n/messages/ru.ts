@@ -116,6 +116,8 @@ export const ru: Messages = {
       signInButton: "Войти и проверить",
       footer: (v: { days: number }) =>
         `Это письмо приходит не чаще раза в неделю и только если что-то попало в спам. Спам хранится ${pl(v.days, { one: `${v.days} день`, few: `${v.days} дня`, many: `${v.days} дней`, other: `${v.days} дня` })}, потом удаляется.`,
+      notSpam: "Не спам",
+      notSpamHint: "Ниже — самые спорные случаи. Есть среди них настоящее сообщение? Ссылка «Не спам» переместит его во входящие и перешлёт вам.",
     },
     digest: {
       subject: (v: { total: number }) => `Ваша сводка sendm8: ${newSubmissions(v.total)}`,

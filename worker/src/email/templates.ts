@@ -374,6 +374,8 @@ export interface SpamSummaryForm {
   /** Binned, but with a score low enough to be worth a second look. */
   borderline: number;
   url: string;
+  /** The closest calls, each with its "Not spam" link (lib/verdict-link.ts). */
+  listed?: { data: Record<string, FieldValue>; submittedAt: number; notSpamUrl: string }[];
 }
 
 /**
@@ -387,12 +389,21 @@ export function spamSummaryEmail(opts: { forms: SpamSummaryForm[]; claimed: bool
   const borderline = opts.forms.reduce((sum, f) => sum + f.borderline, 0);
   const headline = t.headline({ total });
   const check = t.check({ total, borderline });
+  const noFields = messagesFor(locale).email.digest.noFields;
+  const anyListed = opts.forms.some((f) => f.listed?.length);
+
+  const listedHtml = (f: SpamSummaryForm) =>
+    (f.listed ?? [])
+      .map(
+        (m) => `<p style="margin:8px 0 0;font:13px/1.5 ${FONT};"><span class="e-muted" style="color:${MUTED};">${escapeHtml(digestSummary(m.data, noFields))} · ${escapeHtml(dateTime(locale, m.submittedAt))}</span> · ${link(m.notSpamUrl, t.notSpam)}</p>`,
+      )
+      .join("");
 
   const rows = opts.forms
     .map(
       (f) => `<tr><td class="e-rule" style="padding:12px 0;border-top:1px solid ${RULE};font:15px/1.5 ${FONT};">
 <b>${escapeHtml(f.name)}</b>: ${escapeHtml(t.inSpam({ n: f.spam }))}${f.borderline ? ` <span style="color:${SIGNAL_TEXT};">(${escapeHtml(t.closeCalls({ n: f.borderline }))})</span>` : ""}
-${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</div>` : ""}
+${listedHtml(f)}${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</div>` : ""}
 </td></tr>`,
     )
     .join("");
@@ -402,7 +413,12 @@ ${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</d
     : `<p style="margin:20px 0 0;">${escapeHtml(t.unclaimed({ total }))}</p><p style="margin:16px 0 0;">${button(opts.signInUrl, t.signInButton)}</p>`;
 
   const textRows = opts.forms
-    .map((f) => `- ${f.name}: ${t.inSpam({ n: f.spam })}${f.borderline ? ` (${t.closeCalls({ n: f.borderline })})` : ""}${opts.claimed ? `\n  ${f.url}` : ""}`)
+    .map(
+      (f) =>
+        `- ${f.name}: ${t.inSpam({ n: f.spam })}${f.borderline ? ` (${t.closeCalls({ n: f.borderline })})` : ""}${(f.listed ?? [])
+          .map((m) => `\n  - ${digestSummary(m.data, noFields)} · ${dateTime(locale, m.submittedAt)}\n    ${t.notSpam}: ${m.notSpamUrl}`)
+          .join("")}${opts.claimed ? `\n  ${f.url}` : ""}`,
+    )
     .join("\n");
 
   return {
@@ -412,12 +428,12 @@ ${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</d
       preheader: `${headline} ${check}`,
       heading: headline,
       body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.keptOut({ total }))} ${escapeHtml(check)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>${action}`,
+${anyListed ? `<p class="e-muted" style="margin:10px 0 0;color:${MUTED};">${escapeHtml(t.notSpamHint)}</p>\n` : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>${action}`,
       footer: escapeHtml(t.footer({ days: opts.retentionDays })),
       english: ENGLISH.spam,
       languageUrl: opts.languageUrl,
     }),
-    text: `${headline}\n${check}\n\n${textRows}\n\n${opts.claimed ? "" : `${t.signInButton}: ${opts.signInUrl}\n`}${locale === "en" ? "" : `\n${ENGLISH.spam}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${headline}\n${check}\n${anyListed ? `${t.notSpamHint}\n` : ""}\n${textRows}\n\n${opts.claimed ? "" : `${t.signInButton}: ${opts.signInUrl}\n`}${locale === "en" ? "" : `\n${ENGLISH.spam}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 

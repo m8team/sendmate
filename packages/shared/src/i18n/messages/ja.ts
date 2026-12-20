@@ -96,6 +96,8 @@ export const ja: Messages = {
       unclaimed: (_v: { total: number }) => "このメールアドレスでサインインすると、内容を確認して、本物のメッセージを受信トレイに戻せます。",
       signInButton: "サインインして確認",
       footer: (v: { days: number }) => `このメールは、スパムが届いたときだけ、週に1回までお送りします。スパムは${v.days}日間保存された後、削除されます。`,
+      notSpam: "スパムではない",
+      notSpamHint: "判定がきわどかったものを下に載せています。本物のメッセージが混ざっていたら、「スパムではない」リンクで受信箱に戻り、あなたに届きます。",
     },
     digest: {
       subject: (v: { total: number }) => `sendm8ダイジェスト：新しい送信${pl(v.total, { other: `${v.total}件` })}`,
