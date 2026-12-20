@@ -64,6 +64,8 @@ const tag = computed(() => formStatusTag(props.form.status));
 <style scoped>
 .lp {
   display: grid;
+  /* minmax(0, …): a long endpoint or the snippet scrolls inside its own box and can't widen the page on a phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-6);
 }
 /* The grid spaces the sections, not their own margins. */

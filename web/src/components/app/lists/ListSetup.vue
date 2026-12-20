@@ -39,6 +39,7 @@ const snippet = computed(() => signUpSnippet(props.endpoint, t.lists.setup.snipp
 <style scoped>
 .ls {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
   max-width: 46rem;
 }

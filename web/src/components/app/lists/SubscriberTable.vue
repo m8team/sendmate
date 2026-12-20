@@ -46,7 +46,7 @@ const now = Date.now();
             <th scope="col">{{ t.lists.people.colEmail }}</th>
             <th scope="col">{{ t.lists.people.colName }}</th>
             <th scope="col">{{ t.lists.people.colSignedUp }}</th>
-            <th scope="col">{{ t.lists.people.colSource }}</th>
+            <th scope="col" class="st-source">{{ t.lists.people.colSource }}</th>
             <th scope="col"><span class="sr-only">{{ t.lists.people.colActions }}</span></th>
           </tr>
         </thead>
@@ -112,6 +112,8 @@ const now = Date.now();
 .st-who {
   display: grid;
   gap: 0.125rem;
+  /* The address may break anywhere, so without a floor the other columns squeeze it to a few letters a line. */
+  min-width: 11rem;
   max-width: 28rem;
 }
 .st-email {
@@ -142,5 +144,11 @@ const now = Date.now();
 }
 .st-more {
   margin-top: var(--s-3);
+}
+/* On a phone the page a sign-up came from goes; it's still in the export. */
+@media (max-width: 40rem) {
+  .st-source {
+    display: none;
+  }
 }
 </style>

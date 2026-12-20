@@ -118,7 +118,8 @@ const subtitle = computed(() => rackSubtitle(formsOnly.value.length, unread));
     </div>
 
     <template v-else>
-      <FormTable :loading="loading" :rows="rows" :now="now" />
+      <!-- With lists and no forms, the lists stand alone: "No forms yet" would read as if nothing had been made. -->
+      <FormTable v-if="loading || rows.length || !lists.length" :loading="loading" :rows="rows" :now="now" />
       <ListTable v-if="!loading && lists.length" :lists="lists" />
       <OtherAddressCard v-if="!loading && me && !forms.length" :signed-in-as="me.user.email" @claimed="onFormsChanged" />
       <!-- Only once there's a form, so it never gets in the way of making the first one. -->
