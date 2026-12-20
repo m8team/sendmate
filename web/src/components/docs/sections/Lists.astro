@@ -1,16 +1,14 @@
 ---
 /**
- * Sign-up lists: waitlists and newsletter boxes at /l/. sendm8 stores who signed up and never emails them.
- * The behaviour described here is worker/src/routes/lists.ts, pipeline/sign-up.ts and routes/api/lists.ts.
+ * Lists, part 1: what a sign-up list is, how it differs from a form, and a waitlist to copy.
+ * The behaviour described in the list sections is worker/src/routes/lists.ts, pipeline/sign-up.ts,
+ * pipeline/list-summary.ts and routes/api/lists.ts. Never call a list a form, or a sign-up a submission.
  */
 import CodeBlock from '../../ui/CodeBlock.astro';
 import Callout from '../Callout.astro';
 import DocsSection from './DocsSection.astro';
 import { site, limits, fmt } from '../../../config/site';
-
-const LIST_BASE = `${site.url}/l/`;
-/** The example list id used in every list sample. */
-const LIST = `${LIST_BASE}w8t4n6p2cd`;
+import { LIST, LIST_BASE } from './docsSections';
 
 const waitlistCode = `
 <form action="${LIST_BASE}you@example.com" method="POST">
@@ -19,102 +17,76 @@ const waitlistCode = `
   <button>Join the waitlist</button>
 </form>`;
 
-const newsletterCode = `
-<form action="${LIST}" method="POST">
-  <label>Name <input name="name"></label>
-  <label>Email <input name="email" type="email" required></label>
-  <label>
-    <input type="checkbox" name="_consent" value="Send me the Studio newsletter. I can unsubscribe at any time." required>
-    Send me the Studio newsletter. I can unsubscribe at any time.
-  </label>
-  <input type="hidden" name="_next" value="https://studio.dev/subscribed">
-  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
-  <button>Subscribe</button>
-</form>`;
+const nextCode = `
+<input type="hidden" name="_next" value="https://yourstudio.com/thanks">`;
 
-const fetchCode = `
-<form id="waitlist" action="${LIST}" method="POST">
-  <label>Your email <input name="email" type="email" required></label>
-  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
-  <button>Join the waitlist</button>
-</form>
+const testCode = `
+curl ${LIST} \\
+  -H "Accept: application/json" \\
+  -d email=ana@example.com \\
+  -d _test=1`;
 
-<script>
-  const form = document.querySelector("#waitlist");
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const res = await fetch(form.action, {
-      method: "POST",
-      body: new FormData(form),
-      headers: { Accept: "application/json" },
-    });
-    const result = await res.json();
-    if (result.ok) {
-      form.replaceWith(\`You're number \${result.position.toLocaleString()} on the waitlist.\`);
-    } else {
-      alert(result.error.message);
-    }
-  });
-</script>`;
-
-const okResponse = `
-HTTP/1.1 200 OK
-Content-Type: application/json
-
+const testResponse = `
 {
   "ok": true,
-  "position": 1204,
-  "count": 1204
+  "test": true,
+  "position": 1205,
+  "count": 1204,
+  "message": "Test received, nobody was added to the list."
 }`;
 
-const errResponse = `
-HTTP/1.1 422 Unprocessable Content
-Content-Type: application/json
-
-{
-  "ok": false,
-  "error": {
-    "code": "invalid_fields",
-    "message": "Please use an address you'll keep: yopmail.com addresses are temporary."
+const rows = [
+  { what: 'Endpoint', form: '/f/…', list: '/l/…', code: true },
+  { what: 'What people send', form: 'Anything: a message, an enquiry, a booking, files', list: 'An email address, with a name and a few other fields if you ask' },
+  {
+    what: 'What sendm8 does with it',
+    form: 'Delivers it to you by email, Discord, Slack, Telegram or webhook',
+    list: 'Adds the person to the list. Nothing is delivered, and nobody on the list is emailed',
   },
-  "errors": [
-    {
-      "field": "email",
-      "code": "disposable_email",
-      "message": "Please use an address you'll keep: yopmail.com addresses are temporary."
-    }
-  ]
-}`;
-
-const countCode = `
-<p><span id="signups">Lots of</span> people are on the waitlist.</p>
-
-<script>
-  fetch("${LIST}/count")
-    .then((res) => res.json())
-    .then((result) => {
-      if (result.ok) document.querySelector("#signups").textContent = result.count.toLocaleString();
-    });
-</script>`;
-
-const errorRows = [
-  { code: '422', name: 'invalid_fields', means: 'The email field is missing (email_required), isn’t an address (invalid_email), or is a throwaway address (disposable_email). The errors array says which.' },
-  { code: '404', name: 'list_not_found', means: 'No list with that id. If the id belongs to a form, the message gives the form’s /f/ URL.' },
-  { code: '409', name: 'list_full', means: 'The list has reached its limit. People already on it still get their place back.' },
-  { code: '410', name: 'list_paused', means: 'The list is switched off: its owner chose “No, this wasn’t me”, or it was disabled for abuse.' },
-  { code: '423', name: 'list_paused', means: 'The owner paused the list, or it’s under review after an abuse report.' },
-  { code: '429', name: 'list_waiting', means: `A no-account list has ${limits.subscribersPerUnconfirmedList} sign-ups and is waiting for its owner to confirm it.` },
-  { code: '429', name: 'rate_limited', means: `More than ${limits.ratePerIpPerMinute} sign-ups a minute from one visitor, or ${limits.ratePerFormPerMinute} a minute to one list.` },
-  { code: '503', name: 'list_waiting', means: 'sendm8 is under heavy load, and a list still waiting for confirmation takes no new sign-ups until it passes.' },
+  { what: 'What you get', form: 'A notification for each one, and an inbox in the dashboard', list: 'A daily count by email, the people in the dashboard, and a CSV export' },
+  { what: 'The same person twice', form: 'Two submissions', list: 'One person, at their first place on the list' },
+  { what: 'Use it for', form: 'Contact, enquiry, quote and booking forms', list: 'Waitlists, early-access lists and newsletter sign-ups' },
 ];
 ---
 
 <DocsSection id="lists" kicker="Waitlists and newsletters">
   <div class="prose">
     <p>
-      A sign-up list collects the email addresses people give you, for a waitlist or a newsletter. Point the form at <code>/l/</code> instead of{' '}
-      <code>/f/</code>. Each sign-up is stored and gets a place on the list. You export the list and write to people with your own email tool.
+      A sign-up list keeps the email addresses people give you, for a waitlist, an early-access list or a newsletter. A list has its own endpoint at{' '}
+      <code>/l/</code>, next to the <code>/f/</code> endpoints forms use. Each person who signs up gets a place on the list, starting at 1. sendm8 keeps
+      the list for you to see and export, and sends nothing to anyone on it.
     </p>
+  </div>
+
+  <h3 class="ds-h3" id="lists-or-forms">A form or a list?</h3>
+  <div class="prose">
+    <p>
+      If you want to read what people write to you, use a <a href="/docs/basic-form/">form</a>. If you want a list of addresses to write to later, use a
+      list.
+    </p>
+  </div>
+  <div class="table-wrap wide">
+    <table class="table compare">
+      <caption class="sr-only">How a form and a list differ</caption>
+      <thead>
+        <tr>
+          <td></td>
+          <th scope="col">Form</th>
+          <th scope="col">List</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((r) => (
+            <tr>
+              <th scope="row">{r.what}</th>
+              <td>{r.code ? <code>{r.form}</code> : r.form}</td>
+              <td>{r.code ? <code>{r.list}</code> : r.list}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
   </div>
 
   <Callout title="sendm8 never emails the people on your list" kind="signal" icon="mail">
@@ -124,238 +96,108 @@ const errorRows = [
       subscription bombing, and it’s why lists only collect.
     </p>
     <p>
-      Export the list as CSV and import it into the tool you send with, such as Buttondown, Mailchimp or Resend. That tool sends your emails and
-      handles unsubscribes, so honour them there.
+      To write to the people on your list, export it as CSV and import it into the tool you send with, such as Buttondown, Mailchimp or Resend. That
+      tool sends your emails and handles unsubscribes. See <a href="/docs/list-people/">Export, removals and the daily summary</a>.
     </p>
   </Callout>
 
-  <h3 class="ds-h3">Two kinds of list endpoint</h3>
-  <div class="prose">
-    <ul>
-      <li>
-        <strong><code>/l/you@example.com</code></strong>: no account needed, the same way <a href="/docs/zero-signup/">form endpoints</a> work. The
-        first sign-up creates the list and emails you, the owner, one confirmation link. Sign-ups are kept while it waits, up to{' '}
-        {limits.subscribersPerUnconfirmedList}. Later, sign in with the same address and the list moves into your account.
-      </li>
-      <li>
-        <strong><code>/l/w8t4n6p2cd</code></strong>: a list you create in the dashboard with <strong>New list</strong>. It takes sign-ups straight away.
-      </li>
-    </ul>
-    <p>
-      <code>/f/you@example.com</code> and <code>/l/you@example.com</code> are separate endpoints: one address can have one form and one list.
-    </p>
-  </div>
-
-  <h3 class="ds-h3">Add a waitlist</h3>
-  <div class="prose">
-    <p>The only field a list needs is <code>email</code>. Keep the <code>_gotcha</code> honeypot: bots fill it in, people never see it.</p>
-  </div>
+  <h3 class="ds-h3" id="lists-waitlist">Add a waitlist</h3>
   <CodeBlock code={waitlistCode} lang="html" filename="waitlist.html" highlight={[1, 2]} class="wide" />
+  <p class="steps-lead">With no account:</p>
+  <ol class="steps">
+    <li>Paste the sign-up form above into your page, and change <code>you@example.com</code> to your own email address.</li>
+    <li>
+      Sign up once yourself. The first sign-up creates the list, and sendm8 emails you, the list’s owner, a link to confirm it. Look for “Confirm your
+      sign-up list” (check spam too).
+    </li>
+    <li>Click <strong>Confirm the list</strong> in that email, then <strong>Yes, it’s mine</strong>. The list is live.</li>
+    <li>
+      To see who has signed up, sign in at <a href="/app">{site.domain}/app</a> with the same address. The list moves into your account, under{' '}
+      <strong>Lists</strong>.
+    </li>
+  </ol>
   <div class="prose">
     <p>
-      After a normal form post, the browser lands on sendm8’s thank-you page, which shows the person their place on the list. To send them to your own
-      page instead, add a <code>_next</code> field, as in the next example. It has to stay on your own site, the same as for <a href="/docs/redirects/">forms</a>.
+      The only field a list needs is <code>email</code>. Keep the <code>_gotcha</code> honeypot: bots fill it in, people never see it. To show people their
+      place on the page instead of on a thank-you page, see <a href="/docs/list-responses/">Sign-up responses and the count</a>.
     </p>
   </div>
 
-  <h3 class="ds-h3">Add a newsletter box with consent</h3>
-  <div class="prose">
-    <p>
-      To keep a record of what each person agreed to, send the wording in a <code>_consent</code> field. A checkbox works well: it only sends its{' '}
-      <code>value</code> when it’s ticked, and <code>required</code> stops the form going without it.
-    </p>
-  </div>
-  <CodeBlock code={newsletterCode} lang="html" filename="newsletter.html" highlight={[5]} class="wide" />
-  <div class="prose">
-    <p>
-      sendm8 stores the <code>_consent</code> text, up to 1,000 characters, with the time of the sign-up, the page it came from and a hash of the
-      person’s IP address. That’s your consent record, and it’s in the CSV export.
-    </p>
-    <p>
-      <code>email</code> and <code>name</code> are matched in any case, so a form copied from Mailchimp with <code>name="EMAIL"</code> works as it is.
-    </p>
-  </div>
-
-  <h3 class="ds-h3">Show “You’re number 1,204” with fetch</h3>
-  <div class="prose">
-    <p>
-      Send the form with <code>fetch</code> and an <code>Accept: application/json</code> header to stay on the page. The response gives the person’s
-      place on the list.
-    </p>
-  </div>
-  <CodeBlock code={fetchCode} lang="html" filename="waitlist.html" highlight={[14, 18]} class="wide" />
-
-  <div class="responses wide">
-    <div>
-      <p class="label resp-label"><span class="tag tag-ok">Success</span></p>
-      <CodeBlock code={okResponse} lang="http" filename="200 OK" compact />
-    </div>
-    <div>
-      <p class="label resp-label"><span class="tag tag-signal">Error</span></p>
-      <CodeBlock code={errResponse} lang="http" filename="422" compact />
-    </div>
-  </div>
-  <div class="prose">
-    <p>
-      <code>position</code> is the person’s place on the list: 1 for the first sign-up. <code>count</code> is how many people are on the list now.
-      Removing someone leaves a gap in the places, so <code>position</code> can be higher than <code>count</code>.
-    </p>
-    <p>
-      If the same inbox signs up again, the response is a success that changes nothing and returns their original <code>position</code>. That
-      includes other spellings of the same inbox, such as <code>ana+launch@gmail.com</code> for <code>ana@gmail.com</code>, and Gmail addresses with
-      dots.
-    </p>
-    <p>
-      To check a sign-up form without adding anyone, add <code>_test=1</code> to the body or send the header <code>X-Sendm8-Test: 1</code>. The
-      sign-up is checked like a real one and the JSON response has <code>"test": true</code> with the <code>position</code> a real one would
-      get. A test never creates a <code>/l/you@example.com</code> list.
-    </p>
-    <p>
-      While a <code>/l/you@example.com</code> list waits for its owner to confirm it, a success also has <code>"pending": "confirmation"</code>, a{' '}
-      <code>message</code> saying when the confirmation link was emailed, and a <code>status_url</code>. These work the same as on{' '}
-      <a href="/docs/ajax/">forms</a>. On failure, <code>error.message</code> is a sentence you can show to the person as it is.
-    </p>
-  </div>
-
-  <div class="table-wrap wide status-table">
-    <table class="table">
-      <caption class="sr-only">Sign-up errors</caption>
-      <thead>
-        <tr>
-          <th scope="col">Status</th>
-          <th scope="col">Code</th>
-          <th scope="col">What it means</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          errorRows.map((r) => (
-            <tr>
-              <th scope="row" class="mono status-code">
-                {r.code}
-              </th>
-              <td>
-                <code>{r.name}</code>
-              </td>
-              <td>{r.means}</td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
-  </div>
-  <div class="prose">
-    <p>
-      Allowed domains, blocklists, Turnstile and Tor return the same 403 errors as forms. The first sign-up to a new{' '}
-      <code>/l/you@example.com</code> list opens a new endpoint, so it has the same allowances and errors as a new <code>/f/you@example.com</code>.
-      See <a href="/docs/ajax/">AJAX / fetch</a> for those.
-    </p>
-  </div>
-
-  <h3 class="ds-h3">Show how many people have signed up</h3>
-  <div class="prose">
-    <p>
-      <code>GET /l/&lt;list id or owner email&gt;/count</code> returns <code>{'{"ok": true, "count": 1204}'}</code>. Any site can read it, and it’s
-      cached for 60 seconds, so a new sign-up can take a minute to show.
-    </p>
-  </div>
-  <CodeBlock code={countCode} lang="html" filename="count.html" highlight={[4]} class="wide" />
-  <div class="prose">
-    <p>
-      A <code>/l/you@example.com</code> list has no public count until its owner confirms it. Until then, the count returns <code>404</code> with{' '}
-      <code>list_not_found</code>.
-    </p>
-  </div>
-
-  <h3 class="ds-h3">What a list keeps</h3>
-  <div class="prose">
-    <ul>
-      <li>The email address, as the person typed it. Throwaway addresses such as <code>yopmail.com</code> are refused.</li>
-      <li>A <code>name</code> field, if the form has one, up to 200 characters.</li>
-      <li>
-        Up to 10 other fields, 500 characters each. Fields that look like they ask for a password or a card number are never kept, and files are
-        dropped.
-      </li>
-      <li>The consent record: the <code>_consent</code> text, the time of the sign-up, the page it came from and a hash of the IP address.</li>
-    </ul>
-    <p>
-      Other underscore fields, such as <code>_next</code> and <code>_gotcha</code>, are used and then dropped. A sign-up that fills in the honeypot
-      gets a normal-looking success and isn’t stored. Lists also check allowed domains, blocklists and, if you add a Turnstile secret, a{' '}
-      <code>cf-turnstile-response</code> field, as forms do. The spam score that reads a message’s text doesn’t run on sign-ups.
-    </p>
-  </div>
-
-  <h3 class="ds-h3">Limits</h3>
+  <h3 class="ds-h3" id="lists-endpoints">Two kinds of list endpoint</h3>
   <div class="table-wrap wide">
     <table class="table">
-      <caption class="sr-only">List limits</caption>
+      <caption class="sr-only">List endpoints</caption>
       <thead>
         <tr>
-          <th scope="col">List</th>
-          <th scope="col">People on it</th>
+          <th scope="col">Endpoint</th>
+          <th scope="col">How it starts</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <th scope="row">In your account</th>
-          <td>{fmt.n(limits.subscribersPerList)} per list, and {fmt.n(limits.subscribersPerUser)} across all your lists</td>
+          <th scope="row"><code>/l/you@example.com</code></th>
+          <td>
+            No account needed. The first sign-up creates the list and emails the owner, the address in the URL, one confirmation link. While it waits,
+            sign-ups are kept, up to {limits.subscribersPerUnconfirmedList}, and the list has no public count. Your address is visible in the page’s source.
+          </td>
         </tr>
         <tr>
-          <th scope="row">No account, confirmed</th>
-          <td>{fmt.n(limits.subscribersPerUnclaimedList)}. Signing in with the same address lifts it to {fmt.n(limits.subscribersPerList)}.</td>
-        </tr>
-        <tr>
-          <th scope="row">No account, waiting for confirmation</th>
-          <td>{limits.subscribersPerUnconfirmedList} sign-ups</td>
+          <th scope="row"><code>/l/w8t4n6p2cd</code></th>
+          <td>
+            A list you make in the <a href="/app/lists">dashboard</a>: open <strong>Lists</strong> and click <strong>New list</strong>. It takes sign-ups
+            straight away, and its id keeps your address out of the page.
+          </td>
         </tr>
       </tbody>
     </table>
   </div>
   <div class="prose">
     <p>
-      Lists count towards your {limits.forms} forms. A <code>/l/you@example.com</code> list nobody confirms is deleted after{' '}
-      {limits.pendingFormRetentionDays} days, with its sign-ups.
+      If you open the confirmation link and say the list isn’t yours, the list is switched off, everyone on it is deleted, and sendm8 doesn’t email
+      you about it again. A{' '}
+      <code>/l/you@example.com</code> list nobody confirms is deleted after {limits.pendingFormRetentionDays} days, with its sign-ups.
+    </p>
+    <p>
+      Once you sign in with the address in a <code>/l/you@example.com</code> list, it moves into your account. It keeps its endpoint and everyone on
+      it, and it can then hold {fmt.n(limits.subscribersPerList)} people instead of {fmt.n(limits.subscribersPerUnclaimedList)}.
+    </p>
+    <p>
+      <code>/f/you@example.com</code> and <code>/l/you@example.com</code> are separate endpoints: one address can have one form and one list. Upper and
+      lower case in the address make no difference.
     </p>
   </div>
 
-  <h3 class="ds-h3">Export your list</h3>
+  <h3 class="ds-h3" id="lists-thanks">After someone signs up</h3>
   <div class="prose">
     <p>
-      Open the list in the <a href="/app">dashboard</a> to see who signed up, newest first, and to search by address. To export it, click{' '}
-      <strong>Export CSV</strong>. The file has one row per person, with these columns:
-    </p>
-    <ul>
-      <li><code>email</code> and <code>name</code></li>
-      <li>one column for each other field your form sends</li>
-      <li><code>signed_up_at</code>, the time in UTC</li>
-      <li><code>consent</code> and <code>source</code>, the page they signed up on</li>
-    </ul>
-    <p>
-      To see or export a list you started without an account, sign in with the address in its URL. The list moves into your account.
+      After a normal form post, the browser lands on sendm8’s thank-you page. It says “You’re on the list” and shows the person their place, with a link
+      back to the page they came from.
     </p>
     <p>
-      Once a day, from {String(limits.digestHourUtc).padStart(2, '0')}:00 UTC, sendm8 emails you how many people signed up in the last 24 hours: counts
-      only, never who, and nothing on a day without sign-ups. It goes to you, the list’s owner, and never to anyone on the list. To turn it off, open
-      the list’s settings and switch off <strong>Daily summary email</strong> on the <strong>Notifications</strong> tab.
+      To send people to your own page instead, add a hidden <code>_next</code> field with its full address, or set a redirect URL in the list’s settings
+      on the <strong>General</strong> tab. The page has to be on the same site as the sign-up form, or on one of the list’s allowed domains, the same
+      rule as for <a href="/docs/redirects/">forms</a>.
     </p>
   </div>
+  <CodeBlock code={nextCode} lang="html" filename="waitlist.html" compact class="wide" />
 
-  <h3 class="ds-h3">Handle removal requests and unsubscribes</h3>
+  <h3 class="ds-h3" id="lists-test">Test a sign-up form</h3>
   <div class="prose">
     <p>
-      There’s no public “remove me” link or endpoint. One would let anyone remove anyone from your list, and reveal who’s on it. People ask you, and
-      you remove them:
+      To check a sign-up form without adding anyone, add <code>_test=1</code> to the body or send the header <code>X-Sendm8-Test: 1</code>. A test
+      sign-up goes through the same checks as a real one, including rate limits, allowed domains, Turnstile and the <code>email</code> field. It
+      adds nobody, and it always answers with JSON:
     </p>
-    <ol>
-      <li>Open the list in the dashboard.</li>
-      <li>
-        Under <strong>Remove an address</strong>, enter their email address and click <strong>Remove</strong>. This finds them however they spelled it
-        when they signed up, including a <code>+tag</code> or Gmail dots.
-      </li>
-    </ol>
+  </div>
+  <CodeBlock code={testCode} lang="bash" filename="terminal" class="wide" />
+  <CodeBlock code={testResponse} lang="json" filename="200 OK" compact class="wide" />
+  <div class="prose">
     <p>
-      Unsubscribes happen in the email tool you send with. If you export from sendm8 again later, remove anyone who unsubscribed from the sendm8 list
-      too, so you don’t import them again.
+      <code>position</code> is the place a real sign-up would get, and <code>count</code> is how many people are on the list now. If the address is
+      already on the list, <code>position</code> is its place.
+    </p>
+    <p>
+      A test never creates a <code>/l/you@example.com</code> list. To start one, sign up for real: you can remove yourself later from the dashboard.
     </p>
   </div>
 </DocsSection>
@@ -364,42 +206,12 @@ const errorRows = [
   .wide {
     max-width: 100%;
   }
-
-  .status-table {
-    border-top: 2px solid var(--line-strong);
-  }
-  .status-table th[scope='row'] {
-    padding: 0.8rem 0.75rem;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
+  .compare th[scope='row'] {
     text-align: left;
-    white-space: nowrap;
+    vertical-align: top;
+    font-weight: 650;
   }
-  .status-code {
-    font-size: var(--fs-sm) !important;
-    font-weight: 600;
-    width: 5rem;
-    color: var(--signal-text);
-  }
-
-  .responses {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-4);
-  }
-  .resp-label {
-    margin-bottom: var(--s-2);
-  }
-
-  @media (max-width: 640px) {
-    .status-table th[scope='row'] {
-      width: 3.5rem;
-      padding-left: 0;
-    }
-  }
-  @media (max-width: 720px) {
-    .responses {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .compare td {
+    vertical-align: top;
   }
 </style>

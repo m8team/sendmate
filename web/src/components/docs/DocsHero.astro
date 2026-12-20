@@ -1,6 +1,7 @@
 ---
 /**
- * Docs intro: the poster headline and "the short version" endpoint to copy.
+ * Docs intro: the poster headline and "the short version" endpoint to copy. DocsChoose, under it, sets out
+ * the two things sendm8 does.
  */
 import CopyButton from '../ui/CopyButton.astro';
 import { site } from '../../config/site';
@@ -9,13 +10,13 @@ import { site } from '../../config/site';
 <header class="docs-hero">
   <p class="docs-kicker">
     <span class="priority">Docs</span>
-    <span class="label label-lg muted">Quickstart · about 12 minutes to read · 1 minute to do</span>
+    <span class="label label-lg muted">Forms and sign-up lists · 1 minute to set up either</span>
   </p>
   <h1 class="docs-h1">From form <br />to inbox.</h1>
   <div class="docs-intro">
     <p class="docs-lede">
-      sendm8 is a URL you put in your form’s <code>action</code>. Everything on this page is optional extras. If you only read one thing, read the first
-      section.
+      sendm8 is a URL you put in a form’s <code>action</code>: <code>/f/</code> for a form that sends you what people write, or <code>/l/</code> for a
+      sign-up list. Everything else here is optional extras. If you only read one thing, read the first section of the part you need.
     </p>
     <div class="short">
       <p class="label short-label">The short version</p>
@@ -26,6 +27,7 @@ import { site } from '../../config/site';
         <CopyButton text={`<form action="${site.endpointBase}you@example.com" method="POST">`} label="Copy" variant="outline" size="sm" />
       </div>
       <p class="short-hint">Swap in your email, submit once, click the link we send you. Done.</p>
+      <p class="short-hint">Collecting sign-ups for a waitlist? Use <code>/l/</code> instead of <code>/f/</code>: see <a href="/docs/lists/">Add a sign-up list</a>.</p>
       <p class="short-hint">Using an AI assistant? Give it <a href="/llms.txt">sendm8.com/llms.txt</a>: these docs as Markdown.</p>
     </div>
   </div>

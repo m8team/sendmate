@@ -32,12 +32,16 @@ export const docsSectionFiles: Record<string, string> = {
   redirects: 'Redirects.astro',
   spam: 'SpamProtection.astro',
   uploads: 'FileUploads.astro',
-  lists: 'Lists.astro',
   discord: 'ConnectDiscord.astro',
   byok: 'ConnectResend.astro',
   webhooks: 'Webhooks.astro',
   formspree: 'Formspree.astro',
   server: 'ServerApps.astro',
+  lists: 'Lists.astro',
+  'list-responses': 'ListResponses.astro',
+  'list-fields': 'ListFields.astro',
+  'list-people': 'ListPeople.astro',
+  'list-limits': 'ListLimits.astro',
 };
 
 export interface SitemapData {

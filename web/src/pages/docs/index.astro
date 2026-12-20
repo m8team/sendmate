@@ -3,6 +3,8 @@ import Marketing from '../../layouts/Marketing.astro';
 import DocsHero from '../../components/docs/DocsHero.astro';
 import DocsNav from '../../components/docs/DocsNav.astro';
 import DocsFooter from '../../components/docs/DocsFooter.astro';
+import DocsChoose from '../../components/docs/DocsChoose.astro';
+import DocsPart from '../../components/docs/DocsPart.astro';
 import BasicForm from '../../components/docs/sections/BasicForm.astro';
 import ZeroSignup from '../../components/docs/sections/ZeroSignup.astro';
 import SpecialFields from '../../components/docs/sections/SpecialFields.astro';
@@ -17,7 +19,11 @@ import ConnectResend from '../../components/docs/sections/ConnectResend.astro';
 import Webhooks from '../../components/docs/sections/Webhooks.astro';
 import Formspree from '../../components/docs/sections/Formspree.astro';
 import ServerApps from '../../components/docs/sections/ServerApps.astro';
-import { docsSections } from '../../components/docs/sections/docsSections';
+import ListResponses from '../../components/docs/sections/ListResponses.astro';
+import ListFields from '../../components/docs/sections/ListFields.astro';
+import ListPeople from '../../components/docs/sections/ListPeople.astro';
+import ListLimits from '../../components/docs/sections/ListLimits.astro';
+import { docsGroups, docsSections } from '../../components/docs/sections/docsSections';
 import { site } from '../../config/site';
 
 // Docs content lives in one component per section.
@@ -33,16 +39,21 @@ const breadcrumbLd = {
 };
 ---
 
-<Marketing title="Docs: quickstart" description="sendm8 docs: the basic form, no-signup endpoints, AJAX, redirects, spam protection, file uploads, sign-up lists, Discord, webhooks, your own Resend key, Formspree, and posting from a server.">
+<Marketing
+  title="Docs: forms and sign-up lists"
+  description="sendm8 docs. Forms: the basic form, no-signup endpoints, AJAX, redirects, spam, uploads, Discord, webhooks, Resend and Formspree. Lists: waitlist and newsletter sign-ups."
+>
   <link slot="head" rel="alternate" type="text/markdown" href="/llms-full.txt" title="sendm8 docs as Markdown, for AI assistants" />
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} />
   <div class="wrap docs">
     <DocsHero />
+    <DocsChoose anchors />
 
     <div class="docs-grid">
-      <DocsNav sections={[...docsSections]} editUrl={editUrl} />
+      <DocsNav sections={[...docsSections]} groups={docsGroups} editUrl={editUrl} />
 
       <article class="docs-body">
+        <DocsPart group="forms" />
         <BasicForm />
         <ZeroSignup />
         <SpecialFields />
@@ -51,12 +62,18 @@ const breadcrumbLd = {
         <Redirects />
         <SpamProtection />
         <FileUploads />
-        <Lists />
         <ConnectDiscord />
         <ConnectResend />
         <Webhooks />
         <Formspree />
         <ServerApps />
+
+        <DocsPart group="lists" />
+        <Lists />
+        <ListResponses />
+        <ListFields />
+        <ListPeople />
+        <ListLimits />
 
         <DocsFooter editUrl={editUrl} />
       </article>

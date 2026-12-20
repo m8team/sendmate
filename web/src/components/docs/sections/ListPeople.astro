@@ -1,0 +1,127 @@
+---
+/**
+ * Lists, part 4: the owner's side. Seeing and exporting the people on a list (worker/src/routes/api/lists.ts,
+ * lib/csv.ts), removal and unsubscribe requests, the daily summary (pipeline/list-summary.ts), and what to use
+ * alongside sendm8, since it never emails anyone on a list.
+ */
+import CodeBlock from '../../ui/CodeBlock.astro';
+import Callout from '../Callout.astro';
+import DocsSection from './DocsSection.astro';
+import { limits } from '../../../config/site';
+
+const digestAt = `${String(limits.digestHourUtc).padStart(2, '0')}:00 UTC`;
+
+const csvCode = `
+email,name,use,signed_up_at,consent,source
+ana@example.com,Ana,Work,2026-12-01T09:14:03.000Z,Send me the Studio newsletter. I can unsubscribe at any time.,https://yourstudio.com/
+sam@example.org,,Personal,2026-12-02T17:40:51.000Z,,https://yourstudio.com/blog/launch`;
+---
+
+<DocsSection id="list-people" kicker="Lists · your side">
+  <div class="prose">
+    <p>
+      Everything you do with the people on a list happens in the dashboard. Open <a href="/app/lists">Lists</a> and choose a list. A list you started at{' '}
+      <code>/l/you@example.com</code> appears there once you sign in with that address.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-people-see">See who signed up</h3>
+  <div class="prose">
+    <p>
+      A list’s page shows how many people are on it and lists them newest first, with their name, when and where they signed up, and what they agreed to.
+      Search finds people by any part of their address.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-people-export">Export the list</h3>
+  <div class="prose">
+    <p>
+      Click <strong>Export CSV</strong> on the list’s page. The file has everyone on the list, oldest first, one row per person:
+    </p>
+    <ul>
+      <li><code>email</code> and <code>name</code></li>
+      <li>one column for each other field your sign-up form sends, such as <code>use</code> below</li>
+      <li><code>signed_up_at</code>, the time in UTC</li>
+      <li><code>consent</code>, the <code>_consent</code> text, and <code>source</code>, the page they signed up on</li>
+    </ul>
+  </div>
+  <CodeBlock code={csvCode} lang="plaintext" filename="launch-waitlist-2026-12-20.csv" class="wide" />
+  <div class="prose">
+    <p>The file is named after the list and the day you export it. The hash of each person’s IP address stays in sendm8 and isn’t in the export.</p>
+  </div>
+
+  <h3 class="ds-h3" id="list-people-write">Write to the people on your list</h3>
+  <Callout title="What sendm8 doesn’t do" kind="signal" icon="mail">
+    <p>
+      sendm8 never sends email to anyone on a list. There’s no newsletter editor, no welcome email, no double opt-in and no unsubscribe link, and there
+      won’t be: a sign-up form accepts any address, so a list that wrote to it could be used to email strangers.
+    </p>
+  </Callout>
+  <ol class="steps">
+    <li>Export the list as CSV.</li>
+    <li>
+      Import it into the tool you send with, such as Buttondown, Mailchimp or Resend. Map <code>email</code> and <code>name</code> to its fields, and keep{' '}
+      <code>consent</code> and <code>signed_up_at</code> if it has room for them.
+    </li>
+    <li>Write and send from that tool. It adds the unsubscribe link and keeps track of who unsubscribed.</li>
+  </ol>
+  <div class="prose">
+    <p>
+      If you need people to confirm their address before you write to them, that has to happen in the tool you send with too. To add only the people who
+      signed up since your last import, sort the CSV by <code>signed_up_at</code>.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-people-remove">Remove someone who asks</h3>
+  <div class="prose">
+    <p>
+      There’s no public “remove me” link or endpoint. One would let anyone remove anyone from your list, and show who is on it. People who want to be
+      removed ask you, and you remove them:
+    </p>
+  </div>
+  <ol class="steps">
+    <li>Open the list in the dashboard.</li>
+    <li>
+      Under <strong>Remove an address</strong>, enter their email address and click <strong>Remove</strong>. This finds them however they spelled it when
+      they signed up, including a <code>+tag</code> or Gmail dots.
+    </li>
+  </ol>
+  <div class="prose">
+    <p>
+      You can also remove one person from their row in the list. Removing someone deletes their sign-up and consent record from sendm8 straight away, and
+      it can’t be undone. If they sign up again later, they join at the end of the list.
+    </p>
+    <p>
+      Unsubscribes happen in the tool you send with. Before you export from sendm8 again, remove anyone who unsubscribed there, so you don’t import them
+      again.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-people-summary">The daily summary</h3>
+  <div class="prose">
+    <p>
+      On days people sign up, sendm8 emails you how many joined each of your lists in the 24 hours up to {digestAt}, and how many are on each list in
+      total. It comes once a day, from {digestAt}. It has counts only, never who, and there’s no email on a day without sign-ups.
+    </p>
+    <p>
+      It goes to you, the list’s owner: your account’s address, or for a list you haven’t signed in to, the address in its URL once you’ve confirmed it.
+      It never goes to anyone on the list. To turn it off, open the list’s settings and switch off <strong>Daily summary email</strong> on the{' '}
+      <strong>Notifications</strong> tab.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-people-pause">Pause or delete a list</h3>
+  <div class="prose">
+    <p>
+      In the list’s settings, on the <strong>Danger zone</strong> tab, <strong>Pause sign-ups</strong> turns new sign-ups away with{' '}
+      <code>423 list_paused</code> and removes nobody. The public count keeps working. Deleting the list deletes everyone on it, and can’t be undone, so
+      export it first.
+    </p>
+  </div>
+</DocsSection>
+
+<style>
+  .wide {
+    max-width: 100%;
+  }
+</style>
