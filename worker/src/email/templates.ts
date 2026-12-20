@@ -147,7 +147,7 @@ function fieldsTable(data: Record<string, FieldValue>, t: Messages["email"]["not
 }
 
 /** Dates and times in the reader's language, always in UTC so every recipient sees the same moment. */
-const dateTime = (locale: Locale, ms: number) =>
+export const dateTime = (locale: Locale, ms: number) =>
   `${new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(ms)} UTC`;
 const longDate = (locale: Locale, ms: number) => new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", timeZone: "UTC" }).format(ms);
 const hourUtc = (locale: Locale, hour: number) =>
@@ -419,6 +419,12 @@ ${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</d
   };
 }
 
+/** A message in one line, as a digest lists it: its first three fields, each cut short. */
+export function digestSummary(data: Record<string, FieldValue>, noFields: string): string {
+  const entries = Object.entries(data).slice(0, 3);
+  return entries.map(([k, v]) => `${k}: ${oneLine(valueText(v), 80)}`).join(" · ") || noFields;
+}
+
 export interface DigestGroup {
   formName: string;
   total: number;
@@ -430,10 +436,7 @@ export function digestEmail(opts: { groups: DigestGroup[]; settingsUrl: string; 
   const t = messagesFor(locale).email.digest;
   const total = opts.groups.reduce((sum, g) => sum + g.total, 0);
 
-  const summary = (data: Record<string, FieldValue>) => {
-    const entries = Object.entries(data).slice(0, 3);
-    return entries.map(([k, v]) => `${k}: ${oneLine(valueText(v), 80)}`).join(" · ") || t.noFields;
-  };
+  const summary = (data: Record<string, FieldValue>) => digestSummary(data, t.noFields);
 
   const html = opts.groups
     .map((group) => {

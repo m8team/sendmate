@@ -170,6 +170,26 @@ export const en = {
       /** Heading of the page a confirmation email's unsubscribe link opens, above the confirm page's lead and its "Not me" button. */
       stopForm: "Stop this form?",
     },
+    /** Where an email's "Mark as spam" and "Not spam" links land: one message, moved only by the page's button. */
+    verdict: {
+      title: "Spam or not",
+      spamHeading: "Mark this message as spam?",
+      spamLead: (v: { form: string }) => `It moves to the spam folder of ${v.form}, and the next message from the same sender to this form is more likely to land there too.`,
+      spam: "Mark as spam",
+      notSpamHeading: "Move this message to your inbox?",
+      notSpamLead: (v: { form: string }) => `It moves out of the spam folder of ${v.form}, and the next message from the same sender is less likely to be caught.`,
+      notSpam: "Not spam",
+      spamDone: "Marked as spam.",
+      spamDoneBody: (v: { form: string }) => `It's in the spam folder of ${v.form} now.`,
+      notSpamDone: "Moved to your inbox.",
+      notSpamDoneBody: (v: { form: string }) => `It's in the inbox of ${v.form} now.`,
+      delivering: "It's being delivered to you now, as it would have been.",
+      undo: "Undo",
+      stuckHeading: "This message can't be moved from here.",
+      stuckBody: "It's held for review, or it's no longer in the inbox or in spam. Sign in to see it.",
+      expired: "Links to mark a message last a month. Sign in to move it from your dashboard.",
+      signIn: "Sign in",
+    },
     confirmed: {
       title: "Confirmed",
       heading: "Sorted. Mail's on its way.",
