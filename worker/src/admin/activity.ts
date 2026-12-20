@@ -87,19 +87,25 @@ class Where {
   }
 }
 
+/** An IP hash filter on `hash`: the whole hash, or its first 8+ characters. */
+function addIp(where: Where, hash: string, ip: string) {
+  if (ip.length === 32) where.add(`${hash} = ?`, ip);
+  else where.add(`substr(${hash}, 1, ?) = ?`, ip.length, ip);
+}
+
+/** A site filter on the page address `url`: the site itself and its subdomains. */
+function addSite(where: Where, url: string, site: string) {
+  const ref = `lower(${url})`;
+  // instr() first: a cheap test that rules out most rows before the host is cut out. A leading dot
+  // makes one LIKE match the site itself and its subdomains.
+  where.add(`instr(${ref}, ?) > 0 AND '.' || ${hostSql(ref)} LIKE ?`, site, `%.${site}`);
+}
+
 /** Conditions on the request details in a meta JSON column, plus the owner/account/form/kind ones. */
 function addFilters(where: Where, f: ActivityFilters, meta: string, owner: string, userId: string, formId: string, kind = "f.kind") {
   if (f.country) where.add(`json_extract(${meta}, '$.country') = ?`, f.country);
-  if (f.ip) {
-    if (f.ip.length === 32) where.add(`json_extract(${meta}, '$.ipHash') = ?`, f.ip);
-    else where.add(`substr(json_extract(${meta}, '$.ipHash'), 1, ?) = ?`, f.ip.length, f.ip);
-  }
-  if (f.site) {
-    const ref = `lower(json_extract(${meta}, '$.referrer'))`;
-    // instr() first: a cheap test that rules out most rows before the host is cut out. A leading dot
-    // makes one LIKE match the site itself and its subdomains.
-    where.add(`instr(${ref}, ?) > 0 AND '.' || ${hostSql(ref)} LIKE ?`, f.site, `%.${f.site}`);
-  }
+  if (f.ip) addIp(where, `json_extract(${meta}, '$.ipHash')`, f.ip);
+  if (f.site) addSite(where, `json_extract(${meta}, '$.referrer')`, f.site);
   if (f.owner) {
     // An address means its whole inbox: the stored forms.owner_inbox key, or an account's own email. As a
     // list of form ids, so the owner_inbox and form indexes serve it rather than a scan of the window.
@@ -199,6 +205,55 @@ export function submissionsQuery(db: D1Database, f: ActivityFilters, opts: { cur
        WHERE ${where} ORDER BY s.id DESC LIMIT ?`,
     )
     .bind(...where.params, opts.limit);
+}
+
+// ── Sign-ups ───────────────────────────────────────────────────────────────
+
+export const LIST_STATUSES = FORM_STATUSES;
+
+/**
+ * Sign-ups to lists, newest first, `limit` at a time; `cursor` is the last id of the previous page. Like
+ * submissions, a time window is a range on the primary key (ULIDs). Only what a sign-up keeps about the
+ * request is read: its page (cut to the hostname here), IP hash and the names of its extra fields, never
+ * the address, name or anything typed. `status` is the list's. Sign-ups keep no country, so that filter is refused.
+ */
+export function signUpsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: string; limit: number; now: number; columns?: "feed" | "groups" }) {
+  if (f.country) throw new ApiError(422, "validation_failed", "Sign-ups keep no country. Take the country filter off to see them.");
+  if (!f.form && f.window === "30d" && scanFilter(f)) {
+    throw new ApiError(422, "window_too_wide", "IP hash, site and domain filters look back 7 days at most. Pick 7d or less, or filter by an inbox or list.");
+  }
+  const where = new Where();
+  where.add("p.id >= ?", ulidFloor(opts.now - WINDOW_MS[f.window ?? "24h"]));
+  if (opts.cursor) where.add("p.id < ?", opts.cursor);
+  if (f.status) {
+    if (!(LIST_STATUSES as readonly string[]).includes(f.status)) throw new ApiError(422, "validation_failed", `status: one of ${LIST_STATUSES.join(", ")}`);
+    where.add("f.status = ?", f.status);
+  }
+  if (f.ip) addIp(where, "p.ip_hash", f.ip);
+  if (f.site) addSite(where, "p.source", f.site);
+  addFilters(where, { owner: f.owner, account: f.account, form: f.form }, "NULL", OWNER, "f.user_id", "p.list_id");
+  const columns =
+    opts.columns === "groups"
+      ? `p.list_id AS listId, ${OWNER} AS owner, p.ip_hash AS ip, ${hostSql("p.source")} AS site`
+      : `p.id AS pid, p.created_at AS pcreated, p.position, p.ip_hash AS ip, ${hostSql("p.source")} AS site,
+         (SELECT json_group_array(j.key) FROM json_each(p.fields) j) AS fieldNames, ${FORM_COLUMNS}`;
+  return db
+    .prepare(
+      `SELECT ${columns}
+       FROM subscribers p JOIN forms f ON f.id = p.list_id LEFT JOIN user u ON u.id = f.user_id
+       WHERE ${where} ORDER BY p.id DESC LIMIT ?`,
+    )
+    .bind(...where.params, opts.limit);
+}
+
+/** Field names from a sign-up's `json_group_array` of its keys; never their values. */
+export function fieldNames(json: string | null): string[] {
+  try {
+    const names: unknown = json ? JSON.parse(json) : [];
+    return Array.isArray(names) ? names.filter((n): n is string => typeof n === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 // ── Forms ──────────────────────────────────────────────────────────────────

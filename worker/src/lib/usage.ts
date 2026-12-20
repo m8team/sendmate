@@ -26,7 +26,8 @@ export async function databaseSize(env: Pick<Env, "DB">): Promise<number | null>
   }
 }
 
-export async function computeUsage(env: Env, now = Date.now()): Promise<AdminUsageDto> {
+/** Today's figures. The admin route adds the busiest lists (`topLists`), which the hourly check has no use for. */
+export async function computeUsage(env: Env, now = Date.now()): Promise<Omit<AdminUsageDto, "topLists">> {
   const db = getDb(env);
   const limits = getLimits(env);
   const day = dayKey(now);
@@ -58,14 +59,16 @@ export async function computeUsage(env: Env, now = Date.now()): Promise<AdminUsa
 
   const submissions = Number(totals[0]?.submissions ?? 0);
   const systemEmails = email[0]?.emails ?? 0;
+  const signUpsToday = Number(signUps[0]?.n ?? 0);
   return {
     day,
     submissions,
+    signUps: signUpsToday,
     systemEmails,
     systemEmailLimit: limits.systemEmailsPerDay,
     // ~3 rows per submission (insert, usage upsert, delivery update) + ~2 per system email (budget counters)
     // + ~4 per list sign-up (the row, its two indexes, the list's count).
-    estimatedWrites: submissions * 3 + systemEmails * 2 + Number(signUps[0]?.n ?? 0) * 4,
+    estimatedWrites: submissions * 3 + systemEmails * 2 + signUpsToday * 4,
     topForms: top,
     storageBytes: storage[0]?.bytes ?? 0,
     storageLimitBytes: limits.storageTotalBytes,
