@@ -61,12 +61,14 @@ function mergeSettings(current: FormSettings, patch: FormSettings): FormSettings
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(100),
+  /** "list" makes a sign-up list (`/l/<id>`) instead of a form. Lists and forms share the per-account cap. */
+  kind: z.enum(["form", "list"]).optional(),
   allowedOrigins: z.array(hostname).max(10).optional(),
   redirectUrl: z.url({ protocol: /^https?$/ }).max(2000).nullable().optional(),
   settings: settingsSchema.optional(),
 });
 
-const updateSchema = createSchema.partial().extend({
+const updateSchema = createSchema.omit({ kind: true }).partial().extend({
   status: z.enum(["active", "paused"]).optional(),
 });
 
@@ -141,6 +143,7 @@ formRoutes.post("/", async (c) => {
       id: newFormId(),
       userId,
       name: input.name,
+      kind: input.kind ?? "form",
       allowedOrigins: input.allowedOrigins ?? [],
       redirectUrl: input.redirectUrl ?? null,
       // AI scoring is on for new forms; owners can switch it off in Form settings → Spam.

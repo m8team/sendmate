@@ -1,4 +1,5 @@
-import type { ListSignUpSuccess, SubmitFailure } from "@sendm8/shared";
+/// <reference types="vite/client" />
+import type { FormDto, ListSignUpSuccess, Page, SubmitFailure, SubscriberDto } from "@sendm8/shared";
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
@@ -7,7 +8,7 @@ import { getLimits } from "../src/config";
 import { channels, emailAddresses, forms, subscribers, usageDaily } from "../src/db/schema";
 import { sendListSummaries } from "../src/pipeline/list-summary";
 import { claimFormsForAddresses } from "../src/pipeline/zero-signup";
-import { createForm, createUser, db, listSubmissions, mockFetch, postJson, randomIp, waitFor, type CapturedRequest } from "./helpers";
+import { api, createForm, createUser, db, listSubmissions, mockFetch, postJson, randomIp, signIn, waitFor, type CapturedRequest } from "./helpers";
 
 let counter = 0;
 const unique = (domain = "lists.dev") => `person${Date.now()}${counter++}@${domain}`;
@@ -430,5 +431,88 @@ describe("the daily summary", () => {
     const sent = http.emails();
     expect(sent.find((e) => e.to[0] === owner)?.text).toContain(`Sign in with ${owner}`);
     expect(sent.find((e) => e.to[0] === quiet.email)).toBeUndefined();
+  });
+});
+
+describe("the owner's tools", () => {
+  type Subscribers = Page<SubscriberDto> & { total: number };
+
+  async function ownList() {
+    const session = await signIn();
+    const created = await api<{ data: FormDto }>("/forms", { method: "POST", body: { name: "Launch", kind: "list" }, headers: session.headers });
+    expect(created.status).toBe(201);
+    return { session, list: created.body.data };
+  }
+
+  it("makes a list in the dashboard, shown apart from forms with its endpoint and size", async () => {
+    const { session, list } = await ownList();
+    expect(list).toMatchObject({ kind: "list", status: "active", endpoint: `https://sendm8.test/l/${list.id}`, subscriberCount: 0 });
+    await signUp(list.id, { email: unique() });
+    const all = await api<{ data: FormDto[] }>("/forms", { headers: session.headers });
+    expect(all.body.data.find((f) => f.id === list.id)).toMatchObject({ kind: "list", subscriberCount: 1 });
+    // Lists send nothing on a sign-up, so they take no channels.
+    const channel = await api(`/forms/${list.id}/channels`, { method: "POST", body: { type: "webhook", url: "https://hooks.example.com/x" }, headers: session.headers });
+    expect(channel.status).toBe(409);
+  });
+
+  it("pages through people newest first and finds them by address", async () => {
+    const { session, list } = await ownList();
+    const emails = ["ana@one.dev", "bo@two.dev", "cy@one.dev"];
+    for (const email of emails) await signUp(list.id, { email, name: email.split("@")[0], _consent: "Launch news" }, { referer: "https://one.dev/" });
+
+    const first = await api<Subscribers>(`/lists/${list.id}/subscribers?limit=2`, { headers: session.headers });
+    expect(first.body.total).toBe(3);
+    expect(first.body.data.map((s) => s.email)).toEqual(["cy@one.dev", "bo@two.dev"]);
+    expect(first.body.data[0]).toEqual({ id: expect.any(String), email: "cy@one.dev", name: "cy", fields: {}, position: 3, createdAt: expect.any(Number), consent: "Launch news", source: "https://one.dev/" });
+    const second = await api<Subscribers>(`/lists/${list.id}/subscribers?limit=2&cursor=${first.body.nextCursor}`, { headers: session.headers });
+    expect(second.body.data.map((s) => s.email)).toEqual(["ana@one.dev"]);
+    expect(second.body.nextCursor).toBeNull();
+
+    const found = await api<Subscribers>(`/lists/${list.id}/subscribers?q=ONE.DEV`, { headers: session.headers });
+    expect(found.body.data.map((s) => s.email)).toEqual(["cy@one.dev", "ana@one.dev"]);
+  });
+
+  it("removes one person, or whoever signed up with an address, and keeps the count right", async () => {
+    const { session, list } = await ownList();
+    for (const email of ["ana@one.dev", "Bo.Lee@gmail.com", "cy@one.dev"]) await signUp(list.id, { email });
+    const { body } = await api<Subscribers>(`/lists/${list.id}/subscribers`, { headers: session.headers });
+
+    expect((await api(`/lists/${list.id}/subscribers/${body.data[0]!.id}`, { method: "DELETE", headers: session.headers })).status).toBe(204);
+    expect((await api(`/lists/${list.id}/subscribers/${body.data[0]!.id}`, { method: "DELETE", headers: session.headers })).status).toBe(404);
+    // An erasure request quoting another spelling of the same inbox still finds them.
+    const removed = await api<{ data: { removed: number } }>(`/lists/${list.id}/remove`, { method: "POST", body: { email: "boleE+news@gmail.com" }, headers: session.headers });
+    expect(removed.body.data.removed).toBe(1);
+    expect((await api<{ data: { removed: number } }>(`/lists/${list.id}/remove`, { method: "POST", body: { email: "nobody@one.dev" }, headers: session.headers })).body.data.removed).toBe(0);
+
+    expect((await rowsOf(list.id)).map((r) => r.email)).toEqual(["ana@one.dev"]);
+    expect((await listRow(list.id))!.subscriberCount).toBe(1);
+    // A new sign-up takes the place after the highest one left.
+    expect(await (await signUp(list.id, { email: "dee@one.dev" })).json()).toEqual({ ok: true, position: 2, count: 2 });
+  });
+
+  it("exports the whole list as CSV with the consent record", async () => {
+    const { session, list } = await ownList();
+    await signUp(list.id, { email: "ana@one.dev", name: "Ana", plan: "pro", _consent: "Yes, launch news" }, { referer: "https://one.dev/" });
+    await signUp(list.id, { email: "bo@two.dev", company: "=HYPERLINK()" });
+    const res = await api<string>(`/lists/${list.id}/export`, { headers: session.headers });
+    expect(res.res.headers.get("content-type")).toBe("text/csv; charset=utf-8");
+    const lines = res.body.trim().split("\r\n");
+    expect(lines[0]).toBe("email,name,plan,company,signed_up_at,consent,source");
+    expect(lines[1]).toMatch(/^ana@one\.dev,Ana,pro,,\d{4}-.+Z,"Yes, launch news",https:\/\/one\.dev\/$/);
+    // Spreadsheet formulas are defused.
+    expect(lines[2]).toContain("'=HYPERLINK()");
+  });
+
+  it("deletes everyone on a list with the list, and keeps other people's lists out of reach", async () => {
+    const { session, list } = await ownList();
+    await signUp(list.id, { email: unique() });
+    const stranger = await signIn();
+    expect((await api(`/lists/${list.id}/subscribers`, { headers: stranger.headers })).status).toBe(404);
+    expect((await api(`/lists/${list.id}/export`, { headers: stranger.headers })).status).toBe(404);
+    const form = await api<{ data: FormDto }>("/forms", { method: "POST", body: { name: "Contact" }, headers: session.headers });
+    expect((await api(`/lists/${form.body.data.id}/subscribers`, { headers: session.headers })).status).toBe(404);
+
+    expect((await api(`/forms/${list.id}`, { method: "DELETE", headers: session.headers })).status).toBe(204);
+    expect(await rowsOf(list.id)).toEqual([]);
   });
 });

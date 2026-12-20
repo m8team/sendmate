@@ -10,6 +10,7 @@ import { adminRoutes } from "./admin";
 import { channelRoutes } from "./channels";
 import { emailRoutes } from "./emails";
 import { formRoutes } from "./forms";
+import { subscriberRoutes } from "./lists";
 import { settingsRoutes } from "./settings";
 import { submissionRoutes } from "./submissions";
 
@@ -39,6 +40,7 @@ apiRoutes.get("/me", async (c) => {
 
 apiRoutes.route("/admin", adminRoutes);
 apiRoutes.route("/forms", formRoutes);
+apiRoutes.route("/lists", subscriberRoutes);
 apiRoutes.route("/emails", emailRoutes);
 apiRoutes.route("/settings", settingsRoutes);
 apiRoutes.route("/", submissionRoutes);

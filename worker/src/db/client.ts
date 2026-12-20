@@ -10,3 +10,4 @@ export type BatchItem = Parameters<Db["batch"]>[0][number];
 export type BatchList = [BatchItem, ...BatchItem[]];
 export type FormRow = typeof schema.forms.$inferSelect;
 export type SubmissionRow = typeof schema.submissions.$inferSelect;
+export type SubscriberRow = typeof schema.subscribers.$inferSelect;

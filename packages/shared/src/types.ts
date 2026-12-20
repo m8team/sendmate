@@ -93,7 +93,7 @@ export interface SubmitSuccess {
 /** The JSON answer to a sign-up to a list (`POST /l/<id>`). A repeat sign-up gets the same `position` as the first. */
 export interface ListSignUpSuccess {
   ok: true;
-  /** The person's place on the list: 1 for the first sign-up. Places aren't reused when someone is removed. */
+  /** The person's place on the list: 1 for the first sign-up, then one past the highest place on it. */
   position: number;
   /** How many people are on the list now. */
   count: number;
@@ -130,8 +130,10 @@ export interface Page<T> {
 export interface FormDto {
   id: string;
   name: string;
+  /** "list" for a sign-up list (`/l/`), whose people are under `/api/lists/:id/subscribers`. Missing from older Workers: treat as "form". */
+  kind?: FormKind;
   status: FormStatus;
-  /** The URL to put in a form's `action`. */
+  /** The URL to put in a form's `action`: `/f/<id>` for a form, `/l/<id>` for a list. */
   endpoint: string;
   allowedOrigins: string[];
   redirectUrl: string | null;
@@ -139,14 +141,34 @@ export interface FormDto {
   flaggedReason: string | null;
   /** Whether the form verifies its own Turnstile widget. */
   turnstileConfigured: boolean;
-  /** `/f/you@example.com` style endpoint, for forms that started as zero-signup. */
+  /** `/f/you@example.com` (or `/l/` for a list) style endpoint, for forms that started as zero-signup. */
   emailEndpoint: string | null;
+  /** Lists only: how many people are on it. */
+  subscriberCount?: number;
   createdAt: number;
   submissionsThisMonth: number;
   monthlyLimit: number;
   lastSubmissionAt: number | null;
   /** Folder counts. Only included on `GET /api/forms/:id`. */
   counts?: FolderCounts;
+}
+
+/** One person on a list, as its owner sees them. The hashed IP stays in the Worker. */
+export interface SubscriberDto {
+  id: string;
+  /** The address as they typed it. */
+  email: string;
+  name: string | null;
+  /** Other fields the sign-up form sent. */
+  fields: Record<string, string>;
+  /** Their place on the list: 1 for the first sign-up. */
+  position: number;
+  /** When they signed up (epoch ms), the time of their consent. */
+  createdAt: number;
+  /** What the page said they agreed to (`_consent`), if it said. */
+  consent: string | null;
+  /** The page they signed up on. */
+  source: string | null;
 }
 
 export interface FolderCounts {

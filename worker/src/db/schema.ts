@@ -207,7 +207,7 @@ export const subscribers = sqliteTable(
     name: text("name"),
     /** Any other fields the sign-up form sent, size-capped (lib/lists.ts). */
     fields: text("fields", { mode: "json" }).$type<Record<string, string>>().notNull().default(sql`'{}'`),
-    /** 1 for the first sign-up, counting up. Never reused, so a deleted subscriber leaves a gap. */
+    /** 1 for the first sign-up, then one more than the highest on the list. Removing someone leaves a gap, unless they were last. */
     position: integer("position").notNull(),
     // The consent record: when (created_at), from where (ip_hash, source) and what they agreed to (consent).
     /** The `_consent` text the page sent, saying what the person agreed to. */
