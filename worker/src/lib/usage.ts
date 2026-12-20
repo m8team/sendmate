@@ -1,10 +1,11 @@
 import { ADMIN_PAGES, type AdminUsageDto } from "@sendm8/shared";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
-import { storageUsage, usageDaily } from "../db/schema";
+import { storageUsage, subscribers, usageDaily } from "../db/schema";
 import { claimCounter } from "../email/budget";
 import { notifyOps } from "../ops/alerts";
+import { ulidFloor } from "./ids";
 import { dayKey } from "./time";
 
 export const LOAD_SHED_SCOPE = "load_shed";
@@ -29,7 +30,7 @@ export async function computeUsage(env: Env, now = Date.now()): Promise<AdminUsa
   const db = getDb(env);
   const limits = getLimits(env);
   const day = dayKey(now);
-  const [totals, email, top, storage] = await db.batch([
+  const [totals, email, top, storage, signUps] = await db.batch([
     db
       .select({ submissions: sql<number>`coalesce(sum(${usageDaily.submissions}), 0)` })
       .from(usageDaily)
@@ -48,6 +49,11 @@ export async function computeUsage(env: Env, now = Date.now()): Promise<AdminUsa
       .select({ bytes: storageUsage.bytes })
       .from(storageUsage)
       .where(and(eq(storageUsage.scope, "global"), eq(storageUsage.scopeId, "all"))),
+    // List sign-ups keep no usage counter; their ULIDs make "since midnight" a range on the primary key.
+    db
+      .select({ n: sql<number>`count(*)` })
+      .from(subscribers)
+      .where(gte(subscribers.id, ulidFloor(Date.parse(`${day}T00:00:00Z`)))),
   ]);
 
   const submissions = Number(totals[0]?.submissions ?? 0);
@@ -57,8 +63,9 @@ export async function computeUsage(env: Env, now = Date.now()): Promise<AdminUsa
     submissions,
     systemEmails,
     systemEmailLimit: limits.systemEmailsPerDay,
-    // ~3 rows per submission (insert, usage upsert, delivery update) + ~2 per system email (budget counters).
-    estimatedWrites: submissions * 3 + systemEmails * 2,
+    // ~3 rows per submission (insert, usage upsert, delivery update) + ~2 per system email (budget counters)
+    // + ~4 per list sign-up (the row, its two indexes, the list's count).
+    estimatedWrites: submissions * 3 + systemEmails * 2 + Number(signUps[0]?.n ?? 0) * 4,
     topForms: top,
     storageBytes: storage[0]?.bytes ?? 0,
     storageLimitBytes: limits.storageTotalBytes,

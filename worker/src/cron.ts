@@ -13,6 +13,7 @@ import { QUERIES_PER_DELIVERY } from "./pipeline/deliver-many";
 import { purgeOldErrors } from "./ops/errors";
 import { alertReportsWaiting } from "./ops/events";
 import { sendDueDigests } from "./pipeline/digest";
+import { sendListSummaries } from "./pipeline/list-summary";
 import { sendSpamSummaries } from "./pipeline/spam-summary";
 import { sendLimitWarnings } from "./pipeline/limit-warnings";
 import { deleteExpiredPendingForms, sendConfirmationReminders } from "./pipeline/zero-signup";
@@ -90,6 +91,8 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
     // Usage first: it's cheap and it's what warns you before limits bite.
     await checkUsage(budget.env, now);
     await sendDueDigests(env, now, budget);
+    // Each list owner's count of the day's sign-ups, from the digest hour on. Never to anyone on a list.
+    await sendListSummaries(env, now, budget);
     if (new Date(now).getUTCHours() === CLEANUP_HOUR_UTC) await cleanup(env, now, budget);
     if (new Date(now).getUTCHours() === REPORTS_REMINDER_HOUR_UTC && budget.has(QUERIES_PER_REPORTS_REMINDER)) await alertReportsWaiting(budget.env, now);
     // Last: it's the least urgent, and whatever doesn't fit waits for the next hour.
