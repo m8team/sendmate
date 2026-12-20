@@ -26,6 +26,7 @@ export const DOCS_TOPICS = [
   { id: "byok", title: "Connect Resend (BYOK)" },
   { id: "webhooks", title: "Webhooks" },
   { id: "formspree", title: "Moving from Formspree" },
+  { id: "server", title: "From a server or app" },
 ] as const;
 
 const DEFAULT_FIELDS = ["name", "email", "message"];
@@ -67,7 +68,7 @@ export const TOOLS = [
   {
     name: "get_docs",
     title: "Read sendm8 docs",
-    description: "Returns one section of the sendm8 docs as Markdown: special fields, AJAX responses and status codes, redirects, spam protection, uploads, webhooks, Discord, Resend BYOK, or moving from Formspree.",
+    description: "Returns one section of the sendm8 docs as Markdown: special fields, AJAX responses, test submissions and status codes, redirects, spam protection, uploads, webhooks, Discord, Resend BYOK, moving from Formspree, or posting from a server or app.",
     inputSchema: {
       type: "object",
       properties: {
