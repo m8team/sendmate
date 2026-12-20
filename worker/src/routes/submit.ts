@@ -167,7 +167,7 @@ submitRoutes.post("/:formId", async (c) => {
     let formId = endpoint;
     let newZeroSignup: FormRow | undefined;
     if (zeroSignupEmail) {
-      const existing = await db.select().from(forms).where(eq(forms.ownerEmail, zeroSignupEmail)).get();
+      const existing = await db.select().from(forms).where(and(eq(forms.ownerEmail, zeroSignupEmail), eq(forms.kind, "form"))).get();
       newZeroSignup = existing ? undefined : newZeroSignupForm(zeroSignupEmail, now);
       formId = existing?.id ?? newZeroSignup!.id;
     }
@@ -211,6 +211,8 @@ submitRoutes.post("/:formId", async (c) => {
 
     form = formRows[0] ?? newZeroSignup;
     if (!form) throw new SubmitError(404, "form_not_found", "This form doesn't exist. Check the form's action URL.");
+    // A list takes sign-ups at /l/ (routes/lists.ts), never messages.
+    if (form.kind === "list") throw new SubmitError(404, "form_not_found", `That's a sign-up list. Send sign-ups to ${env.APP_URL}/l/${form.id}.`);
     if (form.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
     if (form.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
     // The same rule for an existing endpoint posted to by its form ID: an unclaimed form whose owner is a
@@ -401,7 +403,7 @@ submitRoutes.post("/:formId", async (c) => {
           // Two first submissions to a new email endpoint (a double-click, a retry) race to create its form,
           // and the owner address is unique, so the loser's insert fails. Its submission belongs in the
           // winner's form: store it there instead of failing the visitor.
-          const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(eq(forms.ownerEmail, newZeroSignup.ownerEmail!)).get() : undefined;
+          const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(and(eq(forms.ownerEmail, newZeroSignup.ownerEmail!), eq(forms.kind, "form"))).get() : undefined;
           if (!winner || uploads.files.length) throw error;
           if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
           if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
