@@ -22,6 +22,7 @@ import { alertFormCreated, alertNewFormsPaused, alertNewFormsSurge } from "../op
 import { renderPage, stamp } from "../pages/layout";
 import { isEmail } from "../pipeline/deliver";
 import { listCapLevel, sendListCapWarning } from "../pipeline/limit-warnings";
+import { alertIfListSurging, noteSensitiveFields, sensitiveFields, surgeCheckDue } from "../pipeline/list-watch";
 import { SubmitError } from "../pipeline/errors";
 import { parseSubmission } from "../pipeline/parse";
 import { MAX_SOURCE_LENGTH, readSignUp, signUpEmail, type SignUp } from "../pipeline/sign-up";
@@ -323,6 +324,12 @@ listRoutes.post("/:listId", async (c) => {
           now,
         });
     if ("list" in place && place.list) list = place.list;
+    // A form that asks for password-like or other sensitive-looking fields is noted for the operator (names only).
+    const sensitive = sensitiveFields(signUp);
+    if (sensitive.refused.length || sensitive.watch.length) {
+      const watched = list;
+      c.executionCtx.waitUntil(noteSensitiveFields(env, watched, sensitive, source, now).catch((error) => captureError(env, error, { where: "list field watch", listId: watched.id })));
+    }
 
     let pending: string | null = null;
     if (list.status === "pending_confirmation") {
@@ -488,6 +495,10 @@ async function addSubscriber(c: Ctx, input: NewSubscriber): Promise<{ position: 
   // The sign-up that took a confirmed list to 80% of its cap, or to the cap, warns its owner (once a month).
   const level = waiting ? null : listCapLevel(stored.count, cap);
   if (level) c.executionCtx.waitUntil(sendListCapWarning(env, list.id, level, now).catch((error) => captureError(env, error, { where: "list cap warning", listId: list.id })));
+  // Every so many sign-ups, a look at whether they all just arrived: the operator hears about a burst.
+  if (surgeCheckDue(env, stored.position)) {
+    c.executionCtx.waitUntil(alertIfListSurging(env, list, stored, cap, now).catch((error) => captureError(env, error, { where: "list surge check", listId: list.id })));
+  }
   return stored;
 }
 

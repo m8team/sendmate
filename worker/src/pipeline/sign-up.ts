@@ -2,7 +2,7 @@ import { inboxKey } from "../lib/email-address";
 import { isEmail } from "./deliver";
 import { SubmitError } from "./errors";
 import type { ParsedSubmission } from "./parse";
-import { disposableDomain, sensitiveFieldName } from "./spam";
+import { disposableDomain, fieldNameKey, sensitiveFieldName } from "./spam";
 
 /**
  * What a list keeps from a sign-up. The address, a name and a few extra fields, each cut to size: a sign-up
@@ -17,6 +17,8 @@ export interface SignUp {
   fields: Record<string, string>;
   /** The `_consent` text the page sent: what the person agreed to. */
   consent: string | null;
+  /** Password-like fields the page sent, by name (lower case, letters and digits). Their values are never read or kept. */
+  refused: string[];
 }
 
 export const MAX_NAME_LENGTH = 200;
@@ -64,14 +66,21 @@ export function readSignUp(parsed: ParsedSubmission): SignUp {
   if (throwaway) throw emailError("disposable_email", `Please use an address you'll keep: ${throwaway} addresses are temporary.`, { domain: throwaway });
 
   const fields: Record<string, string> = {};
+  const refused: string[] = [];
   for (const [key, value] of Object.entries(parsed.fields)) {
-    if (Object.keys(fields).length >= MAX_EXTRA_FIELDS) break;
+    // What a password-like field held is never read: only that the page asked for it is noted.
+    if (sensitiveFieldName(key)) {
+      const named = fieldNameKey(key);
+      if (!refused.includes(named)) refused.push(named);
+      continue;
+    }
+    if (Object.keys(fields).length >= MAX_EXTRA_FIELDS) continue;
     const lower = key.toLowerCase();
-    if (lower === "email" || lower === "name" || sensitiveFieldName(key)) continue;
+    if (lower === "email" || lower === "name") continue;
     const text = clean([value].flat().join(", "), MAX_EXTRA_VALUE_LENGTH);
     if (text) fields[key] = text;
   }
   const name = clean(fieldNamed(parsed, "name") ?? "", MAX_NAME_LENGTH);
   const consent = clean(parsed.special._consent ?? "", MAX_CONSENT_LENGTH);
-  return { email: typed, inbox: inboxKey(typed), name: name || null, fields, consent: consent || null };
+  return { email: typed, inbox: inboxKey(typed), name: name || null, fields, consent: consent || null, refused };
 }

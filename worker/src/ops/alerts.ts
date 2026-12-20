@@ -20,6 +20,8 @@ export type AlertKind =
   | "system_email_failing"
   | "form_near_limit"
   | "list_near_cap"
+  | "list_surge"
+  | "list_fields"
   | "email_suppressed"
   | "new_forms_surge"
   | "new_forms_paused"
@@ -53,6 +55,8 @@ const STYLE: Record<AlertKind, { emoji: string; colour: number }> = {
   system_email_failing: { emoji: "📭", colour: 0xcc3117 },
   form_near_limit: { emoji: "📈", colour: 0xe0a100 },
   list_near_cap: { emoji: "📋", colour: 0xe0a100 },
+  list_surge: { emoji: "⚡", colour: 0xe0a100 },
+  list_fields: { emoji: "🎣", colour: 0xcc3117 },
   email_suppressed: { emoji: "📪", colour: 0xe0a100 },
   new_forms_surge: { emoji: "🌊", colour: 0xe0a100 },
   new_forms_paused: { emoji: "🧯", colour: 0xcc3117 },
