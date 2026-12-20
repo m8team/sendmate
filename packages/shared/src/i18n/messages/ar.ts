@@ -205,6 +205,10 @@ export const ar: Messages = {
       noFields: "(لا حقول)",
       footer: "أتريدها فور وصولها؟ أضف مفتاح Resend الخاص بك لتصلك الرسائل فورًا بلا حدود.",
       settings: "إعدادات البريد الإلكتروني",
+      instantCap: (v: { perDay: number }) =>
+        `لماذا ملخص؟ بلغتَ في يوم واحد الحدّ اليومي للرسائل الفورية من مُرسِل sendm8 المشترك (${v.perDay})، فانتظرت بقية الرسائل هذا البريد.`,
+      instantCapFix: "مفتاح Resend الخاص بك يرفع هذا الحدّ (من «Email & BYOK» في لوحة التحكم). أما Discord وSlack وTelegram وwebhooks فلا حدّ لها أبدًا.",
+      instantCapFixUnclaimed: "سجّل الدخول مجانًا لتضيف مفتاح Resend الخاص بك فيرتفع الحدّ، أو لتستقبل كل رسالة عبر Discord أو Slack أو Telegram أو webhook، ولا حدّ لها أبدًا.",
     },
   },
 

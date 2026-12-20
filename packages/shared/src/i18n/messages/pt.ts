@@ -155,6 +155,10 @@ export const pt: Messages = {
       noFields: "(sem campos)",
       footer: "Quer receber na hora? Adicione sua própria chave do Resend e tenha e-mails instantâneos ilimitados.",
       settings: "Configurações de e-mail",
+      instantCap: (v: { perDay: number }) =>
+        `Por que um resumo? Você chegou a ${v.perDay} e-mails instantâneos em um dia, o limite diário do remetente compartilhado do sendm8, então o resto esperou por este e-mail.`,
+      instantCapFix: "Sua própria chave do Resend remove o limite (em “Email & BYOK” no painel). Discord, Slack, Telegram e webhooks nunca têm limite.",
+      instantCapFixUnclaimed: "Entre de graça para adicionar sua própria chave do Resend, que remove o limite, ou para receber cada mensagem no Discord, Slack, Telegram ou num webhook, que nunca têm limite.",
     },
   },
 

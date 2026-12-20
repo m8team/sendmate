@@ -137,6 +137,10 @@ export const ja: Messages = {
       noFields: "（項目なし）",
       footer: "すぐに受け取りたい場合は、ご自身のResendキーを追加すると、即時メールが無制限になります。",
       settings: "メール設定",
+      instantCap: (v: { perDay: number }) =>
+        `ダイジェストで届いた理由：1日の即時メールが${v.perDay}件に達し、sendm8の共有送信元の1日の上限に届いたため、残りはこのメールにまとめました。`,
+      instantCapFix: "ご自身のResendキーを設定すると上限がなくなります（ダッシュボードの「Email & BYOK」）。Discord、Slack、Telegram、Webhookには上限がありません。",
+      instantCapFixUnclaimed: "無料でログインすると、上限をなくすご自身のResendキーを追加したり、上限のないDiscord、Slack、Telegram、Webhookで毎回メッセージを受け取ったりできます。",
     },
   },
 

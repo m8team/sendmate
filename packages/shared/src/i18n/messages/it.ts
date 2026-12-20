@@ -178,6 +178,10 @@ export const it: Messages = {
       noFields: "(nessun campo)",
       footer: "Li vuoi subito? Aggiungi la tua chiave Resend per avere email immediate senza limiti.",
       settings: "Impostazioni email",
+      instantCap: (v: { perDay: number }) =>
+        `Perché un riepilogo? Hai raggiunto ${v.perDay} email immediate in un giorno, il limite giornaliero del mittente condiviso di sendm8, quindi le altre hanno aspettato questa email.`,
+      instantCapFix: "La tua chiave Resend elimina il limite (in «Email & BYOK» nella dashboard). Discord, Slack, Telegram e i webhook non hanno mai limiti.",
+      instantCapFixUnclaimed: "Accedi gratis per aggiungere la tua chiave Resend, che elimina il limite, o per ricevere ogni messaggio su Discord, Slack, Telegram o tramite webhook, che non hanno mai limiti.",
     },
   },
 

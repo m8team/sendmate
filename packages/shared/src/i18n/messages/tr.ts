@@ -145,6 +145,10 @@ export const tr: Messages = {
       noFields: "(alan yok)",
       footer: "Bunları anında mı almak istersiniz? Sınırsız anlık e-posta için kendi Resend anahtarınızı ekleyin.",
       settings: "E-posta ayarları",
+      instantCap: (v: { perDay: number }) =>
+        `Neden özet? Bir günde ${v.perDay} anlık e-postaya ulaştınız; bu, sendm8'in ortak göndericisinin günlük sınırı. Bu yüzden kalanlar bu e-postayı bekledi.`,
+      instantCapFix: "Kendi Resend anahtarınız sınırı kaldırır (panelde “Email & BYOK” altında). Discord, Slack, Telegram ve webhook'lar hiçbir zaman sınırlı değildir.",
+      instantCapFixUnclaimed: "Ücretsiz giriş yapın: sınırı kaldıran kendi Resend anahtarınızı ekleyebilir ya da her mesajı hiçbir zaman sınırlı olmayan Discord, Slack, Telegram veya bir webhook üzerinden alabilirsiniz.",
     },
   },
 

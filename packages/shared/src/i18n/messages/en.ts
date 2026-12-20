@@ -151,6 +151,11 @@ export const en = {
       noFields: "(no fields)",
       footer: "Want these instantly? Add your own Resend key for unlimited instant emails.",
       settings: "Email settings",
+      /** In a digest carrying messages past the day's instant-email cap: why they came this way, and what lifts it. */
+      instantCap: (v: { perDay: number }) =>
+        `Why a digest? You reached ${v.perDay} instant emails in a day, the daily limit on sendm8's shared sender, so the rest waited for this email.`,
+      instantCapFix: "Your own Resend key lifts the limit (Email & BYOK in the dashboard). Discord, Slack, Telegram and webhooks are never limited.",
+      instantCapFixUnclaimed: "Sign in, free, to add your own Resend key, which lifts it, or to get every message in Discord, Slack, Telegram or a webhook, which are never limited.",
     },
   },
 

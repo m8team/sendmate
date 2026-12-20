@@ -137,6 +137,10 @@ export const zhHans: Messages = {
       noFields: "（无字段）",
       footer: "想即时收到？添加您自己的 Resend 密钥，即时邮件不限量。",
       settings: "邮件设置",
+      instantCap: (v: { perDay: number }) =>
+        `为什么是摘要？您一天内的即时邮件达到了 ${v.perDay} 封，这是 sendm8 共享发件服务的每日上限，所以其余留言都汇总到了这封邮件里。`,
+      instantCapFix: "使用您自己的 Resend 密钥即可解除上限（控制台中的“Email & BYOK”）。Discord、Slack、Telegram 和 Webhook 从不受限。",
+      instantCapFixUnclaimed: "免费登录后，您可以添加自己的 Resend 密钥来解除上限，或者通过从不受限的 Discord、Slack、Telegram 或 Webhook 接收每一条留言。",
     },
   },
 

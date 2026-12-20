@@ -139,6 +139,10 @@ export const ko: Messages = {
       noFields: "(항목 없음)",
       footer: "바로 받고 싶나요? 직접 Resend 키를 추가하면 즉시 메일을 무제한으로 보낼 수 있어요.",
       settings: "이메일 설정",
+      instantCap: (v: { perDay: number }) =>
+        `왜 요약 메일로 왔을까요? 하루 즉시 메일이 sendm8 공용 발신 서버의 일일 한도인 ${v.perDay}건에 도달해서, 나머지는 이 메일로 모아 보냈어요.`,
+      instantCapFix: "직접 Resend 키를 등록하면 한도가 없어져요(대시보드의 ‘Email & BYOK’). Discord, Slack, Telegram, 웹훅에는 한도가 없어요.",
+      instantCapFixUnclaimed: "무료로 로그인하면 한도를 없애 주는 Resend 키를 등록하거나, 한도가 없는 Discord, Slack, Telegram, 웹훅으로 모든 메시지를 받을 수 있어요.",
     },
   },
 

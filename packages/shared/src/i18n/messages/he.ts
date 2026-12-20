@@ -159,6 +159,10 @@ export const he: Messages = {
       noFields: "(אין שדות)",
       footer: "רוצה לקבל אותן מיד? אפשר להוסיף מפתח Resend משלך ולקבל מיילים מיידיים בלי הגבלה.",
       settings: "הגדרות מייל",
+      instantCap: (v: { perDay: number }) =>
+        `למה סיכום? ביום אחד הגעת ל־${v.perDay} מיילים מיידיים, המגבלה היומית של השולח המשותף של sendm8, ולכן שאר ההודעות חיכו למייל הזה.`,
+      instantCapFix: "מפתח Resend משלך מסיר את המגבלה (תחת „Email & BYOK” בלוח הבקרה). ל־Discord, Slack, Telegram ו־webhooks אין אף פעם מגבלה.",
+      instantCapFixUnclaimed: "אפשר להתחבר בחינם ולהוסיף מפתח Resend משלך, שמסיר את המגבלה, או לקבל כל הודעה ב־Discord, Slack, Telegram או webhook, שאין להם אף פעם מגבלה.",
     },
   },
 

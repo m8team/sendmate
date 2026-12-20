@@ -4,9 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLimits } from "../src/config";
 import { storageUsage, submissions, usageDaily } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
-import { monthStartKey } from "../src/lib/time";
+import { dayKey, monthStartKey } from "../src/lib/time";
+import { sendDueDigests } from "../src/pipeline/digest";
 import { sendAccountLimitWarnings, sendLimitWarnings, sendStorageWarnings } from "../src/pipeline/limit-warnings";
-import { createForm, createUser, db, mockFetch, waitFor } from "./helpers";
+import { addAddress, addEmailChannel, createForm, createUser, db, getSubmission, mockFetch, postJson, waitFor } from "./helpers";
 
 beforeEach(async () => {
   await db().delete(usageDaily).where(eq(usageDaily.scope, "system_email"));
@@ -163,5 +164,42 @@ describe("warning owners before file storage is full", () => {
     expect(email.text).toContain(`Sign in with ${ownerEmail}, free, and new files count toward an account's 250 MB`);
     expect(email.text).toContain("/app/sign-in");
     expect(http.emails().filter((e) => e.to[0] === claimed.ownerEmail)).toHaveLength(0);
+  });
+});
+
+describe("a digest carrying the day's instant-email overflow", () => {
+  it("says why the messages came in a digest, and what lifts the cap", async () => {
+    const http = mockFetch();
+    const user = await createUser();
+    const form = await createForm({ userId: user.id, status: "active" });
+    const address = await addAddress(user.id, `${user.id}@inbox.test`);
+    await addEmailChannel(form.id, address.id, address.email);
+    const perDay = getLimits(env).instantEmailsPerUserPerDay;
+    await db().insert(usageDaily).values({ scope: "user_email", scopeId: user.id, day: dayKey(Date.now()), emails: perDay });
+
+    const { id } = await (await postJson(form.id, { message: "one too many" })).json<{ id: string }>();
+    const row = await waitFor(async () => {
+      const r = await getSubmission(id);
+      return r?.digestAt ? r : undefined;
+    });
+    await sendDueDigests(env, row.digestAt! + 1);
+    const digest = http.emails().find((e) => e.to[0] === address.email);
+    expect(digest.text).toContain(`Why a digest? You reached ${perDay} instant emails in a day`);
+    expect(digest.text).toContain("Your own Resend key lifts the limit");
+  });
+
+  it("says nothing of the sort in a digest the owner chose", async () => {
+    const http = mockFetch();
+    const user = await createUser();
+    const form = await createForm({ userId: user.id, status: "active", settings: { notifyMode: "digest" } });
+    const address = await addAddress(user.id, `${user.id}@inbox.test`);
+    await addEmailChannel(form.id, address.id, address.email);
+    const { id } = await (await postJson(form.id, { message: "daily please" })).json<{ id: string }>();
+    const row = await waitFor(async () => {
+      const r = await getSubmission(id);
+      return r?.digestAt ? r : undefined;
+    });
+    await sendDueDigests(env, row.digestAt! + 1);
+    expect(http.emails().find((e) => e.to[0] === address.email).text).not.toContain("Why a digest?");
   });
 });

@@ -178,6 +178,10 @@ export const fr: Messages = {
       noFields: "(aucun champ)",
       footer: "Vous les voulez en temps réel\u{202f}? Ajoutez votre propre clé Resend pour des e-mails instantanés illimités.",
       settings: "Paramètres e-mail",
+      instantCap: (v: { perDay: number }) =>
+        `Pourquoi un récapitulatif\u{202f}? Vous avez atteint ${v.perDay} e-mails instantanés en une journée, la limite quotidienne de l’expéditeur partagé de sendm8, alors les autres ont attendu cet e-mail.`,
+      instantCapFix: "Votre propre clé Resend lève la limite (dans «\u{202f}Email & BYOK\u{202f}» du tableau de bord). Discord, Slack, Telegram et les webhooks ne sont jamais limités.",
+      instantCapFixUnclaimed: "Connectez-vous gratuitement pour ajouter votre propre clé Resend, qui lève la limite, ou pour recevoir chaque message dans Discord, Slack, Telegram ou par webhook, jamais limités.",
     },
   },
 

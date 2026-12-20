@@ -170,6 +170,10 @@ export const de: Messages = {
       noFields: "(keine Felder)",
       footer: "Lieber sofort? Hinterlegen Sie Ihren eigenen Resend-Schlüssel für unbegrenzt viele Sofort-E-Mails.",
       settings: "E-Mail-Einstellungen",
+      instantCap: (v: { perDay: number }) =>
+        `Warum eine Zusammenfassung? An einem Tag wurde das Tageslimit von ${v.perDay} Sofort-E-Mails des gemeinsamen sendm8-Absenders erreicht, also haben die übrigen Nachrichten auf diese E-Mail gewartet.`,
+      instantCapFix: "Ihr eigener Resend-Schlüssel hebt das Limit auf (unter „Email & BYOK“ im Dashboard). Discord, Slack, Telegram und Webhooks sind nie begrenzt.",
+      instantCapFixUnclaimed: "Melden Sie sich kostenlos an, dann können Sie einen eigenen Resend-Schlüssel hinterlegen, der das Limit aufhebt, oder jede Nachricht in Discord, Slack, Telegram oder per Webhook erhalten – die sind nie begrenzt.",
     },
   },
 

@@ -518,10 +518,18 @@ export interface DigestGroup {
   submissions: { data: Record<string, FieldValue>; submittedAt: number; url: string }[];
 }
 
-export function digestEmail(opts: { groups: DigestGroup[]; settingsUrl: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
+export function digestEmail(opts: {
+  groups: DigestGroup[];
+  settingsUrl: string;
+  locale?: Locale;
+  languageUrl?: string;
+  /** Some of these are here because the instant-email cap was reached: say so, and what lifts it. */
+  instantCap?: { perDay: number; claimed: boolean };
+}): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.digest;
   const total = opts.groups.reduce((sum, g) => sum + g.total, 0);
+  const capped = opts.instantCap ? `${t.instantCap({ perDay: opts.instantCap.perDay })} ${opts.instantCap.claimed ? t.instantCapFix : t.instantCapFixUnclaimed}` : "";
 
   const summary = (data: Record<string, FieldValue>) => digestSummary(data, t.noFields);
 
@@ -552,11 +560,11 @@ ${more > 0 ? note(escapeHtml(t.more({ n: more })), "8px 0 0") : ""}`;
       locale,
       preheader: t.preheader({ total }),
       heading: t.heading({ total }),
-      body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>${html}`,
+      body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>${capped ? note(escapeHtml(capped), "10px 0 0") : ""}${html}`,
       footer: `${escapeHtml(t.footer)} ${link(opts.settingsUrl, t.settings)}`,
       english: ENGLISH.digest,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ total })}\n\n${text}\n\n${t.settings}: ${opts.settingsUrl}\n${locale === "en" ? "" : `\n${ENGLISH.digest}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${t.heading({ total })}\n\n${capped ? `${capped}\n\n` : ""}${text}\n\n${t.settings}: ${opts.settingsUrl}\n${locale === "en" ? "" : `\n${ENGLISH.digest}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }

@@ -137,6 +137,10 @@ export const zhHant: Messages = {
       noFields: "（沒有欄位）",
       footer: "想即時收到通知？加入您自己的 Resend 金鑰，即時通知信就不限數量。",
       settings: "電子郵件設定",
+      instantCap: (v: { perDay: number }) =>
+        `為什麼是摘要？您一天內的即時郵件達到了 ${v.perDay} 封，這是 sendm8 共用寄件服務的每日上限，所以其餘訊息都彙整到這封郵件裡。`,
+      instantCapFix: "使用您自己的 Resend 金鑰即可解除上限（主控台中的「Email & BYOK」）。Discord、Slack、Telegram 和 Webhook 從不受限。",
+      instantCapFixUnclaimed: "免費登入後，您可以加入自己的 Resend 金鑰來解除上限，或透過從不受限的 Discord、Slack、Telegram 或 Webhook 接收每一則訊息。",
     },
   },
 
