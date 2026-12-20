@@ -26,6 +26,9 @@
       "/c/*",
       "/confirm/*",
       "/language/*",
+      // Links in our emails: stop emails (routes/unsubscribe.ts) and mark as spam or not (routes/verdict.ts).
+      "/unsubscribe/*",
+      "/verdict/*",
       "/verify/*",
       "/files/*",
       "/report",
