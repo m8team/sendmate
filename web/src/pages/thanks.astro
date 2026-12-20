@@ -8,6 +8,8 @@
  *   back    URL for the "← Back to <host>" link (shown only for http/https URLs)
  *   accent  Hex colour, e.g. #335c67 (used for marks, never for text)
  *   ref     Tracking number to quote to the site owner
+ *   list    1 after a sign-up to a list (/l/), which gets sign-up wording instead
+ *   n       With list: the sign-up's place on the list
  */
 import System from '../layouts/System.astro';
 import { site } from '../config/site';
@@ -124,6 +126,15 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
     // The form is new and its owner hasn't confirmed their address yet: stored, not yet delivered.
     if (q.get('pending') === '1') {
       root.querySelector('[data-ty-body]').textContent = T.pending;
+    }
+
+    // A sign-up to a list, not a message: they're on it, at this place when the list said.
+    if (q.get('list') === '1') {
+      if (!name) set('[data-ty-site]', T.listSent);
+      set('[data-ty-heading]', T.listHeading);
+      var n = q.get('n') || '';
+      var place = /^[1-9][0-9]{0,8}$/.test(n) ? ' ' + fill(T.listPosition, { n: n }) : '';
+      set('[data-ty-body]', (name ? fill(T.listBodyNamed, { name: name }) : T.listBody) + place);
     }
 
     var t = new Date();
