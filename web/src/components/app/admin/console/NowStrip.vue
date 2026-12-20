@@ -52,7 +52,7 @@ onMounted(() => void loadNow());
     <template v-else>
     <div v-if="cap" class="ns-cap" :class="`is-${capState}`">
       <a :href="ADMIN_NEW_FORMS_LAST_HOUR" class="ns-cap-link">
-        <span class="ns-label">New no-account forms this hour ({{ utcClock(cap.hourStart) }} to {{ utcClock(cap.hourStart + 3_600_000) }})</span>
+        <span class="ns-label">New no-account forms and lists this hour ({{ utcClock(cap.hourStart) }} to {{ utcClock(cap.hourStart + 3_600_000) }})</span>
         <span class="ns-line">
           <span class="ns-value tabular">{{ n(cap.opened) }} of {{ n(cap.cap) }}</span>
           <span v-if="capState === 'paused'" class="ns-flag"><Icon name="pause" :size="12" /> Paused until {{ utcClock(cap.pausedUntil ?? cap.hourStart + 3_600_000) }}</span>

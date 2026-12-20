@@ -88,7 +88,7 @@ onMounted(async () => {
     </div>
     <div v-else-if="switchState === 'off' && now?.pause" class="notice notice-signal console-banner" role="status">
       <span class="notice-icon"><Icon name="pause" :size="20" /></span>
-      <p class="notice-title">New no-account forms are switched off</p>
+      <p class="notice-title">New no-account forms and lists are switched off</p>
       <div class="notice-body">
         <p>
           Switched off {{ since(now.pause.since, now.at) }}<template v-if="now.pause.by"> by {{ now.pause.by }}</template><template v-if="now.pause.reason">: “{{ now.pause.reason }}”</template>.
@@ -103,7 +103,7 @@ onMounted(async () => {
     </div>
     <div v-if="now && capLevel(now.hourlyCap) === 'paused'" class="notice notice-signal console-banner" role="status">
       <span class="notice-icon"><Icon name="pause" :size="20" /></span>
-      <p class="notice-title">New no-account forms are paused until {{ utcClock(now.hourlyCap.pausedUntil ?? now.hourlyCap.hourStart + 3_600_000) }}</p>
+      <p class="notice-title">New no-account forms and lists are paused until {{ utcClock(now.hourlyCap.pausedUntil ?? now.hourlyCap.hourStart + 3_600_000) }}</p>
       <div class="notice-body">
         <p>
           {{ now.hourlyCap.opened }} opened this hour, the most allowed. New ones resume by themselves at the next hour; existing forms and account forms

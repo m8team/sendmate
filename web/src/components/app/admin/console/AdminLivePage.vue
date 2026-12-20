@@ -219,7 +219,7 @@ onMounted(() => {
     <h2 id="lv-activity" class="office-title lv-title">Activity</h2>
     <p class="lv-intro">
       Newest first. Tap a value to filter by it.
-      Only what was stored: submissions kept (including spam and held ones) and forms created. A request that was refused, such as one through
+      Only what was stored: submissions kept (including spam and held ones) and forms and lists created. Sign-ups to a list aren't shown: open the list to see how many it has had. A request that was refused, such as one through
       Tor, from a blocked IP, inbox or site, over a limit or while new forms were paused, stores nothing, so it never appears here; nor does
       honeypot spam, or spam while load shedding is on. Country, IP hash, site and domain filters look back 7 days at most.
     </p>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The emergency switch: stops new no-account forms (email endpoints) being created, instance-wide,
- * until it's turned off. Existing forms and account forms keep working. Visitors posting to a brand-new
+ * The emergency switch: stops new no-account forms and lists (email endpoints) being created, instance-wide,
+ * until it's turned off. Existing ones, and forms and lists in accounts, keep working. Visitors posting to a brand-new
  * endpoint get "New email endpoints are paused for now…" (503, code new_endpoints_paused).
  */
 import { ref } from 'vue';
@@ -16,7 +16,7 @@ const confirming = ref(false);
 const { busy, run } = useAdminAction();
 
 async function set(on: boolean) {
-  const done = on ? 'New no-account forms are switched off.' : 'New no-account forms are back on.';
+  const done = on ? 'New no-account forms and lists are switched off.' : 'New no-account forms and lists are back on.';
   if (await run('switch', () => api.pauseNewEndpoints(on, reason.value), done)) {
     confirming.value = false;
     reason.value = '';
@@ -28,17 +28,17 @@ async function set(on: boolean) {
 <template>
   <section id="switch" class="es" :class="{ 'is-on': switchState === 'off', 'is-unknown': switchState === 'unknown' }" aria-labelledby="es-title">
     <div class="es-main">
-      <h2 id="es-title" class="es-title"><Icon name="pause" :size="16" /> New no-account forms</h2>
+      <h2 id="es-title" class="es-title"><Icon name="pause" :size="16" /> New no-account forms and lists</h2>
       <p v-if="switchState === 'off' && now?.pause" class="es-state">
         <span class="tag tag-signal">Switched off</span> {{ since(now.pause.since, now.at) }}<template v-if="now.pause.reason">: “{{ now.pause.reason }}”</template>
       </p>
-      <p v-else-if="switchState === 'on'" class="es-state"><span class="tag tag-ok">On</span> anyone can open an email endpoint with a first submission.</p>
+      <p v-else-if="switchState === 'on'" class="es-state"><span class="tag tag-ok">On</span> anyone can open an email endpoint with a first submission or sign-up.</p>
       <p v-else-if="switchState === 'unknown'" class="es-state" role="alert">
         <span class="tag tag-signal"><Icon name="alert" :size="12" /> Unknown</span> Couldn’t read whether it’s on or off<template v-if="nowError">: {{ nowError }}</template>
       </p>
       <p v-else class="es-state" aria-live="polite"><span class="tag">Checking…</span></p>
       <p class="es-help">
-        Switching off refuses submissions that would create a new email endpoint. Existing endpoints and account forms keep working.
+        Switching off refuses submissions and sign-ups that would create a new email endpoint. Existing endpoints, and forms and lists in accounts, keep working.
         Visitors see: “New email endpoints are paused for now, so this message wasn’t sent.”
       </p>
     </div>
