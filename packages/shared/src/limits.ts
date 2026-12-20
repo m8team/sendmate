@@ -37,6 +37,8 @@ export type Limits = {
   subscribersPerUnclaimedList: number;
   subscribersPerUnconfirmedList: number;
   subscribersPerUser: number;
+  listSurgeSignUps: number;
+  listSurgeMinutes: number;
   opsAlertsPerTypePerDay: number;
   errorEventsPerDay: number;
   errorRetentionDays: number;
@@ -156,6 +158,13 @@ export const LIMITS: Limits = {
   subscribersPerUnconfirmedList: 100,
   /** People across all of one account's lists. */
   subscribersPerUser: 25_000,
+  /**
+   * A list that takes this many new sign-ups within listSurgeMinutes is reported to the operator (a Discord
+   * alert, nothing is refused): a launch looks like that, and so does a script filling the list. Checked once
+   * every listSurgeSignUps sign-ups, so it costs nothing in between. 0 turns it off.
+   */
+  listSurgeSignUps: 100,
+  listSurgeMinutes: 60,
 
   // ── Operator alerts and error tracking (ALERT_WEBHOOK_URL, /app/admin) ──
   /** Alerts of one kind (sign-ups, new forms, held submissions…) posted per day. The rest are muted until tomorrow (UTC). */

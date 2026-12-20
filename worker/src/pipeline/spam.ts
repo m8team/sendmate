@@ -279,6 +279,24 @@ const normalise = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "")
 /** True for a field name that asks for a password, card number, seed phrase or the like. */
 export const sensitiveFieldName = (name: string) => PHISHING_FIELDS.has(normalise(name));
 
+/** A field name as the checks here compare it: lower case, letters and digits only. */
+export const fieldNameKey = normalise;
+
+// Names a sign-up form has little reason to ask for: one-time codes, security answers, identity and bank
+// details. Not refused (a real form can have a field called "pin" for a postcode), only pointed out.
+const WATCH_FIELD =
+  /otp|onetime|passcode|passphrase|pincode|securitycode|verificationcode|authcode|2fa|twofactor|mfa|secret|securityanswer|securityquestion|mothersmaiden|nationalid|passport|driverslicen|taxid|iban|routingnumber|sortcode|accountnumber|bankaccount|cardholder|cardexp|expiry|wallet|apikey/;
+const WATCH_EXACT = new Set(["pin", "pass", "bank", "card"]);
+
+/**
+ * True for a field name worth an operator's look on a sign-up list: it isn't one of the names that are
+ * refused outright (sensitiveFieldName), but it asks for the kind of thing a phishing page collects.
+ */
+export function watchFieldName(name: string): boolean {
+  const key = normalise(name);
+  return WATCH_EXACT.has(key) || WATCH_FIELD.test(key);
+}
+
 /** At or above this, a submission goes to the spam folder instead of being delivered. */
 export const SPAM_SCORE = 0.8;
 

@@ -218,6 +218,10 @@ Set `ALERT_WEBHOOK_URL` to a Discord or Slack incoming webhook and sendm8 posts 
 | Form flagged | Enough abuse reports flag a form and its submissions are held |
 | Submission held | The phishing guard holds a submission (once per form per day) |
 | New sign-up / new form | Someone creates an account or a form. Email addresses are partly hidden. |
+| New sign-up list | Someone creates a list, or a first sign-up opens a `/l/you@example.com` one |
+| List nearly full / full | A no-account list reaches 80% of its cap, or the cap (its owner is emailed too) |
+| List filling fast | A list takes `listSurgeSignUps` (100) sign-ups within `listSurgeMinutes` (60). Nothing is refused: the alert says how many IP addresses were behind them and how many named no page, which is how a script differs from a launch. Once per list an hour; set `listSurgeSignUps` to 0 to turn it off. |
+| List asks for sensitive-looking fields | A list's sign-up form sends a password-like field (refused, never kept) or one a waitlist rarely needs, such as a one-time code or bank details (kept for the owner). Field names only. Once per list a day. |
 | Found us via | Someone answers "How did you hear about sendm8?" (asked once, skippable) |
 
 Each kind is capped at `opsAlertsPerTypePerDay` (50) a day, so a spam wave can't flood the channel. Mentions are disabled, so a form called "@everyone" can't ping anyone.

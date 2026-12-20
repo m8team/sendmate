@@ -234,6 +234,37 @@ onMounted(() => {
         </div>
       </section>
 
+      <section v-if="list" class="office-section" aria-labelledby="fd-fields">
+        <h2 id="fd-fields" class="office-title">What its form asks for</h2>
+        <p class="fd-help">
+          Field names only, besides email and name, from its newest 500 sign-ups. What people typed is the owner’s, and isn’t shown here.
+        </p>
+        <p v-if="list.refusedFields.length" class="fd-alert" role="alert">
+          <Icon name="alert" :size="16" />
+          <span>
+            Its form sent password-like fields. sendm8 refuses those and never keeps them, but a waitlist has no reason to ask for them: look at
+            the page it’s on for phishing.
+          </span>
+        </p>
+        <p v-if="!list.fields.length && !list.refusedFields.length" class="office-empty">Nothing besides an email address and a name.</p>
+        <ul v-else role="list" class="fd-fields">
+          <li v-for="f in list.refusedFields" :key="`refused:${f.name}`">
+            <code class="mono">{{ f.name }}</code>
+            <span class="tag tag-signal">Refused, not kept</span>
+            <span class="fd-field-n">sent by {{ n(f.signUps) }} {{ f.signUps === 1 ? 'sign-up' : 'sign-ups' }} in the last 30 days</span>
+          </li>
+          <li v-for="f in list.fields" :key="f.name">
+            <code class="mono">{{ f.name }}</code>
+            <span v-if="f.watch" class="tag tag-warn">Worth a look</span>
+            <span class="fd-field-n">in {{ n(f.signUps) }} of the newest sign-ups</span>
+          </li>
+        </ul>
+        <p v-if="list.fields.some((f) => f.watch)" class="fd-help fd-help-after">
+          “Worth a look” marks a name a waitlist rarely needs, such as a one-time code, a security answer, or identity or bank details. It’s kept
+          for the owner like any other field.
+        </p>
+      </section>
+
       <section v-else class="office-section" aria-labelledby="fd-subs">
         <h2 id="fd-subs" class="office-title">Recent submissions</h2>
         <p v-if="!subs.length" class="office-empty">None stored.</p>
@@ -297,6 +328,41 @@ onMounted(() => {
 }
 .fd-full {
   margin-inline-start: var(--s-2);
+}
+.fd-alert {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-start;
+  max-width: 60ch;
+  margin-bottom: var(--s-3);
+  color: var(--signal-text);
+  font-weight: 600;
+}
+.fd-alert svg {
+  flex: none;
+  margin-top: 0.2em;
+}
+.fd-fields {
+  display: grid;
+  gap: var(--s-2);
+}
+.fd-fields li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+  min-width: 0;
+}
+.fd-fields code {
+  overflow-wrap: anywhere;
+}
+.fd-field-n {
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+}
+.fd-help-after {
+  margin-top: var(--s-3);
+  margin-bottom: 0;
 }
 .fd-list-charts {
   display: grid;
