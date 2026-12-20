@@ -533,21 +533,26 @@ adminConsoleRoutes.get("/lists", async (c) => {
   }
   const sample = `SELECT p.source, p.fields FROM subscribers p WHERE p.list_id = f.id ORDER BY p.position DESC LIMIT ${LIST_ROW_SAMPLE}`;
   type Raw = FormRowRaw & { people: number; d1: number; d7: number; lastSignUp: number | null; sites: string | null; fields: string | null; refused: string | null };
+  // The page is picked first; the sampled sites, field names and refused names then run for its rows
+  // only. Left in one SELECT, SQLite works them out for every list before it sorts.
   const { results } = await c.env.DB.prepare(
-    `WITH r AS MATERIALIZED (SELECT list_id, count(*) AS d7, sum(id >= ?1) AS d1 FROM subscribers WHERE id >= ?2 GROUP BY list_id)
-     SELECT f.id, f.name, f.kind, f.status, f.user_id, f.flagged_reason, f.created_at, lower(coalesce(u.email, f.owner_email)) AS owner, f.owner_inbox AS inbox,
-            f.subscriber_count AS people, coalesce(r.d1, 0) AS d1, coalesce(r.d7, 0) AS d7, ${LAST_SIGN_UP} AS lastSignUp,
+    `WITH r AS MATERIALIZED (SELECT list_id, count(*) AS d7, sum(id >= ?) AS d1 FROM subscribers WHERE id >= ? GROUP BY list_id),
+     pg AS MATERIALIZED (
+       SELECT f.id, f.name, f.kind, f.status, f.user_id, f.flagged_reason, f.created_at, lower(coalesce(u.email, f.owner_email)) AS owner, f.owner_inbox AS inbox,
+              f.subscriber_count AS people, coalesce(r.d1, 0) AS d1, coalesce(r.d7, 0) AS d7, ${by} AS sortValue
+       FROM forms f LEFT JOIN user u ON u.id = f.user_id LEFT JOIN r ON r.list_id = f.id
+       WHERE ${where.join(" AND ")} ORDER BY ${by} DESC, f.id DESC LIMIT ?)
+     SELECT f.*, ${LAST_SIGN_UP} AS lastSignUp,
             (SELECT json_group_array(json_array(site, n)) FROM (
                SELECT site, count(*) AS n FROM (SELECT ${hostSql("s.source")} AS site FROM (${sample}) s) WHERE site IS NOT NULL GROUP BY site ORDER BY n DESC, site
              )) AS sites,
             (SELECT json_group_array(DISTINCT j.key) FROM (${sample}) s, json_each(s.fields) j) AS fields,
             (SELECT json_group_array(DISTINCT substr(scope_id, length(f.id) + 2)) FROM usage_daily
-               WHERE scope = ?3 AND scope_id >= f.id || ':' AND scope_id < f.id || ';' AND day >= ?4) AS refused
-     FROM forms f LEFT JOIN user u ON u.id = f.user_id LEFT JOIN r ON r.list_id = f.id
-     WHERE ${where.join(" AND ")} ORDER BY ${by} DESC, f.id DESC LIMIT ?`,
+               WHERE scope = ? AND scope_id >= f.id || ':' AND scope_id < f.id || ';' AND day >= ?) AS refused
+     FROM pg f ORDER BY f.sortValue DESC, f.id DESC`,
   )
-    // ?1–?4 first; SQLite numbers each plain "?" after them, in the order they appear.
-    .bind(ulidFloor(now - DAY), ulidFloor(now - 7 * DAY), REFUSED_FIELD_SCOPE, dayKey(now - 30 * DAY), ...params, limit + 1)
+    // Every placeholder is a plain "?", bound in the order it appears.
+    .bind(ulidFloor(now - DAY), ulidFloor(now - 7 * DAY), ...params, limit + 1, REFUSED_FIELD_SCOPE, dayKey(now - 30 * DAY))
     .all<Raw>();
   const rows = results.slice(0, limit);
   const json = <T>(value: string | null, fallback: T): T => {

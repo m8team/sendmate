@@ -374,15 +374,20 @@ adminRoutes.get("/pulse/lists", async (c) => {
               coalesce(sum(subscriber_count >= ${NEAR_CAP} * ${cap}), 0) AS nearCap, coalesce(sum(subscriber_count >= ${cap}), 0) AS full
        FROM forms f WHERE kind = 'list'`,
     ),
+    // The ids are picked first, so the newest-sign-up lookup in the summary runs for the 32 rows
+    // shown, not for every list before the sort.
     db.prepare(
-      `SELECT * FROM (SELECT 'biggest' AS part, ${listSummaryColumns(limits)} FROM forms f LEFT JOIN user u ON u.id = f.user_id
-                      WHERE f.kind = 'list' AND f.subscriber_count > 0 ORDER BY f.subscriber_count DESC, f.id LIMIT 10)
-       UNION ALL
-       SELECT * FROM (SELECT 'near', ${listSummaryColumns(limits)} FROM forms f LEFT JOIN user u ON u.id = f.user_id
-                      WHERE f.kind = 'list' AND f.subscriber_count >= ${NEAR_CAP} * ${cap} ORDER BY f.subscriber_count * 1.0 / ${cap} DESC, f.id LIMIT 10)
-       UNION ALL
-       SELECT * FROM (SELECT 'recent', ${listSummaryColumns(limits)} FROM forms f LEFT JOIN user u ON u.id = f.user_id
-                      WHERE f.kind = 'list' ORDER BY f.created_at DESC, f.id DESC LIMIT 12)`,
+      `WITH k AS MATERIALIZED (
+         SELECT * FROM (SELECT 'biggest' AS part, id, row_number() OVER (ORDER BY subscriber_count DESC, id) AS n FROM forms f
+                        WHERE f.kind = 'list' AND f.subscriber_count > 0 ORDER BY n LIMIT 10)
+         UNION ALL
+         SELECT * FROM (SELECT 'near', id, row_number() OVER (ORDER BY subscriber_count * 1.0 / ${cap} DESC, id) AS n FROM forms f
+                        WHERE f.kind = 'list' AND f.subscriber_count >= ${NEAR_CAP} * ${cap} ORDER BY n LIMIT 10)
+         UNION ALL
+         SELECT * FROM (SELECT 'recent', id, row_number() OVER (ORDER BY created_at DESC, id DESC) AS n FROM forms f
+                        WHERE f.kind = 'list' ORDER BY n LIMIT 12)
+       )
+       SELECT k.part, ${listSummaryColumns(limits)} FROM k JOIN forms f ON f.id = k.id LEFT JOIN user u ON u.id = f.user_id ORDER BY k.part, k.n`,
     ),
     db
       .prepare(

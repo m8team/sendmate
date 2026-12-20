@@ -900,7 +900,13 @@ describe("lists apart from forms in the console", () => {
     expect(p.nearCap.map((l) => l.id)).toContain(nearFull);
     expect(p.nearCap.find((l) => l.id === nearFull)).toMatchObject({ people: 90, cap: getLimits(env).subscribersPerUnconfirmedList, account: false });
     expect(p.biggest.map((l) => l.id)).toContain(busy);
+    expect(p.biggest.find((l) => l.id === busy)).toMatchObject({ site: "join.apart.dev" });
     expect(p.recent.every((l) => typeof l.people === "number")).toBe(true);
+    // Each table keeps its own order.
+    const people = p.biggest.map((l) => l.people);
+    expect(people).toEqual([...people].sort((a, b) => b - a));
+    const made = p.recent.map((l) => l.createdAt);
+    expect(made).toEqual([...made].sort((a, b) => b - a));
     expect(p.sites.find((s) => s.site === "join.apart.dev")).toMatchObject({ signUps: 12, lists: 1 });
     expectPrivate(res.body);
 
