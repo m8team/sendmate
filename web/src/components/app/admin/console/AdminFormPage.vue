@@ -4,11 +4,12 @@
  * labels (never secrets), counts, reports, recent submissions with every request detail, and the
  * actions: disable, restore, block the owner, delete a no-account form.
  *
- * A sign-up list gets the same page with its own figures: people on it against its cap, sign-ups per day
- * and the sites they came from, in place of submissions and channels it never has. Never who signed up.
+ * A sign-up list gets the same page with its own figures, under the Lists tab: people on it against its cap
+ * (and its account's), sign-ups per day, the sites they came from and its newest sign-ups (time, place, site,
+ * IP hash and field names), in place of submissions and channels it never has. Never who signed up.
  */
 import { computed, onMounted, ref } from 'vue';
-import type { AdminFormDetailDto, AdminSubmissionItem } from '@sendm8/shared';
+import type { AdminFormDetailDto, AdminSignUpItem, AdminSubmissionItem } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
@@ -24,11 +25,29 @@ import RequestMeta from './RequestMeta.vue';
 import SubmissionContents from './SubmissionContents.vue';
 import { singleFlight } from './singleFlight';
 import { loadBlocks } from './blocks';
-import { bigProvider, domainOf, exactAddressBlockable, FORM_STATUS_LABELS, KIND_LABELS, kindCrumbs, kindWord, liveLink, SUBMISSION_STATUS_LABELS, submissionStatusTag, userLink } from './consoleRules';
+import {
+  bigProvider,
+  domainOf,
+  exactAddressBlockable,
+  fillLevel,
+  FORM_STATUS_LABELS,
+  ipShort,
+  KIND_LABELS,
+  kindCrumbs,
+  kindTab,
+  kindWord,
+  liveLink,
+  ofCap,
+  SUBMISSION_STATUS_LABELS,
+  submissionStatusTag,
+  userLink,
+} from './consoleRules';
 
 const id = ref('');
 const detail = ref<AdminFormDetailDto | null>(null);
 const subs = ref<AdminSubmissionItem[]>([]);
+/** A list's newest sign-ups: when, its place, site, IP hash and field names. Never who. */
+const signUps = ref<AdminSignUpItem[]>([]);
 const cursor = ref<string | null>(null);
 const error = ref('');
 const clock = ref(Date.now());
@@ -52,19 +71,37 @@ const when = (at: number | null) => (at ? `${new Date(at).toISOString().replace(
 async function load() {
   error.value = '';
   clock.value = Date.now();
+  let d: AdminFormDetailDto;
   try {
-    const [d, page] = await Promise.all([api.adminForm(id.value), api.activitySubmissions({ form: id.value })]);
-    detail.value = d;
-    subs.value = page.data;
-    cursor.value = page.nextCursor;
-    setTitle(`${d.form.owner ?? d.form.name} · Admin`);
-    const [section, here] = kindCrumbs(d.form.kind);
-    setCrumb(1, section.label, section.href);
-    setCrumb(2, here.label);
+    d = await api.adminForm(id.value);
   } catch (err) {
     error.value = friendlyError(err);
+    return;
   }
+  // A list has sign-ups, not submissions: the feed follows the kind. A feed that
+  // fails says so under its table and leaves the rest of the page up.
+  moreError.value = '';
+  try {
+    if (d.list) {
+      const page = await api.activitySignUps(SIGN_UPS_QUERY(id.value));
+      signUps.value = page.data;
+      cursor.value = page.nextCursor;
+    } else {
+      const page = await api.activitySubmissions({ form: id.value });
+      subs.value = page.data;
+      cursor.value = page.nextCursor;
+    }
+  } catch (err) {
+    moreError.value = friendlyError(err);
+  }
+  detail.value = d;
+  setTitle(`${d.form.owner ?? d.form.name} · Admin`);
+  const [section, here] = kindCrumbs(d.form.kind);
+  setCrumb(1, section.label, section.href);
+  setCrumb(2, here.label);
 }
+/** A list's sign-ups feed: its last 30 days, the widest window the feed reads. */
+const SIGN_UPS_QUERY = (form: string) => ({ form, window: '30d' as const });
 const moreError = ref('');
 const loadingMore = ref(false);
 /** The next page of submissions. A second tap while it loads joins the first, so no page is added twice. */
@@ -73,9 +110,15 @@ const more = singleFlight(async () => {
   moreError.value = '';
   loadingMore.value = true;
   try {
-    const page = await api.activitySubmissions({ form: id.value }, cursor.value);
-    subs.value.push(...page.data);
-    cursor.value = page.nextCursor;
+    if (list.value) {
+      const page = await api.activitySignUps(SIGN_UPS_QUERY(id.value), cursor.value);
+      signUps.value.push(...page.data);
+      cursor.value = page.nextCursor;
+    } else {
+      const page = await api.activitySubmissions({ form: id.value }, cursor.value);
+      subs.value.push(...page.data);
+      cursor.value = page.nextCursor;
+    }
   } catch (err) {
     moreError.value = friendlyError(err);
   } finally {
@@ -107,9 +150,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <AdminFrame page="forms" :title="form ? (form.owner ?? form.name) : 'Form'" :sub="form ? `${form.name} · ${form.id}` : undefined">
+  <AdminFrame :page="form ? kindTab(form.kind) : undefined" :title="form ? (form.owner ?? form.name) : 'Form'" :sub="form ? `${form.name} · ${form.id}` : undefined">
     <p v-if="deleted" class="notice notice-ok" role="status">
-      Deleted. <a href="/app/admin/forms">Back to forms and lists</a>
+      Deleted. <a :href="kindCrumbs(form?.kind)[0].href">Back to {{ list ? 'lists' : 'forms' }}</a>
     </p>
     <p v-else-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
     <div v-else-if="!detail || !form" class="skel" style="height: 16rem" aria-hidden="true"></div>
@@ -152,8 +195,20 @@ onMounted(() => {
           <template v-if="list">
             <dt>People</dt>
             <dd class="tabular">
-              {{ n(list.people) }} of {{ n(list.cap) }} it can hold<span v-if="list.people >= list.cap" class="tag tag-signal fd-full">Full</span>
+              {{ ofCap(list.people, list.cap) }} it can hold<span v-if="list.people >= list.cap" class="tag tag-signal fd-full">Full</span
+              ><span v-else-if="fillLevel(list.people, list.cap) === 'near'" class="tag tag-warn fd-full">Near its cap</span>
             </dd>
+            <template v-if="list.account">
+              <dt>Account’s lists</dt>
+              <dd class="tabular">
+                {{ ofCap(list.account.people, list.account.cap) }} across its {{ n(list.account.lists) }} {{ list.account.lists === 1 ? 'list' : 'lists' }}<span
+                  v-if="fillLevel(list.account.people, list.account.cap) !== 'ok'"
+                  class="tag fd-full"
+                  :class="fillLevel(list.account.people, list.account.cap) === 'full' ? 'tag-signal' : 'tag-warn'"
+                  >{{ fillLevel(list.account.people, list.account.cap) === 'full' ? 'Full' : 'Near its cap' }}</span
+                >
+              </dd>
+            </template>
             <dt>Sign-ups</dt>
             <dd class="tabular">
               {{ n(list.last24h) }} in the last 24 hours · {{ n(list.last7d) }} in the last 7 days<template v-if="list.lastSignUpAt"> · last {{ ago(list.lastSignUpAt, clock) }}</template>
@@ -203,7 +258,7 @@ onMounted(() => {
               !bigProvider(domainOf(form.owner)) && { type: 'email_domain', value: domainOf(form.owner) },
             ]"
           />
-          <a class="btn btn-ghost btn-sm" :href="liveLink({ form: form.id, window: '30d' }, form.kind === 'list' ? 'forms' : undefined)">Activity</a>
+          <a class="btn btn-ghost btn-sm" :href="liveLink({ form: form.id, window: '30d' }, form.kind === 'list' ? 'signups' : undefined)">Activity</a>
         </div>
         <form v-if="disabling" class="fd-reason" novalidate @submit.prevent="disable">
           <label class="field-label" for="fd-reason">Why disable it? The owner sees this on their {{ word }}.</label>
@@ -235,6 +290,46 @@ onMounted(() => {
           <Columns title="Sign-ups per day, last 14 days" :series="[{ name: 'Sign-ups', color: 'var(--fg-muted)' }]" :rows="signUpsChart" :height="100" :format="longDay" />
           <BarList title="Sites people signed up from" :rows="sites" empty="No sign-up named a website." />
         </div>
+      </section>
+
+      <section v-if="list" class="office-section" aria-labelledby="fd-recent">
+        <h2 id="fd-recent" class="office-title">Newest sign-ups · 30 days</h2>
+        <p class="fd-help">When, its place on the list, the site and IP hash it came from, and the names of the fields it sent. Who signed up, and what they typed, is the owner’s.</p>
+        <p v-if="!signUps.length" class="office-empty">No sign-ups in the last 30 days.</p>
+        <div v-else class="table-wrap">
+          <table class="table office-stack fd-signups">
+            <caption class="sr-only">This list's newest sign-ups, without who signed up</caption>
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col" class="num">Place</th>
+                <th scope="col">Site</th>
+                <th scope="col">IP hash</th>
+                <th scope="col">Fields</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in signUps" :key="p.id">
+                <td><time class="mono" :datetime="new Date(p.createdAt).toISOString()" :title="new Date(p.createdAt).toISOString()">{{ ago(p.createdAt, clock) }}</time></td>
+                <td class="num tabular" data-label="Place">#{{ n(p.position) }}</td>
+                <td data-label="Site">
+                  <a v-if="p.site" :href="liveLink({ site: p.site, window: '7d' }, 'signups')" class="mono fd-wrap">{{ p.site }}</a>
+                  <span v-else class="muted">None named</span>
+                </td>
+                <td data-label="IP hash">
+                  <a v-if="p.ipHash" :href="liveLink({ ip: p.ipHash, window: '7d' }, 'signups')" class="mono" :title="p.ipHash">{{ ipShort(p.ipHash) }}</a>
+                  <span v-else class="muted">None</span>
+                </td>
+                <td data-label="Fields">
+                  <span v-if="!p.fields.length" class="muted">Email and name only</span>
+                  <code v-else class="mono fd-wrap">{{ p.fields.join(', ') }}</code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="moreError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ moreError }}</p>
+        <button v-if="cursor" type="button" class="btn btn-outline btn-sm fd-more" :aria-disabled="loadingMore ? 'true' : undefined" @click="more">{{ moreError ? 'Try again' : 'Load more' }}</button>
       </section>
 
       <section v-if="list" class="office-section" aria-labelledby="fd-fields">
@@ -377,6 +472,15 @@ onMounted(() => {
   .fd-list-charts {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+.fd-signups {
+  font-size: var(--fs-xs);
+}
+.fd-wrap {
+  overflow-wrap: anywhere;
+}
+.fd-more {
+  margin-top: var(--s-3);
 }
 .fd-channel {
   display: inline-flex;

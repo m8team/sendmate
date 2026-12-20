@@ -6,6 +6,7 @@ export const ADMIN_PAGES = {
   overview: "/app/admin",
   live: "/app/admin/live",
   forms: "/app/admin/forms",
+  lists: "/app/admin/lists",
   form: "/app/admin/form",
   users: "/app/admin/users",
   user: "/app/admin/user",

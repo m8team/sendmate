@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { bigProvider, browserHint, capLevel, countryLabel, exactAddressBlockable, filtersFromQuery, filtersToQuery, ipShort, kindCrumbs, level, liveLink, metricLevels, narrowed, usual, utcClock } from './consoleRules';
+import {
+  bigProvider,
+  browserHint,
+  capLevel,
+  countryLabel,
+  exactAddressBlockable,
+  fillLevel,
+  filtersForView,
+  filtersFromQuery,
+  filtersToQuery,
+  ipShort,
+  kindCrumbs,
+  kindTab,
+  level,
+  listsRedirect,
+  liveLink,
+  liveViewFrom,
+  metricLevels,
+  narrowed,
+  ofCap,
+  peopleCount,
+  usual,
+  utcClock,
+} from './consoleRules';
 
 describe('filters in the URL', () => {
   it('round-trip, dropping empty and unknown values', () => {
@@ -94,8 +117,52 @@ describe('exactAddressBlockable', () => {
 
 describe('kindCrumbs', () => {
   it("leads a list's page back to the lists, and a form's back to every form", () => {
-    expect(kindCrumbs('list')).toEqual([{ label: 'Lists', href: '/app/admin/forms?kind=list' }, { label: 'List' }]);
+    expect(kindCrumbs('list')).toEqual([{ label: 'Lists', href: '/app/admin/lists' }, { label: 'List' }]);
     expect(kindCrumbs('form')).toEqual([{ label: 'Forms', href: '/app/admin/forms' }, { label: 'Form' }]);
     expect(kindCrumbs(undefined)).toEqual(kindCrumbs('form'));
+  });
+});
+
+describe('lists apart from forms', () => {
+  it('puts a list under the Lists tab', () => {
+    expect(kindTab('list')).toBe('lists');
+    expect(kindTab('form')).toBe('forms');
+    expect(kindTab(undefined)).toBe('forms');
+  });
+
+  it('sends an old Forms link for lists to the Lists tab, keeping its other filters', () => {
+    expect(listsRedirect('?kind=list')).toBe('/app/admin/lists');
+    expect(listsRedirect('?q=shop.example.com&kind=list&status=active')).toBe('/app/admin/lists?q=shop.example.com&status=active');
+    expect(listsRedirect('?kind=form')).toBeNull();
+    expect(listsRedirect('')).toBeNull();
+  });
+
+  it('says how full a list is', () => {
+    expect(fillLevel(0, 100)).toBe('ok');
+    expect(fillLevel(79, 100)).toBe('ok');
+    expect(fillLevel(80, 100)).toBe('near');
+    expect(fillLevel(100, 100)).toBe('full');
+    expect(fillLevel(5, 0)).toBe('ok');
+    expect(ofCap(1204, 10000)).toBe('1,204 of 10,000');
+    expect(peopleCount(1)).toBe('1 person');
+    expect(peopleCount(1200)).toBe('1,200 people');
+  });
+
+  it('reads the Live view and drops the filters it cannot take', () => {
+    expect(liveViewFrom('?view=signups')).toBe('signups');
+    expect(liveViewFrom('?view=forms')).toBe('forms');
+    expect(liveViewFrom('?view=nope')).toBe('submissions');
+    expect(liveLink({ form: 'abcdefghjk', window: '30d' }, 'signups')).toBe('/app/admin/live?window=30d&form=abcdefghjk&view=signups');
+    expect(liveLink({ ip: 'abcd1234' }, 'submissions')).toBe('/app/admin/live?ip=abcd1234');
+    const all = { window: '7d' as const, status: 'active', kind: 'list' as const, country: 'GB', site: 'example.com' };
+    expect(filtersForView(all, 'signups')).toEqual({ window: '7d', site: 'example.com' });
+    expect(filtersForView(all, 'forms')).toEqual({ window: '7d', site: 'example.com', kind: 'list', country: 'GB' });
+    expect(filtersForView(all, 'submissions')).toEqual({ window: '7d', site: 'example.com', country: 'GB' });
+  });
+
+  it('has spike floors for new lists', () => {
+    const quiet = { key: 'lists' as const, label: 'New lists', hour: 1, day: 3, hourNormal: 0.5, dayNormal: 3 };
+    expect(metricLevels(quiet)).toEqual({ hour: 'normal', day: 'normal' });
+    expect(metricLevels({ ...quiet, key: 'listsNoAccount', hour: 40, hourNormal: 1 }).hour).toBe('spike');
   });
 });

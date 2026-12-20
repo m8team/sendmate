@@ -1,0 +1,8 @@
+---
+import App from '../../../layouts/App.astro';
+import Page from '../../../components/app/admin/console/AdminListsPage.vue';
+---
+
+<App title="Lists · Admin" active="admin" crumbs={[{ label: 'Admin', href: '/app/admin' }, { label: 'Lists' }]}>
+  <Page client:load />
+</App>

@@ -12,9 +12,10 @@ import { guardSession } from '../../../../lib/api/session';
 import { capLevel, since, utcClock } from './consoleRules';
 import { loadNow, now, nowError, switchState } from './nowStore';
 
-export type ConsolePage = 'overview' | 'live' | 'forms' | 'users' | 'blocks' | 'reports' | 'errors';
+export type ConsolePage = 'overview' | 'live' | 'forms' | 'lists' | 'users' | 'blocks' | 'reports' | 'errors';
 
-defineProps<{ page: ConsolePage; title: string; sub?: string }>();
+/** `page` can be left out while it isn't known yet (a form's or list's page, before it loads): no tab is marked. */
+const props = defineProps<{ page?: ConsolePage; title: string; sub?: string }>();
 
 const state = ref<'loading' | 'ready' | 'forbidden' | 'error'>('loading');
 const error = ref('');
@@ -25,6 +26,7 @@ const NAV: { key: ConsolePage; label: string; href: string }[] = [
   { key: 'overview', label: 'Overview', href: '/app/admin' },
   { key: 'live', label: 'Live', href: '/app/admin/live' },
   { key: 'forms', label: 'Forms', href: '/app/admin/forms' },
+  { key: 'lists', label: 'Lists', href: '/app/admin/lists' },
   { key: 'users', label: 'Users', href: '/app/admin/users' },
   { key: 'blocks', label: 'Blocks', href: '/app/admin/blocks' },
   { key: 'reports', label: 'Reports', href: '/app/admin/reports' },
@@ -32,14 +34,14 @@ const NAV: { key: ConsolePage; label: string; href: string }[] = [
 ];
 const count = (key: ConsolePage) => (key === 'reports' ? now.value?.openReports : key === 'errors' ? now.value?.openErrors : 0) ?? 0;
 
-/** On a phone the tabs scroll sideways: bring the current one into view. */
+/** Where the tabs still scroll sideways (a narrow window, wider than a phone), bring the current one into view. */
 async function showCurrentTab() {
   await nextTick();
   const current = nav.value?.querySelector<HTMLElement>('[aria-current="page"]');
   if (nav.value && current) nav.value.scrollLeft = current.offsetLeft - (nav.value.clientWidth - current.offsetWidth) / 2;
 }
 // The report and error counts widen their tabs when they arrive, so the current tab is placed again.
-watch(() => [now.value?.openReports, now.value?.openErrors], showCurrentTab);
+watch(() => [now.value?.openReports, now.value?.openErrors, props.page], showCurrentTab);
 
 onMounted(async () => {
   await showCurrentTab();
@@ -107,7 +109,7 @@ onMounted(async () => {
       <div class="notice-body">
         <p>
           {{ now.hourlyCap.opened }} opened this hour, the most allowed. New ones resume by themselves at the next hour; existing forms and account forms
-          still work. <a :href="ADMIN_NEW_FORMS_LAST_HOUR">See this hour’s new forms</a>
+          still work. <a :href="ADMIN_NEW_FORMS_LAST_HOUR">See this hour’s new forms and lists</a>
         </p>
       </div>
     </div>
@@ -135,7 +137,7 @@ onMounted(async () => {
 .console-head {
   margin-bottom: var(--s-3);
 }
-/* One row of tabs; on a phone it scrolls sideways rather than wrapping into a block of links. */
+/* One row of tabs, scrolling sideways if the window is a little too narrow; on a phone, two rows of four (below). */
 .console-nav {
   position: sticky;
   top: var(--app-topbar-h);
@@ -188,6 +190,23 @@ onMounted(async () => {
   font-size: var(--fs-2xs);
   font-weight: 600;
   text-align: center;
+}
+/* Eight tabs don't fit a phone's width, and a row that scrolls hides half of them: two rows of four instead. */
+@media (max-width: 560px) {
+  .console-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-inline-end: var(--app-gutter);
+    overflow: visible;
+  }
+  .console-nav::after {
+    content: none;
+  }
+  .console-tab {
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 0.25rem;
+  }
 }
 .console-banner {
   margin-bottom: var(--s-4);

@@ -41,8 +41,26 @@ export function filtersToQuery(filters: ActivityFilters, extra: Record<string, s
   return qs ? `?${qs}` : '';
 }
 
+/** What the Live page's feed shows: submissions (the default), new forms and lists, or sign-ups to lists. */
+export type LiveView = 'submissions' | 'forms' | 'signups';
+
 /** A link to the live page with these filters. */
-export const liveLink = (filters: ActivityFilters, view?: 'forms' | 'submissions') => `/app/admin/live${filtersToQuery(filters, { view })}`;
+export const liveLink = (filters: ActivityFilters, view?: LiveView) => `/app/admin/live${filtersToQuery(filters, { view: view === 'submissions' ? undefined : view })}`;
+
+/** The Live page's view from its query string: anything unknown is submissions. */
+export function liveViewFrom(search: string): LiveView {
+  const view = new URLSearchParams(search).get('view');
+  return view === 'forms' || view === 'signups' ? view : 'submissions';
+}
+
+/**
+ * Filters a view can't take, which switching to it drops: status means something different in each feed,
+ * only new forms and lists have a kind, and sign-ups keep no country.
+ */
+export function filtersForView(filters: ActivityFilters, view: LiveView): ActivityFilters {
+  const { status: _status, kind, country, ...rest } = filters;
+  return { ...rest, ...(view === 'forms' && kind ? { kind } : {}), ...(view !== 'signups' && country ? { country } : {}) };
+}
 export const formLink = (id: string) => `/app/admin/form?id=${encodeURIComponent(id)}`;
 export const userLink = (id: string) => `/app/admin/user?id=${encodeURIComponent(id)}`;
 
@@ -85,6 +103,8 @@ export function level(value: number | null, normal: number | null, floor: number
 const FLOORS: Record<NowMetric['key'], { hour: number; day: number }> = {
   forms: { hour: 10, day: 40 },
   formsNoAccount: { hour: 10, day: 40 },
+  lists: { hour: 10, day: 40 },
+  listsNoAccount: { hour: 10, day: 40 },
   submissions: { hour: 50, day: 300 },
   spam: { hour: 30, day: 200 },
   // A launch day on one list can pass this: it's flagged all the same, to be looked at once.
@@ -129,7 +149,36 @@ export const KIND_LABELS: Record<FormKind, string> = { form: 'Form', list: 'List
 export const kindWord = (kind: FormKind | undefined) => (kind === 'list' ? 'list' : 'form');
 /** The breadcrumb's last two steps on one form's or list's page. A list's go back to the lists, not to every form. */
 export const kindCrumbs = (kind: FormKind | undefined): [{ label: string; href: string }, { label: string }] =>
-  kind === 'list' ? [{ label: 'Lists', href: '/app/admin/forms?kind=list' }, { label: 'List' }] : [{ label: 'Forms', href: '/app/admin/forms' }, { label: 'Form' }];
+  kind === 'list' ? [{ label: 'Lists', href: '/app/admin/lists' }, { label: 'List' }] : [{ label: 'Forms', href: '/app/admin/forms' }, { label: 'Form' }];
+
+/** The console tab a form's or list's page belongs under. */
+export const kindTab = (kind: FormKind | undefined) => (kind === 'list' ? 'lists' : 'forms');
+
+/**
+ * The Forms tab used to hold lists too, behind `?kind=list`: such a link now opens the Lists tab, with the
+ * search, status and owner filters it carried. Null for any other address, which stays on Forms.
+ */
+export function listsRedirect(search: string): string | null {
+  const params = new URLSearchParams(search);
+  if (params.get('kind') !== 'list') return null;
+  params.delete('kind');
+  const qs = params.toString();
+  return `/app/admin/lists${qs ? `?${qs}` : ''}`;
+}
+
+export type Fill = 'ok' | 'near' | 'full';
+
+/** How full a list is against its cap: near from 80%, when its owner is warned, and full at the cap. */
+export function fillLevel(people: number, cap: number): Fill {
+  if (cap > 0 && people >= cap) return 'full';
+  return cap > 0 && people >= cap * 0.8 ? 'near' : 'ok';
+}
+
+/** "1,204 of 10,000" for a list's people against its cap. */
+export const ofCap = (people: number, cap: number) => `${people.toLocaleString('en-GB')} of ${cap.toLocaleString('en-GB')}`;
+
+/** "1 person" / "12 people". */
+export const peopleCount = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'person' : 'people'}`;
 
 export const FORM_STATUS_LABELS: Record<string, string> = { active: 'Live', pending_confirmation: 'Unconfirmed', paused: 'Paused', disabled: 'Disabled' };
 export const submissionStatusTag: Record<string, string> = { ok: 'tag-ok', spam: 'tag-signal', held: 'tag-warn', pending_challenge: '' };
