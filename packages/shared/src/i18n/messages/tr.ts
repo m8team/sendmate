@@ -10,6 +10,7 @@ const newSubmissions = (n: number) => pl(n, { other: `${n} yeni gönderim` });
 const formOn = (site: string | null) => (site ? `${site} sitesindeki formunuz` : "Formunuz");
 const signedUp = (n: number) => pl(n, { other: `${n} kişi kaydoldu` });
 const newSignUps = (n: number) => pl(n, { other: `${n} yeni kayıt` });
+const signUps = (n: number) => pl(n, { other: `${n} kayıt` });
 
 export const tr: Messages = {
   languageName: "Türkçe",
@@ -89,6 +90,8 @@ export const tr: Messages = {
       signIn: "Listenizi görmek için giriş yapın",
       noEmail: "sendm8, listenizdeki kişilere asla e-posta göndermez: listeyi dışa aktarın ve onlara kendi e-posta aracınızdan yazın.",
       footer: "Günde en fazla bir e-posta, yalnızca birinin kaydolduğu günlerde.",
+      /** A no-account list's footer link to turn its summaries off, and back on (page.listSummaries). */
+      stop: "Bu özetleri durdur",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `Hâlâ bekliyor: ${messages(v.waiting)}${v.site ? ` (${v.site})` : ""}`,
@@ -99,6 +102,20 @@ export const tr: Messages = {
         `${v.date} tarihinde, ${v.site ? `${v.site} sitesindeki ` : ""}bir formun gönderimlerinin ${v.email} adresine gelip gelmeyeceğini sorduk. Henüz yanıt alamadık ve ${messages(v.waiting)} bekliyor.`,
       notYours: (v: { notMe: string }) => `Sizin değil mi? Bağlantıyı açıp “${v.notMe}” seçeneğini seçin, form da tamamen dursun.`,
       footer: "Bu form için göndereceğimiz tek hatırlatma bu. Bağlantı 24 saat geçerlidir.",
+    },
+    /** The one reminder for a no-account list whose confirmation went unanswered while people signed up. To the owner only. */
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) => `Hâlâ bekliyor: ${signUps(v.waiting)}${v.site ? ` (${v.site})` : ""}`,
+      preheader: (v: { waiting: number }) => `Şu ana kadar ${signedUp(v.waiting)}. Listenin size ait olduğunu onaylayın. Bu tek hatırlatmamız.`,
+      tag: "Hatırlatma",
+      heading: "Listeniz hâlâ sizi bekliyor.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `${v.date} tarihinde, ${v.site ? `${v.site} sitesindeki ` : ""}bir kayıt listesinin ${v.email} adresine ait olup olmadığını sorduk. Henüz yanıt alamadık ve şu ana kadar ${signedUp(v.waiting)}.`,
+      /** The number comes formatted for the language. */
+      cap: (v: { limit: string }) =>
+        `Siz onaylayana kadar listede en fazla ${v.limit} kişi tutulur. Sonrasında kaydolmaya çalışan herkesten daha sonra tekrar denemesi istenir.`,
+      notYours: (v: { notMe: string }) => `Sizin değil mi? Bağlantıyı açıp “${v.notMe}” seçeneğini seçin. Listeyi durdurur ve kayıtlarını sileriz.`,
+      footer: "Bu liste için göndereceğimiz tek hatırlatma bu. Bağlantı 24 saat geçerlidir.",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -171,6 +188,24 @@ export const tr: Messages = {
       buttonUnclaimed: "Giriş yap",
       footer: "Bunu, alan %80'in üzerinde dolu kaldığı sürece ayda en fazla bir kez gönderiyoruz.",
     },
+    /** To a list's owner when it passes 80% of the most people it can hold, and again when it's full (pipeline/limit-warnings.ts). Numbers come formatted. */
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `${v.list} listesi doldu` : `${v.list} listesi dolmak üzere`),
+      preheader: (v: { full: boolean }): string => (v.full ? "Yeni kayıtlar geri çevriliyor." : "Liste dolduğunda yeni kayıtlar geri çevrilir."),
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "Dolu" : `${v.count} / ${v.limit}`),
+      heading: (v: { full: boolean }): string => (v.full ? "Listeniz doldu." : "Listeniz dolmak üzere."),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `${v.list} listesinde ${v.limit} kişi var; bu, listenin alabileceği en fazla sayı. Yeni kayıtlar geri çevriliyor: kaydolmaya çalışanlara listenin dolu olduğu söyleniyor.`
+          : `${v.list} listesinde ${v.count} kişi var ve liste en fazla ${v.limit} kişi alabilir. Sonrasında yeni kayıtlar geri çevrilir: kaydolmaya çalışanlara listenin dolu olduğu söylenir.`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `${v.email} adresiyle ücretsiz giriş yapın; liste bir hesaba taşınır ve orada ${v.accountLimit} kişiye kadar alabilir. Kimlerin kaydolduğunu orada görebilir ve listeyi dışa aktarabilirsiniz.`,
+      fixAccount:
+        "Listeyi dışa aktarın ve artık listede olması gerekmeyenleri çıkarın ya da listeyi kendi e-posta aracınıza taşıyın. Daha büyük bir listeye ihtiyacınız varsa, sendm8'i sınır olmadan kendiniz barındırabilirsiniz.",
+      buttonUnclaimed: "Giriş yap ve limiti kaldır",
+      buttonAccount: "Listenizi açın",
+      footer: "Bunu her liste için ayda en fazla iki kez göndeririz: biri liste dolmak üzereyken, biri dolduğunda.",
+    },
     digest: {
       subject: (v: { total: number }) => `sendm8 özetiniz: ${newSubmissions(v.total)}`,
       preheader: (v: { total: number }) => `Bugün ${newSubmissions(v.total)} var.`,
@@ -205,6 +240,8 @@ export const tr: Messages = {
       body: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Yenisi bir sonraki gönderimle birlikte gelir.",
       resendBody: "Onay bağlantıları 24 saat geçerlidir. Aynı adrese yeni bir bağlantı gönderebiliriz.",
       resend: "Bana yeni bağlantı gönder",
+      /** Instead of body, for a list's link. */
+      listBody: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Yenisi bir sonraki kayıtla birlikte gelir.",
     },
     resend: {
       title: "Yeni bağlantı gönderildi",
@@ -213,6 +250,8 @@ export const tr: Messages = {
       failedTitle: "Bağlantı gönderilmedi",
       failedHeading: "Yeni bir bağlantı gönderemedik.",
       failedBody: "Yarın tekrar deneyin. Ya da bu adresle sendm8'de oturum açın: form hesabınıza taşınır ve bekleyen mesajlar size ulaşır.",
+      /** Instead of failedBody, for a list. */
+      failedBodyList: "Yarın tekrar deneyin. Ya da bu adresle sendm8'de oturum açın: liste, kaydolan herkesle birlikte hesabınıza taşınır.",
     },
     confirm: {
       title: "Form gönderimlerini onaylayın",
@@ -241,6 +280,13 @@ export const tr: Messages = {
       body: (v: { email: string }) =>
         `Bu form artık ${v.email} adresine hiçbir şey gönderemez ve bu konuda size bir daha e-posta göndermeyiz. Bekleyen mesajlar silindi.`,
     },
+    /** Instead of declined.body when what stopped was a list, or forms and lists together. */
+    declinedList: {
+      body: (v: { email: string }) =>
+        `Bu kayıt listesi durduruldu: artık kayıt kabul etmiyor ve bu konuda ${v.email} adresine bir daha e-posta göndermeyeceğiz. Listenin topladığı kayıtlar silindi.`,
+      mixedBody: (v: { email: string }) =>
+        `Bu formlar ve kayıt listeleri durduruldu; bunlarla ilgili ${v.email} adresine bir daha e-posta göndermeyeceğiz. Bekleyen mesajlar ve listelerin topladığı kayıtlar silindi.`,
+    },
     unsubscribe: {
       title: "Abonelikten çık",
       heading: "Form gönderimleri artık bu adrese e-postayla gelmesin mi?",
@@ -251,6 +297,17 @@ export const tr: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 artık form gönderimlerini ${v.email} adresine göndermeyecek. Gönderimler saklanmaya devam eder: okumak ya da e-postaları yeniden açmak için bu adresle giriş yapın.`,
       stopForm: "Bu form durdurulsun mu?",
+      /** Instead of stopForm, when what waits for the address is a list. */
+      stopList: "Bu liste durdurulsun mu?",
+    },
+    /** The unsubscribe page once a no-account address has confirmed, when all it has are lists: what follows a list's confirmation is its daily summary. */
+    unsubscribeList: {
+      heading: "Günlük özetler durdurulsun mu?",
+      lead: (v: { email: string }) =>
+        `sendm8, listenize kaç kişinin kaydolduğunu gösteren günlük özeti artık ${v.email} adresine göndermeyecek. İnsanlar yine kaydolabilir ve liste onları tutmaya devam eder. Özetleri yeniden açmak için bu adresle giriş yapın.`,
+      done: "Tamam. Artık günlük özet yok.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 artık ${v.email} adresine günlük özet göndermeyecek. İnsanlar yine kaydolabilir: listeyi görmek ya da özetleri yeniden açmak için bu adresle giriş yapın.`,
     },
     verdict: {
       title: "Spam mı, değil mi",
@@ -286,6 +343,23 @@ export const tr: Messages = {
       claimedBody: "Giriş yaptıktan sonra e-postalarını formun bildirim ayarlarından açıp kapatabilirsiniz.",
       settings: "Bildirim ayarlarını aç",
     },
+    /** A list summary's "Stop these summaries" link: one no-account list's daily summaries, off and back on (routes/unsubscribe.ts). */
+    listSummaries: {
+      title: "Bu listenin günlük özetleri",
+      stopHeading: (v: { list: string }) => `${v.list} listesinin günlük özetleri durdurulsun mu?`,
+      stopLead: (v: { list: string; email: string }) =>
+        `sendm8, ${v.list} listesine kaç kişinin kaydolduğunu gösteren günlük özeti artık ${v.email} adresine göndermeyecek. İnsanlar yine kaydolabilir ve liste onları tutmaya devam eder; bu bağlantı özetleri yeniden açar.`,
+      stop: "Bu özetleri durdur",
+      offHeading: (v: { list: string }) => `${v.list} listesinin günlük özetleri kapalı.`,
+      offBody: (v: { email: string }) =>
+        `İnsanlar yine kaydolabilir ve liste onları tutmaya devam eder. Kimlerin kaydolduğunu görmek için ${v.email} ile giriş yapın. Fikrinizi mi değiştirdiniz? Özetleri istediğiniz zaman bu bağlantıyla buradan yeniden açabilirsiniz.`,
+      resume: "Özetleri yeniden aç",
+      onHeading: (v: { list: string }) => `${v.list} listesinin günlük özetleri yeniden açık.`,
+      onBody: (v: { email: string }) => `Birilerinin kaydolduğu günlerde ${v.email} adresine yeniden özet gelecek.`,
+      claimedHeading: "Bu liste artık bir hesapta.",
+      claimedBody: "Giriş yaptıktan sonra günlük özetini listenin ayarlarından açıp kapatabilirsiniz.",
+      dashboard: "Panelinizi açın",
+    },
     confirmed: {
       title: "Onaylandı",
       heading: "Tamamdır. Postanız yolda.",
@@ -320,6 +394,8 @@ export const tr: Messages = {
       title: "Gönderim başarısız",
       heading: "Mesaj iletilemedi.",
       slowDown: "Bir saniye, yavaş olun.",
+      /** Instead of title, for a sign-up to a list. */
+      listTitle: "Kayıt başarısız",
     },
   },
 
@@ -352,6 +428,23 @@ export const tr: Messages = {
     field_too_large: (v: { field: string; size: string }) => `“${v.field}” alanı çok uzun (en fazla ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `“${v.file}” dosyası çok büyük. Dosyalar en fazla ${v.size} olabilir.`,
     too_many_files: (v: { n: number }) => `Bir gönderimde en fazla ${v.n} dosya olabilir.`,
+  },
+
+  /** The same refusals on a list's endpoint (`/l/`), worded for a sign-up. Codes not here read as in `visitor`. */
+  visitorList: {
+    rate_limited: "Biraz yavaş! Çok fazla kayıt yapıldı, bir dakika sonra tekrar deneyin.",
+    origin_not_allowed: "Bu liste, bu web sitesinden gelen kayıtları kabul etmiyor.",
+    blocked: "Bu kayıt engellendi.",
+    site_blocked: "Bu web sitesinden kayıtlar engellendi.",
+    tor_not_allowed: "Bu liste Tor üzerinden yapılan kayıtları kabul etmiyor. Lütfen Tor olmadan tekrar deneyin.",
+    new_endpoints_paused: "Yeni listeler şimdilik duraklatıldı, bu yüzden kaydınız yapılmadı. Lütfen daha sonra tekrar deneyin.",
+    too_many_new_forms: "Şu anda çok fazla yeni form ve liste oluşturuluyor, bu yüzden bu yeni liste henüz başlayamıyor ve kaydınız yapılmadı. Yarın tekrar deneyin.",
+    new_forms_paused:
+      "Son bir saatte sendm8'de çok fazla yeni form ve liste oluşturuldu, bu yüzden yenileri duraklatıldı ve kaydınız yapılmadı. Bir saat sonra tekrar deneyin ya da hemen bir liste oluşturmak için sendm8'e giriş yapın.",
+    unconfirmed_forms_waiting:
+      "Bu e-posta adresinin onay bekleyen yeni formları ya da listeleri zaten var. Gönderdiğimiz e-postalardaki bağlantılarla onları onaylayın (spam klasörüne de bakın) ya da bu adresle sendm8'e giriş yapın, sonra tekrar deneyin.",
+    inbox_declined: "Bu e-posta adresinin sahibi, kendisi adına kayıt listesi tutulmamasını istedi. Bu sizseniz, bir liste kurmak için bu adresle sendm8'e giriş yapın.",
+    payload_too_large: (v: { size: string }) => `Bir kayıt en fazla ${v.size} olabilir.`,
   },
 
   thanks: {

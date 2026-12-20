@@ -6,6 +6,7 @@ const messages = (n: number) => pl(n, { other: `메시지 ${n}건` });
 const submissions = (n: number) => pl(n, { other: `새 제출 ${n}건` });
 const people = (n: number) => pl(n, { other: `${n}명` });
 const newSignUps = (n: number) => pl(n, { other: `새 등록 ${n}건` });
+const signUps = (n: number) => pl(n, { other: `등록 ${n}건` });
 const on = (site: string | null) => (site ? `${site}의 ` : "");
 
 // Particles after inserted values are kept invariant (에, 에서, 의, 주소로), since 이/가 and 을/를 depend on how the value ends.
@@ -86,6 +87,8 @@ export const ko: Messages = {
       signIn: "로그인해서 리스트 보기",
       noEmail: "sendm8은 리스트에 등록한 사람들에게 절대 메일을 보내지 않아요. 리스트를 내보내서 사용하는 이메일 도구로 연락하세요.",
       footer: "하루에 한 번, 등록이 있는 날에만 보내 드려요.",
+      /** A no-account list's footer link to turn its summaries off, and back on (page.listSummaries). */
+      stop: "이 요약 메일 멈추기",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `아직 대기 중: ${on(v.site)}${messages(v.waiting)}`,
@@ -96,6 +99,19 @@ export const ko: Messages = {
         `${v.date}에 ${v.email} 주소로 ${on(v.site)}폼 제출을 받을지 여쭤봤어요. 아직 답이 없고, ${messages(v.waiting)}이 기다리고 있어요.`,
       notYours: (v: { notMe: string }) => `본인 것이 아닌가요? 링크를 열고 '${v.notMe}'를 선택하면 폼이 완전히 중지돼요.`,
       footer: "이 폼에 대해 다시 알려 드리는 건 이번이 마지막이에요. 링크는 24시간 후 만료돼요.",
+    },
+    /** The one reminder for a no-account list whose confirmation went unanswered while people signed up. To the owner only. */
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) => `아직 대기 중: ${on(v.site)}${signUps(v.waiting)}`,
+      preheader: (v: { waiting: number }) => `지금까지 ${people(v.waiting)}이 등록했어요. 내 리스트가 맞는지 확인해 주세요. 다시 알려 드리는 건 이번 한 번뿐이에요.`,
+      tag: "다시 알림",
+      heading: "리스트가 아직 확인을 기다리고 있어요.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `${v.date}에 ${v.site ? `${v.site}의` : "어떤"} 등록 리스트가 ${v.email} 주소의 것인지 여쭤봤어요. 아직 답이 없고, 지금까지 ${people(v.waiting)}이 등록했어요.`,
+      /** The number comes formatted for the language. */
+      cap: (v: { limit: string }) => `확인하기 전까지 이 리스트에는 최대 ${v.limit}명까지만 등록할 수 있어요. 그다음에 등록하려는 사람에게는 나중에 다시 시도해 달라고 안내해요.`,
+      notYours: (v: { notMe: string }) => `본인 것이 아닌가요? 링크를 열고 '${v.notMe}'를 선택해 주세요. 리스트를 중지하고 등록 내용을 삭제할게요.`,
+      footer: "이 리스트에 대해 다시 알려 드리는 건 이번이 마지막이에요. 링크는 24시간 후 만료돼요.",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -164,6 +180,23 @@ export const ko: Messages = {
       buttonUnclaimed: "로그인",
       footer: "저장 공간이 80% 넘게 차 있는 동안 한 달에 한 번까지만 보내요.",
     },
+    /** To a list's owner when it passes 80% of the most people it can hold, and again when it's full (pipeline/limit-warnings.ts). Numbers come formatted. */
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `${v.list} 리스트가 가득 찼어요` : `${v.list} 리스트가 거의 다 찼어요`),
+      preheader: (v: { full: boolean }): string => (v.full ? "새 등록을 받지 않고 있어요." : "가득 차면 새 등록을 받지 않아요."),
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "가득 참" : `${v.count}/${v.limit}명`),
+      heading: (v: { full: boolean }): string => (v.full ? "리스트가 가득 찼어요." : "리스트가 거의 다 찼어요."),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `${v.list} 리스트에 ${v.limit}명이 등록해서, 받을 수 있는 최대 인원이 찼어요. 새 등록은 받지 않고 있어요. 등록하려는 사람에게는 리스트가 가득 찼다고 표시돼요.`
+          : `${v.list} 리스트에 ${v.count}명이 등록했고, 최대 ${v.limit}명까지 받을 수 있어요. 그다음부터는 새 등록을 받지 않고, 등록하려는 사람에게는 리스트가 가득 찼다고 표시돼요.`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `${v.email} 주소로 무료로 로그인하면 리스트가 계정으로 옮겨져서 ${v.accountLimit}명까지 받을 수 있어요. 계정에서 누가 등록했는지 보고 리스트를 내보낼 수 있어요.`,
+      fixAccount: "리스트를 내보낸 뒤 더 이상 리스트에 있을 필요가 없는 사람을 삭제하거나, 사용하는 이메일 도구로 리스트를 옮기세요. 더 큰 리스트가 필요하다면 sendm8을 한도 없이 직접 호스팅할 수 있어요.",
+      buttonUnclaimed: "로그인하고 한도 늘리기",
+      buttonAccount: "리스트 열기",
+      footer: "이 메일은 리스트마다 한 달에 최대 두 번, 거의 찼을 때와 가득 찼을 때 보내요.",
+    },
     digest: {
       subject: (v: { total: number }) => `sendm8 다이제스트: ${submissions(v.total)}`,
       preheader: (v: { total: number }) => `오늘 ${submissions(v.total)}이 들어왔어요.`,
@@ -198,6 +231,8 @@ export const ko: Messages = {
       body: "확인 링크는 24시간 동안 한 번만 쓸 수 있어요. 다음 제출이 들어오면 새 링크를 보내 드려요.",
       resendBody: "확인 링크는 24시간 동안 유효해요. 같은 주소로 새 링크를 보내 드릴 수 있어요.",
       resend: "새 링크 받기",
+      /** Instead of body, for a list's link. */
+      listBody: "확인 링크는 24시간 동안 한 번만 쓸 수 있어요. 다음 등록이 들어오면 새 링크를 보내 드려요.",
     },
     resend: {
       title: "새 링크를 보냈어요",
@@ -206,6 +241,8 @@ export const ko: Messages = {
       failedTitle: "링크를 보내지 못했어요",
       failedHeading: "새 링크를 보내지 못했어요.",
       failedBody: "내일 다시 시도해 주세요. 또는 이 주소로 sendm8에 로그인하세요. 폼이 계정으로 옮겨지고 기다리던 메시지가 도착해요.",
+      /** Instead of failedBody, for a list. */
+      failedBodyList: "내일 다시 시도해 주세요. 또는 이 주소로 sendm8에 로그인하세요. 리스트가 지금까지 등록한 사람들과 함께 계정으로 옮겨져요.",
     },
     confirm: {
       title: "폼 제출 확인",
@@ -234,6 +271,13 @@ export const ko: Messages = {
       body: (v: { email: string }) =>
         `이제 그 폼은 ${v.email} 주소로 아무것도 보낼 수 없고, 이 건으로 다시 메일을 보내지 않을게요. 대기 중이던 메시지는 삭제했어요.`,
     },
+    /** Instead of declined.body when what stopped was a list, or forms and lists together. */
+    declinedList: {
+      body: (v: { email: string }) =>
+        `그 등록 리스트는 중지됐어요. 더 이상 등록을 받지 않고, 이 건으로 ${v.email} 주소로 다시 메일을 보내지 않을게요. 지금까지 모인 등록 내용은 삭제했어요.`,
+      mixedBody: (v: { email: string }) =>
+        `그 폼과 등록 리스트는 중지됐고, 이 건으로 ${v.email} 주소로 다시 메일을 보내지 않을게요. 대기 중이던 메시지와 리스트에 모인 등록 내용은 삭제했어요.`,
+    },
     unsubscribe: {
       title: "수신 거부",
       heading: "이 주소로 폼 제출 메일을 그만 보낼까요?",
@@ -244,6 +288,17 @@ export const ko: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8이 이제 폼 제출 내용을 ${v.email} 주소로 보내지 않아요. 제출 내용은 계속 보관돼요. 이 주소로 로그인하면 읽거나 메일을 다시 켤 수 있어요.`,
       stopForm: "이 폼을 중지할까요?",
+      /** Instead of stopForm, when what waits for the address is a list. */
+      stopList: "이 리스트를 중지할까요?",
+    },
+    /** The unsubscribe page once a no-account address has confirmed, when all it has are lists: what follows a list's confirmation is its daily summary. */
+    unsubscribeList: {
+      heading: "일일 요약 메일을 그만 받을까요?",
+      lead: (v: { email: string }) =>
+        `sendm8이 리스트에 등록한 사람 수를 매일 ${v.email} 주소로 알려 드리는 걸 멈춰요. 사람들은 계속 등록할 수 있고 리스트에 보관돼요. 이 주소로 로그인하면 요약 메일을 다시 켤 수 있어요.`,
+      done: "완료. 더 이상 일일 요약 메일을 보내지 않아요.",
+      doneBody: (v: { email: string }) =>
+        `sendm8이 이제 일일 요약 메일을 ${v.email} 주소로 보내지 않아요. 사람들은 계속 등록할 수 있어요. 이 주소로 로그인하면 리스트를 보거나 요약 메일을 다시 켤 수 있어요.`,
     },
     verdict: {
       title: "스팸 여부",
@@ -279,6 +334,23 @@ export const ko: Messages = {
       claimedBody: "로그인한 뒤 폼의 알림 설정에서 메일을 켜거나 끌 수 있어요.",
       settings: "알림 설정 열기",
     },
+    /** A list summary's "Stop these summaries" link: one no-account list's daily summaries, off and back on (routes/unsubscribe.ts). */
+    listSummaries: {
+      title: "이 리스트의 일일 요약 메일",
+      stopHeading: (v: { list: string }) => `${v.list}의 일일 요약 메일을 멈출까요?`,
+      stopLead: (v: { list: string; email: string }) =>
+        `sendm8이 ${v.list}에 등록한 사람 수를 매일 ${v.email} 주소로 알려 드리는 걸 멈춰요. 사람들은 계속 등록할 수 있고 리스트에 보관되며, 이 링크로 언제든 요약 메일을 다시 켤 수 있어요.`,
+      stop: "이 요약 메일 멈추기",
+      offHeading: (v: { list: string }) => `${v.list}의 일일 요약 메일이 꺼져 있어요.`,
+      offBody: (v: { email: string }) =>
+        `사람들은 계속 등록할 수 있고 리스트에 보관돼요. ${v.email} 주소로 로그인하면 누가 등록했는지 볼 수 있어요. 마음이 바뀌었나요? 이 링크로 언제든 다시 켤 수 있어요.`,
+      resume: "요약 메일 다시 켜기",
+      onHeading: (v: { list: string }) => `${v.list}의 일일 요약 메일을 다시 켰어요.`,
+      onBody: (v: { email: string }) => `등록이 있는 날에는 다시 ${v.email} 주소로 요약 메일을 보내 드려요.`,
+      claimedHeading: "이 리스트는 이제 계정에 속해 있어요.",
+      claimedBody: "로그인한 뒤 리스트 설정에서 일일 요약 메일을 켜거나 끌 수 있어요.",
+      dashboard: "대시보드 열기",
+    },
     confirmed: {
       title: "확인됨",
       heading: "됐어요. 메일이 가고 있어요.",
@@ -313,6 +385,8 @@ export const ko: Messages = {
       title: "제출되지 않음",
       heading: "전송되지 않았어요.",
       slowDown: "잠깐만요.",
+      /** Instead of title, for a sign-up to a list. */
+      listTitle: "등록되지 않음",
     },
   },
 
@@ -345,6 +419,21 @@ export const ko: Messages = {
     field_too_large: (v: { field: string; size: string }) => `'${v.field}' 항목이 너무 길어요(최대 ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `'${v.file}' 파일이 너무 커요. 파일은 ${v.size}까지 올릴 수 있어요.`,
     too_many_files: (v: { n: number }) => `파일은 ${v.n}개까지 제출할 수 있어요.`,
+  },
+
+  /** The same refusals on a list's endpoint (`/l/`), worded for a sign-up. Codes not here read as in `visitor`. */
+  visitorList: {
+    rate_limited: "잠깐만요, 등록이 너무 많아요. 1분 후에 다시 시도해 주세요.",
+    origin_not_allowed: "이 리스트는 이 웹사이트에서 보낸 등록을 받지 않아요.",
+    blocked: "이 등록은 차단됐어요.",
+    site_blocked: "이 웹사이트에서의 등록이 차단됐어요.",
+    tor_not_allowed: "이 리스트는 Tor를 거친 등록을 받지 않아요. Tor 없이 다시 시도해 주세요.",
+    new_endpoints_paused: "새 리스트가 일시 중지되어 등록되지 않았어요. 나중에 다시 시도해 주세요.",
+    too_many_new_forms: "지금은 새 폼과 리스트가 너무 많아서 이 새 리스트를 아직 시작할 수 없고, 등록되지 않았어요. 내일 다시 시도해 주세요.",
+    new_forms_paused: "지난 한 시간 동안 sendm8에서 새 폼과 리스트가 너무 많이 만들어져서 새로 만드는 것을 잠시 멈췄고, 등록되지 않았어요. 한 시간 뒤에 다시 시도하거나, sendm8에 로그인해 지금 바로 리스트를 만들어 주세요.",
+    unconfirmed_forms_waiting: "이 이메일 주소에는 이미 확인을 기다리는 새 폼이나 리스트가 있어요. 보내 드린 이메일의 링크로 먼저 확인하거나(스팸함도 확인해 주세요) 이 주소로 sendm8에 로그인한 뒤 다시 시도해 주세요.",
+    inbox_declined: "이 이메일 주소의 주인이 등록 리스트를 보관하지 말라고 요청했어요. 본인이라면 이 주소로 sendm8에 로그인해 리스트를 설정해 주세요.",
+    payload_too_large: (v: { size: string }) => `등록은 ${v.size}까지만 가능해요.`,
   },
 
   thanks: {
