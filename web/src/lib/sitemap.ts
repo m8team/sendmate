@@ -68,6 +68,8 @@ export function pageSource(pathname: string, data: SitemapData): PageSource | nu
       return { files: [`${WEB}/pages/docs/index.astro`, `${WEB}/components/docs`] };
     case '/form-to-email':
       return { files: [`${WEB}/pages/form-to-email.astro`] };
+    case '/waitlist-form':
+      return { files: [`${WEB}/pages/waitlist-form.astro`] };
     case '/formspree-alternative':
       return { files: [`${WEB}/pages/formspree-alternative.astro`, `${WEB}/config/vs.ts`, `${WEB}/config/compare.ts`] };
     case '/guides':
