@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: 'Listeleriniz',
     colList: 'Liste',
     colPeople: 'Kişi',
+    count: (v: { n: number; people: number; count: string }) => pl(v.n, { other: `${v.n} liste · ${v.count} kişi` }),
+    loadFailed: 'Listeleriniz yüklenemedi',
+    emptyTitle: 'Henüz liste yok',
+    howItWorks: 'Listeler nasıl çalışır',
   },
 
   create: {
@@ -115,5 +119,25 @@ export const lists: AppMessages['lists'] = {
         other: `Listeyi ve içindeki ${v.count} kişiyi siler. Bu işlem geri alınamaz.`,
       }),
     deleteForm: 'Listeyi sil',
+  },
+
+  loader: {
+    loading: 'Liste yükleniyor',
+    notFoundTitle: 'Liste bulunamadı',
+    notFoundBody: 'Böyle bir liste yok ya da başka bir hesaba ait. Bağlantıyı kontrol edin ya da listelerinizden birini seçin.',
+    allLists: 'Tüm listeler',
+    errorTitle: 'Bu liste açılamadı',
+  },
+
+  settings: {
+    tabsLabel: 'Liste ayarları',
+    nameLabel: 'Liste adı',
+    endpointDesc: 'Kayıt formunuzun <code>action</code> değeri olarak kullanın.',
+    redirectLabel: 'Kayıttan sonra yönlendir',
+    redirectDesc: 'Kaydolanların sonra gideceği yer. Teşekkür sayfamız için boş bırakın.',
+    domainsEmpty: 'Bir alan adı ekleyene kadar her web sitesi bu listeye gönderim yapabilir.',
+    nameError: 'Listenin bir adı olmalı, saçma bir ad bile olur.',
+    domainMax: 'Zaten on tane var; bir listenin alabileceği en fazla sayı bu.',
+    deleted: 'Silindi. Listelerinize dönüyorsunuz…',
   },
 };

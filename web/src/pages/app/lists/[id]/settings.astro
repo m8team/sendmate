@@ -16,14 +16,14 @@ export function getStaticPaths() {
 <App
   title={en.settings.title}
   titleKey="settings.title"
-  active="form"
+  active="list"
   crumbs={[
-    { label: en.settings.crumbForms, t: 'settings.crumbForms', href: '/app' },
-    { label: en.common.loading, href: '/app' },
+    { label: en.lists.rack.title, t: 'lists.rack.title', href: '/app/lists' },
+    { label: en.common.loading, href: '/app/lists' },
     { label: en.settings.title, t: 'settings.title' },
   ]}
 >
   <a slot="actions" class="btn btn-outline btn-sm" href="/app" data-form-href=""><Icon name="list" size={16} /> <span data-t="lists.page.title">{en.lists.page.title}</span></a>
 
-  <SettingsPage client:load />
+  <SettingsPage client:load kind="list" />
 </App>

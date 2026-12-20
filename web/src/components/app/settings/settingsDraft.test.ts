@@ -40,6 +40,8 @@ describe('validateName', () => {
   it('needs a name', () => {
     expect(validateName('')).toMatch(/needs a name/);
     expect(validateName('   ')).toMatch(/needs a name/);
+    expect(validateName('', 'list')).toBe('A list needs a name, even a silly one.');
+    expect(validateName('', 'form')).toBe('A form needs a name, even a silly one.');
   });
 
   it('caps it at 100 characters, ignoring surrounding spaces', () => {
@@ -104,13 +106,15 @@ describe('domainError', () => {
   });
 
   it('rejects duplicates', () => {
-    expect(domainError('example.com', ['example.com'])).toBe('example.com is already on the list.');
+    expect(domainError('example.com', ['example.com'])).toBe('example.com is already an allowed domain.');
   });
 
   it('stops at ten domains', () => {
     const ten = Array.from({ length: 10 }, (_, i) => `site${i}.com`);
     expect(domainError('eleven.com', ten)).toMatch(/ten already/);
     expect(domainError('ten.com', ten.slice(1))).toBeUndefined();
+    expect(domainError('eleven.com', ten, 'list')).toBe('That’s ten already, the most a list can have.');
+    expect(domainError('eleven.com', ten, 'form')).toBe('That’s ten already, the most a form can have.');
   });
 });
 

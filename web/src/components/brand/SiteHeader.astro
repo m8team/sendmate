@@ -131,7 +131,8 @@ const isActive = (href: string) => !href.startsWith('http') && !href.includes('#
   .sh-menu-btn {
     display: none;
   }
-  @media (max-width: 860px) {
+  /* Six nav links: below this the row would crowd the buttons, so the menu takes over. */
+  @media (max-width: 960px) {
     .sh-nav,
     .sh-signin {
       display: none;

@@ -1,14 +1,25 @@
 ---
 import { en } from '../../../i18n/messages/en';
 /**
- * The rail's form list: skeletons in the static build, filled in the browser by
- * railPigeonholes.ts from the <template> below (so the clones keep this component's styles).
+ * One group of the rail's pigeonholes, nested under its section: the forms under Forms, or the lists under
+ * Lists. Skeletons in the static build, filled in the browser by railPigeonholes.ts from the <template>
+ * below (so the clones keep this component's styles). One fetch fills both groups.
  */
+interface Props {
+  kind: 'form' | 'list';
+}
+const { kind } = Astro.props;
+const isList = kind === 'list';
+const r = en.shell.rail;
+const empty = isList ? { t: 'shell.rail.noLists', text: r.noLists } : { t: 'shell.rail.noForms', text: r.noForms };
+const failed = isList ? { t: 'shell.rail.listsLoadFailed', text: r.listsLoadFailed } : { t: 'shell.rail.loadFailed', text: r.loadFailed };
+// The open form shows Inbox and Settings; the open list shows People and Settings.
+const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } : { t: 'shell.rail.inbox', text: r.inbox };
 ---
 
-<ul role="list" class="holes" data-holes aria-busy="true">
+<ul role="list" class="holes" data-holes={kind} aria-busy="true">
   {
-    [62, 48, 70].map((w) => (
+    (isList ? [56, 70] : [62, 48, 70]).map((w) => (
       <li data-hole-skel aria-hidden="true">
         <span class="hole hole-skel">
           <span class="hole-dot s-skel" />
@@ -18,31 +29,41 @@ import { en } from '../../../i18n/messages/en';
     ))
   }
   <li data-holes-empty hidden>
-    <p class="holes-note" data-t="shell.rail.noForms">{en.shell.rail.noForms}</p>
+    <p class="holes-note" data-t={empty.t}>{empty.text}</p>
   </li>
   <li data-holes-error hidden>
     <p class="holes-note">
-      <span data-t="shell.rail.loadFailed">{en.shell.rail.loadFailed}</span> <button type="button" class="holes-retry" data-holes-retry data-t="common.tryAgain">{en.common.tryAgain}</button>
+      <span data-t={failed.t}>{failed.text}</span> <button type="button" class="holes-retry" data-holes-retry data-t="common.tryAgain">{en.common.tryAgain}</button>
     </p>
   </li>
 </ul>
-<template data-hole-tpl>
+<template data-hole-tpl={kind}>
   <li>
     <a class="hole" href="/app">
       <span class="hole-dot" aria-hidden="true"></span>
       <span class="hole-name"></span>
+      <span class="sr-only" data-hole-status hidden></span>
       <span class="hole-sub mono" hidden></span>
-      <span class="hole-count" hidden></span>
+      {
+        isList ? (
+          <Fragment>
+            <span class="hole-people" aria-hidden="true" data-hole-people />
+            <span class="sr-only" data-hole-people-label />
+          </Fragment>
+        ) : (
+          <span class="hole-count" hidden />
+        )
+      }
     </a>
     <ul role="list" class="hole-pages" hidden>
-      <li><a class="hole-page" href="/app" data-hole-inbox data-t="shell.rail.inbox">{en.shell.rail.inbox}</a></li>
-      <li><a class="hole-page" href="/app" data-hole-settings data-t="shell.rail.formSettings">{en.shell.rail.formSettings}</a></li>
+      <li><a class="hole-page" href="/app" data-hole-main data-t={main.t}>{main.text}</a></li>
+      <li><a class="hole-page" href="/app" data-hole-settings data-t="shell.rail.formSettings">{r.formSettings}</a></li>
     </ul>
   </li>
 </template>
 
 <style>
-  /* Nested under "Forms", with a guide line, so the list reads as its children. */
+  /* Nested under its section, with a guide line, so the group reads as its children. */
   .holes {
     display: grid;
     gap: 1px;
@@ -99,7 +120,7 @@ import { en } from '../../../i18n/messages/en';
     color: var(--fg);
     font-weight: 600;
   }
-  /* Only a form that needs attention gets a dot; active forms stay quiet. */
+  /* Only a form or list that needs attention gets a dot; active ones stay quiet. */
   .hole-dot {
     flex: none;
     width: 0.45rem;
@@ -142,6 +163,14 @@ import { en } from '../../../i18n/messages/en';
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--fg);
+  }
+  /* A list's people: a quiet figure, not a badge. Nothing on a list is waiting to be read. */
+  .hole-people {
+    flex: none;
+    font-size: var(--fs-2xs);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-muted);
   }
   .hole-skel {
     pointer-events: none;

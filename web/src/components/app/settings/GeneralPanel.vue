@@ -5,7 +5,7 @@ import AllowedDomains from './AllowedDomains.vue';
 import { useFormSettings } from './useFormSettings';
 import { t } from '../../../i18n';
 
-const { current, draft, errors, zeroSignupAddress } = useFormSettings();
+const { current, draft, errors, zeroSignupAddress, isList } = useFormSettings();
 
 function blurRedirect() {
   errors.redirect = validateRedirect(draft.redirectUrl, draft.allowedOrigins);
@@ -20,7 +20,7 @@ function blurRedirect() {
 
     <div class="row">
       <div class="row-text">
-        <label class="row-title" for="fs-name">{{ t.settings.general.nameLabel }}</label>
+        <label class="row-title" for="fs-name">{{ isList ? t.lists.settings.nameLabel : t.settings.general.nameLabel }}</label>
         <p class="row-desc">{{ t.settings.general.nameDesc }}</p>
       </div>
       <div class="row-control field">
@@ -39,7 +39,7 @@ function blurRedirect() {
     <div class="row">
       <div class="row-text">
         <p id="fs-endpoint-label" class="row-title">{{ t.settings.general.endpoint }}</p>
-        <p class="row-desc" v-html="t.settings.general.endpointDesc"></p>
+        <p class="row-desc" v-html="isList ? t.lists.settings.endpointDesc : t.settings.general.endpointDesc"></p>
       </div>
       <div class="row-control">
         <div class="endpoint" role="group" aria-labelledby="fs-endpoint-label">
@@ -63,8 +63,8 @@ function blurRedirect() {
 
     <div class="row">
       <div class="row-text">
-        <label class="row-title" for="fs-redirect">{{ t.settings.general.redirectLabel }}</label>
-        <p class="row-desc">{{ t.settings.general.redirectDesc }}</p>
+        <label class="row-title" for="fs-redirect">{{ isList ? t.lists.settings.redirectLabel : t.settings.general.redirectLabel }}</label>
+        <p class="row-desc">{{ isList ? t.lists.settings.redirectDesc : t.settings.general.redirectDesc }}</p>
       </div>
       <div class="row-control field">
         <input

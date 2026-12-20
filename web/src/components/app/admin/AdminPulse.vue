@@ -2,7 +2,8 @@
 /**
  * Pulse: the overview at the top of the admin page. One range control scopes everything here:
  * stat tiles with trends, daily submissions and new forms, the new-form funnel, weekly active forms,
- * countries and languages, and who's just arrived.
+ * countries and languages, and who's just arrived. Lists are counted apart from forms throughout: a list
+ * never gets a submission, so counted as a form it would look like one that never took off.
  */
 import { computed, onMounted, ref } from 'vue';
 import { PULSE_RANGES, type AdminPulseDto, type PulseRange } from '@sendm8/shared';
@@ -91,7 +92,8 @@ onMounted(load);
     <div v-else class="pv-body" :class="{ 'is-loading': loading }">
       <p class="pv-period">
         Last {{ pulse.days }} days against the {{ pulse.days }} before, UTC · all time: {{ pulse.allTime.accounts.toLocaleString('en-GB') }} accounts,
-        {{ pulse.allTime.forms.toLocaleString('en-GB') }} forms, {{ pulse.allTime.submissions.toLocaleString('en-GB') }} delivered
+        {{ pulse.allTime.forms.toLocaleString('en-GB') }} forms, {{ pulse.allTime.submissions.toLocaleString('en-GB') }} delivered,
+        {{ pulse.allTime.lists.toLocaleString('en-GB') }} lists with {{ pulse.allTime.people.toLocaleString('en-GB') }} people on them
       </p>
 
       <ul role="list" class="pv-tiles">
@@ -141,7 +143,7 @@ onMounted(load);
           />
         </div>
         <BarList title="Countries" :rows="countries" empty="No submissions in this period." />
-        <BarList title="Languages of new forms" :rows="languages" empty="No forms made in this period." />
+        <BarList title="Languages of new forms and lists" :rows="languages" empty="No forms or lists made in this period." />
       </div>
 
       <div class="pv-two">
@@ -153,7 +155,7 @@ onMounted(load);
               <thead>
                 <tr>
                   <th scope="col">Who</th>
-                  <th scope="col" class="num">Forms</th>
+                  <th scope="col" class="num" title="Forms, then sign-up lists if any">Forms</th>
                   <th scope="col" class="num">Channels</th>
                   <th scope="col">Heard from</th>
                   <th scope="col" class="num">Joined</th>
@@ -165,7 +167,7 @@ onMounted(load);
                     <a class="pv-name" :href="`/app/admin/user?id=${encodeURIComponent(a.id)}`">{{ a.name }}</a>
                     <span class="mono pv-mail">{{ a.email }}</span>
                   </td>
-                  <td class="num tabular" data-label="Forms">{{ a.forms }}</td>
+                  <td class="num tabular" data-label="Forms">{{ a.forms }}<span v-if="a.lists" class="pv-muted"> · {{ a.lists }} list{{ a.lists === 1 ? '' : 's' }}</span></td>
                   <td class="num tabular" data-label="Channels">{{ a.channels }}</td>
                   <td class="pv-muted pv-clip" data-label="Heard from" :title="heard(a.heardFrom, a.heardFromDetail)">{{ heard(a.heardFrom, a.heardFromDetail) || '—' }}</td>
                   <td class="num pv-muted" data-label="Joined" :title="new Date(a.createdAt).toISOString()">{{ ago(a.createdAt) }}</td>
@@ -176,22 +178,22 @@ onMounted(load);
         </div>
 
         <div>
-          <p class="pv-h">Newest forms</p>
+          <p class="pv-h">Newest forms and lists</p>
           <div class="table-wrap">
             <table class="table pv-table office-stack">
-              <caption class="sr-only">The 12 newest forms</caption>
+              <caption class="sr-only">The 12 newest forms and lists. For a list, the count is people on it, not submissions.</caption>
               <thead>
                 <tr>
                   <th scope="col">Owner · site</th>
                   <th scope="col">Status</th>
-                  <th scope="col" class="num">Subs</th>
+                  <th scope="col" class="num" title="Submissions delivered, or people on a list">Subs</th>
                   <th scope="col" class="num">Made</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="f in pulse.recentForms" :key="f.id">
                   <td class="pv-who">
-                    <a class="mono pv-mail" :href="`/app/admin/form?id=${encodeURIComponent(f.id)}`">{{ f.owner ?? '—' }}</a><span v-if="f.account" class="pv-tag">account</span>
+                    <a class="mono pv-mail" :href="`/app/admin/form?id=${encodeURIComponent(f.id)}`">{{ f.owner ?? '—' }}</a><span v-if="f.kind === 'list'" class="pv-tag pv-tag-list">list</span><span v-if="f.account" class="pv-tag">account</span>
                     <span class="pv-site">
                       {{ f.site ?? 'no public site yet' }}<template v-if="f.country"> · {{ f.country }}</template>
                       <template v-if="f.via"> · via {{ f.via }}</template>
@@ -200,7 +202,8 @@ onMounted(load);
                   <td data-label="Status">
                     <span class="pv-status" :class="`is-${f.status}`">{{ STATUS[f.status] ?? f.status }}</span>
                   </td>
-                  <td class="num tabular" data-label="Subs">{{ f.submissions }}</td>
+                  <td v-if="f.kind === 'list'" class="num tabular" data-label="People" :title="`${f.people ?? 0} people on the list`">{{ (f.people ?? 0).toLocaleString('en-GB') }} {{ f.people === 1 ? 'person' : 'people' }}</td>
+                  <td v-else class="num tabular" data-label="Subs">{{ f.submissions }}</td>
                   <td class="num pv-muted" data-label="Made" :title="new Date(f.createdAt).toISOString()">{{ ago(f.createdAt) }}</td>
                 </tr>
               </tbody>
@@ -376,6 +379,11 @@ onMounted(load);
   font-family: var(--font-text);
   font-size: 0.625rem;
   color: var(--fg-muted);
+}
+.pv-tag-list {
+  border-color: var(--fg);
+  color: var(--fg);
+  font-weight: 600;
 }
 .pv-status {
   white-space: nowrap;

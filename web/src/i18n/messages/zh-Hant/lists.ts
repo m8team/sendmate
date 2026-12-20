@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: '您的名單',
     colList: '名單',
     colPeople: '人數',
+    count: (v: { n: number; people: number; count: string }) => pl(v.n, { other: `${v.n} 份名單 · ${v.count} 人` }),
+    loadFailed: '無法載入您的名單',
+    emptyTitle: '還沒有名單',
+    howItWorks: '名單如何運作',
   },
 
   create: {
@@ -106,5 +110,25 @@ export const lists: AppMessages['lists'] = {
     deleteTitle: '刪除這份名單',
     deleteDesc: (v: { n: number; count: string }) => pl(v.n, { other: `將刪除這份名單及其中的 ${v.count} 人。此動作無法復原。` }),
     deleteForm: '刪除名單',
+  },
+
+  loader: {
+    loading: '正在載入名單',
+    notFoundTitle: '找不到名單',
+    notFoundBody: '這份名單不存在，或屬於其他帳號。請檢查連結，或從您的名單中挑選一份。',
+    allLists: '所有名單',
+    errorTitle: '無法開啟這份名單',
+  },
+
+  settings: {
+    tabsLabel: '名單設定',
+    nameLabel: '名單名稱',
+    endpointDesc: '請將它設為登記表單的 <code>action</code>。',
+    redirectLabel: '登記後重新導向',
+    redirectDesc: '使用者登記後要前往的網址。留空則顯示我們的感謝頁面。',
+    domainsEmpty: '在您新增網域之前，任何網站都能送出到這份名單。',
+    nameError: '名單需要一個名字，就算很搞笑也行。',
+    domainMax: '已經有十個了，這是每份名單的上限。',
+    deleted: '已刪除，正在帶您回到名單清單…',
   },
 };

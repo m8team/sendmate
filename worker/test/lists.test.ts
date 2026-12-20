@@ -147,6 +147,19 @@ describe("signing up to a list in an account", () => {
     expect(await db().select().from(forms).where(eq(forms.ownerEmail, "owner@newstudio.dev")).all()).toHaveLength(0);
   });
 
+  it("tells a test sign-up the place a real one would get once someone has been removed", async () => {
+    const list = await createList();
+    await signUp(list.id, { email: "jo@studio.dev" });
+    await signUp(list.id, { email: "lee@studio.dev" });
+    await db().delete(subscribers).where(and(eq(subscribers.listId, list.id), eq(subscribers.email, "jo@studio.dev")));
+    await db().update(forms).set({ subscriberCount: 1 }).where(eq(forms.id, list.id));
+
+    const test = await signUp(list.id, { email: "max@studio.dev", _test: 1 });
+    expect(await test.json()).toMatchObject({ test: true, position: 3, count: 1 });
+    const real = await signUp(list.id, { email: "max@studio.dev" });
+    expect(await real.json()).toMatchObject({ position: 3, count: 2 });
+  });
+
   it("asks for an address someone keeps, by field", async () => {
     const list = await createList();
     const cases: [unknown, string][] = [
@@ -389,7 +402,8 @@ const sources = import.meta.glob("../src/**/*.ts", { query: "?raw", import: "def
 
 describe("no code path from a subscriber's address to the email sender", () => {
   /** Modules that may both handle subscriber rows and send email, because they never read a subscriber's address. */
-  const MAY_SEND = ["../src/pipeline/zero-signup.ts", "../src/pipeline/list-summary.ts"];
+  // limit-warnings.ts reads only the page a list's latest sign-up came from (subscribers.source), for its cap warning.
+  const MAY_SEND = ["../src/pipeline/zero-signup.ts", "../src/pipeline/list-summary.ts", "../src/pipeline/limit-warnings.ts"];
   const SENDS = /from "(\.\.\/)+email\/(sender|resend)"|from "\.\/(sender|resend)"/;
   const READS_ADDRESS = /subscribers\.email\b|\bs\.email\b|subscribers\.\*|SELECT \* FROM subscribers/i;
 
@@ -438,6 +452,9 @@ describe("the daily summary", () => {
     expect(email.subject).toBe("Your sendm8 lists: 3 new sign-ups");
     expect(email.text).toContain("Launch waitlist: 3 new, 3 in all");
     expect(email.text).toContain("sendm8 never emails the people on your list");
+    // Its link opens the Lists page, not the forms.
+    expect(email.text).toContain(`${env.APP_URL}/app/lists`);
+    expect(email.html).toContain(`href="${env.APP_URL}/app/lists"`);
   });
 
   it("goes to a confirmed no-account owner, and not when the owner turned it off", async () => {

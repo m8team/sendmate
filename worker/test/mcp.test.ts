@@ -307,6 +307,8 @@ describe("MCP: tools", () => {
     expect(text).toContain('"Confirm the list", then "Yes, it\'s mine"');
     expect(text).toContain("GET https://sendm8.test/l/owner@mysite.dev/count");
     expect(text).toContain("https://sendm8.test/docs/lists.md");
+    // A _test sign-up never creates a /l/<email> list, so the agent is told to send a real one.
+    expect(text).toContain("send one real sign-up");
   });
 
   it("adds a required consent checkbox, escaped, and has no confirmation step for a dashboard list", async () => {
@@ -316,6 +318,7 @@ describe("MCP: tools", () => {
     expect(text).toContain('<input type="checkbox" name="_consent" value="Send me &quot;Studio&quot; news &amp; offers. I can unsubscribe &lt;any time&gt;." required>');
     expect(text).toContain("no confirmation step");
     expect(text).not.toContain("Confirm the list");
+    expect(text).toContain("`_test=1`");
   });
 
   it.each([
@@ -350,6 +353,14 @@ describe("MCP: tools", () => {
     const text = textOf(body);
     if (body.result.isError) expect(text).toContain("https://sendm8.test/docs/fields.md");
     else expect(text).toContain("_gotcha");
+  });
+
+  it("offers the sign-up list docs as their own topics, and points waitlists away from the contact form tool", async () => {
+    const { body } = await rpc("tools/list");
+    const tools = body.result.tools as { name: string; description: string; inputSchema: { properties: Record<string, { enum?: string[] }> } }[];
+    const docs = tools.find((t) => t.name === "get_docs")!;
+    expect(docs.inputSchema.properties.topic!.enum).toEqual(expect.arrayContaining(["lists", "list-responses", "list-fields", "list-people", "list-limits"]));
+    expect(tools.find((t) => t.name === "get_form_snippet")!.description).toContain("use get_list_snippet instead");
   });
 
   it("refuses an unknown docs topic", async () => {

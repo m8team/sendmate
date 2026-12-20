@@ -15,7 +15,8 @@ const cols = [
   {
     title: 'Product',
     links: [
-      { href: '/docs/', label: 'Quickstart' },
+      { href: '/docs/', label: 'Docs: forms and lists' },
+      { href: '/docs/lists/', label: 'Sign-up lists for waitlists' },
       { href: '/pricing/', label: 'Pricing (it’s free)' },
       { href: '/changelog/', label: 'Changelog' },
       { href: '/#compare', label: 'Compare' },
@@ -28,6 +29,7 @@ const cols = [
     title: 'Compare & guides',
     links: [
       { href: '/form-to-email/', label: 'Form to email' },
+      { href: '/waitlist-form/', label: 'Waitlist form' },
       { href: '/formspree-alternative/', label: 'Formspree alternative' },
       ...competitors.map((c) => ({ href: `/vs/${c.slug}/`, label: `sendm8 vs ${c.name.replace(/ \(.*\)$/, '')}` })),
       { href: '/guides/', label: 'Guides: static sites & chat apps' },
@@ -39,6 +41,7 @@ const cols = [
       { href: '/app/sign-in', label: 'Sign in' },
       { href: '/app/onboarding', label: 'Create a form' },
       { href: '/app', label: 'Your forms' },
+      { href: '/app/lists', label: 'Your lists' },
     ],
   },
   {

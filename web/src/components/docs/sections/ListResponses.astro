@@ -1,0 +1,307 @@
+---
+/**
+ * Lists, part 2: signing up with fetch, the JSON a sign-up answers with, the public count and every error
+ * code /l/ returns (worker/src/routes/lists.ts, and the body checks in pipeline/parse.ts).
+ */
+import CodeBlock from '../../ui/CodeBlock.astro';
+import DocsSection from './DocsSection.astro';
+import { limits, fmt } from '../../../config/site';
+import { LIST, LIST_BASE } from './docsSections';
+
+const fetchCode = `
+<form id="waitlist" action="${LIST}" method="POST">
+  <label>Your email <input name="email" type="email" required></label>
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button>Join the waitlist</button>
+  <p id="waitlist-error" role="alert"></p>
+</form>
+
+<script>
+  const form = document.querySelector("#waitlist");
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const res = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { Accept: "application/json" },
+      });
+      const result = await res.json();
+      if (result.ok) {
+        form.replaceWith(\`You're number \${result.position.toLocaleString()} on the waitlist.\`);
+        return;
+      }
+      document.querySelector("#waitlist-error").textContent = result.error.message;
+    } catch {
+      document.querySelector("#waitlist-error").textContent = "Couldn't sign you up. Please try again.";
+    }
+    button.disabled = false;
+  });
+</script>`;
+
+const okResponse = `
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "ok": true,
+  "position": 1204,
+  "count": 1204
+}`;
+
+const errResponse = `
+HTTP/1.1 422 Unprocessable Content
+Content-Type: application/json
+
+{
+  "ok": false,
+  "error": {
+    "code": "invalid_fields",
+    "message": "Please use an address you'll keep: yopmail.com addresses are temporary."
+  },
+  "errors": [
+    {
+      "field": "email",
+      "code": "disposable_email",
+      "message": "Please use an address you'll keep: yopmail.com addresses are temporary."
+    }
+  ]
+}`;
+
+const pendingResponse = `
+{
+  "ok": true,
+  "position": 1,
+  "count": 1,
+  "pending": "confirmation",
+  "message": "Signed up. The list goes live once the owner confirms …",
+  "status_url": "${LIST_BASE.replace('/l/', '/f/')}status/…"
+}`;
+
+const countCode = `
+<p><span id="signups">Lots of</span> people are on the waitlist.</p>
+
+<script>
+  fetch("${LIST}/count")
+    .then((res) => res.json())
+    .then((result) => {
+      if (result.ok) document.querySelector("#signups").textContent = result.count.toLocaleString();
+    });
+</script>`;
+
+const fields = [
+  { name: 'ok', means: '<code>true</code> when the person is on the list, whether they just joined or were on it already.' },
+  { name: 'position', means: 'Their place on the list: 1 for the first sign-up. A repeat sign-up gets its first place back.' },
+  { name: 'count', means: 'How many people are on the list now.' },
+  { name: 'next', means: 'Only with a <code>_next</code> field or a redirect URL: the page a normal post would have gone to.' },
+  { name: 'pending', means: 'Only while a <code>/l/you@example.com</code> list waits for its owner to confirm it: <code>"confirmation"</code>.' },
+  { name: 'message', means: 'With <code>pending</code>: when the confirmation link was emailed, with the owner’s address partly hidden. With <code>test</code>: what the test did.' },
+  { name: 'status_url', means: 'With <code>pending</code>: a private link that says whether the owner has confirmed. It works the same as on <a href="/docs/ajax/">forms</a>.' },
+  { name: 'test', means: 'Only for a <a href="/docs/lists/#lists-test">test sign-up</a>: <code>true</code>, and nobody was added.' },
+];
+
+const errorRows = [
+  { code: '400', name: 'disposable_endpoint', means: 'The address in <code>/l/you@example.com</code> is on a throwaway email service, which anyone can read, so it can’t own a list.' },
+  { code: '400', name: 'undeliverable_endpoint', means: 'The address in <code>/l/you@example.com</code> is on a domain kept for examples, such as <code>example.com</code>, or on sendm8’s own domain.' },
+  { code: '400', name: 'invalid_origin', means: 'A post to <code>/l/you@example.com</code> claimed to come from sendm8 itself.' },
+  { code: '403', name: 'origin_not_allowed', means: 'The list has allowed domains, and the sign-up came from a site that isn’t one of them.' },
+  { code: '403', name: 'captcha_failed', means: 'The list checks Turnstile, and the sign-up had no valid <code>cf-turnstile-response</code>.' },
+  { code: '403', name: 'site_blocked, blocked', means: 'The site, address or network is on sendm8’s blocklist.' },
+  { code: '403', name: 'tor_not_allowed', means: 'The sign-up came through Tor.' },
+  { code: '404', name: 'list_not_found', means: 'No list has that id, or the address in the URL isn’t an email address. If the id belongs to a form, the message gives the form’s <code>/f/</code> URL.' },
+  { code: '409', name: 'list_full', means: 'The list, or all the lists in its account together, have reached their limit. People already on it still get their place back.' },
+  { code: '410', name: 'list_paused', means: 'The list is switched off: its owner said it wasn’t theirs, or sendm8 disabled it for abuse.' },
+  { code: '410', name: 'inbox_declined', means: 'The owner of the address in <code>/l/you@example.com</code> has said they don’t want sendm8 to email them, so no new list opens for it.' },
+  { code: '422', name: 'invalid_fields', means: 'The <code>email</code> field is missing (<code>email_required</code>), isn’t an address (<code>invalid_email</code>), or is a throwaway address (<code>disposable_email</code>). <code>errors</code> says which.' },
+  { code: '423', name: 'list_paused', means: 'The owner paused sign-ups, or the list is being reviewed after an abuse report.' },
+  { code: '429', name: 'rate_limited', means: `More than ${limits.ratePerIpPerMinute} sign-ups a minute from one visitor to one list, or ${fmt.n(limits.ratePerFormPerMinute)} a minute to one list.` },
+  { code: '429', name: 'list_waiting', means: `A <code>/l/you@example.com</code> list has ${limits.subscribersPerUnconfirmedList} sign-ups and is waiting for its owner to confirm it.` },
+  { code: '429', name: 'unconfirmed_forms_waiting', means: `The address in <code>/l/you@example.com</code> already has ${limits.unconfirmedFormsPerInbox} forms or lists waiting for confirmation. Confirm those, or sign in with the address.` },
+  { code: '429', name: 'too_many_new_forms', means: 'Too many new <code>/l/</code> and <code>/f/</code> email endpoints were opened from one network today, or sendm8 is under heavy load and isn’t opening new ones.' },
+  { code: '429', name: 'new_forms_paused', means: 'Too many new email endpoints were opened across sendm8 in the last hour. A <code>Retry-After</code> header says when to try again.' },
+  { code: '503', name: 'list_waiting', means: 'sendm8 is under heavy load, and a list still waiting for confirmation takes no new sign-ups until it passes.' },
+  { code: '503', name: 'new_endpoints_paused', means: 'sendm8 has paused new email endpoints for now. Existing lists still take sign-ups.' },
+  { code: '503', name: 'captcha_unavailable', means: 'Turnstile couldn’t be reached to check the sign-up. Try again.' },
+];
+---
+
+<DocsSection id="list-responses" kicker="Lists · fetch and JSON">
+  <div class="prose">
+    <p>
+      Send a sign-up with <code>fetch</code> and an <code>Accept: application/json</code> header to keep the person on your page. The response gives their
+      place on the list, so the page can say “You’re number 1,204”.
+    </p>
+  </div>
+  <CodeBlock code={fetchCode} lang="html" filename="waitlist.html" highlight={[18, 22]} class="wide" />
+
+  <div class="responses wide">
+    <div>
+      <p class="label resp-label"><span class="tag tag-ok">Success</span></p>
+      <CodeBlock code={okResponse} lang="http" filename="200 OK" compact />
+    </div>
+    <div>
+      <p class="label resp-label"><span class="tag tag-signal">Error</span></p>
+      <CodeBlock code={errResponse} lang="http" filename="422" compact />
+    </div>
+  </div>
+  <div class="prose">
+    <p>
+      A request whose <code>Accept</code> header doesn’t include <code>text/html</code>, such as <code>curl</code> or code on a server, gets JSON too. A
+      browser’s own form post gets a redirect to the <a href="/docs/lists/#lists-thanks">thank-you page</a>. On failure, <code>error.message</code> is a
+      sentence you can show to the person as it is.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-responses-fields">What a success contains</h3>
+  <div class="table-wrap wide">
+    <table class="table">
+      <caption class="sr-only">Fields in a sign-up response</caption>
+      <thead>
+        <tr>
+          <th scope="col">Field</th>
+          <th scope="col">What it means</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          fields.map((f) => (
+            <tr>
+              <th scope="row">
+                <code>{f.name}</code>
+              </th>
+              <td set:html={f.means} />
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>
+      Removing someone leaves a gap in the places, so <code>position</code> can be higher than <code>count</code>.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-responses-repeat">When someone signs up twice</h3>
+  <div class="prose">
+    <p>
+      A list holds each inbox once. If the same inbox signs up again, the response is a success that changes nothing and returns their first{' '}
+      <code>position</code>. That includes other spellings of the same inbox: upper case, a <code>+tag</code> such as <code>ana+launch@example.com</code>{' '}
+      for <code>ana@example.com</code>, and Gmail addresses with dots or at <code>googlemail.com</code>. The list keeps the address as they typed it the
+      first time.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-responses-pending">While a new list waits for its owner</h3>
+  <div class="prose">
+    <p>
+      Sign-ups to a <code>/l/you@example.com</code> list that its owner hasn’t confirmed yet are kept, and a JSON success says so:
+    </p>
+  </div>
+  <CodeBlock code={pendingResponse} lang="json" filename="200 OK" compact class="wide" />
+  <div class="prose">
+    <p>
+      A <code>GET</code> on <code>status_url</code> returns <code>{'{ "status": "pending" }'}</code> with when the link was sent, and{' '}
+      <code>"active"</code> once the owner confirms. It’s for the person or AI assistant setting the list up, to check without signing up again.
+      Details are under <a href="/docs/ajax/">AJAX / fetch</a>, where it works the same for forms.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-responses-count">Show how many people have signed up</h3>
+  <div class="prose">
+    <p>
+      <code>GET /l/&lt;list id or owner email&gt;/count</code> returns <code>{'{"ok": true, "count": 1204}'}</code>. Any site can read it, and it’s cached
+      for 60 seconds, so a new sign-up can take a minute to show.
+    </p>
+  </div>
+  <CodeBlock code={countCode} lang="html" filename="count.html" highlight={[4]} class="wide" />
+  <div class="prose">
+    <p>
+      The count is public once a list is live: made in the dashboard, or confirmed by its owner. It stays public while sign-ups are paused. A{' '}
+      <code>/l/you@example.com</code> list waiting for confirmation, or a list that’s switched off, returns <code>404</code> with{' '}
+      <code>list_not_found</code>.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-responses-errors">Errors</h3>
+  <div class="table-wrap wide status-table">
+    <table class="table">
+      <caption class="sr-only">Sign-up errors</caption>
+      <thead>
+        <tr>
+          <th scope="col">Status</th>
+          <th scope="col">Code</th>
+          <th scope="col">What it means</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          errorRows.map((r) => (
+            <tr>
+              <th scope="row" class="mono status-code">
+                {r.code}
+              </th>
+              <td>
+                <code>{r.name}</code>
+              </td>
+              <td set:html={r.means} />
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>
+      A body sendm8 can’t read, or one with too many or too large fields, gets the same <code>400</code>, <code>413</code> and <code>415</code> errors
+      as on <a href="/docs/ajax/">forms</a>. A sign-up can be {limits.bodyKb} KB at most, files included, and a list never keeps a file. Use the{' '}
+      <code>code</code> to decide what to do: the <code>message</code> wording can change.
+    </p>
+  </div>
+</DocsSection>
+
+<style>
+  .wide {
+    max-width: 100%;
+  }
+
+  .status-table {
+    border-top: 2px solid var(--line-strong);
+  }
+  .status-table th[scope='row'] {
+    padding: 0.8rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .status-code {
+    font-size: var(--fs-sm) !important;
+    font-weight: 600;
+    width: 5rem;
+    color: var(--signal-text);
+  }
+
+  .responses {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-4);
+  }
+  .resp-label {
+    margin-bottom: var(--s-2);
+  }
+
+  @media (max-width: 640px) {
+    .status-table th[scope='row'] {
+      width: 3.5rem;
+      padding-left: 0;
+    }
+  }
+  @media (max-width: 720px) {
+    .responses {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

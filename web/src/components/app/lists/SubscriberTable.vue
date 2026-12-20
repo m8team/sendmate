@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
- * The people on a list, newest first: a search by address, one row per sign-up (what they agreed to and
- * any other fields under the address), "Load more", and a remove button per row. The page owns the data.
+ * The people on a list, newest first: a search by address, one row per sign-up (their place on the list,
+ * what they agreed to and any other fields under the address), "Load more", and a remove button per row.
+ * The page owns the data.
  */
 import Icon from '../../ui/Icon.vue';
+import { formatCount } from '../settings/settingsHelpers';
 import { ago, fullTime, isoDate } from '../InboxUtils';
 import { fieldsLine } from './listHelpers';
 import type { Subscriber } from '../../../lib/api/types';
@@ -43,6 +45,7 @@ const now = Date.now();
       <table class="table">
         <thead>
           <tr>
+            <th scope="col" class="st-pos">#</th>
             <th scope="col">{{ t.lists.people.colEmail }}</th>
             <th scope="col">{{ t.lists.people.colName }}</th>
             <th scope="col">{{ t.lists.people.colSignedUp }}</th>
@@ -52,6 +55,7 @@ const now = Date.now();
         </thead>
         <tbody>
           <tr v-for="s in items" :key="s.id">
+            <td class="st-pos">{{ formatCount(s.position) }}</td>
             <td>
               <div class="st-who">
                 <span class="st-email">{{ s.email }}</span>
@@ -125,6 +129,13 @@ const now = Date.now();
   color: var(--fg-muted);
   overflow-wrap: anywhere;
 }
+.st-pos {
+  width: 1%;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
 .st-when,
 .st-source {
   color: var(--fg-muted);
@@ -145,8 +156,9 @@ const now = Date.now();
 .st-more {
   margin-top: var(--s-3);
 }
-/* On a phone the page a sign-up came from goes; it's still in the export. */
+/* On a phone the place and the page a sign-up came from go, to leave the address room. The export keeps the page, in sign-up order. */
 @media (max-width: 40rem) {
+  .st-pos,
   .st-source {
     display: none;
   }

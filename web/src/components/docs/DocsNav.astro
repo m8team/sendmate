@@ -6,10 +6,21 @@
 import Icon from '../ui/Icon.astro';
 import { site } from '../../config/site';
 
+interface Section {
+  id: string;
+  title: string;
+  /** The group it belongs to, when the nav is split into groups. */
+  group?: string;
+}
 interface Props {
-  sections: { id: string; title: string }[];
+  sections: Section[];
+  /**
+   * Splits the sections into labelled groups, in this order (the docs: Forms, then Lists). Each section's
+   * `group` names one. Without it, the sections are one plain list.
+   */
+  groups?: readonly { id: string; title: string; path?: string }[];
   editUrl: string;
-  /** Small label above the rack, e.g. "Quickstart". */
+  /** Small label above the rack, e.g. "Docs". */
   heading?: string;
   /**
    * The section shown on THIS page, when each section is its own route (/docs/[id]).
@@ -18,10 +29,14 @@ interface Props {
    */
   currentId?: string;
 }
-const { sections, editUrl, heading = 'Quickstart', currentId } = Astro.props;
+const { sections, groups, editUrl, heading = 'Docs', currentId } = Astro.props;
 const num = (i: number) => String(i + 1).padStart(2, '0');
 const hrefFor = (id: string) => (currentId ? `/docs/${id}/` : `#${id}`);
 const initial = Math.max(0, currentId ? sections.findIndex((s) => s.id === currentId) : 0);
+/** The lists to render: one per group, or one unlabelled list. Numbers run on across groups. */
+const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.filter((s) => s.group === g.id) })) : [{ group: undefined, items: sections }]).map(
+  (b) => ({ ...b, items: b.items.map((s) => ({ ...s, no: num(sections.indexOf(s)) })) }),
+);
 ---
 
 <aside class="dn" data-docs-nav>
@@ -36,36 +51,58 @@ const initial = Math.max(0, currentId ? sections.findIndex((s) => s.id === curre
       <span class="dn-chev" aria-hidden="true"><Icon name="arrow-down" size={16} strokeWidth={2} /></span>
     </summary>
     <nav aria-label="Docs sections">
-      <ol class="dn-jump-list" role="list">
+      <div class="dn-jump-list">
         {
-          sections.map((s, i) => (
-            <li>
-              <a href={hrefFor(s.id)} data-docs-link={s.id} data-title={s.title} aria-current={s.id === currentId ? 'location' : undefined}>
-                <span class="mono">{num(i)}</span>
-                {s.title}
-              </a>
-            </li>
+          blocks.map((b) => (
+            <>
+              {b.group && (
+                <p class="label dn-group" id={`dn-jump-${b.group.id}`}>
+                  {b.group.title}
+                  {b.group.path && <span class="mono dn-group-path">{b.group.path}</span>}
+                </p>
+              )}
+              <ol role="list" aria-labelledby={b.group ? `dn-jump-${b.group.id}` : undefined}>
+                {b.items.map((s) => (
+                  <li>
+                    <a href={hrefFor(s.id)} data-docs-link={s.id} data-title={s.title} aria-current={s.id === currentId ? 'location' : undefined}>
+                      <span class="mono">{s.no}</span>
+                      {s.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </>
           ))
         }
-      </ol>
+      </div>
     </nav>
   </details>
 
   <!-- Desktop -->
   <nav class="dn-rack" aria-label={currentId ? 'Docs sections' : 'On this page'}>
     <p class="label dn-head">{heading} · {currentId ? 'All sections' : 'On this page'}</p>
-    <ol class="dn-list" role="list">
-      {
-        sections.map((s, i) => (
-          <li>
-            <a href={hrefFor(s.id)} data-docs-link={s.id} data-title={s.title} aria-current={s.id === currentId ? 'location' : undefined}>
-              <span class="mono dn-no">{num(i)}</span>
-              <span>{s.title}</span>
-            </a>
-          </li>
-        ))
-      }
-    </ol>
+    {
+      blocks.map((b) => (
+        <>
+          {b.group && (
+            <p class="label dn-group" id={`dn-rack-${b.group.id}`}>
+              {b.group.title}
+              {b.group.path && <span class="mono dn-group-path">{b.group.path}</span>}
+            </p>
+          )}
+          <ol class="dn-list" role="list" aria-labelledby={b.group ? `dn-rack-${b.group.id}` : undefined}>
+            {b.items.map((s) => (
+              <li>
+                <a href={hrefFor(s.id)} data-docs-link={s.id} data-title={s.title} aria-current={s.id === currentId ? 'location' : undefined}>
+                  <span class="mono dn-no">{s.no}</span>
+                  <span>{s.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </>
+      ))
+    }
     <div class="dn-foot">
       <a href={editUrl} rel="noopener" target="_blank">
         <Icon name="github" size={15} /> Edit this page
@@ -97,6 +134,25 @@ const initial = Math.max(0, currentId ? sections.findIndex((s) => s.id === curre
     color: var(--fg-muted);
     padding-bottom: var(--s-3);
     border-bottom: var(--bw-strong) solid var(--line-strong);
+  }
+  .dn-group {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-2);
+    margin-top: var(--s-5);
+    padding-bottom: var(--s-2);
+    border-bottom: var(--bw-strong) solid var(--line-strong);
+    color: var(--signal-text);
+  }
+  .dn-head + .dn-group {
+    margin-top: var(--s-3);
+  }
+  .dn-group-path {
+    color: var(--fg-subtle);
+    font-size: var(--fs-2xs);
+    letter-spacing: 0;
+    text-transform: none;
   }
   .dn-list li {
     border-bottom: 1px solid var(--line);
@@ -242,6 +298,9 @@ const initial = Math.max(0, currentId ? sections.findIndex((s) => s.id === curre
     }
     .dn-jump-list li + li {
       border-top: 1px solid var(--line);
+    }
+    .dn-jump-list .dn-group {
+      margin-top: var(--s-4);
     }
     .dn-jump-list a {
       display: grid;

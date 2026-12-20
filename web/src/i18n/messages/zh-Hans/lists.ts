@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: '您的名单',
     colList: '名单',
     colPeople: '人数',
+    count: (v: { n: number; people: number; count: string }) => pl(v.n, { other: `${v.n} 份名单 · ${v.count} 人` }),
+    loadFailed: '无法加载您的名单',
+    emptyTitle: '还没有名单',
+    howItWorks: '名单如何运作',
   },
 
   create: {
@@ -106,5 +110,25 @@ export const lists: AppMessages['lists'] = {
     deleteTitle: '删除此名单',
     deleteDesc: (v: { n: number; count: string }) => pl(v.n, { other: `将删除此名单及其中的 ${v.count} 人。此操作无法撤销。` }),
     deleteForm: '删除名单',
+  },
+
+  loader: {
+    loading: '正在加载名单',
+    notFoundTitle: '未找到名单',
+    notFoundBody: '它不存在，或者属于其他账户。请检查链接，或从您的名单中选择一个。',
+    allLists: '全部名单',
+    errorTitle: '无法打开此名单',
+  },
+
+  settings: {
+    tabsLabel: '名单设置',
+    nameLabel: '名单名称',
+    endpointDesc: '把它用作登记表单的 <code>action</code>。',
+    redirectLabel: '登记后跳转',
+    redirectDesc: '访客登记后前往的页面。留空则使用我们的感谢页面。',
+    domainsEmpty: '在您添加域名之前，任何网站都可以向此名单提交。',
+    nameError: '名单需要一个名字，随便起一个也行。',
+    domainMax: '已经有十个了，这是一份名单的上限。',
+    deleted: '已删除，正在带您返回名单列表…',
   },
 };

@@ -1,0 +1,114 @@
+---
+/**
+ * The two things sendm8 does, side by side, at the top of the docs: forms (/f/) and sign-up lists (/l/).
+ * Each card opens its group's first section.
+ */
+import Icon from '../ui/Icon.astro';
+import { docsGroups, docsSections } from './sections/docsSections';
+
+interface Props {
+  /** Link to sections as anchors on this page (the combined /docs page) rather than as their own pages. */
+  anchors?: boolean;
+}
+const { anchors = false } = Astro.props;
+
+const copy = {
+  forms: { heading: 'Get what people write', link: 'Start with the basic form', uses: 'Contact, enquiry, quote and booking forms.' },
+  lists: { heading: 'Collect sign-ups', link: 'Add a sign-up list', uses: 'Waitlists, early-access lists and newsletter boxes.' },
+} as const;
+
+const cards = docsGroups.map((g) => {
+  const first = docsSections.find((s) => s.group === g.id)!;
+  return { ...g, ...copy[g.id], href: anchors ? `#${first.id}` : `/docs/${first.id}/` };
+});
+---
+
+<section class="choose" aria-labelledby="choose-title">
+  <h2 id="choose-title" class="label choose-h">sendm8 does two things</h2>
+  <div class="choose-grid">
+    {
+      cards.map((c) => (
+        <a class="choose-card" href={c.href}>
+          <span class="label choose-kind">
+            {c.title} <span class="mono choose-path">{c.path}</span>
+          </span>
+          <span class="choose-title">{c.heading}</span>
+          <span class="choose-desc">{c.summary}</span>
+          <span class="choose-desc">{c.uses}</span>
+          <span class="choose-link">
+            {c.link} <Icon name="arrow-right" size={16} />
+          </span>
+        </a>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .choose {
+    padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .choose-h {
+    color: var(--fg-muted);
+    margin-bottom: var(--s-3);
+  }
+  .choose-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+  .choose-card {
+    display: grid;
+    align-content: start;
+    gap: var(--s-2);
+    min-width: 0;
+    padding: var(--s-5);
+    border: 2px solid var(--line-strong);
+    text-decoration: none;
+    transition:
+      transform var(--dur-1) var(--ease-out),
+      box-shadow var(--dur-1) var(--ease-out);
+  }
+  .choose-card:hover {
+    transform: translate(-3px, -3px);
+    box-shadow: var(--shadow-label);
+  }
+  .choose-kind {
+    color: var(--signal-text);
+  }
+  .choose-path {
+    margin-left: 0.35rem;
+    color: var(--fg-subtle);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .choose-title {
+    font-family: var(--font-display);
+    font-stretch: var(--stretch-semi);
+    font-weight: 800;
+    font-size: 1.35rem;
+    line-height: 1.1;
+  }
+  .choose-desc {
+    font-size: var(--fs-sm);
+    color: var(--fg-muted);
+  }
+  .choose-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: var(--s-2);
+    font-weight: 600;
+    color: var(--signal-text);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .choose-card:hover {
+      transform: none;
+    }
+  }
+  @media (max-width: 720px) {
+    .choose-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

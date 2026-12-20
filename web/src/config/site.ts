@@ -105,6 +105,7 @@ export const fmt = {
 export const nav = {
   marketing: [
     { href: '/docs/', label: 'Docs' },
+    { href: '/waitlist-form/', label: 'Lists' },
     { href: '/pricing/', label: 'Pricing' },
     { href: '/changelog/', label: 'Changelog' },
     { href: '/#compare', label: 'Compare' },

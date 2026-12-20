@@ -1,11 +1,14 @@
 <script setup lang="ts">
-/** The forms table: column heads, one FormRow per form (or placeholders while loading), or the empty state. */
+/**
+ * The forms table: column heads, one FormRow per form (or placeholders while loading), or the empty state.
+ * `hasLists`: the owner has sign-up lists, so the empty state points to them.
+ */
 import Icon from '../../ui/Icon.vue';
 import FormRow from './FormRow.vue';
 import type { RackRow } from './rackRows';
 import { t } from '../../../i18n';
 
-defineProps<{ loading: boolean; rows: RackRow[]; now: number }>();
+defineProps<{ loading: boolean; rows: RackRow[]; now: number; hasLists?: boolean }>();
 </script>
 
 <template>
@@ -13,6 +16,9 @@ defineProps<{ loading: boolean; rows: RackRow[]; now: number }>();
     <p class="ft-empty-title">{{ t.rack.table.emptyTitle }}</p>
     <p class="ft-empty-body">{{ t.rack.table.emptyBody }}</p>
     <a class="btn btn-signal btn-sm" href="/app/onboarding"><Icon name="plus" :size="16" /> {{ t.rack.newForm }}</a>
+    <p v-if="hasLists" class="ft-empty-lists">
+      <a href="/app/lists"><Icon name="list" :size="16" /> {{ t.rack.table.listsElsewhere }}</a>
+    </p>
   </div>
 
   <div v-else class="ft" role="table" :aria-label="t.rack.table.label">
@@ -88,6 +94,16 @@ defineProps<{ loading: boolean; rows: RackRow[]; now: number }>();
 .ft-empty-body {
   margin-bottom: var(--s-3);
   color: var(--fg-muted);
+}
+.ft-empty-lists {
+  margin-top: var(--s-3);
+  font-size: var(--fs-sm);
+}
+.ft-empty-lists a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 500;
 }
 
 @media (max-width: 760px) {

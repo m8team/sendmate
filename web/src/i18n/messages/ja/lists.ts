@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: 'あなたのリスト',
     colList: 'リスト',
     colPeople: '登録者',
+    count: (v: { n: number; people: number; count: string }) => pl(v.n, { other: `リスト${v.n}件 · 登録者${v.count}人` }),
+    loadFailed: 'リストを読み込めませんでした',
+    emptyTitle: 'リストはまだありません',
+    howItWorks: 'リストの仕組み',
   },
 
   create: {
@@ -106,5 +110,25 @@ export const lists: AppMessages['lists'] = {
     deleteTitle: 'このリストを削除',
     deleteDesc: (v: { n: number; count: string }) => pl(v.n, { other: `リストと、その登録者${v.count}人を削除します。元に戻せません。` }),
     deleteForm: 'リストを削除',
+  },
+
+  loader: {
+    loading: 'リストを読み込み中',
+    notFoundTitle: 'リストが見つかりません',
+    notFoundBody: '存在しないか、別のアカウントのリストです。リンクを確認するか、ご自身のリストから選んでください。',
+    allLists: 'すべてのリスト',
+    errorTitle: 'このリストを開けませんでした',
+  },
+
+  settings: {
+    tabsLabel: 'リストの設定',
+    nameLabel: 'リスト名',
+    endpointDesc: '登録フォームの <code>action</code> に指定してください。',
+    redirectLabel: '登録後のリダイレクト先',
+    redirectDesc: '登録後に移動するページです。空欄ならsendm8のお礼ページを表示します。',
+    domainsEmpty: 'ドメインを追加するまでは、どのウェブサイトからでもこのリストに送信できます。',
+    nameError: 'リストには名前が必要です。ふざけた名前でも構いません。',
+    domainMax: 'すでに10個あります。1つのリストに登録できるのは10個までです。',
+    deleted: '削除しました。リスト一覧に戻ります…',
   },
 };

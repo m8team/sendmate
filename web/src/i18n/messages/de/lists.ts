@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: 'Ihre Listen',
     colList: 'Liste',
     colPeople: 'Personen',
+    count: (v: { n: number; people: number; count: string }) => `${pl(v.n, { one: '1 Liste', other: `${v.n} Listen` })} · ${pl(v.people, { one: '1 Person', other: `${v.count} Personen` })}`,
+    loadFailed: 'Ihre Listen konnten nicht geladen werden',
+    emptyTitle: 'Noch keine Listen',
+    howItWorks: 'So funktionieren Listen',
   },
 
   create: {
@@ -114,5 +118,25 @@ export const lists: AppMessages['lists'] = {
         other: `Löscht die Liste samt den ${v.count} Personen darauf. Das lässt sich nicht rückgängig machen.`,
       }),
     deleteForm: 'Liste löschen',
+  },
+
+  loader: {
+    loading: 'Liste wird geladen',
+    notFoundTitle: 'Liste nicht gefunden',
+    notFoundBody: 'Sie existiert nicht oder gehört zu einem anderen Konto. Prüfen Sie den Link oder wählen Sie eine Ihrer Listen.',
+    allLists: 'Alle Listen',
+    errorTitle: 'Diese Liste konnte nicht geöffnet werden',
+  },
+
+  settings: {
+    tabsLabel: 'Listeneinstellungen',
+    nameLabel: 'Name der Liste',
+    endpointDesc: 'Verwenden Sie ihn als <code>action</code> Ihres Anmeldeformulars.',
+    redirectLabel: 'Weiterleitung nach dem Eintragen',
+    redirectDesc: 'Wohin Besucher nach dem Eintragen gelangen. Leer lassen für unsere Danke-Seite.',
+    domainsEmpty: 'Solange Sie keine Domain hinzufügen, darf jede Website an diese Liste senden.',
+    nameError: 'Eine Liste braucht einen Namen, und sei er noch so albern.',
+    domainMax: 'Das sind schon zehn, mehr kann eine Liste nicht haben.',
+    deleted: 'Gelöscht. Zurück zu Ihren Listen…',
   },
 };

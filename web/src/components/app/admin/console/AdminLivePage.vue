@@ -32,6 +32,8 @@ import {
   formLink,
   FORM_STATUS_LABELS,
   ipShort,
+  KIND_LABELS,
+  kindWord,
   narrowed,
   SUBMISSION_STATUS_LABELS,
   submissionStatusTag,
@@ -130,17 +132,18 @@ function setFilter(key: FilterKey, value: string | undefined) {
 function setView(next: View) {
   if (next === view.value) return;
   view.value = next;
-  // Status values differ between the two feeds.
+  // Status values differ between the two feeds, and only the new-forms feed has lists in it.
   delete filters.status;
+  if (next === 'submissions') delete filters.kind;
   syncUrl();
   void load();
 }
 function openFilters() {
-  for (const key of ['owner', 'ip', 'country', 'site', 'status', 'account'] as const) draft[key] = filters[key] ?? '';
+  for (const key of ['owner', 'ip', 'country', 'site', 'status', 'account', 'kind'] as const) draft[key] = filters[key] ?? '';
   showFilters.value = !showFilters.value;
 }
 function applyDraft() {
-  for (const key of ['owner', 'ip', 'country', 'site', 'status', 'account'] as const) {
+  for (const key of ['owner', 'ip', 'country', 'site', 'status', 'account', 'kind'] as const) {
     const value = draft[key]?.trim();
     if (value) (filters as Record<string, string>)[key] = value;
     else delete (filters as Record<string, string>)[key];
@@ -172,6 +175,12 @@ const blockFor = (d: Dim) => (g: OffenderGroup) =>
   d === 'inbox' ? { type: 'email' as const, value: g.key } : d === 'ip' ? { type: 'ip_hash' as const, value: g.key } : d === 'site' ? { type: 'site' as const, value: g.key } : null;
 const pick = (key: FilterKey) => (g: OffenderGroup) => setFilter(key, g.key);
 const pickForm = (g: OffenderGroup) => setFilter('form', g.key);
+/** What the new-forms feed holds, as the kind filter has it: "forms and lists", or one of them. */
+function feedNoun(n: number) {
+  if (filters.kind === 'list') return n === 1 ? 'list' : 'lists';
+  if (filters.kind === 'form') return n === 1 ? 'form' : 'forms';
+  return n === 1 ? 'form or list' : 'forms and lists';
+}
 const statusOptions = computed(() => Object.entries(view.value === 'forms' ? FORM_STATUS_LABELS : SUBMISSION_STATUS_LABELS));
 
 /**
@@ -210,7 +219,7 @@ onMounted(() => {
     <h2 id="lv-activity" class="office-title lv-title">Activity</h2>
     <p class="lv-intro">
       Newest first. Tap a value to filter by it.
-      Only what was stored: submissions kept (including spam and held ones) and forms created. A request that was refused, such as one through
+      Only what was stored: submissions kept (including spam and held ones) and forms and lists created. Sign-ups to a list aren't shown: open the list to see how many it has had. A request that was refused, such as one through
       Tor, from a blocked IP, inbox or site, over a limit or while new forms were paused, stores nothing, so it never appears here; nor does
       honeypot spam, or spam while load shedding is on. Country, IP hash, site and domain filters look back 7 days at most.
     </p>
@@ -218,7 +227,7 @@ onMounted(() => {
       <div class="lv-controls">
         <div class="pv-range" role="radiogroup" aria-label="What to show">
           <button type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': view === 'submissions' }" :aria-checked="view === 'submissions'" @click="setView('submissions')">Submissions</button>
-          <button type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': view === 'forms' }" :aria-checked="view === 'forms'" @click="setView('forms')">New forms</button>
+          <button type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': view === 'forms' }" :aria-checked="view === 'forms'" @click="setView('forms')">New forms and lists</button>
         </div>
         <div class="pv-range lv-window" role="radiogroup" aria-label="Time window">
           <button
@@ -274,6 +283,14 @@ onMounted(() => {
             <option value="yes">In an account</option>
           </select>
         </div>
+        <div v-if="view === 'forms'" class="field">
+          <label class="field-label" for="lv-kind">Kind</label>
+          <select id="lv-kind" v-model="draft.kind" class="select">
+            <option value="">Forms and lists</option>
+            <option value="form">Forms only</option>
+            <option value="list">Lists only</option>
+          </select>
+        </div>
         <div class="cluster lv-filter-actions">
           <button type="button" class="btn btn-ghost btn-sm" @click="showFilters = false">Cancel</button>
           <button type="submit" class="btn btn-sm">Apply</button>
@@ -282,7 +299,7 @@ onMounted(() => {
 
       <div v-if="active.length" class="lv-chips">
         <button v-for="[key, value] in active" :key="key" type="button" class="lv-chip" @click="setFilter(key, undefined)">
-          <span class="muted">{{ FILTER_LABELS[key] }}</span> <span class="mono">{{ key === 'ip' ? ipShort(value) : key === 'country' ? countryLabel(value) : value }}</span>
+          <span class="muted">{{ FILTER_LABELS[key] }}</span> <span class="mono">{{ key === 'ip' ? ipShort(value) : key === 'country' ? countryLabel(value) : key === 'kind' ? `${KIND_LABELS[value as 'form' | 'list'] ?? value}s` : value }}</span>
           <Icon name="x" :size="12" /><span class="sr-only">Remove filter</span>
         </button>
         <button type="button" class="btn btn-ghost btn-xs" @click="clearAll">Clear all</button>
@@ -294,14 +311,14 @@ onMounted(() => {
         <summary class="office-title">
           Top in the last {{ WINDOW_LABELS[windowValue] }}
           <span v-if="offenders" class="muted lv-total">
-            {{ offenders.forms.total.toLocaleString('en-GB') }}{{ offenders.forms.capped ? '+' : '' }} new form{{ offenders.forms.total === 1 ? '' : 's' }} ·
+            {{ offenders.forms.total.toLocaleString('en-GB') }}{{ offenders.forms.capped ? '+' : '' }} new {{ feedNoun(offenders.forms.total) }} ·
             {{ offenders.submissions.total.toLocaleString('en-GB') }}{{ offenders.submissions.capped ? '+' : '' }} submission{{ offenders.submissions.total === 1 ? '' : 's' }}
           </span>
         </summary>
         <p v-if="offendersError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ offendersError }}</p>
         <div v-else-if="!offenders" class="skel" style="height: 8rem" aria-hidden="true"></div>
         <template v-else>
-          <p v-if="offenders.forms.capped || offenders.submissions.capped" class="lv-capped">Counted from the newest 5,000 forms and 10,000 submissions in the window.</p>
+          <p v-if="offenders.forms.capped || offenders.submissions.capped" class="lv-capped">Counted from the newest 5,000 forms and lists and 10,000 submissions in the window.</p>
           <div class="pv-range lv-dims" role="radiogroup" aria-label="Group by">
             <button v-for="d in DIMS" :key="d.key" type="button" role="radio" class="pv-range-btn" :class="{ 'is-on': dim === d.key }" :aria-checked="dim === d.key" @click="dim = d.key">
               {{ d.label }}
@@ -310,7 +327,7 @@ onMounted(() => {
           <div class="lv-groups">
             <OffenderList
               v-if="dim !== 'form' && dim !== 'message'"
-              :title="`New forms by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()}`"
+              :title="`New ${feedNoun(2)} by ${DIMS.find((d) => d.key === dim)!.label.toLowerCase()}`"
               :groups="offenders.forms[dim]"
               show-unconfirmed
               :label="labelFor(dim)"
@@ -364,13 +381,17 @@ onMounted(() => {
       </template>
 
       <template v-else>
-        <p v-if="!newForms.length" class="office-empty">No new forms match in the last {{ WINDOW_LABELS[windowValue] }}.</p>
+        <p v-if="!newForms.length" class="office-empty">
+          No new {{ filters.kind === 'list' ? 'lists' : filters.kind === 'form' ? 'forms' : 'forms or lists' }} match in the last {{ WINDOW_LABELS[windowValue] }}.
+        </p>
         <ul v-else role="list" class="lv-feed" :class="{ 'is-loading': loading }">
           <li v-for="f in newForms" :key="f.form.id" class="lv-item">
             <p class="lv-top">
+              <span class="tag" :class="f.form.kind === 'list' ? 'tag-kind-list' : 'tag-plain'">{{ KIND_LABELS[f.form.kind] }}</span>
               <span class="tag" :class="formStatusTag[f.form.status]">{{ FORM_STATUS_LABELS[f.form.status] }}</span>
               <time class="mono muted" :datetime="new Date(f.form.createdAt).toISOString()" :title="new Date(f.form.createdAt).toISOString()">{{ ago(f.form.createdAt, clock) }}</time>
-              <span class="muted tabular">{{ f.submissions >= 100 ? '100+' : f.submissions }} submission{{ f.submissions === 1 ? '' : 's' }}</span>
+              <span v-if="f.form.kind === 'list'" class="muted tabular">{{ (f.people ?? 0).toLocaleString('en-GB') }} {{ f.people === 1 ? 'person' : 'people' }} signed up</span>
+              <span v-else class="muted tabular">{{ f.submissions >= 100 ? '100+' : f.submissions }} submission{{ f.submissions === 1 ? '' : 's' }}</span>
             </p>
             <p class="lv-owner">
               <a v-if="f.form.owner && !f.form.userId" href="#" class="mono" @click.prevent="setFilter('owner', f.form.owner!)">{{ f.form.owner }}</a>
@@ -379,11 +400,12 @@ onMounted(() => {
               <span class="tag tag-plain">{{ f.form.userId ? 'Account' : 'No account' }}</span>
             </p>
             <p v-if="f.form.flaggedReason" class="lv-flag"><Icon name="flag" :size="14" /> {{ f.form.flaggedReason }}</p>
-            <RequestMeta v-if="f.first" :meta="f.first" view="forms" />
+            <RequestMeta v-if="f.first" :meta="f.first" view="forms" :list="f.form.kind === 'list'" />
+            <p v-else-if="f.form.kind === 'list'" class="muted lv-fields">{{ f.form.userId ? 'Made in the dashboard. No sign-ups yet.' : 'No sign-ups kept.' }}</p>
             <p v-else class="muted lv-fields">Made in the dashboard: no request details.</p>
             <div class="lv-actions">
               <BlockButton :targets="targets(f.form, f.first)" />
-              <a class="btn btn-ghost btn-xs" :href="formLink(f.form.id)">Open form <Icon name="external" :size="12" /></a>
+              <a class="btn btn-ghost btn-xs" :href="formLink(f.form.id)">Open {{ kindWord(f.form.kind) }} <Icon name="external" :size="12" /></a>
             </div>
           </li>
         </ul>

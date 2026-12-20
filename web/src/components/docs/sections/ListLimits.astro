@@ -1,0 +1,87 @@
+---
+/**
+ * Lists, part 5: limits (packages/shared/src/limits.ts, subscribers*, with this deployment's LIMITS_JSON) and
+ * how long sign-ups are kept. Every number comes from config/site.ts, which reads the enforced limits.
+ */
+import DocsSection from './DocsSection.astro';
+import { limits, fmt } from '../../../config/site';
+---
+
+<DocsSection id="list-limits" kicker="Lists · limits and data">
+  <div class="prose">
+    <p>Lists are free, like the rest of sendm8. These are the limits, and they’re the same for everyone.</p>
+  </div>
+
+  <h3 class="ds-h3" id="list-limits-people">How many people a list holds</h3>
+  <div class="table-wrap wide">
+    <table class="table">
+      <caption class="sr-only">List limits</caption>
+      <thead>
+        <tr>
+          <th scope="col">List</th>
+          <th scope="col">People on it</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">In your account</th>
+          <td>{fmt.n(limits.subscribersPerList)} per list, and {fmt.n(limits.subscribersPerUser)} across all your lists</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>/l/you@example.com</code>, confirmed</th>
+          <td>{fmt.n(limits.subscribersPerUnclaimedList)}. Signing in with the same address lifts it to {fmt.n(limits.subscribersPerList)}.</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>/l/you@example.com</code>, waiting for confirmation</th>
+          <td>{fmt.n(limits.subscribersPerUnconfirmedList)}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>
+      When a list is full, new sign-ups get <code>409 list_full</code>. People already on it can still sign up again and get their place back. A list
+      waiting for confirmation answers <code>429 list_waiting</code> instead, until its owner confirms it.
+    </p>
+    <p>
+      sendm8 emails you, the owner, when a list reaches 80% of what it can hold, and again when it’s full, so you hear about it before people are
+      turned away. Each goes at most once a month per list.
+    </p>
+    <p>
+      Lists and forms share the {fmt.n(limits.forms)} an account can have. A list has the same rate limits as a form: {limits.ratePerIpPerMinute}{' '}
+      sign-ups a minute from one visitor, and {fmt.n(limits.ratePerFormPerMinute)} a minute in all. A sign-up can be {limits.bodyKb} KB at most.
+    </p>
+    <p>
+      Signing up and the public count don’t use any of your email allowance: nothing is sent. The daily summary is one email a day at most, whatever the
+      number of lists.
+    </p>
+  </div>
+
+  <h3 class="ds-h3" id="list-limits-kept">How long sign-ups are kept</h3>
+  <div class="prose">
+    <ul>
+      <li>
+        Everyone on a list is kept until you remove them, delete the list, or close your account. Sign-ups don’t expire, and sendm8 doesn’t delete old
+        ones.
+      </li>
+      <li>
+        A <code>/l/you@example.com</code> list nobody confirms is deleted {limits.pendingFormRetentionDays} days after it was set up, with its sign-ups.
+      </li>
+      <li>If the owner of a <code>/l/you@example.com</code> address says the list isn’t theirs, everyone on it is deleted straight away.</li>
+    </ul>
+    <p>
+      The <a href="/privacy/">privacy policy</a> says what sendm8 stores for the people who sign up, and who to ask to be removed. You’re the one collecting
+      the addresses, so mention sendm8 in your own privacy notice as the service that keeps your sign-up list.
+    </p>
+  </div>
+</DocsSection>
+
+<style>
+  .wide {
+    max-width: 100%;
+  }
+  .table th[scope='row'] {
+    text-align: left;
+    vertical-align: top;
+  }
+</style>

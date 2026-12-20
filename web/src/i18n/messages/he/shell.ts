@@ -17,7 +17,9 @@ export const shell: AppMessages['shell'] = {
     ownKey: 'המפתח שלך · ∞',
     signOut: 'להתנתק',
     noForms: 'עדיין אין טפסים.',
+    noLists: 'עדיין אין רשימות.',
     loadFailed: 'לא הצלחנו לטעון את הטפסים.',
+    listsLoadFailed: 'לא הצלחנו לטעון את הרשימות.',
     inbox: 'דואר נכנס',
     formSettings: 'הגדרות',
     unread: (v: { n: number; more: boolean }) =>

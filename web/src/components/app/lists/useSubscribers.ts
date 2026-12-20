@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { api } from '../../../lib/api/endpoints';
 import { toSubscriber } from '../../../lib/api/adapters';
 import { friendlyError } from '../../../lib/api/errors';
-import { announceFormsChanged, markStale } from '../../../lib/api/store';
+import { announceFormsChanged, markStale, peek } from '../../../lib/api/store';
 import type { Subscriber } from '../../../lib/api/types';
 import { toast } from '../../../lib/toast';
 import { t } from '../../../i18n';
@@ -36,6 +36,10 @@ export function useSubscribers(listId: string, initialTotal: number) {
       nextCursor.value = page.nextCursor;
       total.value = page.total;
       state.value = 'ready';
+      // The sidebar and the Lists page show the count they last fetched. People sign up from outside the
+      // dashboard, so when this fresh total differs from theirs, have them fetch again.
+      const known = peek<{ id: string; subscriberCount?: number }[]>('forms')?.find((f) => f.id === listId)?.subscriberCount;
+      if (known !== undefined && known !== page.total) announceFormsChanged();
     } catch (err) {
       if (mine !== seq) return;
       error.value = friendlyError(err);

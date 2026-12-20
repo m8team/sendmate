@@ -14,6 +14,7 @@ const on = (site: string | null) => (site ? ` באתר ${site}` : "");
 /** "N people have signed up", verb first and agreeing. */
 const signedUp = (n: number) => pl(n, { one: "נרשם אדם אחד", two: "נרשמו שני אנשים", other: `נרשמו ${n} אנשים` });
 const newSignUps = (n: number) => pl(n, { one: "הרשמה חדשה אחת", two: "שתי הרשמות חדשות", other: `${n} הרשמות חדשות` });
+const signUps = (n: number) => pl(n, { one: "הרשמה אחת", two: "שתי הרשמות", other: `${n} הרשמות` });
 
 export const he: Messages = {
   languageName: "עברית",
@@ -92,6 +93,8 @@ export const he: Messages = {
       signIn: "להתחבר ולראות את הרשימה",
       noEmail: "sendm8 אף פעם לא שולח מיילים לאנשים ברשימה שלך: אפשר לייצא אותה ולכתוב להם מכלי המייל שלך.",
       footer: "מייל אחד ביום, ורק בימים שמישהו נרשם.",
+      /** A no-account list's footer link to turn its summaries off, and back on (page.listSummaries). */
+      stop: "להפסיק את הסיכומים האלה",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) =>
@@ -103,6 +106,20 @@ export const he: Messages = {
         `ב־${v.date} שאלנו אם הכתובת ${v.email} אמורה לקבל הודעות מטופס${on(v.site)}. לא קיבלנו תשובה, ובינתיים ${waiting(v.waiting)}.`,
       notYours: (v: { notMe: string }) => `לא שלך? אפשר לפתוח את הקישור ולבחור "${v.notMe}", והטופס ייעצר לתמיד.`,
       footer: "זו התזכורת היחידה שנשלח לגבי הטופס הזה. הקישור יפוג בעוד 24 שעות.",
+    },
+    /** The one reminder for a no-account list whose confirmation went unanswered while people signed up. To the owner only. */
+    reminderList: {
+      subject: (v: { waiting: number; site: string | null }) =>
+        `${pl(v.waiting, { one: "עדיין ממתינה", other: "עדיין ממתינות" })}: ${signUps(v.waiting)}${on(v.site)}`,
+      preheader: (v: { waiting: number }) => `עד עכשיו ${signedUp(v.waiting)}. צריך רק לאשר שהרשימה שלך. זו התזכורת היחידה.`,
+      tag: "תזכורת",
+      heading: "הרשימה שלך עדיין מחכה לך.",
+      lead: (v: { date: string; email: string; site: string | null; waiting: number }) =>
+        `ב־${v.date} שאלנו אם רשימת הרשמה${on(v.site)} שייכת ל־${v.email}. לא קיבלנו תשובה, ובינתיים ${signedUp(v.waiting)}.`,
+      /** The number comes formatted for the language. */
+      cap: (v: { limit: string }) => `עד שהרשימה תאושר, היא שומרת לכל היותר ${v.limit} אנשים. אחרי זה, מי שינסה להירשם יתבקש לנסות שוב מאוחר יותר.`,
+      notYours: (v: { notMe: string }) => `לא שלך? אפשר לפתוח את הקישור ולבחור "${v.notMe}". נעצור את הרשימה ונמחק את ההרשמות שבה.`,
+      footer: "זו התזכורת היחידה שנשלח לגבי הרשימה הזו. הקישור יפוג בעוד 24 שעות.",
     },
     limit: {
       subject: (v: { site: string | null; used: number; limit: number; full: boolean }) =>
@@ -185,6 +202,24 @@ export const he: Messages = {
       buttonUnclaimed: "להתחבר",
       footer: "המייל הזה נשלח לכל היותר פעם בחודש, כל עוד האחסון מלא ביותר מ־80%.",
     },
+    /** To a list's owner when it passes 80% of the most people it can hold, and again when it's full (pipeline/limit-warnings.ts). Numbers come formatted. */
+    listCap: {
+      subject: (v: { list: string; full: boolean }) => (v.full ? `הרשימה ${v.list} מלאה` : `הרשימה ${v.list} כמעט מלאה`),
+      preheader: (v: { full: boolean }): string => (v.full ? "הרשמות חדשות נדחות כרגע." : "כשהרשימה תתמלא, הרשמות חדשות יידחו."),
+      tag: (v: { count: string; limit: string; full: boolean }) => (v.full ? "מלאה" : `${v.count} מתוך ${v.limit}`),
+      heading: (v: { full: boolean }): string => (v.full ? "הרשימה שלך מלאה." : "הרשימה שלך כמעט מלאה."),
+      lead: (v: { list: string; count: string; limit: string; full: boolean }) =>
+        v.full
+          ? `ברשימה ${v.list} יש ${v.limit} אנשים, המספר המרבי שהיא יכולה להכיל. הרשמות חדשות נדחות כרגע: מי שמנסה להירשם מקבל הודעה שהרשימה מלאה.`
+          : `ברשימה ${v.list} יש ${v.count} אנשים, והיא יכולה להכיל ${v.limit}. אחרי זה הרשמות חדשות יידחו: מי שינסה להירשם יקבל הודעה שהרשימה מלאה.`,
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `אפשר להתחבר בחינם עם ${v.email}, והרשימה תעבור לחשבון, שבו היא יכולה להכיל ${v.accountLimit} אנשים. שם אפשר לראות מי נרשם ולייצא את הרשימה.`,
+      fixAccount:
+        "אפשר לייצא את הרשימה ולהסיר ממנה את מי שכבר לא צריך להיות בה, או להעביר אותה לכלי המייל שלך. אם צריך רשימה גדולה יותר, אפשר לארח את sendm8 בעצמך בלי המגבלה.",
+      buttonUnclaimed: "להתחבר ולהגדיל את המכסה",
+      buttonAccount: "לפתוח את הרשימה",
+      footer: "המייל הזה נשלח לכל היותר פעמיים בחודש לכל רשימה: פעם אחת כשהיא כמעט מלאה, ופעם כשהיא מלאה.",
+    },
     digest: {
       subject: (v: { total: number }) => `הסיכום שלך מ־sendm8: ${newMessages(v.total)}`,
       preheader: (v: { total: number }) => `${newMessages(v.total)} היום.`,
@@ -219,6 +254,8 @@ export const he: Messages = {
       body: "קישורי אישור תקפים ל־24 שעות ולשימוש אחד. קישור חדש יישלח עם ההודעה הבאה.",
       resendBody: "קישורי אישור תקפים ל־24 שעות. אפשר לשלוח קישור חדש לאותה כתובת.",
       resend: "לשלוח לי קישור חדש",
+      /** Instead of body, for a list's link. */
+      listBody: "קישורי אישור תקפים ל־24 שעות ולשימוש אחד. קישור חדש יישלח עם ההרשמה הבאה.",
     },
     resend: {
       title: "נשלח קישור חדש",
@@ -227,6 +264,8 @@ export const he: Messages = {
       failedTitle: "הקישור לא נשלח",
       failedHeading: "לא הצלחנו לשלוח קישור חדש.",
       failedBody: "אפשר לנסות שוב מחר. או להתחבר ל־sendm8 עם הכתובת הזו: הטופס יעבור לחשבון שלך וההודעות הממתינות יגיעו.",
+      /** Instead of failedBody, for a list. */
+      failedBodyList: "אפשר לנסות שוב מחר. או להתחבר ל־sendm8 עם הכתובת הזו: הרשימה תעבור לחשבון שלך, עם כל מי שנרשם.",
     },
     confirm: {
       title: "אישור קבלת הודעות מטופס",
@@ -255,6 +294,13 @@ export const he: Messages = {
       body: (v: { email: string }) =>
         `הטופס הזה כבר לא יכול לשלוח שום דבר אל ${v.email}, ולא נשלח לך עליו מיילים נוספים. ההודעות שהמתינו נמחקו.`,
     },
+    /** Instead of declined.body when what stopped was a list, or forms and lists together. */
+    declinedList: {
+      body: (v: { email: string }) =>
+        `רשימת ההרשמה הזו נעצרה: היא לא מקבלת עוד הרשמות, ולא נשלח אל ${v.email} מיילים נוספים עליה. ההרשמות שנאספו בה נמחקו.`,
+      mixedBody: (v: { email: string }) =>
+        `הטפסים ורשימות ההרשמה האלה נעצרו, ולא נשלח אל ${v.email} מיילים נוספים עליהם. ההודעות שהמתינו וההרשמות שנאספו ברשימות נמחקו.`,
+    },
     unsubscribe: {
       title: "הסרה מרשימת התפוצה",
       heading: "להפסיק לשלוח לכאן את ההודעות מהטפסים?",
@@ -265,6 +311,17 @@ export const he: Messages = {
       doneBody: (v: { email: string }) =>
         `sendm8 לא ישלח עוד הודעות מהטפסים אל ${v.email}. הן עדיין נשמרות: אפשר להתחבר עם הכתובת הזו כדי לקרוא אותן או להפעיל שוב את המיילים.`,
       stopForm: "לעצור את הטופס הזה?",
+      /** Instead of stopForm, when what waits for the address is a list. */
+      stopList: "לעצור את הרשימה הזו?",
+    },
+    /** The unsubscribe page once a no-account address has confirmed, when all it has are lists: what follows a list's confirmation is its daily summary. */
+    unsubscribeList: {
+      heading: "להפסיק את הסיכומים היומיים?",
+      lead: (v: { email: string }) =>
+        `sendm8 יפסיק לשלוח אל ${v.email} את הספירה היומית של מי שנרשם לרשימה שלך. אנשים עדיין יכולים להירשם, והרשימה שומרת אותם. אפשר להתחבר עם הכתובת הזו כדי להפעיל שוב את הסיכומים.`,
+      done: "בוצע. לא יישלחו עוד סיכומים יומיים.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 לא ישלח עוד סיכומים יומיים אל ${v.email}. אנשים עדיין יכולים להירשם: אפשר להתחבר עם הכתובת הזו כדי לראות את הרשימה או להפעיל שוב את הסיכומים.`,
     },
     verdict: {
       title: "ספאם או לא",
@@ -300,6 +357,23 @@ export const he: Messages = {
       claimedBody: "אפשר להפעיל או לכבות את המיילים שלו בהגדרות ההתראות של הטופס, אחרי התחברות.",
       settings: "לפתוח את הגדרות ההתראות",
     },
+    /** A list summary's "Stop these summaries" link: one no-account list's daily summaries, off and back on (routes/unsubscribe.ts). */
+    listSummaries: {
+      title: "סיכומים יומיים לרשימה הזו",
+      stopHeading: (v: { list: string }) => `להפסיק את הסיכומים היומיים לרשימה ${v.list}?`,
+      stopLead: (v: { list: string; email: string }) =>
+        `sendm8 יפסיק לשלוח אל ${v.email} את הספירה היומית של מי שנרשם לרשימה ${v.list}. אנשים עדיין יכולים להירשם והרשימה שומרת אותם, ואותו קישור מפעיל את הסיכומים מחדש.`,
+      stop: "להפסיק את הסיכומים האלה",
+      offHeading: (v: { list: string }) => `הסיכומים היומיים לרשימה ${v.list} כבויים.`,
+      offBody: (v: { email: string }) =>
+        `אנשים עדיין יכולים להירשם והרשימה שומרת אותם. אפשר להתחבר עם ${v.email} כדי לראות מי נרשם. התחרטת? אפשר להפעיל את הסיכומים מחדש כאן, בכל זמן, עם אותו קישור.`,
+      resume: "להפעיל מחדש את הסיכומים",
+      onHeading: (v: { list: string }) => `הסיכומים היומיים לרשימה ${v.list} פועלים שוב.`,
+      onBody: (v: { email: string }) => `בימים שאנשים נרשמים, יישלח שוב סיכום אל ${v.email}.`,
+      claimedHeading: "הרשימה הזו שייכת עכשיו לחשבון.",
+      claimedBody: "אפשר להפעיל או לכבות את הסיכום היומי שלה בהגדרות הרשימה, אחרי התחברות.",
+      dashboard: "לפתוח את לוח הבקרה",
+    },
     confirmed: {
       title: "אושר",
       heading: "סגרנו. הדואר בדרך.",
@@ -334,6 +408,8 @@ export const he: Messages = {
       title: "ההודעה לא נשלחה",
       heading: "זה לא עבר.",
       slowDown: "רגע, לאט לאט.",
+      /** Instead of title, for a sign-up to a list. */
+      listTitle: "ההרשמה לא נשלחה",
     },
   },
 
@@ -367,6 +443,23 @@ export const he: Messages = {
     file_too_large: (v: { file: string; size: string }) => `הקובץ "${v.file}" גדול מדי. גודל קובץ מוגבל ל־${v.size}.`,
     too_many_files: (v: { n: number }) =>
       `אפשר לצרף עד ${pl(v.n, { one: "קובץ אחד", two: "שני קבצים", other: `${v.n} קבצים` })}.`,
+  },
+
+  /** The same refusals on a list's endpoint (`/l/`), worded for a sign-up. Codes not here read as in `visitor`. */
+  visitorList: {
+    rate_limited: "רגע, לאט יותר. יותר מדי הרשמות, אפשר לנסות שוב בעוד דקה.",
+    origin_not_allowed: "הרשימה הזו לא מקבלת הרשמות מהאתר הזה.",
+    blocked: "ההרשמה הזו נחסמה.",
+    site_blocked: "הרשמות מהאתר הזה נחסמו.",
+    tor_not_allowed: "הרשימה הזו לא מקבלת הרשמות דרך Tor. אפשר לנסות שוב בלי Tor.",
+    new_endpoints_paused: "יצירת רשימות חדשות מושהית כרגע, ולכן ההרשמה לא בוצעה. אפשר לנסות שוב מאוחר יותר.",
+    too_many_new_forms: "יותר מדי טפסים ורשימות חדשים כרגע, ולכן הרשימה החדשה הזו עוד לא יכולה להתחיל וההרשמה לא בוצעה. אפשר לנסות שוב מחר.",
+    new_forms_paused:
+      "בשעה האחרונה נוצרו ב־sendm8 יותר מדי טפסים ורשימות חדשים, ולכן יצירת חדשים מושהית וההרשמה לא בוצעה. אפשר לנסות שוב בעוד שעה, או להתחבר ל־sendm8 וליצור רשימה עכשיו.",
+    unconfirmed_forms_waiting:
+      "לכתובת המייל הזו כבר יש טפסים או רשימות חדשים שמחכים לאישור. אפשר לאשר אותם דרך הקישורים במיילים ששלחנו אליה (כדאי לבדוק גם בספאם), או להתחבר ל־sendm8 עם הכתובת הזו, ואז לנסות שוב.",
+    inbox_declined: "הבעלים של כתובת המייל הזו ביקשו שלא ננהל עבורה רשימות הרשמה. אם זה אתם, אפשר להתחבר ל־sendm8 עם הכתובת הזו כדי להגדיר רשימה.",
+    payload_too_large: (v: { size: string }) => `גודל ההרשמה מוגבל ל־${v.size}.`,
   },
 
   thanks: {

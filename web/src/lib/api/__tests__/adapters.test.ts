@@ -217,6 +217,7 @@ describe('subscribers', () => {
       id: 's1',
       email: 'ana@example.com',
       name: 'Ana',
+      position: 3,
       createdAt: 1_700_000_000_000,
       source: 'example.com/waitlist',
       sourceUrl: 'https://www.example.com/waitlist?ref=x',

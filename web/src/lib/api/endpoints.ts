@@ -221,8 +221,8 @@ export const api = {
         ...(entry.confirm?.trim() && { confirm: entry.confirm.trim() }),
       },
     }),
-  blockImpact: (domain: string) => request<{ domain: string; bigProvider: boolean; forms: number }>('/api/admin/blocklist/impact', { query: { domain } }),
-  siteBlockImpact: (site: string) => request<{ site: string; sharedSuffix: boolean; forms: number }>('/api/admin/blocklist/impact', { query: { site } }),
+  blockImpact: (domain: string) => request<{ domain: string; bigProvider: boolean; forms: number; lists: number }>('/api/admin/blocklist/impact', { query: { domain } }),
+  siteBlockImpact: (site: string) => request<{ site: string; sharedSuffix: boolean; forms: number; lists: number }>('/api/admin/blocklist/impact', { query: { site } }),
   removeBlock: (entry: { type: BlocklistType; value: string }) => request<void>('/api/admin/blocklist', { method: 'DELETE', body: { type: entry.type, value: entry.value } }),
   // The console (pages under /app/admin/…)
   adminNow: () => request<AdminNowDto>('/api/admin/now'),
@@ -238,7 +238,7 @@ export const api = {
   bulkPreview: (filters: ActivityFilters) => request<BulkDisablePreviewDto>('/api/admin/bulk/preview', { query: { ...filters } }),
   bulkDisable: (filters: ActivityFilters, reason: string) =>
     request<BulkDisableResultDto>('/api/admin/bulk/disable', { method: 'POST', body: { filters: Object.fromEntries(Object.entries(filters).filter(([, v]) => v)), reason: reason.trim() } }),
-  adminForms: (query: { q?: string; status?: string; account?: string }, cursor?: string | null) =>
+  adminForms: (query: { q?: string; status?: string; account?: string; kind?: string }, cursor?: string | null) =>
     requestPage<AdminFormListItem>('/api/admin/forms', { query: { ...query, cursor, limit: 30 } }),
   adminForm: (id: string) => request<AdminFormDetailDto>(`/api/admin/forms/${enc(id)}`),
   deleteUnclaimedForm: (id: string) => request<void>(`/api/admin/forms/${enc(id)}`, { method: 'DELETE' }),

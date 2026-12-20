@@ -21,7 +21,7 @@ const block = reactive({ type: 'email' as BlockType, value: '', reason: '', conf
  */
 const confirmation = computed(() => blockConfirmation(block.type, block.value));
 const confirmKey = computed(() => (confirmation.value ? `${confirmation.value.kind}:${confirmation.value.value}` : ''));
-const impact = ref<{ forms: number } | null>(null);
+const impact = ref<{ forms: number; lists: number } | null>(null);
 watch(confirmKey, async (key) => {
   block.confirm = '';
   impact.value = null;
@@ -118,16 +118,21 @@ defineExpose({ load });
           <p id="office-big-title" class="office-big-title"><Icon name="alert" :size="16" /> {{ confirmation.value }} is a big mail provider</p>
           <p class="field-hint">
             Blocking it cuts off
-            <template v-if="impact">{{ impact.forms.toLocaleString('en-GB') }} no-account {{ impact.forms === 1 ? 'form' : 'forms' }} on it</template>
-            <template v-else>every no-account form on it</template>, and refuses every visitor who gives a {{ confirmation.value }} address on any form. Block one
+            <template v-if="impact">
+              {{ impact.forms.toLocaleString('en-GB') }} no-account {{ impact.forms === 1 ? 'form' : 'forms' }}<template v-if="impact.lists"> and {{ impact.lists.toLocaleString('en-GB') }} no-account {{ impact.lists === 1 ? 'list' : 'lists' }}</template> on it
+            </template>
+            <template v-else>every no-account form and list on it</template>, and refuses every visitor who gives a {{ confirmation.value }} address on any form. Block one
             inbox, IP hash or site instead if you can.
           </p>
         </template>
         <template v-else>
           <p id="office-big-title" class="office-big-title"><Icon name="alert" :size="16" /> {{ confirmation.value }} is shared by many sites</p>
           <p class="field-hint">
-            Blocking it refuses submissions from every site on it, not one.
-            <template v-if="impact">{{ impact.forms.toLocaleString('en-GB') }} {{ impact.forms === 1 ? 'form' : 'forms' }} got one from there in the last 7 days.</template>
+            Blocking it refuses submissions and sign-ups from every site on it, not one.
+            <template v-if="impact">
+              {{ impact.forms.toLocaleString('en-GB') }} {{ impact.forms === 1 ? 'form' : 'forms' }} got a submission<template v-if="impact.lists">
+                and {{ impact.lists.toLocaleString('en-GB') }} {{ impact.lists === 1 ? 'list' : 'lists' }} got a sign-up</template> from there in the last 7 days.
+            </template>
             Block the one site (like name.{{ confirmation.value }}) instead if you can.
           </p>
         </template>

@@ -1,14 +1,14 @@
 import { isLocale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
 import { getLimits } from "../config";
-import { claimCounter, claimSystemEmail } from "../email/budget";
+import { claimCounter, claimSystemEmail, release } from "../email/budget";
 import { sendSystemEmail } from "../email/sender";
-import { accountLimitWarningEmail, limitWarningEmail, storageWarningEmail } from "../email/templates";
+import { accountLimitWarningEmail, limitWarningEmail, listCapWarningEmail, storageWarningEmail } from "../email/templates";
 import { parseHttpUrl } from "../lib/http";
 import { monthStartKey } from "../lib/time";
 import { urls } from "../lib/urls";
 import { withQueryBudget, type QueryBudget } from "../lib/query-budget";
-import { alertFormNearLimit } from "../ops/events";
+import { alertFormNearLimit, alertListNearCap } from "../ops/events";
 
 const SCOPE = "limit_warning";
 const WARN_AT = 0.8;
@@ -226,4 +226,73 @@ export async function sendStorageWarnings(outerEnv: Env, now = Date.now(), budge
     sent++;
   }
   return sent;
+}
+
+const LIST_CAP_SCOPE = "list_cap_warning";
+
+/**
+ * Which cap warning a sign-up that brought a confirmed list to `count` people should send: 80 the moment it
+ * reaches 80% of `cap`, 100 the moment it's full, otherwise none. Each count is reached by exactly one
+ * sign-up (the count moves inside the insert's batch), so each warning is asked for once.
+ */
+export function listCapLevel(count: number, cap: number): 80 | 100 | null {
+  if (cap <= 0) return null;
+  if (count === cap) return 100;
+  if (count === Math.ceil(cap * WARN_AT)) return 80;
+  return null;
+}
+
+/**
+ * Tells a list's owner it's nearly full, or full. A full list turns new sign-ups away, and nobody hears
+ * about the people it turned away, so this goes the moment the sign-up that crossed the line is stored
+ * rather than waiting for a cron run. At most once per list and level a month (a list that's tidied and
+ * fills again warns again next month), inside the system email budget like the other warnings, and only
+ * ever to the list's owner: the account's verified address, or the confirmed owner address of a list
+ * outside an account. For a list outside an account, the team gets a Discord alert to follow up.
+ */
+export async function sendListCapWarning(env: Env, listId: string, level: 80 | 100, now = Date.now()): Promise<boolean> {
+  const limits = getLimits(env);
+  const row = await env.DB.prepare(
+    `SELECT f.id, f.name, f.user_id AS userId, f.subscriber_count AS people,
+            CASE WHEN f.user_id IS NULL THEN f.owner_email WHEN u.email_verified = 1 THEN u.email END AS recipient,
+            CASE WHEN f.user_id IS NULL THEN json_extract(f.settings, '$.locale') ELSE us.locale END AS locale,
+            (SELECT s.source FROM subscribers s WHERE s.list_id = f.id AND s.source IS NOT NULL ORDER BY s.id DESC LIMIT 1) AS source
+     FROM forms f
+     LEFT JOIN user u ON u.id = f.user_id
+     LEFT JOIN user_settings us ON us.user_id = f.user_id
+     WHERE f.id = ?1 AND f.kind = 'list' AND f.status = 'active'`,
+  )
+    .bind(listId)
+    .first<{ id: string; name: string; userId: string | null; people: number; recipient: string | null; locale: string | null; source: string | null }>();
+  if (!row?.recipient) return false;
+  const month = monthStartKey(now);
+  const key = `${row.id}:${level}`;
+  if (!(await claimCounter(env.DB, LIST_CAP_SCOPE, key, month, 1))) return false;
+  if (!(await claimSystemEmail(env.DB, limits, "digest", null, now))) {
+    await release(env.DB, LIST_CAP_SCOPE, key, month);
+    return false;
+  }
+  const account = row.userId !== null;
+  const cap = account ? limits.subscribersPerList : limits.subscribersPerUnclaimedList;
+  const result = await sendSystemEmail(env, {
+    to: [row.recipient],
+    ...listCapWarningEmail({
+      list: row.name,
+      count: row.people,
+      limit: cap,
+      level,
+      unclaimedEmail: account ? undefined : row.recipient,
+      accountLimit: limits.subscribersPerList,
+      url: account ? urls.dashboard(env.APP_URL) : urls.signIn(env.APP_URL),
+      locale: isLocale(row.locale) ? row.locale : undefined,
+      languageUrl: account ? undefined : await languageUrl(env, row.recipient),
+    }),
+    idempotencyKey: `list-cap:${row.id}:${level}:${month}`,
+  });
+  if (!result.ok) {
+    await release(env.DB, LIST_CAP_SCOPE, key, month);
+    return false;
+  }
+  if (!account) alertListNearCap(env, { id: row.id, ownerEmail: row.recipient }, { people: row.people, cap, level, site: parseHttpUrl(row.source)?.hostname ?? null });
+  return true;
 }

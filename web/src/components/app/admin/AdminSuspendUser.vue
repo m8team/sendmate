@@ -22,13 +22,13 @@ async function suspend() {
     return;
   }
   confirmSuspend.value = false;
-  if (await run('user:suspend', () => api.suspendUser(user.id, user.reason), 'Suspended. Their forms are disabled and they’ve been signed out.')) emit('changed');
+  if (await run('user:suspend', () => api.suspendUser(user.id, user.reason), 'Suspended. Their forms and lists are disabled and they’ve been signed out.')) emit('changed');
 }
 
 async function unsuspend() {
   userError.value = validateSuspension(user.id, null);
   if (userError.value) return;
-  if (await run('user:unsuspend', () => api.unsuspendUser(user.id), 'Suspension lifted. Their forms stay disabled until you restore them.')) emit('changed');
+  if (await run('user:unsuspend', () => api.unsuspendUser(user.id), 'Suspension lifted. Their forms and lists stay disabled until you restore them.')) emit('changed');
 }
 </script>
 
@@ -51,7 +51,7 @@ async function unsuspend() {
         <span class="notice-icon"><Icon name="alert" :size="18" /></span>
         <p class="notice-title">Suspend {{ user.id.trim() }}?</p>
         <div class="notice-body">
-          <p>They’re signed out everywhere and every one of their forms is disabled. Unsuspending doesn’t turn the forms back on.</p>
+          <p>They’re signed out everywhere and every one of their forms and lists is disabled. Unsuspending doesn’t turn them back on.</p>
         </div>
       </div>
       <div class="cluster">

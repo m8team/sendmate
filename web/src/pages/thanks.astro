@@ -130,6 +130,8 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
 
     // A sign-up to a list, not a message: they're on it, at this place when the list said.
     if (q.get('list') === '1') {
+      var abuse = root.querySelector('[data-ty-abuse]');
+      abuse.href = abuse.href.replace('Report%20a%20form', 'Report%20a%20sign-up%20list');
       if (!name) set('[data-ty-site]', T.listSent);
       set('[data-ty-heading]', T.listHeading);
       var n = q.get('n') || '';

@@ -44,7 +44,7 @@ export function useSettingsDraft({ form, selectTab, onSaved }: DraftOptions) {
   const tabHasError = (id: TabId) => errorKeys.some((k) => errors[k] && errorTab[k] === id);
 
   function validateAll() {
-    errors.name = validateName(draft.name);
+    errors.name = validateName(draft.name, form.kind);
     errors.redirect = validateRedirect(draft.redirectUrl, draft.allowedOrigins);
     errors.honeypot = validateHoneypot(draft.honeypotField);
     errors.secret = validateTurnstileSecret(draft.turnstile, draft.turnstileSecret, hasStoredSecret.value);

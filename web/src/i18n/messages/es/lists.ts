@@ -12,6 +12,10 @@ export const lists: AppMessages['lists'] = {
     label: 'Tus listas',
     colList: 'Lista',
     colPeople: 'Personas',
+    count: (v: { n: number; people: number; count: string }) => `${pl(v.n, { one: '1 lista', many: `${v.n} de listas`, other: `${v.n} listas` })} · ${pl(v.people, { one: '1 persona', many: `${v.count} de personas`, other: `${v.count} personas` })}`,
+    loadFailed: 'No se pudieron cargar tus listas',
+    emptyTitle: 'Aún no hay listas',
+    howItWorks: 'Cómo funcionan las listas',
   },
 
   create: {
@@ -129,5 +133,25 @@ export const lists: AppMessages['lists'] = {
         other: `Elimina la lista y a las ${v.count} personas que hay en ella. No se puede deshacer.`,
       }),
     deleteForm: 'Eliminar lista',
+  },
+
+  loader: {
+    loading: 'Cargando lista',
+    notFoundTitle: 'Lista no encontrada',
+    notFoundBody: 'No existe o pertenece a otra cuenta. Revisa el enlace o elige una de tus listas.',
+    allLists: 'Todas las listas',
+    errorTitle: 'No se pudo abrir esta lista',
+  },
+
+  settings: {
+    tabsLabel: 'Ajustes de la lista',
+    nameLabel: 'Nombre de la lista',
+    endpointDesc: 'Úsalo como <code>action</code> de tu formulario de inscripción.',
+    redirectLabel: 'Redirigir tras la inscripción',
+    redirectDesc: 'Adónde va la gente después de inscribirse. Déjalo vacío para usar nuestra página de agradecimiento.',
+    domainsEmpty: 'Cualquier sitio web puede enviar a esta lista hasta que añadas un dominio.',
+    nameError: 'Una lista necesita un nombre, aunque sea uno tonto.',
+    domainMax: 'Ya hay diez, el máximo que puede tener una lista.',
+    deleted: 'Eliminada. Volviendo a tus listas…',
   },
 };

@@ -90,3 +90,12 @@
     text-transform: uppercase;
   }
 }
+
+/* "List" on a row: a sign-up list, not a form. Filled, so it stands out from the outlined tags beside it. */
+.tag-kind-list {
+  --tag-color: var(--fg);
+  background: var(--bg-sunk);
+}
+.tag-kind-list::before {
+  display: none;
+}

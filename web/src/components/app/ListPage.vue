@@ -6,7 +6,7 @@ import { t } from '../../i18n';
 </script>
 
 <template>
-  <FormLoader v-slot="{ form }" :title-template="t.lists.page.pageTitle" :crumb-index="1" variant="list">
+  <FormLoader v-slot="{ form }" :title-template="t.lists.page.pageTitle" :crumb-index="1" variant="list" kind="list">
     <ListApp :form="form" />
   </FormLoader>
 </template>

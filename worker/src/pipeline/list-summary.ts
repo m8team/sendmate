@@ -5,6 +5,7 @@ import { byokUsable, sendByokEmail, sendSystemEmail, type ByokSettings, type Out
 import { listSummaryEmail } from "../email/templates";
 import { ulidFloor } from "../lib/ids";
 import { languageUrl } from "../lib/language-link";
+import { listSummariesUrl } from "../lib/unsubscribe-link";
 import { withQueryBudget, type QueryBudget } from "../lib/query-budget";
 import { dayKey } from "../lib/time";
 import { urls } from "../lib/urls";
@@ -35,7 +36,8 @@ interface Row {
  * Once a day, from the digest hour on, tells each list's owner how many people signed up in the 24 hours up
  * to that hour: counts only, never who, and nothing on a day with no sign-ups. It goes to the list's owner
  * (the account's verified address, or the confirmed owner address of a no-account list), never to anyone on
- * a list. Owners turn it off with the list's notifyMode "off". Runs hourly after the digest hour, so lists
+ * a list. Owners turn it off with the list's notifyMode "off": in the dashboard, or outside an account with
+ * the summary's own "Stop these summaries" link (no List-Unsubscribe header: that's for confirmations). Runs hourly after the digest hour, so lists
  * the query budget or the email budget left out go later the same day; a marker per list and day stops a
  * second summary. Returns how many emails went.
  */
@@ -89,10 +91,13 @@ export async function sendListSummaries(outerEnv: Env, now = Date.now(), budget:
       to: [first.recipient],
       ...listSummaryEmail({
         lists: mine.map((l) => ({ name: l.name, added: l.added, total: l.total })),
-        openUrl: first.userId ? `${env.APP_URL}/app` : urls.signIn(env.APP_URL),
+        openUrl: first.userId ? urls.lists(env.APP_URL) : urls.signIn(env.APP_URL),
         signInEmail: first.userId ? undefined : first.recipient,
         locale: isLocale(first.locale) && !first.userId ? first.locale : undefined,
         languageUrl: first.userId ? undefined : await languageUrl(env, first.recipient),
+        // Outside an account there's no dashboard setting, so the summary carries its own off switch. One owner
+        // address holds one no-account list (forms_owner_email_kind_idx), so the link is for that list.
+        stopUrl: first.userId ? undefined : await listSummariesUrl(env, first.id),
       }),
       idempotencyKey: `list-summary:${first.userId ?? first.recipient}:${day}`,
     };

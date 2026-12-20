@@ -19,6 +19,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: '端點',
     emptyTitle: '還沒有表單',
     emptyBody: '建立表單以取得端點，再把網站上的表單指向它。',
+    listsElsewhere: '您的名單在「名單」區塊',
   },
 
   row: {

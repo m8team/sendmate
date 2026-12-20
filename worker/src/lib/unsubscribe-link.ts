@@ -15,10 +15,13 @@ import { hmacHex } from "./crypto";
  *   to turn it back on.
  * - `form`: "Stop emails for this form", a link at the foot of a no-account form's notifications. Signed
  *   for one email channel, not an address: it turns that one form's emails off, and back on, and nothing else.
+ * - `list`: "Stop these summaries", a link at the foot of a no-account list's daily summary. Signed for one
+ *   list: it turns that list's summaries off, and back on, and nothing else. The summary carries no
+ *   List-Unsubscribe header: that's only for the confirmation and its reminder.
  */
-export type UnsubscribeKind = "notifications" | "confirmation" | "form";
+export type UnsubscribeKind = "notifications" | "confirmation" | "form" | "list";
 
-const KINDS: readonly UnsubscribeKind[] = ["notifications", "confirmation", "form"];
+const KINDS: readonly UnsubscribeKind[] = ["notifications", "confirmation", "form", "list"];
 
 const sign = async (env: Pick<Env, "BETTER_AUTH_SECRET">, kind: UnsubscribeKind, id: string) =>
   (await hmacHex(env.BETTER_AUTH_SECRET, `unsubscribe:${kind}:${id}`)).slice(0, 32);
@@ -32,16 +35,21 @@ export function formEmailsUrl(env: Pick<Env, "BETTER_AUTH_SECRET" | "APP_URL">, 
   return unsubscribeUrl(env, "form", channelId);
 }
 
+/** "Stop these summaries": the page that turns one no-account list's daily summaries off or on (routes/unsubscribe.ts). */
+export function listSummariesUrl(env: Pick<Env, "BETTER_AUTH_SECRET" | "APP_URL">, listId: string): Promise<string> {
+  return unsubscribeUrl(env, "list", listId);
+}
+
 /** The headers that put an unsubscribe button in the mail client, for an email to the address with this id. */
 export async function unsubscribeHeaders(env: Pick<Env, "BETTER_AUTH_SECRET" | "APP_URL">, kind: UnsubscribeKind, addressId: string): Promise<Record<string, string>> {
   return { "List-Unsubscribe": `<${await unsubscribeUrl(env, kind, addressId)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
 }
 
-/** What an unsubscribe link stops: for which address id, or for a `form` link which email channel. Null if it was altered. */
+/** What an unsubscribe link stops: for which address id, for a `form` link which email channel, for a `list` link which list. Null if it was altered. */
 export async function readUnsubscribeToken(
   env: Pick<Env, "BETTER_AUTH_SECRET">,
   token: string,
-): Promise<{ kind: Exclude<UnsubscribeKind, "form">; addressId: string } | { kind: "form"; channelId: string } | null> {
+): Promise<{ kind: "notifications" | "confirmation"; addressId: string } | { kind: "form"; channelId: string } | { kind: "list"; listId: string } | null> {
   const [kind, addressId, signature, extra] = token.split(".");
   if (!kind || !addressId || !signature || extra !== undefined || !KINDS.includes(kind as UnsubscribeKind)) return null;
   const expected = await sign(env, kind as UnsubscribeKind, addressId);
@@ -49,5 +57,7 @@ export async function readUnsubscribeToken(
   let diff = expected.length ^ signature.length;
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ (signature.charCodeAt(i) || 0);
   if (diff !== 0) return null;
-  return kind === "form" ? { kind, channelId: addressId } : { kind: kind as Exclude<UnsubscribeKind, "form">, addressId };
+  if (kind === "form") return { kind, channelId: addressId };
+  if (kind === "list") return { kind, listId: addressId };
+  return { kind: kind as "notifications" | "confirmation", addressId };
 }
