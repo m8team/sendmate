@@ -6,12 +6,13 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 /**
- * When a cron from triggers.crons is due, for the shapes sendm8 uses: "*\/N * * * *" and "M * * * *".
+ * When a cron from triggers.crons is due, for the shapes sendm8 uses: "* * * * *", "*\/N * * * *" and "M * * * *".
  * Anything else throws, so a new schedule can't silently never run in Docker.
  */
 export function cronMatcher(cron) {
   const [minute, ...rest] = cron.trim().split(/\s+/);
   if (rest.length !== 4 || rest.some((f) => f !== '*')) throw new Error(`docker/server.mjs can't run cron "${cron}" yet`);
+  if (minute === '*') return () => true;
   const every = minute.match(/^\*\/(\d+)$/);
   if (every) return (date) => date.getUTCMinutes() % Number(every[1]) === 0;
   if (/^\d+$/.test(minute)) return (date) => date.getUTCMinutes() === Number(minute);

@@ -3,6 +3,8 @@ import { plural } from "../locales";
 const pl = plural("en");
 const messages = (n: number) => pl(n, { one: "1 message", other: `${n} messages` });
 const isAre = (n: number) => `${messages(n)} ${n === 1 ? "is" : "are"}`;
+const signedUp = (n: number) => pl(n, { one: "1 person has signed up", other: `${n} people have signed up` });
+const newSignUps = (n: number) => pl(n, { one: "1 new sign-up", other: `${n} new sign-ups` });
 
 /**
  * The English wording, and the shape every other language follows: `Messages` is this object's type,
@@ -37,6 +39,14 @@ export const en = {
       open: "Open in sendm8",
       settings: "Notification settings",
       report: "Report abuse",
+      /** A delivered message's link to the page that moves it to spam (routes/verdict.ts). */
+      markSpam: "Mark as spam",
+      /** A no-account form's link to turn off that one form's emails (page.formEmails). */
+      stopForm: "Stop emails for this form",
+      /** Instead of claim, once per no-account form: the first message that looks like it came from someone other than whoever set it up. */
+      inviteHeading: "Looks like visitors have found your form.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `Sign in with ${v.email}, free, in a minute with Google or GitHub, and the form moves into an account: ${v.accountLimit} messages a month instead of ${v.limit}, an inbox with search and CSV export, a spam folder you can check, and webhooks or alerts in Discord, Slack or Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirm form submissions on ${v.site}` : "Confirm form submissions"),
@@ -45,6 +55,12 @@ export const en = {
       heading: "You've got mail waiting.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `A form${v.site ? ` on ${v.site}` : ""} is set up to send its submissions to ${v.email} using sendm8. ${isAre(v.waiting)} waiting.`,
+      /** Instead of heading and lead when the form was set up by a script (an AI assistant, curl), not from a page in a browser. */
+      scriptedHeading: "A form was set up for you.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `An AI assistant or a setup script has set up a form${v.site ? ` on ${v.site}` : ""} for you and sent a test message. The form uses sendm8, which emails you what visitors send through it. Confirm, and messages from your site will arrive at ${v.email}.`,
+      /** A website named in the submission's `_site` field, when its request named none. Anyone can type one, so it's their word, not ours. */
+      claimedSite: (v: { site: string }) => `Whoever set it up says the form is for ${v.site}. We haven't checked that.`,
       button: "Confirm and deliver",
       /** The decline button's name, as the confirm page shows it. */
       notMe: "Not me",
@@ -53,6 +69,38 @@ export const en = {
       footer: "You're receiving this once because a form submission named this address. The link expires in 24 hours.",
       /** Plain-text version, before the link. */
       linkLabel: "Confirm (or say it's not you)",
+    },
+    /** The one-off confirmation email for a no-account list (`/l/you@example.com`), to the owner only. */
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `Confirm your sign-up list on ${v.site}` : "Confirm your sign-up list"),
+      preheader: (v: { waiting: number }) => `${signedUp(v.waiting)} so far. Confirm the list is yours.`,
+      tag: "Waiting for you",
+      heading: "People are signing up to your list.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `A sign-up form${v.site ? ` on ${v.site}` : ""} keeps its list with sendm8, for ${v.email}. ${signedUp(v.waiting)} so far.`,
+      /** Instead of heading and lead when the list was set up by a script (an AI assistant, curl), not from a page in a browser. */
+      scriptedHeading: "A sign-up list was set up for you.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `An AI assistant or a setup script has set up a sign-up list${v.site ? ` on ${v.site}` : ""} for you, such as a waitlist or a newsletter box, and signed up a test address. sendm8 keeps the list for ${v.email} to export.`,
+      claimedSite: (v: { site: string }) => `Whoever set it up says the list is for ${v.site}. We haven't checked that.`,
+      button: "Confirm the list",
+      notExpecting: (v: { notMe: string }) => `Not expecting this? Open the link and choose ${v.notMe}. We'll stop the list, delete its sign-ups and never email you about it again.`,
+      noEmail: "sendm8 never emails the people on your list. Sign in with this address to see who signed up and export the list for your own email tool.",
+      footer: "You're receiving this once because a sign-up form named this address as its owner. The link expires in 24 hours.",
+    },
+    /** Once a day, only on days with sign-ups: how the owner's lists grew. To the owner only. */
+    listSummary: {
+      subject: (v: { total: number }) => `Your sendm8 lists: ${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `${newSignUps(v.total)} in the last 24 hours.`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}.`,
+      intro: "Here's how your lists grew in the last 24 hours.",
+      /** One line per list, after its name. The numbers come formatted for the language. */
+      growth: (v: { added: string; total: string }) => `${v.added} new, ${v.total} in all`,
+      open: "Open your lists",
+      unclaimed: (v: { email: string }) => `Sign in with ${v.email} to see who signed up and export the list. It's free.`,
+      signIn: "Sign in to see your list",
+      noEmail: "sendm8 never emails the people on your list: export it and write to them from your own email tool.",
+      footer: "One email a day, and only on days someone signs up.",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `Still waiting: ${messages(v.waiting)}${v.site ? ` on ${v.site}` : ""}`,
@@ -98,6 +146,39 @@ export const en = {
       unclaimed: (v: { total: number }) => `Sign in with this email address to see ${v.total === 1 ? "it" : "them"} and move anything real back to your inbox.`,
       signInButton: "Sign in to review",
       footer: (v: { days: number }) => `You get this at most once a week, and only when something lands in spam. Spam is kept for ${v.days} days, then deleted.`,
+      /** A listed close call's link to the page that moves it to the inbox (routes/verdict.ts). */
+      notSpam: "Not spam",
+      notSpamHint: "The closest calls are listed below. Something real among them? Its Not spam link moves it to your inbox and sends it on to you.",
+    },
+    /** To an account when its forms pass 80% of the monthly cap (pipeline/limit-warnings.ts). */
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} is close to its monthly limit`,
+      preheader: "At the limit, new submissions are turned away until the 1st.",
+      tag: "Near the limit",
+      heading: "A form is close to its monthly limit.",
+      lead: (v: { limit: string }) => `Each form keeps ${v.limit} submissions a calendar month (UTC). So far this month:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} of ${v.limit}`,
+      atCap: "At the limit, new submissions are turned away, not queued: visitors see an error saying the form has reached its monthly limit. The count starts again on the 1st.",
+      fix: "Spam counts too. If a bot is filling a form in, its spam folder will show it, and a honeypot field, a captcha or a list of allowed websites in the form's settings will stop it. If the messages are real and you need more, sendm8 can be self-hosted without the limit.",
+      button: "Check its spam folder",
+      footer: "We send this at most once a month.",
+    },
+    /** When file storage (an account's, or a no-account form's) passes 80% of its cap. */
+    storage: {
+      subject: (v: { used: string; limit: string }) => `Your sendm8 file storage: ${v.used} of ${v.limit} used`,
+      tag: "Storage",
+      heading: "Your file storage is filling up.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `Files uploaded through your forms take up ${v.used} of the ${v.limit} your account has.`
+          : `Files uploaded through your form take up ${v.used} of the ${v.limit} a form without an account has.`,
+      atCap: "Once it's full, messages still arrive, but the files sent with them aren't kept.",
+      fixAccount: "Deleting messages you no longer need deletes their files too, and frees the space.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `Sign in with ${v.email}, free, and new files count toward an account's ${v.accountLimit} instead. You can delete old messages there too, which frees their files' space.`,
+      buttonAccount: "Open your forms",
+      buttonUnclaimed: "Sign in",
+      footer: "We send this at most once a month, while storage is over 80% full.",
     },
     digest: {
       subject: (v: { total: number }) => `Your sendm8 digest: ${pl(v.total, { one: "1 new submission", other: `${v.total} new submissions` })}`,
@@ -108,6 +189,11 @@ export const en = {
       noFields: "(no fields)",
       footer: "Want these instantly? Add your own Resend key for unlimited instant emails.",
       settings: "Email settings",
+      /** In a digest carrying messages past the day's instant-email cap: why they came this way, and what lifts it. */
+      instantCap: (v: { perDay: number }) =>
+        `Why a digest? You reached ${v.perDay} instant emails in a day, the daily limit on sendm8's shared sender, so the rest waited for this email.`,
+      instantCapFix: "Your own Resend key lifts the limit (Email & BYOK in the dashboard). Discord, Slack, Telegram and webhooks are never limited.",
+      instantCapFixUnclaimed: "Sign in, free, to add your own Resend key, which lifts it, or to get every message in Discord, Slack, Telegram or a webhook, which are never limited.",
     },
   },
 
@@ -127,6 +213,18 @@ export const en = {
       title: "Link expired",
       heading: "That link's gone stale.",
       body: "Confirmation links last 24 hours and work once. A fresh one is sent with the next submission.",
+      /** Instead of body, when a fresh link can go to the same address (the address's form still waits). */
+      resendBody: "Confirmation links last 24 hours. We can email a new one to the same address.",
+      resend: "Email me a new link",
+    },
+    /** Asking for a fresh confirmation link from the expired-link page. */
+    resend: {
+      title: "New link sent",
+      heading: "Check your inbox.",
+      body: "We've emailed a new confirmation link to the same address. It lasts 24 hours. If it isn't there in a few minutes, look in spam.",
+      failedTitle: "Link not sent",
+      failedHeading: "We couldn't send a new link.",
+      failedBody: "Try again tomorrow. Or sign in to sendm8 with this address: its form moves into your account and the waiting messages arrive.",
     },
     confirm: {
       title: "Confirm form submissions",
@@ -135,10 +233,71 @@ export const en = {
       yes: "Yes, deliver them",
       no: "Not me, stop it",
     },
+    /** The confirm page when everything waiting for the address is a list. */
+    confirmList: {
+      title: "Confirm your sign-up list",
+      heading: "Is this list yours?",
+      lead: (v: { email: string }) => `A website's sign-up form keeps its list of sign-ups for ${v.email}.`,
+      yes: "Yes, it's mine",
+    },
+    confirmedList: {
+      heading: "Sorted. Your list is live.",
+      body: (v: { email: string }) => `The list belongs to ${v.email} now. You'll get a short summary on days people sign up. sendm8 never emails the people on it.`,
+      pitch: "Sign in with this email to see who signed up, remove anyone who asks, and export the list as a CSV for your own email tool. It's free, and it's one click with Google or GitHub.",
+      signIn: "Sign in to see your list",
+    },
     declined: {
       title: "Stopped",
       heading: "Done. It's stopped.",
       body: (v: { email: string }) => `That form can't send anything to ${v.email} and we won't email you about it again. Waiting messages were deleted.`,
+    },
+    unsubscribe: {
+      title: "Unsubscribe",
+      heading: "Stop emailing form submissions here?",
+      lead: (v: { email: string }) =>
+        `sendm8 will stop emailing ${v.email} the messages your forms receive. They're still kept, and you can turn the emails back on in the form's settings once you sign in.`,
+      stop: "Stop the emails",
+      done: "Done. No more submission emails.",
+      doneBody: (v: { email: string }) =>
+        `sendm8 won't email form submissions to ${v.email} any more. They're still kept: sign in with this address to read them or to turn the emails back on.`,
+      /** Heading of the page a confirmation email's unsubscribe link opens, above the confirm page's lead and its "Not me" button. */
+      stopForm: "Stop this form?",
+    },
+    /** Where an email's "Mark as spam" and "Not spam" links land: one message, moved only by the page's button. */
+    verdict: {
+      title: "Spam or not",
+      spamHeading: "Mark this message as spam?",
+      spamLead: (v: { form: string }) => `It moves to the spam folder of ${v.form}, and the next message from the same sender to this form is more likely to land there too.`,
+      spam: "Mark as spam",
+      notSpamHeading: "Move this message to your inbox?",
+      notSpamLead: (v: { form: string }) => `It moves out of the spam folder of ${v.form}, and the next message from the same sender is less likely to be caught.`,
+      notSpam: "Not spam",
+      spamDone: "Marked as spam.",
+      spamDoneBody: (v: { form: string }) => `It's in the spam folder of ${v.form} now.`,
+      notSpamDone: "Moved to your inbox.",
+      notSpamDoneBody: (v: { form: string }) => `It's in the inbox of ${v.form} now.`,
+      delivering: "It's being delivered to you now, as it would have been.",
+      undo: "Undo",
+      stuckHeading: "This message can't be moved from here.",
+      stuckBody: "It's held for review, or it's no longer in the inbox or in spam. Sign in to see it.",
+      expired: "Links to mark a message last a month. Sign in to move it from your dashboard.",
+      signIn: "Sign in",
+    },
+    /** A "Stop emails for this form" link's page: one no-account form's emails, off and back on (routes/unsubscribe.ts). */
+    formEmails: {
+      title: "Emails for this form",
+      stopHeading: (v: { form: string }) => `Stop emails for ${v.form}?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 will stop emailing ${v.email} the messages ${v.form} receives. Messages are still kept, your other forms keep emailing you, and this same link turns the emails back on.`,
+      stop: "Stop emails for this form",
+      offHeading: (v: { form: string }) => `Emails for ${v.form} are off.`,
+      offBody: (v: { email: string }) => `New messages are still kept, just not emailed. Sign in with ${v.email} to read them. Changed your mind? Turn the emails back on here, any time, from this same link.`,
+      resume: "Turn emails back on",
+      onHeading: (v: { form: string }) => `Emails for ${v.form} are back on.`,
+      onBody: (v: { email: string }) => `New messages will be emailed to ${v.email} again. Any that came in while emails were off weren't emailed: sign in with this address to read them.`,
+      signIn: "Sign in to read messages",
+      claimedHeading: "This form is in an account now.",
+      claimedBody: "Turn its emails on or off in the form's notification settings, once you've signed in.",
+      settings: "Open notification settings",
     },
     confirmed: {
       title: "Confirmed",
@@ -198,6 +357,12 @@ export const en = {
     inbox_declined: "The owner of this email address has asked us not to send it form submissions. If that's you, sign in to sendm8 with this address to set up forms.",
     internal_error: "Something went wrong on our end. Please try again.",
     invalid_email: "Enter a valid email address.",
+    list_not_found: "This sign-up list doesn't exist. Check the form's action URL.",
+    list_paused: "This list isn't taking sign-ups right now.",
+    list_full: "This list is full and isn't taking new sign-ups.",
+    list_waiting: "This list is new and can't take more sign-ups until its owner confirms it. Please try again later.",
+    email_required: "Enter your email address.",
+    disposable_email: (v: { domain: string }) => `Please use an address you'll keep: ${v.domain} addresses are temporary.`,
     payload_too_large: (v: { size: string }) => `Submissions are limited to ${v.size}.`,
     field_too_large: (v: { field: string; size: string }) => `The field "${v.field}" is too long (max ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `"${v.file}" is too big. Files are limited to ${v.size}.`,
@@ -215,6 +380,13 @@ export const en = {
     body: "It’s been passed on to whoever runs the site. If they need to get back to you, they’ll use the details you gave.",
     bodyNamed: "It’s been passed on to {name}. If they need to get back to you, they’ll use the details you gave.",
     pending: "It’s saved safely. This form is new, so it’ll be passed on as soon as whoever runs the site confirms their email address.",
+    /** After a sign-up to a list (`?list=1`), instead of the message wording. */
+    listSent: "Signed up",
+    listHeading: "You’re on the list.",
+    listBody: "Thanks for signing up.",
+    listBodyNamed: "Thanks for signing up with {name}.",
+    /** With `&n=`, the sign-up's place on the list. */
+    listPosition: "You’re number {n}.",
     back: "Back",
     backTo: "Back to {host}",
     received: "Received {time}",

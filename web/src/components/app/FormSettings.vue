@@ -5,6 +5,7 @@ import { provideFormSettings, type FormSettingsProps } from './settings/useFormS
 import SettingsTabRail from './settings/SettingsTabRail.vue';
 import GeneralPanel from './settings/GeneralPanel.vue';
 import NotificationsPanel from './settings/NotificationsPanel.vue';
+import ListSummaryPanel from './settings/ListSummaryPanel.vue';
 import ChannelsPanel from './settings/ChannelsPanel.vue';
 import SpamPanel from './settings/SpamPanel.vue';
 import DangerZonePanel from './settings/DangerZonePanel.vue';
@@ -15,7 +16,7 @@ import { t } from '../../i18n';
 const props = defineProps<FormSettingsProps>();
 const emit = defineEmits<{ 'form-updated': [form: Form] }>();
 
-const { tab, current, status, zeroSignupAddress } = provideFormSettings(props, (form) => emit('form-updated', form));
+const { tab, current, status, zeroSignupAddress, isList } = provideFormSettings(props, (form) => emit('form-updated', form));
 </script>
 
 <template>
@@ -24,14 +25,14 @@ const { tab, current, status, zeroSignupAddress } = provideFormSettings(props, (
       <span class="notice-icon"><Icon name="clock" :size="20" /></span>
       <p class="notice-title">{{ t.settings.banner.pendingTitle }}</p>
       <div class="notice-body">
-        <p v-html="t.settings.banner.pendingBody({ address: bold(zeroSignupAddress ?? t.settings.banner.theAddress) })"></p>
+        <p v-html="(isList ? t.lists.state.pendingBody : t.settings.banner.pendingBody)({ address: bold(zeroSignupAddress ?? t.settings.banner.theAddress) })"></p>
       </div>
     </div>
     <div v-else-if="status === 'disabled'" class="notice notice-signal fs-banner">
       <span class="notice-icon"><Icon name="lock" :size="20" /></span>
-      <p class="notice-title">{{ t.settings.banner.disabledTitle }}</p>
+      <p class="notice-title">{{ isList ? t.lists.state.disabledTitle : t.settings.banner.disabledTitle }}</p>
       <div class="notice-body">
-        <p>{{ t.settings.banner.disabledBody({ flag: current.flag || null }) }}</p>
+        <p>{{ (isList ? t.lists.state.disabledBody : t.settings.banner.disabledBody)({ flag: current.flag || null }) }}</p>
       </div>
     </div>
 
@@ -40,8 +41,9 @@ const { tab, current, status, zeroSignupAddress } = provideFormSettings(props, (
 
       <div class="fs-panels">
         <GeneralPanel v-show="tab === 'general'" />
-        <NotificationsPanel v-show="tab === 'notifications'" />
-        <ChannelsPanel v-show="tab === 'channels'" />
+        <ListSummaryPanel v-if="isList" v-show="tab === 'notifications'" />
+        <NotificationsPanel v-else v-show="tab === 'notifications'" />
+        <ChannelsPanel v-if="!isList" v-show="tab === 'channels'" />
         <SpamPanel v-show="tab === 'spam'" />
         <DangerZonePanel v-show="tab === 'danger'" />
       </div>

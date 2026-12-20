@@ -1,3 +1,4 @@
+import { DELIVERY_TIMEOUT_MS, retryDelaysMinutes } from '@sendm8/shared';
 import { LIMITS } from './limits';
 
 /**
@@ -17,7 +18,11 @@ export const site = {
   repoShort: 'github.com/m8team/sendmate',
   deployUrl: 'https://deploy.workers.cloudflare.com/?url=https://github.com/m8team/sendmate',
   license: 'AGPL-3.0',
-  sponsorUrl: 'https://github.com/sponsors/m8team',
+  /**
+   * Where the Sponsor links go. Empty hides them. Restore 'https://github.com/sponsors/m8team' once that GitHub
+   * Sponsors profile exists: until then the link only redirects to the organisation page.
+   */
+  sponsorUrl: '',
   abuseEmail: 'abuse@sendm8.com',
   helloEmail: 'hello@sendm8.com',
   /**
@@ -33,6 +38,9 @@ export const site = {
 } as const;
 
 const MB = 1024 * 1024;
+
+/** 90 → "90m", 120 → "2h". */
+const shortMinutes = (m: number) => (m >= 60 && m % 60 === 0 ? `${m / 60}h` : `${m}m`);
 
 /**
  * Marketing copy quotes these, so they come straight from the limits the Worker enforces
@@ -71,12 +79,22 @@ export const limits = {
   unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
   /** Time the daily digest goes out (24h, UTC). */
   digestHourUtc: LIMITS.digestHourUtc,
-  /** Webhook request timeout, seconds (worker/src/channels/http.ts). */
-  webhookTimeoutSeconds: 5,
+  /** Lists (/l/): people on one list in an account. */
+  subscribersPerList: LIMITS.subscribersPerList,
+  /** Lists: people on a no-account list its owner has confirmed. Signing in lifts it to subscribersPerList. */
+  subscribersPerUnclaimedList: LIMITS.subscribersPerUnclaimedList,
+  /** Lists: sign-ups a no-account list keeps while it waits for its owner to confirm. */
+  subscribersPerUnconfirmedList: LIMITS.subscribersPerUnconfirmedList,
+  /** Lists: people across all of one account's lists. */
+  subscribersPerUser: LIMITS.subscribersPerUser,
+  /** Days a no-account form or list nobody confirms is kept before it's deleted. */
+  pendingFormRetentionDays: LIMITS.pendingFormRetentionDays,
+  /** Webhook request timeout, seconds (packages/shared/src/delivery.ts). */
+  webhookTimeoutSeconds: DELIVERY_TIMEOUT_MS / 1000,
   /** Resend's own free plan, quoted on BYOK copy. Theirs, not ours: check it now and then. */
   resendFreeEmailsPerMonth: 3000,
-  /** Delivery retry schedule (worker/src/pipeline/deliver.ts). */
-  retrySchedule: ['1m', '5m', '30m', '2h', '12h'],
+  /** The wait before each automatic retry of a failed delivery, like "1m" or "2h" (packages/shared/src/delivery.ts). */
+  retrySchedule: retryDelaysMinutes(LIMITS.maxDeliveryAttempts).map(shortMinutes),
 } as const;
 
 export const fmt = {

@@ -29,11 +29,21 @@ export async function sendVerification(env: Env, db: Db, address: { id: string; 
   return result.ok ? "sent" : "send_failed";
 }
 
+/**
+ * The address a token was emailed to, expired or not, while it's still that address's latest token: a
+ * newer link, confirming or declining replaces it. Only its hash is stored, so a token can't be made up.
+ */
+export async function findTokenAddress(db: Db, token: string) {
+  const tokenHash = await sha256Hex(token);
+  return (await db.select().from(emailAddresses).where(eq(emailAddresses.tokenHash, tokenHash)).get()) ?? null;
+}
+
+export const tokenExpired = (address: { tokenSentAt: number | null }, now = Date.now()) => !address.tokenSentAt || now - address.tokenSentAt > VERIFICATION_TTL_MS;
+
 /** The address a live (unexpired) token belongs to, without using the token up. */
 export async function findByToken(db: Db, token: string, now = Date.now()) {
-  const tokenHash = await sha256Hex(token);
-  const address = await db.select().from(emailAddresses).where(eq(emailAddresses.tokenHash, tokenHash)).get();
-  if (!address || !address.tokenSentAt || now - address.tokenSentAt > VERIFICATION_TTL_MS) return null;
+  const address = await findTokenAddress(db, token);
+  if (!address || tokenExpired(address, now)) return null;
   return address;
 }
 

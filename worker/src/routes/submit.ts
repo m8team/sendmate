@@ -10,10 +10,11 @@ import { deleteSubmissionFiles, storeUploads, type StoreResult } from "../files/
 import { LOAD_SHED_SCOPE } from "../lib/usage";
 import { hashIp } from "../lib/crypto";
 import { inboxKey, ownDomain, plusBase, undeliverableDomain } from "../lib/email-address";
-import { clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
+import { asksForJson, clientIp, escapeHtml, hostAllowed, ipNetwork, isLocalHost, parseHttpUrl, requestHost, wantsJson } from "../lib/http";
 import { newId } from "../lib/ids";
 import { decryptSecret } from "../lib/secrets";
-import { siteBlockKeys } from "../lib/site-block";
+import { hostAndParents, siteBlockKeys } from "../lib/site-block";
+import { statusUrl } from "../lib/status-link";
 import { newEndpointsPause } from "../lib/switches";
 import { dayKey, hourKey, monthStartKey } from "../lib/time";
 import { turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
@@ -24,18 +25,20 @@ import { requestLocale, visitorMessage } from "../lib/i18n";
 import { isEmail } from "../pipeline/deliver";
 import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
+import { countRefusal, refusalKind } from "../pipeline/refusals";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
-import { claimZeroSignupHour, claimZeroSignupSlot, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, zeroSignupInserts } from "../pipeline/zero-signup";
+import { isTestFlag, TEST_HEADER, testReport, wouldDeliver, type CaptchaCheck, type TestFacts } from "../pipeline/test-submission";
+import { claimZeroSignupHour, claimZeroSignupSlot, dispatchRetryAt, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, sendOwnerConfirmation, statedSite, zeroSignupInserts } from "../pipeline/zero-signup";
 
 export const submitRoutes = createRouter();
 
 type Ctx = Context<AppEnv>;
 
 /** What Cloudflare puts in `cf.country` for requests from Tor exit nodes. */
-const TOR_COUNTRY = "T1";
+export const TOR_COUNTRY = "T1";
 
-function corsHeaders(c: Ctx, form?: Pick<FormRow, "allowedOrigins"> | null): Record<string, string> {
+export function corsHeaders(c: Ctx, form?: Pick<FormRow, "allowedOrigins"> | null): Record<string, string> {
   const origin = c.req.header("origin");
   const headers: Record<string, string> = { vary: "Origin" };
   if (!origin) return headers;
@@ -59,7 +62,7 @@ submitRoutes.options("/:formId", async (c) => {
     headers: {
       ...corsHeaders(c, form),
       "access-control-allow-methods": "POST, OPTIONS",
-      "access-control-allow-headers": "Content-Type, Accept, X-Requested-With",
+      "access-control-allow-headers": "Content-Type, Accept, X-Requested-With, X-Sendm8-Test",
       "access-control-max-age": "86400",
     },
   });
@@ -76,7 +79,7 @@ submitRoutes.get("/:formId", (c) => {
   });
 });
 
-function safeDecode(value: string): string {
+export function safeDecode(value: string): string {
   try {
     return decodeURIComponent(value);
   } catch {
@@ -84,17 +87,25 @@ function safeDecode(value: string): string {
   }
 }
 
-/** The submitter's email, from `_replyto` or an `email` field, for blocklist checks. */
-function needsChallenge(env: Env, form: FormRow, json: boolean, status: SubmissionStatus, score: number): boolean {
-  // AJAX callers can't follow a redirect to a challenge page; they should use their own Turnstile widget.
-  if (json || status !== "ok" || form.turnstileSecretEnc || !turnstileEnabled(env)) return false;
+/**
+ * Whether this submission goes through sendm8's challenge page first. AJAX callers that ask for JSON can't
+ * follow a redirect to it; they should use their own Turnstile widget. Callers that merely don't ask for
+ * HTML still get the redirect, as they always have: otherwise any bot could skip a form's "always
+ * challenge" setting by leaving out its Accept header.
+ */
+function needsChallenge(env: Env, form: FormRow, request: Request, status: SubmissionStatus, score: number): boolean {
+  if (asksForJson(request) || status !== "ok" || form.turnstileSecretEnc || !turnstileEnabled(env)) return false;
   const mode = form.settings.challenge ?? "suspicious";
   return mode === "always" || (mode === "suspicious" && score >= SUSPICIOUS_SCORE);
 }
 
 submitRoutes.post("/:formId", async (c) => {
-  const json = wantsJson(c.req.raw);
+  // A test (pipeline/test-submission.ts) always answers JSON: with the header from the start, with `_test`
+  // once the body is read.
+  const testHeader = isTestFlag(c.req.header(TEST_HEADER));
+  let json = testHeader || wantsJson(c.req.raw);
   let form: FormRow | undefined;
+  let admitted = false;
 
   try {
     // No submissions through Tor, which Cloudflare reports as the country "T1". The Dec 2026 subscription
@@ -112,6 +123,24 @@ submitRoutes.post("/:formId", async (c) => {
       .trim()
       .toLowerCase()
       .replace(/^([^@]*@.*?)\.+$/, "$1");
+
+    const db = getDb(env);
+    const ip = clientIp(c.req.raw);
+    const ipHash = await hashIp(env.IP_HASH_SECRET, ip);
+    // New no-account endpoints are counted per network: an IPv6 /64 is one "IP" (see ipNetwork).
+    const networkHash = ip && ipNetwork(ip) !== ip ? await hashIp(env.IP_HASH_SECRET, ipNetwork(ip)) : ipHash;
+
+    const [ipBurst, formBurst] = await Promise.all([
+      env.RL_SUBMIT_IP?.limit({ key: `${endpoint}:${ipHash ?? "unknown"}` }),
+      env.RL_SUBMIT_FORM?.limit({ key: endpoint }),
+    ]);
+    if (ipBurst?.success === false || formBurst?.success === false) {
+      throw new SubmitError(429, "rate_limited", "Whoa, slow down. Too many submissions, try again in a minute.");
+    }
+    // Refusals from here on are counted (pipeline/refusals.ts): the limiter, checked before anything else
+    // about the endpoint for this reason, bounds how many there can be.
+    admitted = true;
+
     const zeroSignupEmail = endpoint.includes("@") ? endpoint : null;
     if (zeroSignupEmail && !isEmail(zeroSignupEmail)) {
       throw new SubmitError(404, "form_not_found", "That isn't a valid email endpoint. Use /f/you@example.com or a form ID.");
@@ -145,32 +174,22 @@ submitRoutes.post("/:formId", async (c) => {
       );
     }
 
-    const db = getDb(env);
-    const ip = clientIp(c.req.raw);
-    const ipHash = await hashIp(env.IP_HASH_SECRET, ip);
-    // New no-account endpoints are counted per network: an IPv6 /64 is one "IP" (see ipNetwork).
-    const networkHash = ip && ipNetwork(ip) !== ip ? await hashIp(env.IP_HASH_SECRET, ipNetwork(ip)) : ipHash;
-
-    const [ipBurst, formBurst] = await Promise.all([
-      env.RL_SUBMIT_IP?.limit({ key: `${endpoint}:${ipHash ?? "unknown"}` }),
-      env.RL_SUBMIT_FORM?.limit({ key: endpoint }),
-    ]);
-    if (ipBurst?.success === false || formBurst?.success === false) {
-      throw new SubmitError(429, "rate_limited", "Whoa, slow down. Too many submissions, try again in a minute.");
-    }
-
     const parsed = await parseSubmission(c.req.raw, limits, { uploads: Boolean(env.FILES) });
     const email = submitterEmail(parsed);
+    const test = testHeader || isTestFlag(parsed.special._test);
+    if (test) json = true;
 
     // Email endpoints resolve to their form, or a new unclaimed one that's only created if a submission is stored.
     let formId = endpoint;
     let newZeroSignup: FormRow | undefined;
     if (zeroSignupEmail) {
-      const existing = await db.select().from(forms).where(eq(forms.ownerEmail, zeroSignupEmail)).get();
+      const existing = await db.select().from(forms).where(and(eq(forms.ownerEmail, zeroSignupEmail), eq(forms.kind, "form"))).get();
       newZeroSignup = existing ? undefined : newZeroSignupForm(zeroSignupEmail, now);
       formId = existing?.id ?? newZeroSignup!.id;
     }
-    const sites = siteBlockKeys(c.req.raw);
+    // A `_site` the submission names is a site it claims to come from, like its Referer, so site blocks cover it too.
+    const stated = statedSite(parsed.special._site, new URL(env.APP_URL).hostname);
+    const sites = [...new Set([...siteBlockKeys(c.req.raw), ...(stated ? hostAndParents(stated) : [])])];
 
     // One round trip: the form, this month's usage, any blocklist hit for this IP or email, and load shedding.
     const [formRows, usageRows, blockedRows, shedRows] = await db.batch([
@@ -208,6 +227,8 @@ submitRoutes.post("/:formId", async (c) => {
 
     form = formRows[0] ?? newZeroSignup;
     if (!form) throw new SubmitError(404, "form_not_found", "This form doesn't exist. Check the form's action URL.");
+    // A list takes sign-ups at /l/ (routes/lists.ts), never messages.
+    if (form.kind === "list") throw new SubmitError(404, "form_not_found", `That's a sign-up list. Send sign-ups to ${env.APP_URL}/l/${form.id}.`);
     if (form.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
     if (form.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
     // The same rule for an existing endpoint posted to by its form ID: an unclaimed form whose owner is a
@@ -226,10 +247,12 @@ submitRoutes.post("/:formId", async (c) => {
 
     const submittingHost = requestHost(c.req.raw);
     const strictOrigin = form.settings.strictOrigin ?? true;
+    let originAllowed = true;
     if (form.allowedOrigins.length > 0) {
       // Local dev servers always get through, so a form can be tested before its allowlist is relaxed.
-      const allowed = submittingHost ? isLocalHost(submittingHost) || hostAllowed(submittingHost, form.allowedOrigins) : !strictOrigin;
-      if (!allowed) throw new SubmitError(403, "origin_not_allowed", "This form doesn't accept submissions from this website.");
+      originAllowed = submittingHost ? isLocalHost(submittingHost) || hostAllowed(submittingHost, form.allowedOrigins) : !strictOrigin;
+      // A test reports this instead, with everything else it checks.
+      if (!originAllowed && !test) throw new SubmitError(403, "origin_not_allowed", "This form doesn't accept submissions from this website.");
     }
 
     if (blockedRows.some((row) => row.type === "site")) throw new SubmitError(403, "site_blocked", "Submissions from this website have been blocked.");
@@ -240,9 +263,14 @@ submitRoutes.post("/:formId", async (c) => {
       throw new SubmitError(429, "quota_exceeded", "This form has reached its monthly submission limit.");
     }
 
-    if (form.turnstileSecretEnc) {
+    let captcha: CaptchaCheck = "not_required";
+    // A script can't solve the form's widget, and a test stores and sends nothing, so a test without a token
+    // is reported as missing one rather than refused; a token it does send is checked like any other.
+    if (form.turnstileSecretEnc && test && !parsed.special["cf-turnstile-response"]) captcha = "missing";
+    else if (form.turnstileSecretEnc) {
       const result = await verifyTurnstile(await decryptSecret(env, form.turnstileSecretEnc), parsed.special["cf-turnstile-response"], { remoteIp: ip });
-      if (!result.success) {
+      captcha = result.success ? "passed" : result.unavailable ? "unavailable" : "failed";
+      if (!result.success && !test) {
         if (result.unavailable) throw new SubmitError(503, "captcha_unavailable", "We couldn't check the captcha just now. Please try again.");
         throw new SubmitError(403, "captcha_failed", "Please complete the captcha and try again.");
       }
@@ -252,10 +280,12 @@ submitRoutes.post("/:formId", async (c) => {
       reviewed: form.reviewedAt !== null,
       referrer: c.req.header("referer") ?? null,
       userAgent: c.req.header("user-agent") ?? null,
+      // An owner's word, so only a form in an account can give it.
+      serverPosts: Boolean(form.userId && form.settings.serverPosts),
     });
     // After the spam check, so a honeypot hit still gets its silent fake success instead of a hint.
     const fieldErrors = verdict.drop ? [] : validateFields(parsed);
-    if (fieldErrors.length) throw invalidFields(fieldErrors);
+    if (fieldErrors.length && !test) throw invalidFields(fieldErrors);
 
     let status = verdict.status;
     const reasons = [...verdict.reasons];
@@ -266,12 +296,16 @@ submitRoutes.post("/:formId", async (c) => {
 
     const id = newId();
     const next = resolveRedirect(parsed.special._next ?? parsed.special._redirect, form, submittingHost);
-    const challenge = needsChallenge(env, form, json, status, verdict.score);
+    const challenge = !test && needsChallenge(env, form, c.req.raw, status, verdict.score);
     if (challenge) status = "pending_challenge";
     let pending: string | null = null;
 
-    // Under load, spam isn't worth a D1 write.
-    const store = !verdict.drop && !(shedding && status === "spam");
+    const testFacts: TestFacts | null = test
+      ? { parsed, verdict, status: status as TestFacts["status"], reasons, fieldErrors, origin: { host: submittingHost, allowed: originAllowed }, captcha, next }
+      : null;
+    // Under load, spam isn't worth a D1 write. A test is never stored: it goes through the limits on new
+    // endpoints below only when a real submission like it would be stored and delivered.
+    const store = testFacts ? wouldDeliver(testFacts) : !verdict.drop && !(shedding && status === "spam");
 
     if (store) {
       // Limits on new and waiting endpoints, checked here, after the spam check, so a honeypot hit still gets
@@ -328,6 +362,7 @@ submitRoutes.post("/:formId", async (c) => {
         // An early warning at half the hour's allowance, from the one request that reached it.
         if (opened === Math.floor(limits.zeroSignupFormsPerHour / 2)) alertNewFormsSurge(env, opened, limits.zeroSignupFormsPerHour, hourKey(now));
       }
+      if (testFacts) return await setUpFromTest(c, testFacts, { form, newZeroSignup, networkHash, stated, now });
 
       // Files are only kept for submissions that might be delivered; spam and held ones don't get storage.
       const droppedFiles = [...parsed.droppedFiles];
@@ -373,7 +408,7 @@ submitRoutes.post("/:formId", async (c) => {
               country: (c.req.raw.cf?.country as string | undefined) ?? null,
               userAgent: c.req.header("user-agent")?.slice(0, 300) ?? null,
               referrer: c.req.header("referer")?.slice(0, 500) ?? null,
-              special: pickSpecial(parsed.special),
+              special: { ...pickSpecial(parsed.special), ...(stated ? { _site: stated } : {}) },
               spamReasons: reasons,
               ...(droppedFiles.length ? { droppedFiles } : {}),
               ...fileMeta,
@@ -381,6 +416,8 @@ submitRoutes.post("/:formId", async (c) => {
             },
             spamScore: verdict.score,
             status,
+            // Queued for the retry cron now, in case the dispatch below is cut off (dispatchRetryAt).
+            retryAt: dispatchRetryAt(form!, status, now),
             createdAt: now,
           }),
           db
@@ -398,7 +435,7 @@ submitRoutes.post("/:formId", async (c) => {
           // Two first submissions to a new email endpoint (a double-click, a retry) race to create its form,
           // and the owner address is unique, so the loser's insert fails. Its submission belongs in the
           // winner's form: store it there instead of failing the visitor.
-          const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(eq(forms.ownerEmail, newZeroSignup.ownerEmail!)).get() : undefined;
+          const winner = newZeroSignup && isOwnerConflict(error) ? await db.select().from(forms).where(and(eq(forms.ownerEmail, newZeroSignup.ownerEmail!), eq(forms.kind, "form"))).get() : undefined;
           if (!winner || uploads.files.length) throw error;
           if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
           if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
@@ -418,18 +455,25 @@ submitRoutes.post("/:formId", async (c) => {
       // Read before dispatch runs, since dispatch may send the confirmation and move its timestamp.
       if (status === "ok") pending = await pendingConfirmationNote(env, form, now);
       if (status === "ok") {
-        c.executionCtx.waitUntil(dispatchStored(env, form, id, c.req.header("referer") ?? null).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
+        // A page with `Referrer-Policy: no-referrer` sends no Referer, but a browser still sends Origin with a
+        // cross-site post: that is a page too, not a script, and it names the site just as well.
+        const pageAddress = c.req.header("referer") ?? c.req.header("origin") ?? null;
+        c.executionCtx.waitUntil(dispatchStored(env, form, id, { referrer: pageAddress, userAgent: c.req.header("user-agent") ?? null, site: stated }).catch((error) => captureError(env, error, { where: "dispatch", formId, submissionId: id })));
       }
       if (newZeroSignup) alertFormCreated(env, newZeroSignup, { ownerEmail: newZeroSignup.ownerEmail, endpoint: "email", site: submittingHost });
       if (status === "held") alertSubmissionHeld(env, form, reasons);
     }
 
+    if (testFacts) return c.json(testReport(testFacts, null), 200, corsHeaders(c, form));
     if (challenge) return c.redirect(new URL(`/c/${id}`, env.APP_URL).toString(), 303);
-    return success(c, form, id, next, pending);
-  } catch (error) {
-    if (error instanceof SubmitError) return failure(c, json, form, error);
-    c.executionCtx.waitUntil(captureError(c.env, error, { where: "submit", formId: form?.id }));
-    return failure(c, json, form, new SubmitError(500, "internal_error", "Something went wrong on our end. Please try again."));
+    // Whoever posts as JSON to a form that waits (in practice the assistant that set it up) can check on it.
+    const statusLink = pending && json ? await statusUrl(env, form.id, now) : null;
+    return success(c, form, id, next, pending, statusLink);
+  } catch (caught) {
+    if (!(caught instanceof SubmitError)) c.executionCtx.waitUntil(captureError(c.env, caught, { where: "submit", formId: form?.id }));
+    const error = caught instanceof SubmitError ? caught : new SubmitError(500, "internal_error", "Something went wrong on our end. Please try again.");
+    if (admitted) c.executionCtx.waitUntil(countRefusal(c.env, error.code, refusalKind(c.req.raw.headers)));
+    return failure(c, json, form, error);
   }
 });
 
@@ -462,7 +506,7 @@ export function viaLabel(value: string | undefined): string | null {
  * `_next` may only point at an allowed origin, or (when unrestricted) back to the site that
  * submitted, so sendm8 can't be abused as an open redirect. The owner-configured URL is trusted.
  */
-function resolveRedirect(next: string | undefined, form: FormRow, submittingHost: string | null): string | undefined {
+export function resolveRedirect(next: string | undefined, form: FormRow, submittingHost: string | null): string | undefined {
   const url = parseHttpUrl(next);
   if (url) {
     const host = url.hostname.toLowerCase();
@@ -481,9 +525,66 @@ export function thanksUrl(appUrl: string, referer: string | undefined): string {
   return thanks.toString();
 }
 
-function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: string | null): Response {
+/**
+ * Finishes a test that a real submission like it would be delivered. It has passed the limits on new
+ * endpoints, so it opens a new email endpoint (the form alone, with no message) and asks the owner to
+ * confirm, as a first real submission would, then reports.
+ */
+async function setUpFromTest(
+  c: Ctx,
+  facts: TestFacts,
+  opts: { form: FormRow; newZeroSignup?: FormRow; networkHash: string | null; stated: string | null; now: number },
+): Promise<Response> {
+  const env = c.env;
+  const db = getDb(env);
+  let form = opts.form;
+  let created = false;
+  if (opts.newZeroSignup) {
+    // The language to write to the owner in, decided as a first real submission decides it.
+    const locale = detectLocale({
+      texts: Object.entries(facts.parsed.fields).flatMap(([name, value]) => [name, ...[value].flat()]),
+      ownerEmail: form.ownerEmail,
+      referrer: c.req.header("referer"),
+      acceptLanguage: c.req.header("accept-language"),
+    });
+    form.settings = { ...form.settings, locale: locale ?? DEFAULT_LOCALE };
+    try {
+      await db.batch((await zeroSignupInserts(db, form)) as BatchList);
+      created = true;
+    } catch (error) {
+      // As with a real submission, a request at the same moment may have opened this endpoint first.
+      const winner = isOwnerConflict(error) ? await db.select().from(forms).where(and(eq(forms.ownerEmail, form.ownerEmail!), eq(forms.kind, "form"))).get() : undefined;
+      if (!winner) throw error;
+      if (winner.status === "disabled") throw new SubmitError(410, "form_disabled", "This form has been disabled.");
+      if (winner.status === "paused") throw new SubmitError(423, "form_paused", "This form isn't accepting submissions right now.");
+      await Promise.all([releaseZeroSignupSlot(env, opts.networkHash, opts.now), releaseZeroSignupHour(env, opts.now)]);
+      form = winner;
+    }
+  }
+
+  const waiting = form.status === "pending_confirmation" && Boolean(form.ownerEmail);
+  const note = waiting ? await pendingConfirmationNote(env, form, opts.now, { test: true }) : null;
+  if (waiting) {
+    const pageAddress = c.req.header("referer") ?? c.req.header("origin") ?? null;
+    const origin = { referrer: pageAddress, userAgent: c.req.header("user-agent") ?? null, site: opts.stated };
+    c.executionCtx.waitUntil(sendOwnerConfirmation(env, form, origin).catch((error) => captureError(env, error, { where: "test-confirmation", formId: form.id })));
+  }
+  if (created) alertFormCreated(env, form, { ownerEmail: form.ownerEmail, endpoint: "email", site: facts.origin.host });
+  const state = waiting
+    ? { status: "pending" as const, created, note, statusUrl: await statusUrl(env, form.id, opts.now) }
+    : { status: "active" as const, created, note: null, statusUrl: null };
+  return c.json(testReport(facts, state), 200, corsHeaders(c, form));
+}
+
+function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: string | null, statusLink: string | null): Response {
   if (wantsJson(c.req.raw)) {
-    const body: SubmitSuccess = { ok: true, id, ...(next ? { next } : {}), ...(pending ? { pending: "confirmation" as const, message: pending } : {}) };
+    const body: SubmitSuccess = {
+      ok: true,
+      id,
+      ...(next ? { next } : {}),
+      ...(pending ? { pending: "confirmation" as const, message: pending } : {}),
+      ...(statusLink ? { status_url: statusLink } : {}),
+    };
     return c.json(body, 200, corsHeaders(c, form));
   }
   if (next) return c.redirect(next, 303);
@@ -493,7 +594,7 @@ function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pe
   return c.redirect(thanks.toString(), 303);
 }
 
-function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError): Response {
+export function failure(c: Ctx, json: boolean, form: FormRow | undefined, error: SubmitError): Response {
   // Visitors' browsers say which language they read; scripts and agents send no Accept-Language and get English.
   const locale = requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
   const fields = error.fields.map((f) => ({ ...f, message: visitorMessage(locale, f.code, error.params, f.message) }));
@@ -522,7 +623,7 @@ ${back ? `<div class="actions">${pageLink(t.goBack, back.toString())}</div>` : "
 const retryAfter = (error: SubmitError): Record<string, string> => (error.retryAfter ? { "retry-after": String(error.retryAfter) } : {});
 
 /** The insert lost a race for an email endpoint: another request created the form for that owner address first. */
-function isOwnerConflict(error: unknown): boolean {
+export function isOwnerConflict(error: unknown): boolean {
   const text = (e: unknown): string => (e instanceof Error ? `${e.message} ${text(e.cause)}` : "");
   return /UNIQUE constraint failed: forms\.owner_email/.test(text(error));
 }

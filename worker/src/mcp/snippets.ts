@@ -1,5 +1,5 @@
 /**
- * Contact form code for the MCP `get_form_snippet` tool. The wording, honeypot and fetch handling follow
+ * Contact form code for the MCP `get_form_snippet` tool, and sign-up list code for `get_list_snippet`. The wording, honeypot and fetch handling follow
  * the site's guides (web/src/config/guides/platforms.ts) and /llms.txt (web/src/lib/llms-docs.ts), so
  * an agent gets the same code a person would copy from the docs.
  */
@@ -347,8 +347,9 @@ export function buildSnippet(input: SnippetInput, origin: string, limits: Limits
   const notes: string[] = [];
   if (input.isEmail) {
     notes.push(
-      `The first submission emails ${input.target} a one-time confirmation link. That message, and anything that arrives meanwhile, is stored and delivered once the link is clicked; after that, submissions arrive straight away. Until then a JSON success also has \`"pending": "confirmation"\`.`,
-      `Before you finish, send one test submission to the endpoint so the confirmation email goes out. Then end your reply to the user with this step, in plain words: open the email from sendm8 titled "Confirm form submissions" at ${input.target} (check spam too), click "Confirm and deliver", then "Yes, deliver them". Nothing reaches them until they do, and many owners never notice the email otherwise.`,
+      `The first submission emails ${input.target} a one-time confirmation link. That message, and anything that arrives meanwhile, is stored and delivered once the link is clicked; after that, submissions arrive straight away. Until then a JSON success also has \`"pending": "confirmation"\` and a \`status_url\`.`,
+      `Before you finish, send one test submission to the endpoint with \`Accept: application/json\` and \`"_test": 1\` so the confirmation email goes out: a test sets the form up but isn't stored or delivered, so no test message lands in the owner's inbox. Its JSON answer has \`outcome\`: \`"waiting"\` for a new endpoint, or \`"refused"\`, \`"held"\` or \`"spam"\` with a \`message\` saying why nothing was set up. Put the site's domain in a \`_site\` field (like \`yourstudio.com\`): a script sends no page address, so otherwise the email can't say which site the form is for. Then end your reply to the user with this step, in plain words: open the email from sendm8 titled "Confirm form submissions" at ${input.target} (check spam too), click "Confirm and deliver", then "Yes, deliver them". Nothing reaches them until they do, and many owners never notice the email otherwise.`,
+      `To see whether they've confirmed, GET the \`status_url\` from the test's response instead of posting again. It returns \`{ "status": "pending" | "active" | "declined", "confirmation_sent_at", "can_resend_at", "confirmation_bounced" }\`. While it's "pending", remind them to click the link in their inbox, then check again. If \`confirmation_bounced\` is true, the address can't receive mail: ask the user for the right one. It works for that form only, for 7 days.`,
       `${input.target} must be the site owner's own address: it is where submissions are delivered. sendm8 is not an API for emailing other people (no receipts, invitations or password resets), and throwaway (yopmail, mailinator…) or reserved (example.com, *.test…) domains are refused.`,
       `Limits: a no-account endpoint keeps up to ${limits.submissionsPerUnclaimedFormPerMonth.toLocaleString("en-US")} submissions a month and delivers by email. Signing in at ${origin}/app with the same address moves the form into an account: ${limits.submissionsPerFormPerMonth.toLocaleString("en-US")} a month, a dashboard inbox, and Discord, Slack, Telegram or webhook delivery.`,
     );
@@ -375,5 +376,88 @@ export function buildSnippet(input: SnippetInput, origin: string, limits: Limits
     .join("\n\n");
 
   const markdown = `## sendm8 contact form: ${input.framework}\n\nEndpoint: ${endpoint}\n\n${code}\n\n### Notes\n\n${notes.map((n) => `- ${n}`).join("\n")}\n\nFull docs: ${docsUrl}`;
+  return { endpoint, markdown };
+}
+
+export interface ListSnippetInput {
+  /** Already validated: an email address or a list id, safe to put in a URL, attribute or string literal. */
+  target: string;
+  isEmail: boolean;
+  /** What the person agrees to, sent as `_consent`. Plain text; it's escaped here. */
+  consent?: string;
+}
+
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * A sign-up form for a sendm8 list (`/l/`), for the MCP `get_list_snippet` tool: plain HTML that works
+ * without JavaScript, and a script that posts it with fetch and shows the person's place on the list. It
+ * follows the "Sign-up lists" docs (web/src/components/docs/sections/Lists.astro).
+ */
+export function buildListSnippet(input: ListSnippetInput, origin: string, limits: Limits, warning?: string): Snippet {
+  const endpoint = `${origin}/l/${input.target}`;
+  const docsUrl = `${origin}/docs/lists.md`;
+  const consent = input.consent
+    ? `\n  <label>\n    <input type="checkbox" name="_consent" value="${escapeHtml(input.consent)}" required>\n    ${escapeHtml(input.consent)}\n  </label>`
+    : "";
+  const code = `<form id="signup-form" action="${endpoint}" method="POST">
+  <label>Your email <input name="email" type="email" required></label>${consent}
+  <!-- Honeypot: people never see it, bots fill it in -->
+  ${HONEYPOT_HTML}
+  <button>Sign up</button>
+</form>
+
+<script>
+  const form = document.querySelector("#signup-form");
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const res = await fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { Accept: "application/json" },
+      });
+      const result = await res.json();
+      if (result.ok) {
+        form.replaceWith(\`You're number \${result.position.toLocaleString()} on the list.\`);
+        return;
+      }
+      alert(result.error.message);
+    } catch {
+      alert("Couldn't sign you up, please try again.");
+    }
+    button.disabled = false;
+  });
+</script>`;
+
+  const notes: string[] = [
+    `sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Don't tell the user it will, and don't build a confirmation step around it. To write to the list, the owner exports it as CSV from the dashboard (${origin}/app) and imports it into their own email tool, which sends the emails and handles unsubscribes.`,
+  ];
+  if (input.isEmail) {
+    notes.push(
+      `${input.target} must be the site owner's own address: it owns the list, and only it is ever emailed. The first sign-up creates the list and emails ${input.target} one confirmation link. Sign-ups are kept while it waits, up to ${limits.subscribersPerUnconfirmedList.toLocaleString("en-US")}; past that, new ones get 429 list_waiting.`,
+      `Before you finish, send one test sign-up to the endpoint with \`Accept: application/json\`, the owner's own address in \`email\`, and the site's domain in \`_site\` (like \`yourstudio.com\`) so the confirmation email can say which site the list is for. Then end your reply to the user with this step, in plain words: open the email from sendm8 titled "Confirm your sign-up list" at ${input.target} (check spam too), click "Confirm the list", then "Yes, it's mine". Until they do, the list has no public count. The test sign-up stays on the list as number 1, and they can remove it once they've signed in.`,
+      `To see whether they've confirmed, GET the \`status_url\` from the test's response instead of signing up again. Its \`status\` turns from "pending" to "active".`,
+      `Limits: a no-account list holds ${limits.subscribersPerUnclaimedList.toLocaleString("en-US")} people once confirmed. Signing in at ${origin}/app with the same address moves it into an account (${limits.subscribersPerList.toLocaleString("en-US")} per list), and is how the owner sees, removes and exports people.`,
+    );
+  } else {
+    notes.push(
+      `List ${input.target} was created in the dashboard (${origin}/app), so there is no confirmation step. If it has allowed domains, add every address the site runs on (including previews), or sign-ups get a 403. It holds up to ${limits.subscribersPerList.toLocaleString("en-US")} people.`,
+    );
+  }
+  notes.push(
+    `Responses: with \`Accept: application/json\`, a success is \`{ "ok": true, "position": 1204, "count": 1204 }\`: \`position\` is the person's place on the list, \`count\` how many are on it. A repeat sign-up from the same inbox is a success that returns its original position. A failure is \`{ "ok": false, "error": { "code": "…", "message": "…" } }\` with a 4xx/5xx status, and \`error.message\` can be shown as it is. Without JavaScript, the browser lands on sendm8's thank-you page showing the person's place; add a hidden \`_next\` field to send them to a page on the site instead.`,
+    `\`GET ${endpoint}/count\` returns \`{ "ok": true, "count": 1204 }\` for showing how many have signed up. Any site can read it, and it's cached for 60 seconds.${input.isEmail ? " It returns 404 until the owner confirms the list." : ""}`,
+    `A list keeps the address, a \`name\` field if there is one, up to 10 other fields and the \`_consent\` text with the time, page and a hash of the IP address. There's no public "remove me" link: people ask the owner, who removes them in the dashboard.`,
+  );
+  if (input.isEmail && input.target === PLACEHOLDER_EMAIL) {
+    notes.unshift(`Replace ${PLACEHOLDER_EMAIL} with the site owner's own address before shipping. Ask the user for it if you don't know it.`);
+  }
+  if (warning) notes.unshift(warning);
+
+  const fence = code.includes("```") ? "````" : "```";
+  const markdown = `## sendm8 sign-up list\n\nEndpoint: ${endpoint}\n\n### HTML form with fetch\n\n\`signup.html\`\n\n${fence}html\n${code}\n${fence}\n\n### Notes\n\n${notes.map((n) => `- ${n}`).join("\n")}\n\nFull docs: ${docsUrl}`;
   return { endpoint, markdown };
 }

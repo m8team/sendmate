@@ -161,17 +161,17 @@ export const vsContent: VsContent[] = [
   },
   {
     slug: 'getform',
-    description: `Getform is now Forminit: 1 form and 100 submissions free. sendm8 gives up to ${forms} forms with ${perForm} submissions each, plus free webhooks, Slack and Discord.`,
-    intro: `Getform is now called Forminit. Its free plan has one form and 100 submissions a month, with webhooks, Slack, Discord and CSV export on Pro. sendm8 gives you up to ${forms} forms with ${perForm} submissions a month each, and includes chat apps, webhooks and export free.`,
+    description: `Getform is now Forminit: 1 form and 250 submissions a month free. sendm8 gives up to ${forms} forms with ${perForm} submissions each, and needs no account to start.`,
+    intro: `Getform is now called Forminit. Its free plan has one form and 250 submissions a month, with webhooks, Slack, Discord, Zapier and CSV export. sendm8 gives you up to ${forms} forms with ${perForm} submissions a month each, adds Telegram and JSON export, and works without an account.`,
     highlights: [
-      `Up to ${forms} forms at ${perForm} submissions a month each, against Forminit’s 1 form and 100 submissions.`,
-      'Webhooks, Discord, Slack and Telegram free and unlimited. Forminit keeps integrations for Pro.',
+      `Up to ${forms} forms at ${perForm} submissions a month each, against Forminit’s 1 form and 250 submissions.`,
+      'Webhooks, Discord, Slack and Telegram, all free. Forminit’s free plan has webhooks, Slack and Discord; its pricing doesn’t list Telegram.',
       'CSV and JSON export free, and no account needed to start.',
     ],
     pickThemIf: [
       'You want an unlimited submission archive on a free plan without managing retention yourself, and one form is enough.',
       'You need larger uploads per submission: Forminit allows up to 25 MB per submission, more than sendm8’s ' + limits.submissionUploadMb + ' MB.',
-      'You want Google Sheets or Zapier integrations out of the box, and are happy to pay for Pro.',
+      'You want Zapier on a free plan, or Google Sheets on Pro.',
     ],
     switching: {
       intro: 'Old getform.io endpoints still work on Forminit, so you can switch whenever suits you. Change the action URL; plain field names carry over as they are.',

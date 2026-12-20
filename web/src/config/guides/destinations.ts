@@ -1,5 +1,6 @@
 import { LIMITS } from '../limits';
 import { limits, site } from '../site';
+import { samplePayloadJson } from '../webhookSample';
 import type { Guide } from './types';
 
 /** Channels need a dashboard form, so these guides use a form id rather than an email address. */
@@ -165,21 +166,7 @@ export const destinationGuides: Guide[] = [
       { h2: 'What your endpoint receives' },
       { p: 'A <code>POST</code> with a JSON body. Your field names are kept as they are in <code>data</code>:' },
       {
-        code: `
-{
-  "event": "submission.created",
-  "id": "01K53N7XQ2R8M4DE7Q2K9F4X3M",
-  "tracking": "SM8 7Q2K 9F4X 3M",
-  "created_at": "2026-09-14T15:42:07Z",
-  "form": { "id": "k3x9q2m7ab", "name": "Studio contact" },
-  "data": {
-    "name": "Alex Moreno",
-    "email": "alex@moreno.dev",
-    "message": "Hiya! Are you free for a quick project in October?"
-  },
-  "files": [],
-  "spam": { "score": 0.04, "verdict": "ok" }
-}`,
+        code: samplePayloadJson,
         lang: 'json',
         filename: 'POST body',
       },
@@ -206,7 +193,7 @@ export function verifySendm8(rawBody, header, secret) {
       },
       { p: 'Check the signature against the raw body, before any JSON parsing changes it. The <a href="/docs/webhooks/">webhook docs</a> have a complete handler.' },
       { h2: 'Retries and duplicates' },
-      { p: `Answer with any 2xx within ${limits.webhookTimeoutSeconds} seconds, and do slow work after responding. On an error or timeout, sendm8 tries again after ${retries}. Each retry carries a fresh timestamp and signature, so use the submission <code>id</code> to skip anything you’ve already handled.` },
+      { p: `Answer with any 2xx within ${limits.webhookTimeoutSeconds} seconds, and do slow work after responding. On a <code>408</code>, <code>429</code> or <code>5xx</code>, a timeout or a network error, sendm8 tries again after ${retries}. Each retry carries a fresh timestamp and signature, so use the submission <code>id</code> (also in the <code>X-Sendm8-Delivery</code> header) to skip anything you’ve already handled.` },
       { h2: 'No-code tools' },
       { p: 'Services such as Zapier, Make and n8n give you a “catch hook” URL. Paste it in as the webhook and map the <code>data</code> fields to the next step. Most of those tools can’t check the signature, so treat their URL like a password.' },
       { p: `Spam is filtered before delivery, so your endpoint only sees submissions that passed the honeypot, rate limits, spam scoring and AI check. The same submission can go to email and chat channels too: a form can have up to ${LIMITS.maxChannelsPerForm} channels.` },

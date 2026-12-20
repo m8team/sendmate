@@ -7,7 +7,7 @@ import { securityHeaders, withSecurityHeaders } from "./lib/security-headers";
 import { captureError, scrubPath } from "./ops/errors";
 import { renderPage, stamp } from "./pages/layout";
 import { apiRoutes } from "./routes/api";
-import { appShellRoutes } from "./routes/app-shell";
+import { appShellRoutes, listShellRoutes } from "./routes/app-shell";
 import { challengeRoutes } from "./routes/challenge";
 import { clientErrorRoutes } from "./routes/client-errors";
 import { confirmRoutes } from "./routes/confirm";
@@ -17,7 +17,11 @@ import { fileRoutes } from "./routes/files";
 import { mcpRoutes } from "./routes/mcp";
 import { pageRoutes } from "./routes/pages";
 import { reportRoutes } from "./routes/report";
+import { statusRoutes } from "./routes/status";
+import { listRoutes } from "./routes/lists";
 import { submitRoutes } from "./routes/submit";
+import { unsubscribeRoutes } from "./routes/unsubscribe";
+import { verdictRoutes } from "./routes/verdict";
 import { webhookRoutes } from "./routes/webhooks";
 import { signInPage } from "./routes/sign-in";
 import { markdownOrPage } from "./routes/markdown";
@@ -50,13 +54,20 @@ app.route("/api/webhooks", webhookRoutes);
 app.route("/api", apiRoutes);
 // Public MCP server for coding agents: no auth, no cookies, open CORS (routes/mcp.ts).
 app.route("/mcp", mcpRoutes);
+// A form's private status link (routes/status.ts). Two path segments, so it never meets a form endpoint.
+app.route("/f/status", statusRoutes);
 app.route("/f", submitRoutes);
+// Sign-up lists (routes/lists.ts): sendm8 stores who signed up and never emails them.
+app.route("/l", listRoutes);
 app.route("/c", challengeRoutes);
 app.route("/confirm", confirmRoutes);
 app.route("/language", languageRoutes);
+app.route("/unsubscribe", unsubscribeRoutes);
+app.route("/verdict", verdictRoutes);
 app.route("/files", fileRoutes);
 app.route("/report", reportRoutes);
 app.route("/app/forms", appShellRoutes);
+app.route("/app/lists", listShellRoutes);
 app.get("/app/sign-in", signInPage);
 app.get("/app/sign-in/", signInPage);
 // Home and docs answer Accept: text/markdown with the Markdown docs (routes/markdown.ts).

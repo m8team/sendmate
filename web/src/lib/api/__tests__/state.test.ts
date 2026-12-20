@@ -3,7 +3,7 @@ import { LIMITS } from '@sendm8/shared';
 import { ApiRequestError } from '../client';
 import { MAX_READ_IDS, countUnread, forgetForm, getUnreadCache, isRead, markRead, readIds, setUnreadCache } from '../readState';
 import { FORMS_CHANGED, UNREAD_CHANGED, announceFormsChanged, announceUnread, cached, invalidate, loadEmailSettings, loadForms, loadMe, loadStats, unreadFor } from '../store';
-import { SIGN_IN_PATH, SUSPENDED_PATH, formIdFromPath, guardSession, initials, nextFromSearch, safeNext, signInUrl } from '../session';
+import { SIGN_IN_PATH, SUSPENDED_PATH, formIdFromPath, formPath, guardSession, initials, kindFromPath, nextFromSearch, pathForKind, safeNext, signInUrl } from '../session';
 import { json, mockFetch, stubStorage, stubWindow } from './helpers';
 
 beforeEach(() => {
@@ -114,6 +114,12 @@ describe('store', () => {
       expect(calls).toHaveLength(0);
     });
 
+    it('is zero for a list, without asking', async () => {
+      const { calls } = mockFetch();
+      await expect(unreadFor({ id: 'l1', kind: 'list', lastSubmissionAt: 100 })).resolves.toEqual({ last: null, count: 0, more: false });
+      expect(calls).toHaveLength(0);
+    });
+
     it('uses the cache while nothing new has arrived', async () => {
       stubStorage();
       setUnreadCache('f1', { last: 100, count: 7, more: false });
@@ -190,6 +196,19 @@ describe('session', () => {
     expect(formIdFromPath('/app/forms/K3X9Q2M7AB')).toBeNull();
     expect(formIdFromPath('/app/forms/k3x9q2m7ai')).toBeNull();
     expect(formIdFromPath('/app')).toBeNull();
+    expect(formIdFromPath('/app/lists/k3x9q2m7ab/settings')).toBe('k3x9q2m7ab');
+    expect(formIdFromPath('/app/lists/_/')).toBeNull();
+  });
+
+  it('keeps a list’s pages under /app/lists and a form’s under /app/forms', () => {
+    expect(kindFromPath('/app/lists/k3x9q2m7ab')).toBe('list');
+    expect(kindFromPath('/app/forms/k3x9q2m7ab')).toBe('form');
+    expect(formPath({ id: 'k3x9q2m7ab', kind: 'list' })).toBe('/app/lists/k3x9q2m7ab');
+    expect(formPath({ id: 'k3x9q2m7ab' })).toBe('/app/forms/k3x9q2m7ab');
+    expect(pathForKind('/app/forms/k3x9q2m7ab/settings', 'list')).toBe('/app/lists/k3x9q2m7ab/settings');
+    expect(pathForKind('/app/lists/k3x9q2m7ab', 'form')).toBe('/app/forms/k3x9q2m7ab');
+    expect(pathForKind('/app/lists/k3x9q2m7ab', 'list')).toBeNull();
+    expect(pathForKind('/app/forms/k3x9q2m7ab', 'form')).toBeNull();
   });
 
   it('makes initials', () => {

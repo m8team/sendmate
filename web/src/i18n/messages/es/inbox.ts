@@ -72,6 +72,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: 'Volver a la bandeja de entrada',
     refreshFailed: (v: { reason: string }) => `No se pudo actualizar: ${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `No se pudieron cargar más: ${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `No se pudo abrir el envío enlazado: ${v.reason}`,
   },
 
   keys: { move: 'moverse', open: 'abrir', star: 'destacar', select: 'seleccionar', search: 'buscar' },

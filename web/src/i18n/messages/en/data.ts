@@ -26,6 +26,7 @@ export const data = {
   /** Why a delivery didn't happen. Lower case: it follows "Not sent: " or similar in the delivery list. */
   deliveryError: {
     recipient_removed: 'the address was removed from your account',
+    channel_disabled: 'the channel was turned off before the digest went out',
     recipient_unverified: 'the address hasn’t been verified yet',
     byok_key_rejected: 'Resend rejected your API key, so it waits for the digest',
     instant_limit_reached: 'today’s instant emails were used up, so it waits for the digest',

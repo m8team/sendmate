@@ -3,6 +3,9 @@ import type { Limits } from "./limits";
 
 export type FormStatus = "active" | "paused" | "pending_confirmation" | "disabled";
 
+/** A form takes submissions at `/f/`; a list takes sign-ups at `/l/` and never emails the people on it. */
+export type FormKind = "form" | "list";
+
 export type SubmissionStatus = "ok" | "spam" | "held" | "pending_challenge";
 
 export type FieldValue = string | string[];
@@ -22,10 +25,20 @@ export interface FormSettings {
   /** Ask Workers AI to double-check submissions that passed the heuristics. On for forms created from now on. */
   aiSpamScoring?: boolean;
   /**
+   * The owner's server or app posts to this form, so a post without a browser's user agent or page address
+   * isn't a sign of spam (`no_browser`). Off by default; only a form in an account can turn it on.
+   */
+  serverPosts?: boolean;
+  /**
    * The language emails to the owner are written in, while the form isn't in an account. Detected from its
    * first real submission (see i18n/detect.ts); the owner can change it from the confirm page.
    */
   locale?: Locale;
+  /**
+   * When a notification first showed this no-account form's owner what signing in adds, on the first message
+   * that looked like a visitor's rather than their own test (worker pipeline/claim-invite.ts). Shown once.
+   */
+  claimInviteAt?: number;
 }
 
 export interface SubmissionMeta {
@@ -80,6 +93,69 @@ export interface SubmitSuccess {
   pending?: "confirmation";
   /** Plain-English explanation to go with `pending`. */
   message?: string;
+  /**
+   * With `pending`, in JSON responses: a private link that answers whether the owner has confirmed yet
+   * (`GET`, JSON). It works for this form only, for 7 days.
+   */
+  status_url?: string;
+}
+
+/**
+ * The answer to a test submission (`_test=1`, or the header `X-Sendm8-Test: 1`): what a real submission
+ * exactly like it would get, with nothing stored, delivered or counted. A test to a new email endpoint
+ * still opens it and emails its owner the confirmation link, as a first real submission would.
+ */
+export interface SubmitTestReport {
+  ok: true;
+  test: true;
+  stored: false;
+  /**
+   * What a real submission like this would get: `delivered` (the form is active), `waiting` (stored until
+   * the owner confirms), `held` or `spam` (stored, not delivered), or `refused` (see `errors`, `origin`, `captcha`).
+   */
+  outcome: "delivered" | "waiting" | "held" | "spam" | "refused";
+  /** Plain-English summary of the outcome and what to do next. */
+  message: string;
+  /** Only with outcome `delivered` or `waiting`: whether the form is active or waits for its owner to confirm. */
+  form_status?: "active" | "pending";
+  /** This test opened a new email endpoint. */
+  created?: true;
+  /** As in SubmitSuccess, while the form waits for its owner to confirm. */
+  pending?: "confirmation";
+  status_url?: string;
+  /** Where a real submission would be redirected (`_next`, or the form's own redirect URL). */
+  next?: string;
+  /** What the spam checks made of this submission. Workers AI's check, which follows on an active form, isn't run. */
+  spam: { verdict: "delivered" | "held" | "spam"; score: number; reasons: string[] };
+  /** Special fields sendm8 acted on (`_subject`, `_replyto` or an alias of it, `_next`…). */
+  special_fields: string[];
+  /** Fields that look special but sendm8 ignores (`_captcha`, `g-recaptcha-response`…), so they aren't stored either. */
+  ignored_fields: string[];
+  /** The address a notification's Reply-To would be: `_replyto` (or `reply_to`, `replyTo`), else a valid `email` field. */
+  reply_to: string | null;
+  /** The site the request names (Origin, else Referer), and whether this form accepts posts from it. */
+  origin: { host: string | null; allowed: boolean };
+  /** The form's own Turnstile check: not required, or what this request's `cf-turnstile-response` token did. */
+  captcha: "not_required" | "missing" | "passed" | "failed" | "unavailable";
+  /** Field validation errors a real submission would be refused for. */
+  errors: SubmitFieldError[];
+}
+
+/** The JSON answer to a sign-up to a list (`POST /l/<id>`). A repeat sign-up gets the same `position` as the first. */
+export interface ListSignUpSuccess {
+  ok: true;
+  /** Set for a test sign-up (`_test=1`, or the header `X-Sendm8-Test: 1`): nobody was added, and `position` is the place a real one would get. */
+  test?: true;
+  /** The person's place on the list: 1 for the first sign-up, then one past the highest place on it. */
+  position: number;
+  /** How many people are on the list now. */
+  count: number;
+  next?: string;
+  /** Set while the list waits for its owner to confirm: the sign-up is kept all the same. */
+  pending?: "confirmation";
+  message?: string;
+  /** With `pending`: a private link that answers whether the owner has confirmed (`GET`, JSON), for 7 days. */
+  status_url?: string;
 }
 
 /** A problem with one submitted field, e.g. an `email` that isn't an email address. */
@@ -107,8 +183,10 @@ export interface Page<T> {
 export interface FormDto {
   id: string;
   name: string;
+  /** "list" for a sign-up list (`/l/`), whose people are under `/api/lists/:id/subscribers`. Missing from older Workers: treat as "form". */
+  kind?: FormKind;
   status: FormStatus;
-  /** The URL to put in a form's `action`. */
+  /** The URL to put in a form's `action`: `/f/<id>` for a form, `/l/<id>` for a list. */
   endpoint: string;
   allowedOrigins: string[];
   redirectUrl: string | null;
@@ -116,14 +194,34 @@ export interface FormDto {
   flaggedReason: string | null;
   /** Whether the form verifies its own Turnstile widget. */
   turnstileConfigured: boolean;
-  /** `/f/you@example.com` style endpoint, for forms that started as zero-signup. */
+  /** `/f/you@example.com` (or `/l/` for a list) style endpoint, for forms that started as zero-signup. */
   emailEndpoint: string | null;
+  /** Lists only: how many people are on it. */
+  subscriberCount?: number;
   createdAt: number;
   submissionsThisMonth: number;
   monthlyLimit: number;
   lastSubmissionAt: number | null;
   /** Folder counts. Only included on `GET /api/forms/:id`. */
   counts?: FolderCounts;
+}
+
+/** One person on a list, as its owner sees them. The hashed IP stays in the Worker. */
+export interface SubscriberDto {
+  id: string;
+  /** The address as they typed it. */
+  email: string;
+  name: string | null;
+  /** Other fields the sign-up form sent. */
+  fields: Record<string, string>;
+  /** Their place on the list: 1 for the first sign-up. */
+  position: number;
+  /** When they signed up (epoch ms), the time of their consent. */
+  createdAt: number;
+  /** What the page said they agreed to (`_consent`), if it said. */
+  consent: string | null;
+  /** The page they signed up on. */
+  source: string | null;
 }
 
 export interface FolderCounts {
@@ -410,6 +508,18 @@ export interface AdminHostsDto {
   groups: { group: HostGroup; submissions30d: number; forms30d: number; submissions: number; forms: number }[];
   /** Across every group; forms are distinct overall, so this isn't the sum of the rows. */
   total: { submissions30d: number; forms30d: number; submissions: number; forms: number };
+}
+
+/**
+ * Submissions sendm8 refused, per error code and day, split by whether a browser or a script sent them.
+ * Only requests that got past the rate limiter count, and each count stops at `cap` a day.
+ */
+export interface AdminRefusedDto {
+  /** UTC days, oldest first. */
+  days: string[];
+  cap: number;
+  /** Most refused first. `counts` lines up with `days`. */
+  rows: { code: string; kind: "browser" | "script"; counts: number[]; total: number }[];
 }
 
 export type ErrorSource = "worker" | "browser";

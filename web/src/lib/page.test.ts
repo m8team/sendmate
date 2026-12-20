@@ -9,6 +9,8 @@ describe('page helpers', () => {
     const a = document.querySelector('a')!;
     expect(a.getAttribute('href')).toBe('/app/forms/abc123/settings');
     expect(a.hasAttribute('aria-disabled')).toBe(false);
+    hydrateFormLinks('abc123', 'list');
+    expect(a.getAttribute('href')).toBe('/app/lists/abc123/settings');
   });
 
   it('arms the copy-endpoint button and shows it', () => {

@@ -55,8 +55,10 @@ export async function sendDueDigests(
   ]);
 
   const recipientByChannel = new Map<string, string>();
+  // Turned off after these were queued (in the dashboard, or by an unsubscribe link): nothing more goes out.
+  const turnedOff = new Set(channelRows.filter((c) => !c.enabled).map((c) => c.id));
   for (const channel of channelRows) {
-    if (channel.type !== "email") continue;
+    if (channel.type !== "email" || !channel.enabled) continue;
     recipientByChannel.set(channel.id, (await decryptJson<EmailChannelConfig>(env, channel.configEnc)).emailAddressId);
   }
   // Load recipients by id so unclaimed zero-signup forms (no user) work too.
@@ -83,7 +85,8 @@ export async function sendDueDigests(
       const address = addressById.get(recipientByChannel.get(delivery.channelId) ?? "");
       // A form disabled after these were queued (e.g. suspended for abuse) sends nothing more.
       if (!address?.verifiedAt || submission.status !== "ok" || form.status === "disabled" || !(form.userId || form.ownerEmail)) {
-        setStatus(submission.id, delivery.channelId, { status: "skipped", error: address ? "not_deliverable" : "recipient_removed" });
+        const error = turnedOff.has(delivery.channelId) ? "channel_disabled" : address ? "not_deliverable" : "recipient_removed";
+        setStatus(submission.id, delivery.channelId, { status: "skipped", error });
         continue;
       }
       const items = groups.get(address.id) ?? [];
@@ -114,7 +117,16 @@ export async function sendDueDigests(
     const message: OutgoingEmail = {
       to: [address.email],
       // Recipients without an account get their form's language; account holders, the dashboard's.
-      ...digestEmail({ groups: [...byForm.values()], settingsUrl: urls.emailSettings(env.APP_URL), locale: userId ? (settingsByUser.get(userId)?.locale ?? undefined) : items[0]!.form.settings.locale, languageUrl: userId ? undefined : await languageUrl(env, address.email) }),
+      ...digestEmail({
+        groups: [...byForm.values()],
+        settingsUrl: urls.emailSettings(env.APP_URL),
+        locale: userId ? (settingsByUser.get(userId)?.locale ?? undefined) : items[0]!.form.settings.locale,
+        languageUrl: userId ? undefined : await languageUrl(env, address.email),
+        // Overflow from the day's instant emails, not a digest the owner chose: tell them why.
+        instantCap: items.some((i) => i.submission.deliveries.some((d) => d.channelId === i.channelId && d.error === "instant_limit_reached"))
+          ? { perDay: limits.instantEmailsPerUserPerDay, claimed: Boolean(userId) }
+          : undefined,
+      }),
       idempotencyKey: `digest:${addressId}:${items[0]!.submission.id}:${items.length}`,
     };
 

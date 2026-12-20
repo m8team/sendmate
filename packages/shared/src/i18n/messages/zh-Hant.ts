@@ -7,6 +7,8 @@ const responses = (n: number) => pl(n, { other: `${n} 則新回覆` });
 /** "the message" / "these messages": Chinese has no plural, but the pronoun choice still follows the count. */
 const these = (n: number) => (n === 1 ? "這則訊息" : "這些訊息");
 const on = (site: string | null) => (site ? ` ${site} 上` : "");
+const people = (n: number) => pl(n, { other: `${n} 人` });
+const newSignUps = (n: number) => pl(n, { other: `${n} 筆新登記` });
 
 export const zhHant: Messages = {
   languageName: "繁體中文",
@@ -32,6 +34,11 @@ export const zhHant: Messages = {
       open: "在 sendm8 開啟",
       settings: "通知設定",
       report: "檢舉濫用",
+      markSpam: "標記為垃圾訊息",
+      stopForm: "停止這個表單的郵件",
+      inviteHeading: "看來已經有訪客找到您的表單了。",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `使用 ${v.email} 免費登入（用 Google 或 GitHub，一分鐘搞定），表單就會移進帳號：每月上限從 ${v.limit} 筆提高到 ${v.accountLimit} 筆，有可搜尋、可匯出 CSV 的收件匣，有可以查看的垃圾訊息匣，還能用 webhook 或在 Discord、Slack、Telegram 收到通知。`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `確認接收 ${v.site} 的表單回覆` : "確認接收表單回覆"),
@@ -40,12 +47,45 @@ export const zhHant: Messages = {
       heading: "有信在等您。",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site} 上` : ""}有個表單設定透過 sendm8 將回覆寄到 ${v.email}。目前有 ${messages(v.waiting)}在等待。`,
+      scriptedHeading: "有人幫您設定了一個表單。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `有個 AI 助理或設定腳本剛剛幫您${v.site ? `在 ${v.site} 上` : ""}設定了一個表單，並送出了一則測試訊息。這個表單使用 sendm8：訪客透過表單送出的內容會以電子郵件轉寄給您。確認後，來自您網站的訊息就會寄到 ${v.email}。`,
+      claimedSite: (v: { site: string }) => `設定者表示這個表單是給 ${v.site} 用的。我們沒有核實過這點。`,
       button: "確認並接收",
       notMe: "不是我",
       notExpecting: (v: { notMe: string }) => `沒料到會收到這封信？請開啟連結並選擇「${v.notMe}」。我們會停用該表單，之後不會再為此寄信給您。`,
       tip: (v: { endpoint: string }) => `小提醒：若不想讓您的電子郵件地址出現在網頁原始碼中，可以改用 ${v.endpoint} 作為表單的 action。`,
       footer: "因為有人送出表單時填了這個地址，您才會收到這封信，而且只會收到這一次。連結將於 24 小時後失效。",
       linkLabel: "確認（或表明不是您）",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `確認 ${v.site} 的登記名單` : "確認您的登記名單"),
+      preheader: (v: { waiting: number }) => `目前已有 ${people(v.waiting)}登記。請確認這份名單是您的。`,
+      tag: "等您確認",
+      heading: "有人正在登記加入您的名單。",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site} 上` : ""}有個登記表單透過 sendm8 為 ${v.email} 保存名單。目前已有 ${people(v.waiting)}登記。`,
+      scriptedHeading: "有人幫您設定了一份登記名單。",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `有個 AI 助理或設定腳本幫您${v.site ? `在 ${v.site} 上` : ""}設定了一份登記名單（例如候補名單或電子報訂閱欄），並登記了一個測試地址。sendm8 會為 ${v.email} 保存這份名單，方便您匯出。`,
+      claimedSite: (v: { site: string }) => `設定者表示這份名單是給 ${v.site} 用的。我們沒有核實過這點。`,
+      button: "確認名單",
+      notExpecting: (v: { notMe: string }) =>
+        `沒料到會收到這封信？請開啟連結並選擇「${v.notMe}」。我們會停用這份名單、刪除其中的登記，之後不會再為此寄信給您。`,
+      noEmail: "sendm8 絕不會寄信給名單上的人。使用這個地址登入，就能查看誰登記了，並把名單匯出到您自己的電子郵件工具。",
+      footer: "因為有登記表單把這個地址填為名單擁有者，您才會收到這封信，而且只會收到這一次。連結將於 24 小時後失效。",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `您的 sendm8 名單：${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `過去 24 小時有 ${newSignUps(v.total)}。`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}。`,
+      intro: "以下是您的名單在過去 24 小時的成長情形。",
+      growth: (v: { added: string; total: string }) => `新增 ${v.added}，共 ${v.total}`,
+      open: "開啟您的名單",
+      unclaimed: (v: { email: string }) => `使用 ${v.email} 登入，就能查看誰登記了並匯出名單。完全免費。`,
+      signIn: "登入查看名單",
+      noEmail: "sendm8 絕不會寄信給名單上的人：請匯出名單，再用您自己的電子郵件工具聯絡他們。",
+      footer: "每天最多一封，只在有人登記的日子寄出。",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `仍在等待：${v.site ? `${v.site} 上的 ` : ""}${messages(v.waiting)}`,
@@ -91,6 +131,36 @@ export const zhHant: Messages = {
       unclaimed: (v: { total: number }) => `使用這個電子郵件地址登入，即可查看${these(v.total)}，並將正常的訊息移回收件匣。`,
       signInButton: "登入查看",
       footer: (v: { days: number }) => `這封信每週最多寄一次，而且只在有訊息進入垃圾訊息匣時才會寄出。垃圾訊息會保留 ${v.days} 天，之後刪除。`,
+      notSpam: "不是垃圾訊息",
+      notSpamHint: "下面列出了最難判斷的幾則。其中有真正的訊息嗎？點它的「不是垃圾訊息」連結，它就會移回收件匣並寄給您。",
+    },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} 即將達到每月上限`,
+      preheader: "達到上限後，新的提交會被拒絕，直到下個月 1 日。",
+      tag: "接近上限",
+      heading: "有表單即將達到每月上限。",
+      lead: (v: { limit: string }) => `每個表單每個日曆月（UTC）最多接收 ${v.limit} 則提交。本月到目前為止：`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}：${v.used} / ${v.limit}`,
+      atCap: "達到上限後，新的提交會直接被拒絕，不會排隊：訪客會看到表單已達每月上限的錯誤訊息。計數在每月 1 日重新開始。",
+      fix: "垃圾訊息也會計入。如果有機器人在填寫表單，它的垃圾訊息匣會顯示出來；在表單設定中加入蜜罐欄位、驗證碼或允許的網站清單就能擋下它。如果訊息都是真的而您需要更多，可以自行架設 sendm8，沒有這個上限。",
+      button: "查看它的垃圾訊息匣",
+      footer: "這封郵件每月最多寄送一次。",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `您的 sendm8 檔案儲存空間：已用 ${v.used}，共 ${v.limit}`,
+      tag: "儲存空間",
+      heading: "您的檔案儲存空間快滿了。",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `透過您的表單上傳的檔案占用了帳號 ${v.limit} 空間中的 ${v.used}。`
+          : `透過您的表單上傳的檔案占用了無帳號表單 ${v.limit} 空間中的 ${v.used}。`,
+      atCap: "存滿後，訊息仍會照常送達，但隨附的檔案不會保存。",
+      fixAccount: "刪除不再需要的訊息，其檔案也會一併刪除，進而釋出空間。",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `用 ${v.email} 免費登入後，新檔案將計入帳號的 ${v.accountLimit} 空間。您也可以在那裡刪除舊訊息，釋出其檔案占用的空間。`,
+      buttonAccount: "開啟您的表單",
+      buttonUnclaimed: "登入",
+      footer: "儲存空間使用超過 80% 期間，這封郵件每月最多寄送一次。",
     },
     digest: {
       subject: (v: { total: number }) => `您的 sendm8 摘要：${responses(v.total)}`,
@@ -101,6 +171,10 @@ export const zhHant: Messages = {
       noFields: "（沒有欄位）",
       footer: "想即時收到通知？加入您自己的 Resend 金鑰，即時通知信就不限數量。",
       settings: "電子郵件設定",
+      instantCap: (v: { perDay: number }) =>
+        `為什麼是摘要？您一天內的即時郵件達到了 ${v.perDay} 封，這是 sendm8 共用寄件服務的每日上限，所以其餘訊息都彙整到這封郵件裡。`,
+      instantCapFix: "使用您自己的 Resend 金鑰即可解除上限（儀表板中的「Email & BYOK」）。Discord、Slack、Telegram 和 Webhook 從不受限。",
+      instantCapFixUnclaimed: "免費登入後，您可以加入自己的 Resend 金鑰來解除上限，或透過從不受限的 Discord、Slack、Telegram 或 Webhook 接收每一則訊息。",
     },
   },
 
@@ -120,6 +194,16 @@ export const zhHant: Messages = {
       title: "連結已失效",
       heading: "這個連結已經過期了。",
       body: "確認連結的有效期限為 24 小時，且只能使用一次。下次有人送出表單時，會再寄一個新連結。",
+      resendBody: "確認連結的有效期限為 24 小時。我們可以寄一個新連結到同一個地址。",
+      resend: "寄給我新連結",
+    },
+    resend: {
+      title: "已寄出新連結",
+      heading: "請查看收件匣。",
+      body: "我們已將新的確認連結寄到同一個地址，有效期限為 24 小時。如果幾分鐘後還沒收到，請查看垃圾郵件。",
+      failedTitle: "未寄出連結",
+      failedHeading: "我們無法寄出新連結。",
+      failedBody: "請明天再試一次。或是用這個地址登入 sendm8：表單會移到您的帳號中，等待中的訊息也會送達。",
     },
     confirm: {
       title: "確認接收表單回覆",
@@ -128,10 +212,68 @@ export const zhHant: Messages = {
       yes: "是，請寄給我",
       no: "不是我，停止寄送",
     },
+    confirmList: {
+      title: "確認登記名單",
+      heading: "這份名單是您的嗎？",
+      lead: (v: { email: string }) => `有個網站的登記表單正在為 ${v.email} 保存登記名單。`,
+      yes: "是，是我的",
+    },
+    confirmedList: {
+      heading: "搞定，您的名單已啟用。",
+      body: (v: { email: string }) => `這份名單現在屬於 ${v.email}。有人登記的日子，您會收到一封簡短的摘要。sendm8 絕不會寄信給名單上的人。`,
+      pitch:
+        "使用這個電子郵件地址登入，就能查看誰登記了、依要求移除任何人，並把名單匯出為 CSV，用於您自己的電子郵件工具。完全免費，用 Google 或 GitHub 一鍵就能登入。",
+      signIn: "登入查看名單",
+    },
     declined: {
       title: "已停止",
       heading: "好了，已經停用。",
       body: (v: { email: string }) => `該表單無法再寄任何內容到 ${v.email}，我們也不會再為此寄信給您。等待中的訊息已刪除。`,
+    },
+    unsubscribe: {
+      title: "取消訂閱",
+      heading: "不再把表單訊息寄到這個信箱？",
+      lead: (v: { email: string }) =>
+        `sendm8 將不再把您的表單收到的訊息寄到 ${v.email}。訊息仍會保留，登入後可在表單設定中重新開啟郵件。`,
+      stop: "停止寄送郵件",
+      done: "好了，不會再寄送訊息郵件。",
+      doneBody: (v: { email: string }) =>
+        `sendm8 不會再把表單訊息寄到 ${v.email}。訊息仍會保留：用這個信箱登入即可查看，或重新開啟郵件。`,
+      stopForm: "停止這個表單？",
+    },
+    verdict: {
+      title: "是否為垃圾訊息",
+      spamHeading: "把這則訊息標記為垃圾訊息？",
+      spamLead: (v: { form: string }) => `它會移到 ${v.form} 的垃圾訊息匣，同一寄件者之後寄到這個表單的訊息也更可能被歸為垃圾訊息。`,
+      spam: "標記為垃圾訊息",
+      notSpamHeading: "把這則訊息移回收件匣？",
+      notSpamLead: (v: { form: string }) => `它會移出 ${v.form} 的垃圾訊息匣，同一寄件者之後的訊息也比較不會被攔下。`,
+      notSpam: "不是垃圾訊息",
+      spamDone: "已標記為垃圾訊息。",
+      spamDoneBody: (v: { form: string }) => `它現在在 ${v.form} 的垃圾訊息匣裡。`,
+      notSpamDone: "已移回收件匣。",
+      notSpamDoneBody: (v: { form: string }) => `它現在在 ${v.form} 的收件匣裡。`,
+      delivering: "我們正在把它寄給您，就像它本該送達的那樣。",
+      undo: "復原",
+      stuckHeading: "這則訊息無法在這裡移動。",
+      stuckBody: "它正在等待審核，或已經不在收件匣或垃圾訊息匣裡。請登入查看。",
+      expired: "標記訊息的連結有效期為一個月。請登入後在儀表板中移動它。",
+      signIn: "登入",
+    },
+    formEmails: {
+      title: "這個表單的郵件",
+      stopHeading: (v: { form: string }) => `停止 ${v.form} 的郵件？`,
+      stopLead: (v: { form: string; email: string }) => `sendm8 將不再把 ${v.form} 收到的訊息寄到 ${v.email}。訊息仍會保留，您其他表單的郵件照常寄送，用這個連結也可以隨時重新開啟郵件。`,
+      stop: "停止這個表單的郵件",
+      offHeading: (v: { form: string }) => `${v.form} 的郵件已關閉。`,
+      offBody: (v: { email: string }) => `新訊息仍會保留，只是不再寄送郵件。用 ${v.email} 登入即可查看。改變主意了？隨時可以在這裡用同一個連結重新開啟。`,
+      resume: "重新開啟郵件",
+      onHeading: (v: { form: string }) => `${v.form} 的郵件已重新開啟。`,
+      onBody: (v: { email: string }) => `新訊息會重新寄到 ${v.email}。郵件關閉期間收到的訊息沒有寄出：用這個信箱登入即可查看。`,
+      signIn: "登入查看訊息",
+      claimedHeading: "這個表單現在已屬於一個帳號。",
+      claimedBody: "登入後，可在表單的通知設定中開啟或關閉它的郵件。",
+      settings: "開啟通知設定",
     },
     confirmed: {
       title: "已確認",
@@ -189,6 +331,12 @@ export const zhHant: Messages = {
     inbox_declined: "這個電子郵件地址的擁有者已要求我們不要寄送表單提交內容給他。如果是你本人，請用這個地址登入 sendm8 來設定表單。",
     internal_error: "我們這邊出了點問題，請再試一次。",
     invalid_email: "請輸入有效的電子郵件地址。",
+    list_not_found: "這份登記名單不存在，請檢查表單的 action 網址。",
+    list_paused: "這份名單目前暫停登記。",
+    list_full: "這份名單已額滿，不再接受新的登記。",
+    list_waiting: "這份名單是新建立的，擁有者確認之前無法再接受登記。請稍後再試。",
+    email_required: "請輸入電子郵件地址。",
+    disposable_email: (v: { domain: string }) => `請使用會長期使用的電子郵件地址：${v.domain} 的地址是臨時信箱。`,
     payload_too_large: (v: { size: string }) => `送出的內容不得超過 ${v.size}。`,
     field_too_large: (v: { field: string; size: string }) => `「${v.field}」欄位過長（上限 ${v.size}）。`,
     file_too_large: (v: { file: string; size: string }) => `「${v.file}」太大了，每個檔案上限為 ${v.size}。`,
@@ -205,6 +353,11 @@ export const zhHant: Messages = {
     body: "訊息已轉交給網站負責人。如果對方需要聯絡你，會使用你留下的聯絡資料。",
     bodyNamed: "訊息已轉交給 {name}。如果對方需要聯絡你，會使用你留下的聯絡資料。",
     pending: "訊息已安全保存。這個表單是新建立的，網站負責人確認電子郵件地址後，就會立刻轉交。",
+    listSent: "登記成功",
+    listHeading: "你已加入名單。",
+    listBody: "感謝你的登記。",
+    listBodyNamed: "感謝你在 {name} 登記。",
+    listPosition: "你是第 {n} 位。",
     back: "返回",
     backTo: "返回 {host}",
     received: "{time}收到",

@@ -40,8 +40,8 @@ const fieldsCode = `
       <tbody>
         <tr>
           <th scope="row"><code>_replyto</code></th>
-          <td><code>email</code></td>
-          <td>Sets Reply-To on the notification email, so hitting reply answers the person who wrote in. Must be a valid address.</td>
+          <td><code>reply_to</code>, <code>replyTo</code>, <code>email</code></td>
+          <td>Sets Reply-To on the notification email, so hitting reply answers the person who wrote in. Must be a valid address. There’s no <code>to</code>: notifications always go to the form’s owner.</td>
         </tr>
         <tr>
           <th scope="row"><code>_subject</code></th>
@@ -62,6 +62,16 @@ const fieldsCode = `
           <th scope="row"><code>_cc</code></th>
           <td class="no-alias"><span class="sr-only">None</span><span aria-hidden="true">–</span></td>
           <td>Extra recipients, comma-separated. Only addresses you’ve verified in your account get a copy, so it can’t be used to email strangers.</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>_site</code></th>
+          <td class="no-alias"><span class="sr-only">None</span><span aria-hidden="true">–</span></td>
+          <td>Optional, for <a href="/docs/zero-signup/">email endpoints</a>. The website the form is for, like <code>yourstudio.com</code>. When a test is sent from a script, which sends no page address, the confirmation email names this site, marked as what whoever set the form up said. Only a public hostname counts; anything else is ignored.</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>_test</code></th>
+          <td>Header <code>X-Sendm8-Test</code></td>
+          <td>Set to <code>1</code> to check a submission without storing or delivering it. The answer is a JSON report of what a real one would get. <a href="/docs/ajax/">AJAX / fetch</a>.</td>
         </tr>
         <tr>
           <th scope="row"><code>_via</code></th>

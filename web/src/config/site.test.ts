@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { LIMITS as DEFAULTS, limitsWithOverrides } from '@sendm8/shared';
 import { describe, expect, it } from 'vitest';
 import { wranglerLimitsJson } from '../../limits-json.mjs';
@@ -46,5 +47,27 @@ describe('deployment overrides', () => {
     expect(merged.systemEmailsPerDay).toBe(DEFAULTS.systemEmailsPerDay);
     expect(limitsWithOverrides('')).toBe(DEFAULTS);
     expect(() => limitsWithOverrides('{nope')).toThrow();
+  });
+});
+
+// README.md can't import the limits, so it quotes sendm8.com's by hand. This fails when they move apart.
+describe('README limits', () => {
+  const readme = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
+  const n = (value: number) => value.toLocaleString('en-US');
+
+  it("quote sendm8.com's enforced limits", () => {
+    for (const quote of [
+      `${n(LIMITS.maxFormsPerUser)} forms<br>${n(LIMITS.submissionsPerFormPerMonth)} / form / month`,
+      `${n(LIMITS.instantEmailsPerUserPerDay)} instant / day`,
+      `${LIMITS.maxFileBytes / 1024 / 1024} MB / file`,
+      `${n(LIMITS.submissionsPerUnclaimedFormPerMonth)} / month until claimed`,
+      `${LIMITS.burstPerIpPerFormPerMinute} a minute per visitor, per form`,
+      `spam folder for ${LIMITS.spamRetentionDays} days`,
+      `**${n(LIMITS.submissionsPerFormPerMonth)} per form**`,
+      `**Up to ${n(LIMITS.maxFormsPerUser)}**`,
+      `**${LIMITS.maxFileBytes / 1024 / 1024} MB a file**`,
+    ]) {
+      expect(readme, quote).toContain(quote);
+    }
   });
 });

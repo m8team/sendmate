@@ -7,30 +7,9 @@ import CodeTabs from '../../ui/CodeTabs.astro';
 import Callout from '../Callout.astro';
 import DocsSection from './DocsSection.astro';
 import { limits } from '../../../config/site';
+import { sampleHeaders, samplePayloadJson } from '../../../config/webhookSample';
 
 const retries = limits.retrySchedule;
-
-const payloadCode = `
-{
-  "event": "submission.created",
-  "id": "01K53N7XQ2R8M4DE7Q2K9F4X3M",
-  "tracking": "SM8 7Q2K 9F4X 3M",
-  "created_at": "2026-09-14T15:42:07Z",
-  "form": { "id": "k3x9q2m7ab", "name": "Studio contact" },
-  "data": {
-    "name": "Alex Moreno",
-    "email": "alex@moreno.dev",
-    "message": "Hiya! Are you free for a quick project in October?"
-  },
-  "files": [],
-  "spam": { "score": 0.04, "verdict": "ok" }
-}`;
-
-const headersCode = `
-POST /hooks/sendm8 HTTP/1.1
-Content-Type: application/json
-User-Agent: sendm8-webhooks
-X-Sendm8-Signature: t=1789400527,v1=5967b4fd69839aeb4fabdbcee4b69e8e2f3f690d2602b67034f1b30382e1b79e`;
 
 const verifyCode = `
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -68,7 +47,7 @@ export default {
       return new Response("Bad signature", { status: 401 });
     }
 
-    const submission = JSON.parse(raw);
+    const { submission } = JSON.parse(raw);
     // ...do something with submission.data
     return new Response(null, { status: 204 });
   },
@@ -84,8 +63,8 @@ export default {
   </div>
 
   <h3 class="ds-h3">The request</h3>
-  <CodeBlock code={headersCode} lang="http" filename="Headers" compact class="wide" />
-  <CodeBlock code={payloadCode} lang="json" filename="Body" class="wide" />
+  <CodeBlock code={sampleHeaders} lang="http" filename="Headers" compact class="wide" />
+  <CodeBlock code={samplePayloadJson} lang="json" filename="Body" class="wide" />
 
   <h3 class="ds-h3">Checking the signature</h3>
   <div class="prose">
@@ -106,9 +85,10 @@ export default {
 
   <Callout title="Delivery and retries" kind="info" icon="refresh">
     <p>
-      Reply with any <code>2xx</code> within {limits.webhookTimeoutSeconds} seconds. Do slow work after you’ve answered. If we get an error or a timeout,
-      we try again after {retries.join(', ')}: {retries.length} more attempts in all. Each retry has a fresh timestamp and signature, so it’s worth
-      using the submission <code>id</code> to ignore duplicates.
+      Reply with any <code>2xx</code> within {limits.webhookTimeoutSeconds} seconds. Do slow work after you’ve answered. If we get
+      a <code>408</code>, <code>429</code> or <code>5xx</code>, a timeout or a network error, we try again after {retries.join(', ')}: {retries.length} more
+      attempts in all. Any other <code>4xx</code> or a redirect is a permanent failure, and redirects are never followed. Each retry has a fresh
+      timestamp and signature, so use <code>X-Sendm8-Delivery</code> (the submission <code>id</code>) to ignore duplicates.
     </p>
   </Callout>
 </DocsSection>

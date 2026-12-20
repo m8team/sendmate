@@ -7,6 +7,8 @@ import { FORM_ID_PATTERN } from "../lib/ids";
  * for any real id. The page reads the id from `location.pathname` and loads data from /api.
  */
 export const appShellRoutes = createRouter();
+/** The same for a list's pages, under /app/lists. */
+export const listShellRoutes = createRouter();
 
 export const SHELL_ID = "_";
 
@@ -21,3 +23,5 @@ async function serveShell(c: { env: Env; req: { url: string; param: (name: strin
 
 appShellRoutes.get("/:formId", async (c) => (await serveShell(c, `/app/forms/${SHELL_ID}/`)) ?? c.notFound());
 appShellRoutes.get("/:formId/settings", async (c) => (await serveShell(c, `/app/forms/${SHELL_ID}/settings/`)) ?? c.notFound());
+listShellRoutes.get("/:formId", async (c) => (await serveShell(c, `/app/lists/${SHELL_ID}/`)) ?? c.notFound());
+listShellRoutes.get("/:formId/settings", async (c) => (await serveShell(c, `/app/lists/${SHELL_ID}/settings/`)) ?? c.notFound());

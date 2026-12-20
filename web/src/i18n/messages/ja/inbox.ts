@@ -59,6 +59,7 @@ export const inbox: AppMessages['inbox'] = {
     backToInbox: '受信トレイに戻る',
     refreshFailed: (v: { reason: string }) => `更新できませんでした：${v.reason}`,
     loadMoreFailed: (v: { reason: string }) => `続きを読み込めませんでした：${v.reason}`,
+    openLinkFailed: (v: { reason: string }) => `リンク先の送信を開けませんでした：${v.reason}`,
   },
 
   keys: { move: '移動', open: '開く', star: 'スター', select: '選択', search: '検索' },

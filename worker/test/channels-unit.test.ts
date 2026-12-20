@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { discordBody } from "../src/channels/discord";
-import { classify, truncate } from "../src/channels/http";
+import { appsScriptRan, classify, truncate } from "../src/channels/http";
 import { escapeSlack, slackBody } from "../src/channels/slack";
 import { telegramText } from "../src/channels/telegram";
 import type { Notification } from "../src/channels/types";
@@ -83,6 +83,23 @@ describe("classify", () => {
     const result = await classify(new Response(status === 204 ? null : "detail", { status }));
     expect(result.ok).toBe(ok);
     if (!result.ok) expect(result.retryable).toBe(retryable);
+  });
+
+  it("counts an Apps Script web app's redirect to its output as the script having run, and no other redirect", () => {
+    const exec = "https://script.google.com/macros/s/AKfycbx123/exec";
+    const redirect = (location: string, status = 302) => new Response(null, { status, headers: { location } });
+    expect(appsScriptRan(exec, redirect("https://script.googleusercontent.com/macros/echo?user_content_key=abc&lib=x"))).toBe(true);
+    // A Workspace domain's web app lives on the same host.
+    expect(appsScriptRan("https://script.google.com/a/macros/example.com/s/AKfycbx123/exec", redirect("https://script.googleusercontent.com/macros/echo?x=1"))).toBe(true);
+
+    // Not open to "Anyone": Google sends it to sign in, and doPost never ran.
+    expect(appsScriptRan(exec, redirect("https://accounts.google.com/ServiceLogin?continue=x"))).toBe(false);
+    expect(appsScriptRan(exec, redirect("http://script.googleusercontent.com/macros/echo"))).toBe(false);
+    expect(appsScriptRan(exec, redirect("https://script.googleusercontent.com.evil.example/"))).toBe(false);
+    expect(appsScriptRan(exec, redirect("https://script.googleusercontent.com/x", 307))).toBe(false);
+    expect(appsScriptRan(exec, new Response(null, { status: 302 }))).toBe(false);
+    // Only from Apps Script itself.
+    expect(appsScriptRan("https://hooks.example.com/x", redirect("https://script.googleusercontent.com/macros/echo"))).toBe(false);
   });
 
   it("truncates long strings with an ellipsis", () => {

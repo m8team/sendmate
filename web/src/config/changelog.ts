@@ -24,6 +24,40 @@ export interface ChangelogEntry {
 // Newest first. Entries sharing a date are ordered newest-first within that day too.
 export const changelog: ChangelogEntry[] = [
   {
+    slug: 'sign-up-lists',
+    date: '2026-12-20',
+    title: 'Sign-up lists for waitlists and newsletters',
+    tags: ['Feature'],
+    summary: 'Point a waitlist or newsletter box at /l/ and sendm8 keeps who signed up, with their place on the list and a consent record. It never emails them: you export the list and write to people with your own tool.',
+    body: [
+      'A sign-up list collects email addresses instead of messages. Post a form to <code>/l/</code> with your list’s id, or with your own email address to start one without an account, the same way <code>/f/</code> works. Each person gets a place on the list, which a JSON response returns so your page can say “You’re number 1,204”, and <code>/l/&lt;id&gt;/count</code> gives any page the running total.',
+      'sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. A sign-up form accepts any address, so a list that wrote to it could be used to send email to strangers. Export the list as CSV, with each person’s consent record, and send from the tool you already use. You get a daily count of sign-ups, and you remove anyone who asks from the dashboard. <a href="/docs/lists/">Read the docs</a>.',
+    ],
+  },
+  {
+    slug: 'json-for-scripts',
+    date: '2026-12-20',
+    title: 'Scripts and servers get JSON back, not a redirect',
+    tags: ['Feature'],
+    summary: 'A post that doesn’t ask for HTML now gets a JSON answer, so curl and server code see whether a form waits for its owner to confirm.',
+    body: [
+      '<strong>What changed:</strong> a post whose <code>Accept</code> header doesn’t include <code>text/html</code> now gets JSON, with the status code that goes with it. That’s <code>curl</code> with no <code>-H "Accept: …"</code>, most servers’ HTTP clients, and <code>fetch</code> without an <code>Accept</code> header. Before, these got a <code>303</code> redirect to the thank-you page, which read as success even when the form was still waiting for its owner to confirm, and an error came back as an HTML page.',
+      '<strong>Who notices:</strong> code that posts from a server and follows the redirect, or checks for a <code>303</code> or for HTML. It now gets <code>200</code> with <code>{ "ok": true, "id": "…" }</code>, plus <code>next</code> when the form has a <code>_next</code> or a redirect URL. To keep the redirect, send <code>Accept: text/html</code>. A browser’s form post sends that already, so forms on web pages are unchanged.',
+      'Submissions that look suspicious still go through the Turnstile challenge page unless the request asks for JSON with <code>Accept: application/json</code>, as before.',
+    ],
+  },
+  {
+    slug: 'test-submissions-and-server-posts',
+    date: '2026-12-20',
+    title: 'Test submissions, and notifications from your own server',
+    tags: ['Feature'],
+    summary: 'Send _test=1 to check a form without leaving a message in anyone’s inbox, and post notifications to yourself from your own code with reply_to.',
+    body: [
+      'Add <code>_test=1</code> to a submission, or the header <code>X-Sendm8-Test: 1</code>, and nothing is stored or delivered. You get a JSON report of what a real submission like it would get: delivered, waiting for the owner to confirm, held, spam or refused, with the spam checks’ reasons, the fields sendm8 recognised, the reply-to address and whether your site is allowed. A test to a new email endpoint still sets it up and emails its owner the confirmation link. <a href="/docs/ajax/">AJAX / fetch</a> has the details.',
+      'Posting from a server or app, for an order notice or a shift report, now has <a href="/docs/server/">its own page</a>. <code>reply_to</code> and <code>replyTo</code> work like <code>_replyto</code>, and a form in your account has a new <strong>Posts from my server or app</strong> switch under <strong>Form settings → Spam</strong>, so a post without a browser no longer counts as a sign of spam there.',
+    ],
+  },
+  {
     slug: 'fifty-instant-emails',
     date: '2026-11-23',
     title: '50 instant emails a day, up from 10',

@@ -4,6 +4,8 @@ import type { Messages } from "./en";
 const pl = plural("ko");
 const messages = (n: number) => pl(n, { other: `메시지 ${n}건` });
 const submissions = (n: number) => pl(n, { other: `새 제출 ${n}건` });
+const people = (n: number) => pl(n, { other: `${n}명` });
+const newSignUps = (n: number) => pl(n, { other: `새 등록 ${n}건` });
 const on = (site: string | null) => (site ? `${site}의 ` : "");
 
 // Particles after inserted values are kept invariant (에, 에서, 의, 주소로), since 이/가 and 을/를 depend on how the value ends.
@@ -31,6 +33,11 @@ export const ko: Messages = {
       open: "sendm8에서 열기",
       settings: "알림 설정",
       report: "악용 신고",
+      markSpam: "스팸으로 표시",
+      stopForm: "이 폼의 메일 멈추기",
+      inviteHeading: "방문자들이 폼을 찾아온 것 같아요.",
+      invite: (v: { email: string; limit: string; accountLimit: string }) =>
+        `${v.email} 주소로 무료 로그인하면(Google 또는 GitHub로 1분) 폼이 계정으로 옮겨져요. 한도는 월 ${v.limit}건에서 ${v.accountLimit}건으로 늘고, 검색과 CSV 내보내기가 되는 받은편지함, 확인할 수 있는 스팸함, webhook이나 Discord, Slack, Telegram 알림도 쓸 수 있어요.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site}의 폼 제출을 확인해 주세요` : "폼 제출을 확인해 주세요"),
@@ -39,6 +46,10 @@ export const ko: Messages = {
       heading: "기다리는 메일이 있어요.",
       lead: (v: { site: string | null; email: string; waiting: number }) =>
         `${v.site ? `${v.site}의` : "어떤"} 폼이 sendm8로 제출 내용을 ${v.email} 주소로 보내도록 설정되어 있어요. ${messages(v.waiting)}이 기다리고 있어요.`,
+      scriptedHeading: "폼이 설정되어 있어요.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `AI 어시스턴트나 설정 스크립트가 ${on(v.site)}폼을 설정하고 테스트 메시지를 보냈어요. 이 폼은 sendm8 서비스를 사용해서, 방문자가 폼으로 보낸 내용을 이메일로 전달해요. 확인하면 사이트에서 오는 메시지가 ${v.email} 주소로 도착해요.`,
+      claimedSite: (v: { site: string }) => `설정한 사람에 따르면 이 폼은 ${v.site} 사이트용이에요. 저희가 확인한 내용은 아니에요.`,
       button: "확인하고 받기",
       notMe: "제가 아니에요",
       notExpecting: (v: { notMe: string }) =>
@@ -46,6 +57,35 @@ export const ko: Messages = {
       tip: (v: { endpoint: string }) => `팁: 페이지 소스에 주소를 드러내고 싶지 않다면, 폼 action에 대신 ${v.endpoint} 주소를 쓰세요.`,
       footer: "폼 제출에 이 주소가 적혀 있어서 이 메일을 한 번만 보내 드려요. 링크는 24시간 후 만료돼요.",
       linkLabel: "확인하기(본인이 아니라면 알려 주세요)",
+    },
+    confirmList: {
+      subject: (v: { site: string | null }) => (v.site ? `${v.site}의 등록 리스트를 확인해 주세요` : "등록 리스트를 확인해 주세요"),
+      preheader: (v: { waiting: number }) => `지금까지 ${people(v.waiting)}이 등록했어요. 내 리스트가 맞는지 확인해 주세요.`,
+      tag: "대기 중",
+      heading: "리스트에 등록하는 사람들이 있어요.",
+      lead: (v: { site: string | null; email: string; waiting: number }) =>
+        `${v.site ? `${v.site}의` : "어떤"} 등록 폼이 ${v.email} 주소를 위해 sendm8에 리스트를 보관하고 있어요. 지금까지 ${people(v.waiting)}이 등록했어요.`,
+      scriptedHeading: "등록 리스트가 설정되어 있어요.",
+      scriptedLead: (v: { site: string | null; email: string; waiting: number }) =>
+        `AI 어시스턴트나 설정 스크립트가 ${on(v.site)}등록 리스트(대기자 명단이나 뉴스레터 신청란 등)를 설정하고 테스트 주소를 등록했어요. sendm8은 이 리스트를 ${v.email} 주소를 위해 보관하고, 내보낼 수 있게 해 드려요.`,
+      claimedSite: (v: { site: string }) => `설정한 사람에 따르면 이 리스트는 ${v.site} 사이트용이에요. 저희가 확인한 내용은 아니에요.`,
+      button: "리스트 확인하기",
+      notExpecting: (v: { notMe: string }) =>
+        `받을 일이 없었나요? 링크를 열고 '${v.notMe}'를 선택해 주세요. 리스트를 중지하고 등록 내용을 삭제하며, 이 건으로 다시는 메일을 보내지 않을게요.`,
+      noEmail: "sendm8은 리스트에 등록한 사람들에게 절대 메일을 보내지 않아요. 이 주소로 로그인하면 누가 등록했는지 보고, 사용하는 이메일 도구로 리스트를 내보낼 수 있어요.",
+      footer: "등록 폼에 이 주소가 리스트 소유자로 적혀 있어서 이 메일을 한 번만 보내 드려요. 링크는 24시간 후 만료돼요.",
+    },
+    listSummary: {
+      subject: (v: { total: number }) => `sendm8 리스트: ${newSignUps(v.total)}`,
+      preheader: (v: { total: number }) => `지난 24시간 동안 ${newSignUps(v.total)}이 들어왔어요.`,
+      heading: (v: { total: number }) => `${newSignUps(v.total)}이 있어요.`,
+      intro: "지난 24시간 동안 리스트가 이만큼 늘었어요.",
+      growth: (v: { added: string; total: string }) => `새로 ${v.added}건, 전체 ${v.total}건`,
+      open: "리스트 열기",
+      unclaimed: (v: { email: string }) => `${v.email} 주소로 로그인하면 누가 등록했는지 보고 리스트를 내보낼 수 있어요. 무료예요.`,
+      signIn: "로그인해서 리스트 보기",
+      noEmail: "sendm8은 리스트에 등록한 사람들에게 절대 메일을 보내지 않아요. 리스트를 내보내서 사용하는 이메일 도구로 연락하세요.",
+      footer: "하루에 한 번, 등록이 있는 날에만 보내 드려요.",
     },
     reminder: {
       subject: (v: { waiting: number; site: string | null }) => `아직 대기 중: ${on(v.site)}${messages(v.waiting)}`,
@@ -93,6 +133,36 @@ export const ko: Messages = {
       unclaimed: (_v: { total: number }) => "이 이메일 주소로 로그인하면 내용을 확인하고, 진짜 메시지는 받은편지함으로 되돌릴 수 있어요.",
       signInButton: "로그인해서 확인",
       footer: (v: { days: number }) => `이 메일은 스팸이 들어왔을 때만, 일주일에 최대 한 번 보내요. 스팸은 ${v.days}일 동안 보관된 뒤 삭제돼요.`,
+      notSpam: "스팸 아님",
+      notSpamHint: "판정이 애매했던 메시지를 아래에 모았어요. 진짜 메시지가 있나요? ‘스팸 아님’ 링크를 누르면 받은편지함으로 옮겨지고 바로 전달돼요.",
+    },
+    accountLimit: {
+      subject: (v: { form: string }) => `${v.form} 폼이 월 한도에 가까워졌어요`,
+      preheader: "한도에 도달하면 다음 달 1일까지 새 제출은 거절돼요.",
+      tag: "한도 임박",
+      heading: "폼이 월 한도에 가까워졌어요.",
+      lead: (v: { limit: string }) => `폼마다 달력 기준 한 달(UTC)에 ${v.limit}건의 제출을 받을 수 있어요. 이번 달 지금까지:`,
+      row: (v: { form: string; used: string; limit: string }) => `${v.form}: ${v.used} / ${v.limit}건`,
+      atCap: "한도에 도달하면 새 제출은 대기열에 쌓이지 않고 거절돼요. 방문자에게는 폼이 월 한도에 도달했다는 오류가 표시돼요. 횟수는 매월 1일에 다시 시작돼요.",
+      fix: "스팸도 횟수에 포함돼요. 봇이 폼을 채우고 있다면 스팸함에서 확인할 수 있고, 폼 설정의 허니팟 필드, 캡차, 허용 사이트 목록으로 막을 수 있어요. 진짜 메시지이고 더 필요하다면 sendm8을 한도 없이 직접 호스팅할 수 있어요.",
+      button: "스팸함 확인하기",
+      footer: "이 메일은 한 달에 한 번까지만 보내요.",
+    },
+    storage: {
+      subject: (v: { used: string; limit: string }) => `sendm8 파일 저장 공간: ${v.limit} 중 ${v.used} 사용`,
+      tag: "저장 공간",
+      heading: "파일 저장 공간이 차고 있어요.",
+      lead: (v: { used: string; limit: string; account: boolean }) =>
+        v.account
+          ? `폼으로 업로드된 파일이 계정 저장 공간 ${v.limit} 중 ${v.used}만큼 사용하고 있어요.`
+          : `폼으로 업로드된 파일이 계정 없는 폼의 저장 공간 ${v.limit} 중 ${v.used}만큼 사용하고 있어요.`,
+      atCap: "공간이 가득 차도 메시지는 계속 들어오지만, 함께 보낸 파일은 저장되지 않아요.",
+      fixAccount: "더 이상 필요 없는 메시지를 삭제하면 파일도 함께 삭제되어 공간이 확보돼요.",
+      fixUnclaimed: (v: { email: string; accountLimit: string }) =>
+        `${v.email} 주소로 무료로 로그인하면 새 파일은 계정 저장 공간 ${v.accountLimit}에 포함돼요. 거기서 오래된 메시지를 삭제해 파일 공간을 확보할 수도 있어요.`,
+      buttonAccount: "내 폼 열기",
+      buttonUnclaimed: "로그인",
+      footer: "저장 공간이 80% 넘게 차 있는 동안 한 달에 한 번까지만 보내요.",
     },
     digest: {
       subject: (v: { total: number }) => `sendm8 다이제스트: ${submissions(v.total)}`,
@@ -103,6 +173,10 @@ export const ko: Messages = {
       noFields: "(항목 없음)",
       footer: "바로 받고 싶나요? 직접 Resend 키를 추가하면 즉시 메일을 무제한으로 보낼 수 있어요.",
       settings: "이메일 설정",
+      instantCap: (v: { perDay: number }) =>
+        `왜 요약 메일로 왔을까요? 하루 즉시 메일이 sendm8 공용 발신 서버의 일일 한도인 ${v.perDay}건에 도달해서, 나머지는 이 메일로 모아 보냈어요.`,
+      instantCapFix: "직접 Resend 키를 등록하면 한도가 없어져요(대시보드의 ‘Email & BYOK’). Discord, Slack, Telegram, 웹훅에는 한도가 없어요.",
+      instantCapFixUnclaimed: "무료로 로그인하면 한도를 없애 주는 Resend 키를 등록하거나, 한도가 없는 Discord, Slack, Telegram, 웹훅으로 모든 메시지를 받을 수 있어요.",
     },
   },
 
@@ -122,6 +196,16 @@ export const ko: Messages = {
       title: "링크 만료",
       heading: "이 링크는 유통기한이 지났어요.",
       body: "확인 링크는 24시간 동안 한 번만 쓸 수 있어요. 다음 제출이 들어오면 새 링크를 보내 드려요.",
+      resendBody: "확인 링크는 24시간 동안 유효해요. 같은 주소로 새 링크를 보내 드릴 수 있어요.",
+      resend: "새 링크 받기",
+    },
+    resend: {
+      title: "새 링크를 보냈어요",
+      heading: "받은편지함을 확인해 주세요.",
+      body: "같은 주소로 새 확인 링크를 보냈어요. 24시간 동안 유효해요. 몇 분이 지나도 오지 않으면 스팸함을 확인해 주세요.",
+      failedTitle: "링크를 보내지 못했어요",
+      failedHeading: "새 링크를 보내지 못했어요.",
+      failedBody: "내일 다시 시도해 주세요. 또는 이 주소로 sendm8에 로그인하세요. 폼이 계정으로 옮겨지고 기다리던 메시지가 도착해요.",
     },
     confirm: {
       title: "폼 제출 확인",
@@ -130,11 +214,70 @@ export const ko: Messages = {
       yes: "네, 받을게요",
       no: "제가 아니에요, 중지해 주세요",
     },
+    confirmList: {
+      title: "등록 리스트 확인",
+      heading: "내 리스트가 맞나요?",
+      lead: (v: { email: string }) => `웹사이트의 등록 폼이 ${v.email} 주소를 위해 등록자 리스트를 보관하고 있어요.`,
+      yes: "네, 제 리스트예요",
+    },
+    confirmedList: {
+      heading: "됐어요. 리스트가 활성화됐어요.",
+      body: (v: { email: string }) =>
+        `이제 이 리스트는 ${v.email} 주소의 것이에요. 등록이 있는 날에는 짧은 요약을 보내 드려요. sendm8은 리스트에 있는 사람들에게 절대 메일을 보내지 않아요.`,
+      pitch:
+        "이 이메일로 로그인하면 누가 등록했는지 보고, 요청한 사람을 삭제하고, 사용하는 이메일 도구에 맞게 리스트를 CSV로 내보낼 수 있어요. 무료이고, Google이나 GitHub로 클릭 한 번이면 돼요.",
+      signIn: "로그인해서 리스트 보기",
+    },
     declined: {
       title: "중지됨",
       heading: "완료. 중지했어요.",
       body: (v: { email: string }) =>
         `이제 그 폼은 ${v.email} 주소로 아무것도 보낼 수 없고, 이 건으로 다시 메일을 보내지 않을게요. 대기 중이던 메시지는 삭제했어요.`,
+    },
+    unsubscribe: {
+      title: "수신 거부",
+      heading: "이 주소로 폼 제출 메일을 그만 보낼까요?",
+      lead: (v: { email: string }) =>
+        `sendm8이 폼으로 들어온 메시지를 더 이상 ${v.email} 주소로 보내지 않아요. 메시지는 계속 보관되고, 로그인한 뒤 폼 설정에서 메일을 다시 켤 수 있어요.`,
+      stop: "메일 중지하기",
+      done: "완료. 더 이상 제출 메일을 보내지 않아요.",
+      doneBody: (v: { email: string }) =>
+        `sendm8이 이제 폼 제출 내용을 ${v.email} 주소로 보내지 않아요. 제출 내용은 계속 보관돼요. 이 주소로 로그인하면 읽거나 메일을 다시 켤 수 있어요.`,
+      stopForm: "이 폼을 중지할까요?",
+    },
+    verdict: {
+      title: "스팸 여부",
+      spamHeading: "이 메시지를 스팸으로 표시할까요?",
+      spamLead: (v: { form: string }) => `${v.form}의 스팸함으로 옮겨져요. 같은 발신자가 이 폼으로 보내는 다음 메시지도 스팸으로 분류될 가능성이 높아져요.`,
+      spam: "스팸으로 표시",
+      notSpamHeading: "이 메시지를 받은편지함으로 옮길까요?",
+      notSpamLead: (v: { form: string }) => `${v.form}의 스팸함에서 빠져나와요. 같은 발신자의 다음 메시지는 스팸으로 걸러질 가능성이 낮아져요.`,
+      notSpam: "스팸 아님",
+      spamDone: "스팸으로 표시했어요.",
+      spamDoneBody: (v: { form: string }) => `이제 ${v.form}의 스팸함에 있어요.`,
+      notSpamDone: "받은편지함으로 옮겼어요.",
+      notSpamDoneBody: (v: { form: string }) => `이제 ${v.form}의 받은편지함에 있어요.`,
+      delivering: "원래 받았어야 했던 대로 지금 보내 드릴게요.",
+      undo: "실행 취소",
+      stuckHeading: "이 메시지는 여기서 옮길 수 없어요.",
+      stuckBody: "검토를 위해 보류 중이거나, 더 이상 받은편지함이나 스팸함에 없어요. 로그인해서 확인하세요.",
+      expired: "메시지를 표시하는 링크는 한 달 동안 유효해요. 로그인해서 대시보드에서 옮겨 주세요.",
+      signIn: "로그인",
+    },
+    formEmails: {
+      title: "이 폼의 메일",
+      stopHeading: (v: { form: string }) => `${v.form}의 메일을 멈출까요?`,
+      stopLead: (v: { form: string; email: string }) => `sendm8이 ${v.form}에 들어온 메시지를 더 이상 ${v.email} 주소로 보내지 않아요. 메시지는 계속 보관되고, 다른 폼의 메일은 그대로 받으며, 이 링크로 언제든 메일을 다시 켤 수 있어요.`,
+      stop: "이 폼의 메일 멈추기",
+      offHeading: (v: { form: string }) => `${v.form}의 메일이 꺼져 있어요.`,
+      offBody: (v: { email: string }) => `새 메시지는 계속 보관되고, 메일로만 보내지 않아요. ${v.email} 주소로 로그인하면 읽을 수 있어요. 마음이 바뀌었나요? 이 링크로 언제든 다시 켤 수 있어요.`,
+      resume: "메일 다시 켜기",
+      onHeading: (v: { form: string }) => `${v.form}의 메일을 다시 켰어요.`,
+      onBody: (v: { email: string }) => `새 메시지가 다시 ${v.email} 주소로 전송돼요. 메일이 꺼져 있던 동안 들어온 메시지는 보내지 않았어요. 이 주소로 로그인해서 읽어 보세요.`,
+      signIn: "로그인해서 메시지 읽기",
+      claimedHeading: "이 폼은 이제 계정에 속해 있어요.",
+      claimedBody: "로그인한 뒤 폼의 알림 설정에서 메일을 켜거나 끌 수 있어요.",
+      settings: "알림 설정 열기",
     },
     confirmed: {
       title: "확인됨",
@@ -192,6 +335,12 @@ export const ko: Messages = {
     inbox_declined: "이 이메일 주소의 주인이 폼 제출 내용을 보내지 말라고 요청했어요. 본인이라면 이 주소로 sendm8에 로그인해 폼을 설정해 주세요.",
     internal_error: "저희 쪽에 문제가 생겼어요. 다시 시도해 주세요.",
     invalid_email: "올바른 이메일 주소를 입력해 주세요.",
+    list_not_found: "존재하지 않는 등록 리스트예요. 폼의 action URL을 확인해 주세요.",
+    list_paused: "이 리스트는 지금 등록을 받지 않고 있어요.",
+    list_full: "이 리스트는 가득 차서 새 등록을 받지 않아요.",
+    list_waiting: "새로 만든 리스트라서 소유자가 확인하기 전까지는 더 등록할 수 없어요. 나중에 다시 시도해 주세요.",
+    email_required: "이메일 주소를 입력해 주세요.",
+    disposable_email: (v: { domain: string }) => `계속 쓸 주소를 입력해 주세요. ${v.domain} 주소는 임시 주소예요.`,
     payload_too_large: (v: { size: string }) => `제출은 ${v.size}까지만 가능해요.`,
     field_too_large: (v: { field: string; size: string }) => `'${v.field}' 항목이 너무 길어요(최대 ${v.size}).`,
     file_too_large: (v: { file: string; size: string }) => `'${v.file}' 파일이 너무 커요. 파일은 ${v.size}까지 올릴 수 있어요.`,
@@ -208,6 +357,11 @@ export const ko: Messages = {
     body: "사이트 운영자에게 전달했어요. 답장이 필요하면 입력하신 연락처로 연락할 거예요.",
     bodyNamed: "{name}에게 전달했어요. 답장이 필요하면 입력하신 연락처로 연락할 거예요.",
     pending: "메시지는 안전하게 저장됐어요. 새로 만든 폼이라서, 사이트 운영자가 이메일 주소를 확인하는 대로 전달돼요.",
+    listSent: "등록 완료",
+    listHeading: "리스트에 등록됐어요.",
+    listBody: "등록해 주셔서 감사합니다.",
+    listBodyNamed: "{name}에 등록해 주셔서 감사합니다.",
+    listPosition: "{n}번째로 등록하셨어요.",
     back: "돌아가기",
     backTo: "{host} 사이트로 돌아가기",
     received: "{time} 접수",

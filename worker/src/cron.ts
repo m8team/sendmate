@@ -8,16 +8,18 @@ import { ulidFloor } from "./lib/ids";
 import { withQueryBudget, type QueryBudget } from "./lib/query-budget";
 import { dayKey } from "./lib/time";
 import { checkUsage } from "./lib/usage";
-import { deliverSubmission } from "./pipeline/deliver";
+import { AI_CHECK_QUERIES } from "./pipeline/ai-spam";
+import { DELIVERY_LEASE_MS, deliverSubmission } from "./pipeline/deliver";
 import { QUERIES_PER_DELIVERY } from "./pipeline/deliver-many";
 import { purgeOldErrors } from "./ops/errors";
 import { alertReportsWaiting } from "./ops/events";
 import { sendDueDigests } from "./pipeline/digest";
+import { sendListSummaries } from "./pipeline/list-summary";
 import { sendSpamSummaries } from "./pipeline/spam-summary";
-import { sendLimitWarnings } from "./pipeline/limit-warnings";
-import { sendConfirmationReminders } from "./pipeline/zero-signup";
+import { sendAccountLimitWarnings, sendLimitWarnings, sendStorageWarnings } from "./pipeline/limit-warnings";
+import { deleteExpiredPendingForms, sendConfirmationReminders } from "./pipeline/zero-signup";
 
-export const RETRY_CRON = "*/5 * * * *";
+export const RETRY_CRON = "* * * * *";
 export const HOURLY_CRON = "0 * * * *";
 
 const RETRY_BATCH = 10;
@@ -34,21 +36,25 @@ const budgetFor = (env: Env) => withQueryBudget(env, getLimits(env).queriesPerIn
 
 export async function retryDueDeliveries(env: Env, now: number, budget: QueryBudget = budgetFor(env)) {
   const db = getDb(budget.env);
-  const due = await db
-    .select({ id: submissions.id })
-    .from(submissions)
-    .where(lte(submissions.retryAt, now))
-    .orderBy(asc(submissions.retryAt))
-    .limit(RETRY_BATCH)
-    .all();
+  // Found and leased to this run in one statement, so a run that overlaps it can't deliver them too.
+  const due = db.select({ id: submissions.id }).from(submissions).where(lte(submissions.retryAt, now)).orderBy(asc(submissions.retryAt)).limit(RETRY_BATCH);
+  const claimed = await db
+    .update(submissions)
+    .set({ retryAt: now + DELIVERY_LEASE_MS })
+    .where(inArray(submissions.id, due))
+    .returning({ id: submissions.id });
 
   let delivered = 0;
-  for (const { id } of due) {
-    // Stop before the invocation's query cap; the rest stay due for the next run.
-    if (!budget.has(QUERIES_PER_DELIVERY)) break;
-    await deliverSubmission(budget.env, id, now);
+  for (const { id } of claimed) {
+    // Stop before the invocation's query cap. Room for an AI check too, for a message whose first
+    // dispatch never got to it.
+    if (!budget.has(QUERIES_PER_DELIVERY + AI_CHECK_QUERIES)) break;
+    await deliverSubmission(budget.env, id, now, { screen: true });
     delivered++;
   }
+  // What didn't fit is due again at the next run. The budget's safety margin leaves room for this.
+  const rest = claimed.slice(delivered).map((row) => row.id);
+  if (rest.length) await db.update(submissions).set({ retryAt: now }).where(inArray(submissions.id, rest));
   return delivered;
 }
 
@@ -77,6 +83,8 @@ export async function cleanup(env: Env, now: number, budget: QueryBudget = budge
 
   if (budget.has(1)) await db.delete(usageDaily).where(lt(usageDaily.day, dayKey(now - USAGE_RETENTION_DAYS * 86_400_000)));
   if (budget.has(1)) await purgeOldErrors(budget.env, now);
+  // No-account forms whose owner never confirmed, with the messages that waited for them.
+  await deleteExpiredPendingForms(env, now, budget);
 }
 
 export async function handleScheduled(controller: ScheduledController, env: Env) {
@@ -88,6 +96,8 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
     // Usage first: it's cheap and it's what warns you before limits bite.
     await checkUsage(budget.env, now);
     await sendDueDigests(env, now, budget);
+    // Each list owner's count of the day's sign-ups, from the digest hour on. Never to anyone on a list.
+    await sendListSummaries(env, now, budget);
     if (new Date(now).getUTCHours() === CLEANUP_HOUR_UTC) await cleanup(env, now, budget);
     if (new Date(now).getUTCHours() === REPORTS_REMINDER_HOUR_UTC && budget.has(QUERIES_PER_REPORTS_REMINDER)) await alertReportsWaiting(budget.env, now);
     // Last: it's the least urgent, and whatever doesn't fit waits for the next hour.
@@ -96,5 +106,8 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
     await sendConfirmationReminders(env, now, budget);
     // And a warning to no-account forms nearing their monthly cap, so campaigns aren't cut off unannounced.
     await sendLimitWarnings(env, now, budget);
+    // Then accounts nearing their forms' monthly cap, and anyone whose file storage is filling up.
+    await sendAccountLimitWarnings(env, now, budget);
+    await sendStorageWarnings(env, now, budget);
   }
 }

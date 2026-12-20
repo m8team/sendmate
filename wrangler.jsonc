@@ -22,17 +22,22 @@
     "run_worker_first": [
       "/api/*",
       "/f/*",
+      "/l/*",
       "/c/*",
       "/confirm/*",
       "/language/*",
+      // Links in our emails: stop emails (routes/unsubscribe.ts) and mark as spam or not (routes/verdict.ts).
+      "/unsubscribe/*",
+      "/verdict/*",
       "/verify/*",
       "/files/*",
       "/report",
       // Public MCP server (routes/mcp.ts).
       "/mcp",
       "/health",
-      // Dashboard pages with a form id in the path share one static shell.
+      // Dashboard pages with a form or list id in the path share one static shell.
       "/app/forms/*",
+      "/app/lists/*",
       // Signed-in visitors are redirected to the dashboard before the page loads (routes/sign-in.ts).
       "/app/sign-in",
       "/app/sign-in/",
@@ -67,8 +72,9 @@
   ],
 
   "triggers": {
-    // Every 5 min: delivery retries. Hourly: due digests (+ daily cleanup at 03:00 UTC).
-    "crons": ["*/5 * * * *", "0 * * * *"]
+    // Every minute: delivery retries (a run with nothing due is one statement that writes nothing).
+    // Hourly: due digests (+ daily cleanup at 03:00 UTC).
+    "crons": ["* * * * *", "0 * * * *"]
   },
 
   // Deployment-specific settings (APP_URL, EMAIL_FROM, ADMIN_EMAILS, TURNSTILE_SITE_KEY) are secrets,

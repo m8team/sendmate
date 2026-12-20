@@ -4,6 +4,7 @@ import type {
   AdminNewFormItem,
   AdminNowDto,
   AdminOffendersDto,
+  AdminRefusedDto,
   AdminReportDto,
   AdminSubmissionContents,
   AdminSubmissionItem,
@@ -31,6 +32,7 @@ import { withQueryBudget } from "../../lib/query-budget";
 import { newEndpointsPause, setNewEndpointsPause } from "../../lib/switches";
 import { dayKey, hourKey, monthStartKey } from "../../lib/time";
 import { LOAD_SHED_SCOPE } from "../../lib/usage";
+import { refusedCounts } from "../../pipeline/refusals";
 import { and, eq, isNull } from "drizzle-orm";
 
 /**
@@ -132,6 +134,14 @@ adminConsoleRoutes.get("/now", async (c) => {
     openReports: n(openRow[0]?.reports),
     openErrors: n(openRow[0]?.errors),
   };
+  return c.json({ data });
+});
+
+// ── Refused submissions ────────────────────────────────────────────────────
+
+/** Refused submissions per error code and day for the last 14 days, browser and script apart (pipeline/refusals.ts). */
+adminConsoleRoutes.get("/refused", async (c) => {
+  const data: AdminRefusedDto = await refusedCounts(c.env);
   return c.json({ data });
 });
 

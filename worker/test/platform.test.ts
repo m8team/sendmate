@@ -102,7 +102,7 @@ describe("routing", () => {
     await worker.scheduled(createScheduledController({ cron: "0 * * * *", scheduledTime: row + 1 }), env);
     expect(http.emails().some((e) => e.to[0] === address.email)).toBe(true);
 
-    await worker.scheduled(createScheduledController({ cron: "*/5 * * * *", scheduledTime: Date.now() }), env);
+    await worker.scheduled(createScheduledController({ cron: "* * * * *", scheduledTime: Date.now() }), env);
     await worker.scheduled(createScheduledController({ cron: "0 * * * *", scheduledTime: Date.UTC(2030, 0, 1, 3) }), env);
   });
 });

@@ -1,3 +1,4 @@
+import type { FormKind } from '@sendm8/shared';
 import { t } from '../../../i18n';
 
 /** The form settings tab rail: which tabs exist, and how the keyboard moves between them. */
@@ -10,6 +11,10 @@ export const tabs = [
 ] as const;
 
 export type TabId = (typeof tabs)[number]['id'];
+export type Tab = (typeof tabs)[number];
+
+/** A list has no channels, so no Channels tab. */
+export const tabsFor = (kind: FormKind): readonly Tab[] => (kind === 'list' ? tabs.filter((tab) => tab.id !== 'channels') : tabs);
 
 /** Index of the tab a key press moves to (ARIA tabs pattern), or null when the key isn't a tab key. */
 export function nextTabIndex(key: string, current: number, count: number): number | null {
@@ -20,8 +25,8 @@ export function nextTabIndex(key: string, current: number, count: number): numbe
   return null;
 }
 
-/** The tab a URL hash like `#spam` points at, if any. */
-export function tabFromHash(hash: string): TabId | null {
+/** The tab a URL hash like `#spam` points at, if any (and if it's one of `available`). */
+export function tabFromHash(hash: string, available: readonly Tab[] = tabs): TabId | null {
   const h = hash.startsWith('#') ? hash.slice(1) : hash;
-  return tabs.find((tab) => tab.id === h)?.id ?? null;
+  return available.find((tab) => tab.id === h)?.id ?? null;
 }

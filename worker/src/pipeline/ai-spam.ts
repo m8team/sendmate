@@ -234,7 +234,7 @@ export function arrivedOnNewForm(submission: Pick<SubmissionRow, "createdAt">, f
  * notifications binned at 90-100, and "already in spam" then binned the next at 80 (Dec 2026).
  * And once the owner has taken a sender's message out of spam, the model doesn't bin that sender here again.
  *
- * Returns true when the submission was moved to spam, which stops delivery.
+ * Returns true when the submission was moved to spam, which stops delivery and takes it off the retry queue.
  */
 export async function applyAiSpamCheck(
   env: Env,
@@ -256,7 +256,7 @@ export async function applyAiSpamCheck(
   await getDb(env)
     .update(submissions)
     .set({
-      ...(spam && { status: "spam" }),
+      ...(spam && { status: "spam", retryAt: null }),
       spamScore: Math.max(submission.spamScore, score / 100),
       meta: { ...submission.meta, spamReasons: [...submission.meta.spamReasons, `ai:${score}`] },
     })

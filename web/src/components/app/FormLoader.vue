@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Shared "which form is this?" step for /app/forms/<id> pages. The static build has one shell
- * under the id "_", so the real id comes from the URL and everything loads client-side.
+ * Shared "which form is this?" step for /app/forms/<id> and /app/lists/<id> pages. The static build has
+ * one shell under the id "_", so the real id comes from the URL and everything loads client-side.
  * Renders a skeleton, a not-found or an error state, then the slot with the loaded form.
+ * A list opened under /app/forms (or a form under /app/lists) moves to its own page.
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import Icon from '../ui/Icon.vue';
@@ -10,7 +11,7 @@ import { api } from '../../lib/api/endpoints';
 import { isApiError } from '../../lib/api/client';
 import { toChannel, toForm } from '../../lib/api/adapters';
 import { friendlyError } from '../../lib/api/errors';
-import { formIdFromPath, guardSession } from '../../lib/api/session';
+import { formIdFromPath, formPath, guardSession, kindFromPath, pathForKind } from '../../lib/api/session';
 import { hydrateEndpoint, hydrateFormLinks, setCrumb, setTitle } from '../../lib/page';
 import { DATA_REFRESHED, loadChannels, loadForm, markStale, peek } from '../../lib/api/store';
 import type { ChannelDto, FormDto } from '@sendm8/shared';
@@ -22,8 +23,8 @@ const props = defineProps<{
   titleTemplate: string | ((v: { name: string }) => string);
   /** Which breadcrumb shows the form name. */
   crumbIndex: number;
-  /** Skeleton flavour. */
-  variant: 'inbox' | 'settings';
+  /** Skeleton flavour. A list's page looks like settings while it loads. */
+  variant: 'inbox' | 'settings' | 'list';
 }>();
 
 const state = ref<'loading' | 'ready' | 'missing' | 'error'>('loading');
@@ -42,7 +43,9 @@ async function load() {
     state.value = 'missing';
     return;
   }
-  hydrateFormLinks(id);
+  // Lists have no channels, so a page under /app/lists doesn't ask for them.
+  const kind = kindFromPath(location.pathname);
+  hydrateFormLinks(id, kind);
   try {
     if (!(await guardSession())) return;
     // Show a cached copy at once and refresh it behind the scenes. Settings always re-checks with the
@@ -51,10 +54,15 @@ async function load() {
       markStale(`form:${id}`);
       markStale(`channels:${id}`);
     }
-    const [dto, chans] = await Promise.all([loadForm(id), loadChannels(id)]);
+    const [dto, chans] = await Promise.all([loadForm(id), kind === 'list' ? [] : loadChannels(id)]);
+    const moved = pathForKind(location.pathname, dto.kind ?? 'form');
+    if (moved) {
+      location.replace(moved + location.search + location.hash);
+      return;
+    }
     form.value = toForm(dto);
     channels.value = chans.map(toChannel);
-    setCrumb(props.crumbIndex, dto.name, `/app/forms/${id}`);
+    setCrumb(props.crumbIndex, dto.name, formPath(dto));
     hydrateEndpoint(form.value.endpoint);
     setTitle(pageTitle(dto.name));
     state.value = 'ready';
@@ -71,7 +79,7 @@ async function load() {
 
 function onFormUpdated(next: Form) {
   form.value = next;
-  setCrumb(props.crumbIndex, next.name, `/app/forms/${next.id}`);
+  setCrumb(props.crumbIndex, next.name, formPath(next));
   setTitle(pageTitle(next.name));
 }
 

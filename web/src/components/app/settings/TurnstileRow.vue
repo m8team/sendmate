@@ -5,7 +5,7 @@ import { useFormSettings } from './useFormSettings';
 import { t } from '../../../i18n';
 
 /** Spam tab: the Cloudflare Turnstile mode, plus the secret key for "bring your own widget". */
-const { draft, errors, hasStoredSecret } = useFormSettings();
+const { draft, errors, hasStoredSecret, isList } = useFormSettings();
 const showSecret = ref(false);
 </script>
 
@@ -23,20 +23,23 @@ const showSecret = ref(false);
           <span class="option-desc">{{ t.settings.turnstile.offDesc }}</span>
         </span>
       </label>
-      <label class="option" :class="{ on: draft.turnstile === 'challenge' }">
-        <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="challenge" />
-        <span class="option-body">
-          <span class="option-title">{{ t.settings.turnstile.challenge }}</span>
-          <span class="option-desc">{{ t.settings.turnstile.challengeDesc }}</span>
-        </span>
-      </label>
-      <label class="option" :class="{ on: draft.turnstile === 'always' }">
-        <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="always" />
-        <span class="option-body">
-          <span class="option-title">{{ t.settings.turnstile.always }}</span>
-          <span class="option-desc">{{ t.settings.turnstile.alwaysDesc }}</span>
-        </span>
-      </label>
+      <!-- sendm8's own challenge page is for form submissions: a list checks only its own widget. -->
+      <template v-if="!isList">
+        <label class="option" :class="{ on: draft.turnstile === 'challenge' }">
+          <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="challenge" />
+          <span class="option-body">
+            <span class="option-title">{{ t.settings.turnstile.challenge }}</span>
+            <span class="option-desc">{{ t.settings.turnstile.challengeDesc }}</span>
+          </span>
+        </label>
+        <label class="option" :class="{ on: draft.turnstile === 'always' }">
+          <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="always" />
+          <span class="option-body">
+            <span class="option-title">{{ t.settings.turnstile.always }}</span>
+            <span class="option-desc">{{ t.settings.turnstile.alwaysDesc }}</span>
+          </span>
+        </label>
+      </template>
       <label class="option" :class="{ on: draft.turnstile === 'byo' }">
         <input v-model="draft.turnstile" type="radio" class="check" name="fs-ts" value="byo" />
         <span class="option-body">

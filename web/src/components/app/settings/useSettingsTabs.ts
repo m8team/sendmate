@@ -1,8 +1,10 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { nextTabIndex, tabFromHash, tabs, type TabId } from './settingsTabs';
+import type { FormKind } from '@sendm8/shared';
+import { nextTabIndex, tabFromHash, tabsFor, type TabId } from './settingsTabs';
 
 /** The selected settings tab, kept in step with the URL hash. */
-export function useSettingsTabs() {
+export function useSettingsTabs(kind: FormKind) {
+  const tabs = tabsFor(kind);
   const tab = ref<TabId>('general');
 
   function selectTab(id: TabId, focus = false) {
@@ -23,7 +25,7 @@ export function useSettingsTabs() {
   }
 
   function fromHash() {
-    const t = tabFromHash(location.hash);
+    const t = tabFromHash(location.hash, tabs);
     if (t) tab.value = t;
   }
 

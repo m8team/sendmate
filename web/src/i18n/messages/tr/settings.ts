@@ -267,6 +267,8 @@ export const settings: AppMessages['settings'] = {
     honeypotCopied: 'Bal küpü kopyalandı',
     ai: 'Yapay zekâ spam kontrolü',
     aiDesc: 'Diğer kontrollerden geçen gönderimleri okur ve spamı ifadelerinden yakalar.',
+    serverPosts: 'Sunucum veya uygulamam gönderiyor',
+    serverPostsDesc: 'Bu forma kendi sunucunuz, bir betik ya da uygulamanız gönderiyorsa açın. Böylece tarayıcıdan gelmeyen bir gönderim spam işareti sayılmaz.',
     on: 'Açık',
     off: 'Kapalı',
     phishing: 'Kimlik avı kontrolü',

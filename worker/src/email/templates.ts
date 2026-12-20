@@ -147,7 +147,7 @@ function fieldsTable(data: Record<string, FieldValue>, t: Messages["email"]["not
 }
 
 /** Dates and times in the reader's language, always in UTC so every recipient sees the same moment. */
-const dateTime = (locale: Locale, ms: number) =>
+export const dateTime = (locale: Locale, ms: number) =>
   `${new Intl.DateTimeFormat(intlTag(locale), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(ms)} UTC`;
 const longDate = (locale: Locale, ms: number) => new Intl.DateTimeFormat(intlTag(locale), { day: "numeric", month: "long", timeZone: "UTC" }).format(ms);
 const hourUtc = (locale: Locale, hour: number) =>
@@ -157,10 +157,15 @@ const hourUtc = (locale: Locale, hour: number) =>
 const ENGLISH = {
   notification: "In English: someone sent a message through your form. Every field is above.",
   confirm: "In English: a website form wants to send its messages to this address. Open the link above to confirm, or choose “Not me”.",
+  confirmScripted: "In English: an AI assistant or a setup script set up a form that sends its messages to this address. Open the link above to confirm, or choose “Not me”.",
   reminder: "In English: a website form is still waiting to send its messages to this address. Open the link above to confirm, or choose “Not me”.",
   limit: "In English: your form is near or at its monthly limit. Signing in, which is free, lifts it.",
   spam: "In English: some messages to your form went to spam this week. Worth a quick look.",
   digest: "In English: here are the messages your forms got since the last digest.",
+  accountLimit: "In English: a form in your sendm8 account is close to its monthly submission limit.",
+  storage: "In English: your sendm8 file storage is over 80% full.",
+  confirmList: "In English: a website's sign-up form keeps its list for this address. Open the link above to confirm, or choose “Not me”.",
+  listSummary: "In English: people signed up to your lists in the last 24 hours. sendm8 never emails them.",
 };
 
 function fieldsText(data: Record<string, FieldValue>): string {
@@ -188,12 +193,25 @@ export function notificationEmail(opts: {
   locale?: Locale;
   /** Where an owner without an account picks the language of their emails. */
   languageUrl?: string;
+  /** The page that moves this message to spam (lib/verdict-link.ts). Not for test emails. */
+  spamUrl?: string;
+  /** For a form with no account: the page that turns this form's emails off, and back on. */
+  stopFormUrl?: string;
+  /** With unclaimedEmail, once per form: what signing in adds, in place of the usual line (pipeline/claim-invite.ts). */
+  claimInvite?: { limit: number; accountLimit: number };
 }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.notification;
   const subject = oneLine(opts.subject || t.subject({ form: opts.formName }));
-  const claimText = opts.unclaimedEmail ? t.claim({ email: opts.unclaimedEmail }) : "";
-  const claimHtml = opts.unclaimedEmail ? rich(t.claim, { email: opts.unclaimedEmail }) : "";
+  const invite = opts.unclaimedEmail && opts.claimInvite
+    ? { email: opts.unclaimedEmail, limit: opts.claimInvite.limit.toLocaleString(intlTag(locale)), accountLimit: opts.claimInvite.accountLimit.toLocaleString(intlTag(locale)) }
+    : null;
+  const claimText = invite ? `${t.inviteHeading} ${t.invite(invite)}` : opts.unclaimedEmail ? t.claim({ email: opts.unclaimedEmail }) : "";
+  const claimHtml = invite
+    ? `<strong>${escapeHtml(t.inviteHeading)}</strong><br>${rich(t.invite, invite)}`
+    : opts.unclaimedEmail
+      ? rich(t.claim, { email: opts.unclaimedEmail })
+      : "";
   const received = t.received({ when: dateTime(locale, opts.submittedAt), site: opts.referrer });
   const files = opts.files ?? [];
   const side = textDirection(locale) === "rtl" ? "right" : "left";
@@ -217,11 +235,11 @@ export function notificationEmail(opts: {
 ${filesHtml}
 ${claimHtml ? `<p class="e-sunk" style="margin:20px 0 0;padding:12px 14px;border-${side}:3px solid ${MARK};border-radius:4px;background:${BG};font-size:14px;line-height:1.5;">${claimHtml}</p>` : ""}
 <p style="margin:24px 0 0;">${button(opts.submissionUrl, action)}</p>`,
-      footer: `${link(opts.settingsUrl, t.settings)} · ${link(opts.reportUrl, t.report)}`,
+      footer: `${opts.spamUrl ? `${link(opts.spamUrl, t.markSpam)} · ` : ""}${opts.stopFormUrl ? `${link(opts.stopFormUrl, t.stopForm)} · ` : ""}${link(opts.settingsUrl, t.settings)} · ${link(opts.reportUrl, t.report)}`,
       english: ENGLISH.notification,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${opts.spamUrl ? `${t.markSpam}: ${opts.spamUrl}\n` : ""}${opts.stopFormUrl ? `${t.stopForm}: ${opts.stopFormUrl}\n` : ""}${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
@@ -235,28 +253,129 @@ export const AGENT_NOTE =
 
 const agentNote = () => note(`<span lang="en" dir="ltr" style="display:block;text-align:left;">${escapeHtml(AGENT_NOTE)}</span>`, "0");
 
-export function zeroSignupConfirmEmail(opts: { email: string; site: string | null; waiting: number; confirmUrl: string; formEndpoint: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
+/**
+ * The one-off confirmation email for a no-account form. `scripted` when the submission that set it up came
+ * from a script, not a page in a browser: then the owner is told plainly that an AI assistant or a setup
+ * script made the form for them, since they may never have heard of sendm8. With nothing `waiting`, the
+ * form was set up by a test submission, which isn't stored: that's worded as a setup too, never as mail waiting.
+ */
+export function zeroSignupConfirmEmail(opts: {
+  email: string;
+  site: string | null;
+  /** A website named by whoever set the form up (`_site`), shown as their word, when the request named none. */
+  claimedSite?: string | null;
+  scripted?: boolean;
+  waiting: number;
+  confirmUrl: string;
+  formEndpoint: string;
+  locale?: Locale;
+  languageUrl?: string;
+}): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.confirm;
   const values = { site: opts.site, email: opts.email, waiting: opts.waiting };
-  const english = locale === "en" ? "" : `\n${ENGLISH.confirm}\n`;
+  const scripted = opts.scripted || opts.waiting === 0;
+  const heading = scripted ? t.scriptedHeading : t.heading;
+  const lead = scripted ? t.scriptedLead : t.lead;
+  const inEnglish = scripted ? ENGLISH.confirmScripted : ENGLISH.confirm;
+  const claimed = opts.claimedSite ?? null;
+  const english = locale === "en" ? "" : `\n${inEnglish}\n`;
+  return {
+    subject: t.subject({ site: opts.site }),
+    html: layout({
+      locale,
+      preheader: opts.waiting === 0 ? t.scriptedHeading : t.preheader({ waiting: opts.waiting }),
+      tag: { label: t.tag, tone: "warn" },
+      heading,
+      body: `<p style="margin:0 0 16px;">${rich(lead, values, { email: strong(opts.email) })}</p>
+${claimed ? `<p style="margin:0 0 16px;">${rich(t.claimedSite, { site: claimed }, { site: strong(claimed) })}</p>\n` : ""}<p style="margin:0 0 24px;">${button(opts.confirmUrl, t.button)}</p>
+${note(rich(t.notExpecting, { notMe: t.notMe }, { notMe: strong(t.notMe) }))}
+${note(rich(t.tip, { endpoint: opts.formEndpoint }, { endpoint: code(opts.formEndpoint) }))}
+${agentNote()}`,
+      footer: escapeHtml(t.footer),
+      english: inEnglish,
+      languageUrl: opts.languageUrl,
+    }),
+    text: `${heading}\n\n${lead(values)}${claimed ? `\n\n${t.claimedSite({ site: claimed })}` : ""}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
+  };
+}
+
+/**
+ * The one-off confirmation email for a no-account list, to its owner's address. Takes the same options as
+ * zeroSignupConfirmEmail, so sendOwnerConfirmation picks one or the other. It says plainly that sendm8 never
+ * emails the people on the list.
+ */
+export function zeroSignupListConfirmEmail(opts: Parameters<typeof zeroSignupConfirmEmail>[0]): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const all = messagesFor(locale).email;
+  const t = all.confirmList;
+  const values = { site: opts.site, email: opts.email, waiting: opts.waiting };
+  const heading = opts.scripted ? t.scriptedHeading : t.heading;
+  const lead = opts.scripted ? t.scriptedLead : t.lead;
+  const claimed = opts.claimedSite ?? null;
+  const english = locale === "en" ? "" : `\n${ENGLISH.confirmList}\n`;
   return {
     subject: t.subject({ site: opts.site }),
     html: layout({
       locale,
       preheader: t.preheader({ waiting: opts.waiting }),
       tag: { label: t.tag, tone: "warn" },
-      heading: t.heading,
-      body: `<p style="margin:0 0 16px;">${rich(t.lead, values, { email: strong(opts.email) })}</p>
+      heading,
+      body: `<p style="margin:0 0 16px;">${rich(lead, values, { email: strong(opts.email) })}</p>
+${claimed ? `<p style="margin:0 0 16px;">${rich(t.claimedSite, { site: claimed }, { site: strong(claimed) })}</p>\n` : ""}<p style="margin:0 0 16px;">${escapeHtml(t.noEmail)}</p>
 <p style="margin:0 0 24px;">${button(opts.confirmUrl, t.button)}</p>
-${note(rich(t.notExpecting, { notMe: t.notMe }, { notMe: strong(t.notMe) }))}
-${note(rich(t.tip, { endpoint: opts.formEndpoint }, { endpoint: code(opts.formEndpoint) }))}
+${note(rich(t.notExpecting, { notMe: all.confirm.notMe }, { notMe: strong(all.confirm.notMe) }))}
+${note(rich(all.confirm.tip, { endpoint: opts.formEndpoint }, { endpoint: code(opts.formEndpoint) }))}
 ${agentNote()}`,
       footer: escapeHtml(t.footer),
-      english: ENGLISH.confirm,
+      english: ENGLISH.confirmList,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading}\n\n${t.lead(values)}\n\n${t.linkLabel}: ${opts.confirmUrl}\n\n${t.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
+    text: `${heading}\n\n${lead(values)}${claimed ? `\n\n${t.claimedSite({ site: claimed })}` : ""}\n\n${t.noEmail}\n\n${all.confirm.linkLabel}: ${opts.confirmUrl}\n\n${all.confirm.tip({ endpoint: opts.formEndpoint })}\n\n${AGENT_NOTE}\n${english}${languageText(locale, opts.languageUrl)}`,
+  };
+}
+
+export interface ListGrowth {
+  name: string;
+  /** Sign-ups in the last 24 hours. */
+  added: number;
+  /** Everyone on the list now. */
+  total: number;
+}
+
+/**
+ * The daily summary of an owner's lists: counts only, never who signed up, and only on days with sign-ups.
+ * `signInEmail` is set when the lists aren't in an account yet: the button then signs in, which claims them.
+ */
+export function listSummaryEmail(opts: { lists: ListGrowth[]; openUrl: string; signInEmail?: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.listSummary;
+  const total = opts.lists.reduce((sum, l) => sum + l.added, 0);
+  const number = (n: number) => n.toLocaleString(intlTag(locale));
+  const growth = (l: ListGrowth) => t.growth({ added: number(l.added), total: number(l.total) });
+  const rows = opts.lists
+    .map(
+      (l) => `<tr><td class="e-rule" style="padding:12px 0;border-top:1px solid ${RULE};font:15px/1.5 ${FONT};"><b>${escapeHtml(l.name)}</b>: ${escapeHtml(growth(l))}</td></tr>`,
+    )
+    .join("");
+  const action = opts.signInEmail ? t.signIn : t.open;
+  const unclaimed = opts.signInEmail ? t.unclaimed({ email: opts.signInEmail }) : "";
+  return {
+    subject: t.subject({ total }),
+    html: layout({
+      locale,
+      preheader: t.preheader({ total }),
+      heading: t.heading({ total }),
+      body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>
+${unclaimed ? `<p style="margin:20px 0 0;">${rich(t.unclaimed, { email: opts.signInEmail! }, { email: strong(opts.signInEmail!) })}</p>` : ""}
+<p style="margin:20px 0 16px;">${button(opts.openUrl, action)}</p>
+${note(escapeHtml(t.noEmail), "0")}`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.listSummary,
+      languageUrl: opts.languageUrl,
+    }),
+    text: `${t.heading({ total })}\n\n${opts.lists.map((l) => `- ${l.name}: ${growth(l)}`).join("\n")}\n\n${unclaimed ? `${unclaimed}\n` : ""}${action}: ${opts.openUrl}\n\n${t.noEmail}\n${locale === "en" ? "" : `\n${ENGLISH.listSummary}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
@@ -298,6 +417,71 @@ ${note(escapeHtml(t.otherAddress), "0")}`,
       languageUrl: opts.languageUrl,
     }),
     text: `${t.heading({ full })}\n\n${t.lead(v)}\n\n${t.fix(fix)}\n${t.button}: ${opts.signInUrl}\n\n${instant}\n\n${t.otherAddress}\n${locale === "en" ? "" : `\n${ENGLISH.limit}\n`}${languageText(locale, opts.languageUrl)}`,
+  };
+}
+
+/** Tells an account that one or more of its forms passed 80% of the monthly cap, what happens at it, and what to do. */
+export function accountLimitWarningEmail(opts: { forms: { name: string; used: number }[]; limit: number; spamUrl: string; locale?: Locale }): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.accountLimit;
+  const n = (value: number) => value.toLocaleString(intlTag(locale));
+  const lead = t.lead({ limit: n(opts.limit) });
+  const rows = opts.forms.map((f) => t.row({ form: f.name, used: n(f.used), limit: n(opts.limit) }));
+  return {
+    subject: t.subject({ form: opts.forms[0]!.name }),
+    html: layout({
+      locale,
+      preheader: t.preheader,
+      tag: { label: t.tag, tone: "warn" },
+      heading: t.heading,
+      body: `<p style="margin:0 0 8px;">${escapeHtml(lead)}</p>
+${rows.map((row) => `<p style="margin:0 0 4px;"><b>${escapeHtml(row)}</b></p>`).join("\n")}
+<p style="margin:16px 0 16px;">${escapeHtml(t.atCap)}</p>
+${note(escapeHtml(t.fix), "0 0 24px")}
+<p style="margin:0;">${button(opts.spamUrl, t.button)}</p>`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.accountLimit,
+    }),
+    text: `${t.heading}\n\n${lead}\n${rows.map((row) => `- ${row}`).join("\n")}\n\n${t.atCap}\n\n${t.fix}\n\n${t.button}: ${opts.spamUrl}\n${locale === "en" ? "" : `\n${ENGLISH.accountLimit}\n`}`,
+  };
+}
+
+/** Tells an owner their file storage (an account's, or a no-account form's) passed 80%, what happens when it's full, and what to do. */
+export function storageWarningEmail(opts: {
+  email: string;
+  account: boolean;
+  used: number;
+  limit: number;
+  accountLimit: number;
+  /** The dashboard for an account; the sign-in page for a form without one. */
+  url: string;
+  locale?: Locale;
+  languageUrl?: string;
+}): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.storage;
+  const mb = (bytes: number) => `${(bytes / 1024 / 1024).toLocaleString(intlTag(locale), { maximumFractionDigits: 1 })} MB`;
+  const v = { used: mb(opts.used), limit: mb(opts.limit), account: opts.account };
+  const fixValues = { email: opts.email, accountLimit: mb(opts.accountLimit) };
+  const fixText = opts.account ? t.fixAccount : t.fixUnclaimed(fixValues);
+  const fixHtml = opts.account ? escapeHtml(t.fixAccount) : rich(t.fixUnclaimed, fixValues, { email: strong(opts.email) });
+  const action = opts.account ? t.buttonAccount : t.buttonUnclaimed;
+  return {
+    subject: t.subject(v),
+    html: layout({
+      locale,
+      preheader: t.atCap,
+      tag: { label: t.tag, tone: "warn" },
+      heading: t.heading,
+      body: `<p style="margin:0 0 16px;">${escapeHtml(t.lead(v))}</p>
+<p style="margin:0 0 16px;">${escapeHtml(t.atCap)}</p>
+<p style="margin:0 0 24px;">${fixHtml}</p>
+<p style="margin:0;">${button(opts.url, action)}</p>`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.storage,
+      languageUrl: opts.languageUrl,
+    }),
+    text: `${t.heading}\n\n${t.lead(v)}\n\n${t.atCap}\n\n${fixText}\n${action}: ${opts.url}\n${locale === "en" ? "" : `\n${ENGLISH.storage}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
@@ -349,6 +533,8 @@ export interface SpamSummaryForm {
   /** Binned, but with a score low enough to be worth a second look. */
   borderline: number;
   url: string;
+  /** The closest calls, each with its "Not spam" link (lib/verdict-link.ts). */
+  listed?: { data: Record<string, FieldValue>; submittedAt: number; notSpamUrl: string }[];
 }
 
 /**
@@ -362,12 +548,21 @@ export function spamSummaryEmail(opts: { forms: SpamSummaryForm[]; claimed: bool
   const borderline = opts.forms.reduce((sum, f) => sum + f.borderline, 0);
   const headline = t.headline({ total });
   const check = t.check({ total, borderline });
+  const noFields = messagesFor(locale).email.digest.noFields;
+  const anyListed = opts.forms.some((f) => f.listed?.length);
+
+  const listedHtml = (f: SpamSummaryForm) =>
+    (f.listed ?? [])
+      .map(
+        (m) => `<p style="margin:8px 0 0;font:13px/1.5 ${FONT};"><span class="e-muted" style="color:${MUTED};">${escapeHtml(digestSummary(m.data, noFields))} · ${escapeHtml(dateTime(locale, m.submittedAt))}</span> · ${link(m.notSpamUrl, t.notSpam)}</p>`,
+      )
+      .join("");
 
   const rows = opts.forms
     .map(
       (f) => `<tr><td class="e-rule" style="padding:12px 0;border-top:1px solid ${RULE};font:15px/1.5 ${FONT};">
 <b>${escapeHtml(f.name)}</b>: ${escapeHtml(t.inSpam({ n: f.spam }))}${f.borderline ? ` <span style="color:${SIGNAL_TEXT};">(${escapeHtml(t.closeCalls({ n: f.borderline }))})</span>` : ""}
-${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</div>` : ""}
+${listedHtml(f)}${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</div>` : ""}
 </td></tr>`,
     )
     .join("");
@@ -377,7 +572,12 @@ ${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</d
     : `<p style="margin:20px 0 0;">${escapeHtml(t.unclaimed({ total }))}</p><p style="margin:16px 0 0;">${button(opts.signInUrl, t.signInButton)}</p>`;
 
   const textRows = opts.forms
-    .map((f) => `- ${f.name}: ${t.inSpam({ n: f.spam })}${f.borderline ? ` (${t.closeCalls({ n: f.borderline })})` : ""}${opts.claimed ? `\n  ${f.url}` : ""}`)
+    .map(
+      (f) =>
+        `- ${f.name}: ${t.inSpam({ n: f.spam })}${f.borderline ? ` (${t.closeCalls({ n: f.borderline })})` : ""}${(f.listed ?? [])
+          .map((m) => `\n  - ${digestSummary(m.data, noFields)} · ${dateTime(locale, m.submittedAt)}\n    ${t.notSpam}: ${m.notSpamUrl}`)
+          .join("")}${opts.claimed ? `\n  ${f.url}` : ""}`,
+    )
     .join("\n");
 
   return {
@@ -387,13 +587,19 @@ ${opts.claimed ? `<div style="margin-top:6px;">${link(f.url, t.reviewFolder)}</d
       preheader: `${headline} ${check}`,
       heading: headline,
       body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.keptOut({ total }))} ${escapeHtml(check)}</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>${action}`,
+${anyListed ? `<p class="e-muted" style="margin:10px 0 0;color:${MUTED};">${escapeHtml(t.notSpamHint)}</p>\n` : ""}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${rows}</table>${action}`,
       footer: escapeHtml(t.footer({ days: opts.retentionDays })),
       english: ENGLISH.spam,
       languageUrl: opts.languageUrl,
     }),
-    text: `${headline}\n${check}\n\n${textRows}\n\n${opts.claimed ? "" : `${t.signInButton}: ${opts.signInUrl}\n`}${locale === "en" ? "" : `\n${ENGLISH.spam}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${headline}\n${check}\n${anyListed ? `${t.notSpamHint}\n` : ""}\n${textRows}\n\n${opts.claimed ? "" : `${t.signInButton}: ${opts.signInUrl}\n`}${locale === "en" ? "" : `\n${ENGLISH.spam}\n`}${languageText(locale, opts.languageUrl)}`,
   };
+}
+
+/** A message in one line, as a digest lists it: its first three fields, each cut short. */
+export function digestSummary(data: Record<string, FieldValue>, noFields: string): string {
+  const entries = Object.entries(data).slice(0, 3);
+  return entries.map(([k, v]) => `${k}: ${oneLine(valueText(v), 80)}`).join(" · ") || noFields;
 }
 
 export interface DigestGroup {
@@ -402,15 +608,20 @@ export interface DigestGroup {
   submissions: { data: Record<string, FieldValue>; submittedAt: number; url: string }[];
 }
 
-export function digestEmail(opts: { groups: DigestGroup[]; settingsUrl: string; locale?: Locale; languageUrl?: string }): RenderedEmail {
+export function digestEmail(opts: {
+  groups: DigestGroup[];
+  settingsUrl: string;
+  locale?: Locale;
+  languageUrl?: string;
+  /** Some of these are here because the instant-email cap was reached: say so, and what lifts it. */
+  instantCap?: { perDay: number; claimed: boolean };
+}): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.digest;
   const total = opts.groups.reduce((sum, g) => sum + g.total, 0);
+  const capped = opts.instantCap ? `${t.instantCap({ perDay: opts.instantCap.perDay })} ${opts.instantCap.claimed ? t.instantCapFix : t.instantCapFixUnclaimed}` : "";
 
-  const summary = (data: Record<string, FieldValue>) => {
-    const entries = Object.entries(data).slice(0, 3);
-    return entries.map(([k, v]) => `${k}: ${oneLine(valueText(v), 80)}`).join(" · ") || t.noFields;
-  };
+  const summary = (data: Record<string, FieldValue>) => digestSummary(data, t.noFields);
 
   const html = opts.groups
     .map((group) => {
@@ -439,11 +650,11 @@ ${more > 0 ? note(escapeHtml(t.more({ n: more })), "8px 0 0") : ""}`;
       locale,
       preheader: t.preheader({ total }),
       heading: t.heading({ total }),
-      body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>${html}`,
+      body: `<p class="e-muted" style="margin:0;color:${MUTED};">${escapeHtml(t.intro)}</p>${capped ? note(escapeHtml(capped), "10px 0 0") : ""}${html}`,
       footer: `${escapeHtml(t.footer)} ${link(opts.settingsUrl, t.settings)}`,
       english: ENGLISH.digest,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ total })}\n\n${text}\n\n${t.settings}: ${opts.settingsUrl}\n${locale === "en" ? "" : `\n${ENGLISH.digest}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${t.heading({ total })}\n\n${capped ? `${capped}\n\n` : ""}${text}\n\n${t.settings}: ${opts.settingsUrl}\n${locale === "en" ? "" : `\n${ENGLISH.digest}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }

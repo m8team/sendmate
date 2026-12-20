@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: '계정에서 이 주소가 삭제됨',
+    channel_disabled: '다이제스트가 나가기 전에 채널이 꺼짐',
     recipient_unverified: '주소가 아직 인증되지 않음',
     byok_key_rejected: 'Resend가 API 키를 거부해서 다이제스트로 보낼 예정',
     instant_limit_reached: '오늘 즉시 메일을 다 써서 다이제스트로 보낼 예정',

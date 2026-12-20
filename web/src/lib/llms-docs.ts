@@ -269,7 +269,7 @@ function preamble(site: SiteInfo): string {
 
 > ${site.description}
 
-Quickstart: a working contact form, with no account and no API key. Replace \`you@example.com\` with the address that should receive submissions. The first submission emails that address a one-time confirmation link; later ones are delivered straight away. If you're an AI agent adding this form, send one test submission, then tell the user to open the "Confirm form submissions" email from sendm8 (check spam), click "Confirm and deliver", then "Yes, deliver them": nothing is delivered until they do.
+Quickstart: a working contact form, with no account and no API key. Replace \`you@example.com\` with the address that should receive submissions. The first submission emails that address a one-time confirmation link; later ones are delivered straight away. If you're an AI agent adding this form, send one test submission as JSON with \`"_test": 1\` (it sets the form up and emails the owner the confirmation link, but isn't stored or delivered), then tell the user to open the "Confirm form submissions" email from sendm8 (check spam), click "Confirm and deliver", then "Yes, deliver them": nothing is delivered until they do. To see whether they have, \`GET\` the \`status_url\` from the test submission's response.
 
 \`\`\`html
 <form action="${site.endpointBase}you@example.com" method="POST">
@@ -284,15 +284,18 @@ Quickstart: a working contact form, with no account and no API key. Replace \`yo
 Key facts:
 
 - Endpoint: \`POST ${site.endpointBase}{formId}\`, or \`POST ${site.endpointBase}{email}\` with no account (the owner confirms once by email).
-- Send \`Accept: application/json\` to get JSON back. Success: \`{ "ok": true, "id": "…" }\`. Failure: \`{ "ok": false, "error": { "code": "…", "message": "…" } }\` with a 4xx or 5xx status.
-- On a \`/f/{email}\` endpoint the owner hasn't confirmed yet, success also has \`"pending": "confirmation"\` and a \`message\` saying when the confirmation link was emailed (address masked): the submission is stored but not delivered until it's clicked. One link is sent per 24 hours, plus one reminder after three days if messages are waiting, and at most ${limits.confirmationsPerInboxPerDay} a day to one inbox however its address is written (\`+tags\`, and dots or googlemail.com for Gmail all count as the same inbox).
+- Send \`Accept: application/json\` to get JSON back. A request whose \`Accept\` doesn't include \`text/html\` (curl, server code) gets JSON even without it; only a browser's own form post gets a redirect. Success: \`{ "ok": true, "id": "…" }\`. Failure: \`{ "ok": false, "error": { "code": "…", "message": "…" } }\` with a 4xx or 5xx status.
+- Test submissions: add \`_test=1\` to the body (or send the header \`X-Sendm8-Test: 1\`). Nothing is stored, delivered or counted against the form's limits, and the answer is always JSON: \`outcome\` is what a real submission like it would get (\`delivered\`, \`waiting\` for the owner to confirm, \`held\`, \`spam\` or \`refused\`), with a \`message\`, the spam checks' \`spam.verdict\` and \`spam.reasons\`, the \`special_fields\` sendm8 acted on and the \`ignored_fields\` it didn't, the \`reply_to\` address, \`origin\` (\`host\`, \`allowed\`), \`captcha\` and field \`errors\`. On a new \`/f/{email}\` endpoint it still opens the endpoint and emails the owner the confirmation link, and the answer has \`status_url\`. Rate limits, the caps on new endpoints and blocks apply to tests as to real submissions.
+- On a \`/f/{email}\` endpoint the owner hasn't confirmed yet, success also has \`"pending": "confirmation"\` and a \`message\` saying when the confirmation link was emailed (address masked): the submission is stored but not delivered until it's clicked. It also has a \`status_url\`: a \`GET\` on it returns \`{ "status": "pending", "confirmation_sent_at": "…", "can_resend_at": "…", "confirmation_bounced": false }\`, and \`status\` turns to \`"active"\` once the owner confirms (or \`"declined"\` if they chose "Not me"). Check it instead of posting again to find out. If \`confirmation_bounced\` is \`true\` (the \`message\` says so too), the address can't receive mail: ask the user for the right one. It works for that form only, for 7 days. One link is sent per 24 hours, plus one reminder after three days if messages are waiting, and at most ${limits.confirmationsPerInboxPerDay} a day to one inbox however its address is written (\`+tags\`, and dots or googlemail.com for Gmail all count as the same inbox).
 - One inbox can have ${limits.unconfirmedFormsPerInbox} no-account forms waiting for confirmation (ones made over 30 days ago don't count). A new \`/f/{email}\` endpoint for it after that gets \`429 unconfirmed_forms_waiting\`: the owner should confirm the forms already waiting (the links are in the emails already sent, check spam) or sign in. Don't work around it with another \`+tag\`. If the owner clicked "No, this wasn't me" for any spelling of the address, new endpoints for it get \`410 inbox_declined\` (sign in with the address to undo it).
 - New no-account endpoints are also capped per IP per day (\`429 too_many_new_forms\`) and across all of sendm8 per hour (\`429 new_forms_paused\`: try again next hour, or sign in). Submissions through Tor are refused (\`403 tor_not_allowed\`).
 - Email endpoints refuse posts that claim to come from sendm8.com itself (\`400 invalid_origin\`), and forms without an account have a lower monthly submission cap than signed-in ones (lifted when the owner signs in with the same address); the owner is emailed as they near it.
-- Special fields match Formspree: \`_replyto\` (or \`email\`), \`_subject\`, \`_next\`, \`_gotcha\`, \`_cc\`.
+- Special fields match Formspree: \`_replyto\` (or \`reply_to\`, \`replyTo\`, \`email\`), \`_subject\`, \`_next\`, \`_gotcha\`, \`_cc\`. There's no \`to\`: submissions always go to the form's owner. Also \`_site\`: the site's domain (\`yourstudio.com\`), for a test you send from a script. A script sends no page address, so without it the confirmation email can't say which site the form is for. It's shown as what you said, not checked, and only a plain public hostname counts.
+- To send yourself a notification from your own server or app (an order notice, a shift report), POST JSON with \`Accept: application/json\` to a form: ${sectionUrl(site, 'server')}. In a form's settings, its owner can turn on "Posts from my server or app" so posts without a browser don't count as a spam sign.
 - React apps: \`npm install @sendm8/react\`. Same \`useForm\` and \`ValidationError\` as \`@formspree/react\`, field errors included. Also render one \`<ValidationError>\` without a \`field\`, for errors that aren't about a field.
 - Submissions go to the form's owner. sendm8 is not an API for emailing other people: in \`/f/{email}\` the address is the owner's, never a recipient's, and throwaway domains (yopmail, mailinator…) and reserved ones (example.com, *.test…) are refused. For invitations, receipts or password resets, use an email API such as Resend.
-- Forms are created by a person in the dashboard at ${site.url}/app. There's no API key for creating forms.`;
+- Forms are created by a person in the dashboard at ${site.url}/app. There's no API key for creating forms.
+- Waitlists and newsletter sign-ups post to a sign-up list instead: \`POST ${site.url}/l/{listId}\`, or \`POST ${site.url}/l/{email}\` with no account (the owner confirms once by email, as on \`/f/\`). sendm8 stores each sign-up and never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Never tell the user it will. The owner exports the list as CSV and writes to people with their own email tool. \`email\` is required; \`name\`, up to 10 other fields and a \`_consent\` text (what the person agreed to) are kept too. JSON success: \`{ "ok": true, "position": 1204, "count": 1204 }\`, and a repeat sign-up returns its original \`position\`. \`GET ${site.url}/l/{listId or email}/count\` returns \`{ "ok": true, "count": 1204 }\` to any site once the list is confirmed. Details: ${site.url}/docs/lists.md`;
 }
 
 /**
@@ -304,12 +307,14 @@ export function renderSetupMd(site: SiteInfo): string {
   const endpoint = `${site.endpointBase}OWNER_EMAIL`;
   return `---
 name: sendm8-contact-form
-description: Add a working contact form (or any HTML form that should email its owner) to a website using sendm8, a free form backend that needs no server code, account or API key. Use when the user asks for a contact, enquiry, quote, booking or waitlist form on a static or frontend-only site, or when an existing form's submit handler doesn't actually send anything.
+description: Add a working contact form (or any HTML form that should email its owner) to a website using sendm8, a free form backend that needs no server code, account or API key. Use when the user asks for a contact, enquiry, quote or booking form, or a waitlist or newsletter sign-up, on a static or frontend-only site, or when an existing form's submit handler doesn't actually send anything.
 ---
 
 # Add a contact form with sendm8
 
 sendm8 receives form posts and emails them to the site's owner. The form posts straight from the browser to \`${endpoint}\`, so there's nothing to deploy, no account to create and no secret to store. To use this as a skill, save it as \`SKILL.md\` in a folder named \`sendm8-contact-form\`.
+
+For a waitlist or a newsletter sign-up, follow "Waitlists and newsletter sign-ups" at the end instead.
 
 ## Before writing code
 
@@ -358,11 +363,19 @@ Don't add a server route, database table, serverless or Edge function, Resend, o
 
 ## After the code
 
-Send one test submission to the endpoint: a POST with the owner's address in \`email\` and a short message saying it's a setup test. That sends the owner the confirmation email.
+Send one test submission to the endpoint: a POST with \`Accept: application/json\`, \`"_test": 1\`, the owner's address in \`email\`, a short message saying it's a setup test, and the site's domain in \`_site\` (like \`yourstudio.com\`), so the confirmation email can say which site it's for. That sets the form up and sends the owner the confirmation email, without leaving a test message in their inbox. Check \`outcome\` in the response: for a new endpoint it should be \`"waiting"\`. If it's \`"refused"\`, \`"held"\` or \`"spam"\`, \`message\` says why and nothing was set up: fix it and test again. Keep the \`status_url\` from the response.
 
 Then end your reply with this step, in plain words, because nothing is delivered until the owner does it and it's easy to miss:
 
-> Check OWNER_EMAIL for an email from sendm8 titled "Confirm form submissions" (look in spam too). Click "Confirm and deliver", then "Yes, deliver them". Your test message and anything sent before then will arrive straight after.
+> Check OWNER_EMAIL for an email from sendm8 titled "Confirm form submissions" (look in spam too). Click "Confirm and deliver", then "Yes, deliver them". Anything sent through the form before then will arrive straight after.
+
+To find out whether they've confirmed, \`GET\` the \`status_url\` rather than sending another test. It answers with JSON:
+
+\`\`\`json
+{ "status": "pending", "confirmation_sent_at": "2026-12-20T15:02:11.000Z", "can_resend_at": "2026-12-21T15:02:11.000Z", "confirmation_bounced": false }
+\`\`\`
+
+\`status\` is \`"active"\` once they've confirmed, and \`"declined"\` if they chose "Not me". While it's \`"pending"\`, remind them to click the link in their inbox, then check again. If \`confirmation_bounced\` is \`true\`, the email couldn't be delivered: ask the user to check the address, and if it was wrong, use the right one in the form and send the test again. The link works for this form only, for 7 days.
 
 If you read the owner's inbox yourself (an agent mailbox), don't click the link for them: tell your human about it, with the link, and let them confirm.
 
@@ -371,6 +384,32 @@ Also tell the user:
 - Limits are at ${site.url}/pricing/.
 
 For anything else (file uploads, redirects, webhooks), read ${site.url}/llms.txt.
+
+## Waitlists and newsletter sign-ups
+
+A sign-up list stores the addresses people give it. Post to \`${site.url}/l/OWNER_EMAIL\` instead of \`/f/\`. OWNER_EMAIL is the site owner's own address, as for a form: it owns the list and is the only address sendm8 emails about it. sendm8 never emails anyone on a list: no welcome email, no double opt-in, no unsubscribe confirmation. Never tell the user it will. The owner exports the list as CSV and writes to people with their own email tool, which also handles unsubscribes.
+
+\`\`\`html
+<form action="${site.url}/l/OWNER_EMAIL" method="POST">
+  <label>Email <input name="email" type="email" required></label>
+  <label>
+    <input type="checkbox" name="_consent" value="Send me product news. I can unsubscribe at any time." required>
+    Send me product news. I can unsubscribe at any time.
+  </label>
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
+  <button type="submit">Join the waitlist</button>
+</form>
+\`\`\`
+
+- \`email\` is the only required field. \`name\` and up to 10 other fields are kept too.
+- \`_consent\` is the text the person agreed to. sendm8 keeps it with the time and the page as the consent record. Keep it for a newsletter; a waitlist can drop it.
+- With \`fetch\` and \`Accept: application/json\`, success is \`{ "ok": true, "position": 1204, "count": 1204 }\`, so the page can say "You're number 1,204". \`GET ${site.url}/l/OWNER_EMAIL/count\` returns \`{ "ok": true, "count": 1204 }\` once the owner has confirmed the list.
+
+After the code, send one test sign-up with \`Accept: application/json\`, the owner's address in \`email\` and the site's domain in \`_site\`. Then end your reply with this step:
+
+> Check OWNER_EMAIL for an email from sendm8 titled "Confirm your sign-up list" (look in spam too). Click "Confirm the list", then "Yes, it's mine". To see, remove or export the people on your list, sign in at ${site.url}/app with the same address.
+
+There's no public "remove me" link. People who want to be removed ask the owner, who removes them in the dashboard. Details: ${site.url}/docs/lists.md
 `;
 }
 

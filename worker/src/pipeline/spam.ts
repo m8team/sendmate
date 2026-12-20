@@ -272,7 +272,7 @@ export function submitterEmail(parsed: Pick<ParsedSubmission, "fields" | "specia
 }
 
 /** A browser sent this, rather than a script. Any mainstream engine token will do. */
-const fromBrowser = (userAgent: string | null | undefined) => /Mozilla|AppleWebKit|Gecko|Chrome|Safari|Firefox|Edg|OPR|Opera/i.test(userAgent ?? "");
+export const fromBrowser = (userAgent: string | null | undefined) => /Mozilla|AppleWebKit|Gecko|Chrome|Safari|Firefox|Edg|OPR|Opera/i.test(userAgent ?? "");
 
 const normalise = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -289,6 +289,8 @@ export interface RequestSignals {
   /** The page the form was on, if the browser sent one. */
   referrer?: string | null;
   userAgent?: string | null;
+  /** The form's owner says their server or app posts to it (FormSettings.serverPosts), so no browser is expected. */
+  serverPosts?: boolean;
 }
 
 export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opts: { reviewed?: boolean } & RequestSignals = {}): SpamVerdict {
@@ -394,8 +396,9 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
   }
 
   // Posted by a script: no browser user agent and no page it came from. Plenty of legitimate
-  // server-to-server posts look like this, so it's only ever a nudge.
-  if (!fromBrowser(opts.userAgent) && !opts.referrer) {
+  // server-to-server posts look like this, so it's only ever a nudge, and none at all on a form whose
+  // owner says their own server or app posts to it.
+  if (!opts.serverPosts && !fromBrowser(opts.userAgent) && !opts.referrer) {
     score += 0.15;
     reasons.push("no_browser");
   }

@@ -57,11 +57,11 @@ describe("forms API", () => {
 
     const updated = await api<Data<FormDto>>(`/forms/${form.id}`, {
       method: "PATCH",
-      body: { name: "Renamed", status: "paused", settings: { honeypotField: "website" } },
+      body: { name: "Renamed", status: "paused", settings: { honeypotField: "website", serverPosts: true } },
       headers: session.headers,
     });
     expect(updated.status).toBe(200);
-    expect(updated.body.data).toMatchObject({ name: "Renamed", status: "paused", settings: { honeypotField: "website" } });
+    expect(updated.body.data).toMatchObject({ name: "Renamed", status: "paused", settings: { honeypotField: "website", serverPosts: true } });
 
     const deleted = await api(`/forms/${form.id}`, { method: "DELETE", headers: session.headers });
     expect(deleted.status).toBe(204);
@@ -70,7 +70,7 @@ describe("forms API", () => {
 
   it("validates input", async () => {
     const session = await signIn();
-    const bad = [{ name: "" }, { name: "x", redirectUrl: "javascript:alert(1)" }, { name: "x", allowedOrigins: ["not a host"] }, { name: "x", settings: { honeypotField: "_gotcha" } }];
+    const bad = [{ name: "" }, { name: "x", redirectUrl: "javascript:alert(1)" }, { name: "x", allowedOrigins: ["not a host"] }, { name: "x", settings: { honeypotField: "_gotcha" } }, { name: "x", settings: { serverPosts: "yes" } }];
     for (const body of bad) {
       const res = await api<Err>("/forms", { method: "POST", body, headers: session.headers });
       expect(res.status, JSON.stringify(body)).toBe(422);

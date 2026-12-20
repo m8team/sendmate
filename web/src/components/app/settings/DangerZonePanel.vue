@@ -7,15 +7,17 @@ import { friendlyError } from '../../../lib/api/errors';
 import { announceFormsChanged, forgetForm } from '../../../lib/api/index';
 import { download, exportAll, exportFilename } from '../../../lib/api/export';
 import { toast } from '../../../lib/toast';
-import { escapeHtml, formatCount, pauseDescription, statusLocked as isLocked, statusTag } from './settingsHelpers';
+import { dangerWords, escapeHtml, formatCount, pauseDescription, statusLocked as isLocked, statusTag } from './settingsHelpers';
 import { t } from '../../../i18n';
 import { useFormSettings } from './useFormSettings';
 
-const { current, status, savedName, chans, deleted, onFormUpdated } = useFormSettings();
+const { current, status, savedName, chans, deleted, onFormUpdated, isList } = useFormSettings();
+/** "Pause form" or "Pause sign-ups": the rest of the panel words a list the way it words a form. */
+const words = dangerWords(current.value.kind);
 
 const statusBusy = ref(false);
 const statusLocked = computed(() => isLocked(status.value));
-const tag = computed(() => statusTag(status.value));
+const tag = computed(() => statusTag(status.value, current.value.kind));
 
 async function togglePause() {
   if (statusBusy.value || statusLocked.value) return;
@@ -27,7 +29,7 @@ async function togglePause() {
     current.value = { ...current.value, status: fresh.status };
     onFormUpdated({ ...fresh, name: current.value.name });
     announceFormsChanged();
-    toast(next === 'active' ? t.settings.danger.resumed : t.settings.danger.paused);
+    toast(next === 'active' ? words.resumed : words.paused);
   } catch (err) {
     const error = friendlyError(err);
     toast(next === 'active' ? t.settings.danger.resumeFailed({ error }) : t.settings.danger.pauseFailed({ error }));
@@ -58,6 +60,7 @@ async function exportAs(kind: 'csv' | 'json') {
 }
 
 const total = computed(() => current.value.counts?.total);
+const people = computed(() => ({ n: current.value.subscriberCount, count: formatCount(current.value.subscriberCount) }));
 const totalCount = computed(() => (total.value === undefined ? '' : formatCount(total.value)));
 const confirmName = ref('');
 const deleting = ref(false);
@@ -92,23 +95,33 @@ async function deleteForm() {
     <div class="row">
       <div class="row-text">
         <p class="row-title">
-          {{ status === 'paused' ? t.settings.danger.resume : t.settings.danger.pause }}
+          {{ status === 'paused' ? words.resume : words.pause }}
           <span :class="tag.cls">
             {{ tag.text }}
           </span>
         </p>
         <p class="row-desc">
-          {{ pauseDescription(status) }}
+          {{ pauseDescription(status, current.kind) }}
         </p>
       </div>
       <div class="row-control row-control-end">
         <button type="button" class="btn btn-outline" :disabled="statusLocked" :aria-disabled="statusBusy ? 'true' : undefined" @click="togglePause">
-          <Icon :name="status === 'paused' ? 'play' : 'pause'" /> {{ statusBusy ? t.settings.danger.working : status === 'paused' ? t.settings.danger.resume : t.settings.danger.pause }}
+          <Icon :name="status === 'paused' ? 'play' : 'pause'" /> {{ statusBusy ? t.settings.danger.working : status === 'paused' ? words.resume : words.pause }}
         </button>
       </div>
     </div>
 
-    <div class="row">
+    <div v-if="isList" class="row">
+      <div class="row-text">
+        <p class="row-title">{{ t.lists.danger.exportTitle }}</p>
+        <p class="row-desc">{{ t.lists.danger.exportDesc(people) }}</p>
+      </div>
+      <div class="row-control row-control-end cluster">
+        <a class="btn btn-outline" :href="api.listExportUrl(current.id)" download><Icon name="download" /> CSV</a>
+      </div>
+    </div>
+
+    <div v-else class="row">
       <div class="row-text">
         <p class="row-title">{{ t.settings.danger.exportTitle }}</p>
         <p class="row-desc">
@@ -127,9 +140,9 @@ async function deleteForm() {
 
     <div class="row row-delete">
       <div class="row-text">
-        <p class="row-title">{{ t.settings.danger.deleteTitle }}</p>
+        <p class="row-title">{{ words.deleteTitle }}</p>
         <p class="row-desc">
-          {{ t.settings.danger.deleteDesc({ n: total ?? null, count: totalCount, channels: chans.length }) }}
+          {{ isList ? t.lists.danger.deleteDesc(people) : t.settings.danger.deleteDesc({ n: total ?? null, count: totalCount, channels: chans.length }) }}
         </p>
       </div>
       <div class="row-control">
@@ -146,7 +159,7 @@ async function deleteForm() {
           <p id="fs-confirm-hint" class="field-hint">{{ canDelete ? t.settings.danger.nameMatches : t.settings.danger.mustMatch }}</p>
           <p v-if="deleteError" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ deleteError }}</p>
           <button type="submit" class="btn btn-danger del-btn" :disabled="!canDelete" :aria-disabled="deleting ? 'true' : undefined">
-            <Icon name="trash" /> {{ deleting ? t.settings.danger.deleting : t.settings.danger.deleteForm }}
+            <Icon name="trash" /> {{ deleting ? t.settings.danger.deleting : words.deleteForm }}
           </button>
         </form>
       </div>

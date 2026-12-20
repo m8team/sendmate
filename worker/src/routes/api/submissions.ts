@@ -1,5 +1,4 @@
-import type { SubmissionMeta } from "@sendm8/shared";
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter } from "../../app";
 import { getDb, type Db } from "../../db/client";
@@ -7,6 +6,7 @@ import { forms, submissions } from "../../db/schema";
 import { deleteSubmissionFiles, fileResponse } from "../../files/storage";
 import { deliverSubmission } from "../../pipeline/deliver";
 import { deliverMany } from "../../pipeline/deliver-many";
+import { deliverRescued, ownerMove, ownerVerdict } from "../../pipeline/verdict";
 import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { toSubmissionDto } from "../../lib/dto";
 import { loadOwnedForm } from "./forms";
@@ -48,12 +48,6 @@ const updateSchema = z
   })
   .strict();
 
-/**
- * Records that the owner moved a submission into or out of spam, in the same statement as the move. The
- * spam check reads it the next time that sender writes to this form (see senderHistory in ai-spam.ts).
- */
-const ownerVerdict = (verdict: NonNullable<SubmissionMeta["ownerVerdict"]>) => sql<SubmissionMeta>`json_set(${submissions.meta}, '$.ownerVerdict', ${verdict})`;
-
 submissionRoutes.patch("/submissions/:id", async (c) => {
   const input = await readJson(c.req.raw, updateSchema);
   const db = getDb(c.env);
@@ -61,20 +55,19 @@ submissionRoutes.patch("/submissions/:id", async (c) => {
   if (input.status !== undefined && row.status === "held") {
     throw new ApiError(403, "held_for_review", "This submission is held for review and can't be released from here.");
   }
+  // The same move an email's "Spam" or "Not spam" link makes (routes/verdict.ts).
+  const move = input.status !== undefined ? ownerMove(row, input.status) : null;
   const updated = await db
     .update(submissions)
     .set({
       ...(input.starred !== undefined && { starred: input.starred }),
-      ...(input.status !== undefined && { status: input.status, meta: ownerVerdict(input.status === "spam" ? "spam" : "not_spam") }),
+      ...move?.set,
     })
     .where(eq(submissions.id, row.id))
     .returning()
     .get();
 
-  // Rescued from spam: deliver it now, as it would have been.
-  if (input.status === "ok" && row.status !== "ok" && row.deliveries.length === 0) {
-    c.executionCtx.waitUntil(deliverSubmission(c.env, updated.id).catch((error) => captureError(c.env, error, { where: "rescue delivery", submissionId: updated.id })));
-  }
+  if (move?.rescued) deliverRescued(c.env, c.executionCtx, updated.id);
   return c.json({ data: toSubmissionDto(updated) });
 });
 

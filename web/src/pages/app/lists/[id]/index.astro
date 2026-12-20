@@ -1,0 +1,38 @@
+---
+import App from '../../../../layouts/App.astro';
+import Icon from '../../../../components/ui/Icon.astro';
+import ListPage from '../../../../components/app/ListPage.vue';
+import { en } from '../../../../i18n/messages/en';
+
+/**
+ * One static shell for every list: the Worker serves this page for /app/lists/<id>,
+ * and the page reads the real id from location.pathname.
+ */
+export function getStaticPaths() {
+  return [{ params: { id: '_' } }];
+}
+
+const b = en.inbox.topbar;
+---
+
+<App
+  title={en.lists.page.title}
+  titleKey="lists.page.title"
+  active="form"
+  crumbs={[
+    { label: en.rack.title, href: '/app', t: 'rack.title' },
+    { label: en.common.loading, t: 'common.loading' },
+  ]}
+>
+  <Fragment slot="actions">
+    <button type="button" class="btn btn-outline btn-sm copy-btn" data-form-endpoint data-copy-toast={b.endpointCopied} data-t-attr="data-copy-toast:inbox.topbar.endpointCopied" hidden>
+      <span class="copy-idle"><Icon name="copy" size={16} /> <span data-t="inbox.topbar.copyEndpoint">{b.copyEndpoint}</span></span>
+      <span class="copy-done" aria-hidden="true"><Icon name="check" size={16} /> <span data-t="common.copied">{en.common.copied}</span></span>
+    </button>
+    <a class="btn btn-outline btn-sm" href="/app" data-form-href="/settings">
+      <Icon name="settings" size={16} /> <span data-t="inbox.topbar.settings">{b.settings}</span>
+    </a>
+  </Fragment>
+
+  <ListPage client:load />
+</App>

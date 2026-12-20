@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasReplyToField, honeypotSnippet, pauseDescription, riskyFields, statusLocked, statusTag, subjectSnippet, submissionsLabel, usagePct } from './settingsHelpers';
+import { hasReplyToField, honeypotSnippet, listSummaryMode, pauseDescription, riskyFields, statusLocked, statusTag, subjectSnippet, submissionsLabel, usagePct } from './settingsHelpers';
 
 describe('snippets', () => {
   it('puts the form name in the subject snippet', () => {
@@ -86,5 +86,20 @@ describe('form status', () => {
     expect(pauseDescription('active')).toBe('Stop accepting submissions. Nothing is deleted.');
     expect(pauseDescription('paused')).toBe('New submissions are rejected until you resume it.');
     expect(pauseDescription('disabled')).toMatch(/can’t be changed from here/);
+  });
+
+  it('talks about sign-ups for a list', () => {
+    expect(statusTag('active', 'list')).toEqual({ cls: 'tag tag-ok', text: 'Taking sign-ups' });
+    expect(pauseDescription('active', 'list')).toBe('Stop taking sign-ups. Nobody on the list is removed.');
+    expect(pauseDescription('paused', 'list')).toBe('New sign-ups are turned away until you resume it.');
+  });
+});
+
+describe('listSummaryMode', () => {
+  it('turns the summary off, and back on as it was saved', () => {
+    expect(listSummaryMode(false, 'instant')).toBe('off');
+    expect(listSummaryMode(true, 'instant')).toBe('instant');
+    expect(listSummaryMode(true, 'digest')).toBe('digest');
+    expect(listSummaryMode(true, 'off')).toBe('digest');
   });
 });

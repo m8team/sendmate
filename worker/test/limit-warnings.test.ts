@@ -1,12 +1,17 @@
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLimits } from "../src/config";
-import { submissions, usageDaily } from "../src/db/schema";
+import { storageUsage, submissions, usageDaily } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
-import { monthStartKey } from "../src/lib/time";
-import { sendLimitWarnings } from "../src/pipeline/limit-warnings";
-import { createForm, createUser, db, mockFetch, waitFor } from "./helpers";
+import { dayKey, monthStartKey } from "../src/lib/time";
+import { sendDueDigests } from "../src/pipeline/digest";
+import { sendAccountLimitWarnings, sendLimitWarnings, sendStorageWarnings } from "../src/pipeline/limit-warnings";
+import { addAddress, addEmailChannel, createForm, createUser, db, getSubmission, mockFetch, postJson, waitFor } from "./helpers";
+
+beforeEach(async () => {
+  await db().delete(usageDaily).where(eq(usageDaily.scope, "system_email"));
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -88,3 +93,113 @@ describe("warning no-account forms before they hit the monthly cap", () => {
 });
 
 const eqForm = (formId: string) => and(eq(usageDaily.scope, "form"), eq(usageDaily.scopeId, formId), eq(usageDaily.day, month));
+
+describe("warning accounts before a form hits the monthly cap", () => {
+  const accountCap = getLimits(env).submissionsPerFormPerMonth;
+
+  async function accountForm(used: number, owner?: Awaited<ReturnType<typeof createUser>>) {
+    const user = owner ?? (await createUser());
+    const form = await createForm({ userId: user.id, name: `Signups ${used}`, status: "active" });
+    await db().insert(usageDaily).values({ scope: "form", scopeId: form.id, day: month, submissions: used });
+    return { user, form };
+  }
+
+  it("emails the account once a month at 80%, naming every form past it, with what happens at the cap", async () => {
+    const http = mockFetch();
+    const { user, form } = await accountForm(Math.ceil(accountCap * 0.9));
+    await accountForm(Math.ceil(accountCap * 0.8), user);
+
+    expect(await sendAccountLimitWarnings(env)).toBeGreaterThanOrEqual(1);
+    const [email, ...more] = http.emails().filter((e) => e.to[0] === user.email);
+    expect(more).toHaveLength(0);
+    expect(email.subject).toBe(`${form.name} is close to its monthly limit`);
+    expect(email.text).toContain(`${form.name}: ${Math.ceil(accountCap * 0.9).toLocaleString("en-GB")} of ${accountCap.toLocaleString("en-GB")}`);
+    expect(email.text).toContain(`Signups ${Math.ceil(accountCap * 0.8)}: `);
+    expect(email.text).toContain("new submissions are turned away");
+    expect(email.text).toContain(`/app/forms/${form.id}?folder=spam`);
+
+    // Another form crossing the line the same month doesn't make a second email.
+    await accountForm(accountCap, user);
+    await sendAccountLimitWarnings(env);
+    expect(http.emails().filter((e) => e.to[0] === user.email)).toHaveLength(1);
+  });
+
+  it("stays quiet under 80%", async () => {
+    const http = mockFetch();
+    const { user } = await accountForm(Math.ceil(accountCap * 0.8) - 1);
+    await sendAccountLimitWarnings(env);
+    expect(http.emails().filter((e) => e.to[0] === user.email)).toHaveLength(0);
+  });
+});
+
+describe("warning owners before file storage is full", () => {
+  const limits = getLimits(env);
+
+  it("emails an account once a month past 80% of its storage", async () => {
+    const http = mockFetch();
+    const user = await createUser();
+    await db().insert(storageUsage).values({ scope: "user", scopeId: user.id, bytes: Math.ceil(limits.storagePerUserBytes * 0.85) });
+
+    await sendStorageWarnings(env);
+    const sent = http.emails().filter((e) => e.to[0] === user.email);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].subject).toBe("Your sendm8 file storage: 212.5 MB of 250 MB used");
+    expect(sent[0].text).toContain("the files sent with them aren't kept");
+    expect(sent[0].text).toContain("https://sendm8.test/app");
+
+    await sendStorageWarnings(env);
+    expect(http.emails().filter((e) => e.to[0] === user.email)).toHaveLength(1);
+  });
+
+  it("emails a no-account form's owner, offering the account's room, but not for a form since claimed", async () => {
+    const http = mockFetch();
+    const ownerEmail = owner();
+    const form = await createForm({ userId: null, ownerEmail, status: "active" });
+    await db().insert(storageUsage).values({ scope: "form", scopeId: form.id, bytes: limits.storagePerUnclaimedFormBytes });
+    const claimed = await createForm({ userId: (await createUser()).id, ownerEmail: owner(), status: "active" });
+    await db().insert(storageUsage).values({ scope: "form", scopeId: claimed.id, bytes: limits.storagePerUnclaimedFormBytes });
+
+    await sendStorageWarnings(env);
+    const [email] = http.emails().filter((e) => e.to[0] === ownerEmail);
+    expect(email.text).toContain(`Sign in with ${ownerEmail}, free, and new files count toward an account's 250 MB`);
+    expect(email.text).toContain("/app/sign-in");
+    expect(http.emails().filter((e) => e.to[0] === claimed.ownerEmail)).toHaveLength(0);
+  });
+});
+
+describe("a digest carrying the day's instant-email overflow", () => {
+  it("says why the messages came in a digest, and what lifts the cap", async () => {
+    const http = mockFetch();
+    const user = await createUser();
+    const form = await createForm({ userId: user.id, status: "active" });
+    const address = await addAddress(user.id, `${user.id}@inbox.test`);
+    await addEmailChannel(form.id, address.id, address.email);
+    const perDay = getLimits(env).instantEmailsPerUserPerDay;
+    await db().insert(usageDaily).values({ scope: "user_email", scopeId: user.id, day: dayKey(Date.now()), emails: perDay });
+
+    const { id } = await (await postJson(form.id, { message: "one too many" })).json<{ id: string }>();
+    const row = await waitFor(async () => {
+      const r = await getSubmission(id);
+      return r?.digestAt ? r : undefined;
+    });
+    await sendDueDigests(env, row.digestAt! + 1);
+    const digest = http.emails().find((e) => e.to[0] === address.email);
+    expect(digest.text).toContain(`Why a digest? You reached ${perDay} instant emails in a day`);
+    expect(digest.text).toContain("Your own Resend key lifts the limit");
+  });
+
+  it("says nothing of the sort in a digest the owner chose", async () => {
+    const http = mockFetch();
+    const user = await createUser();
+    const form = await createForm({ userId: user.id, status: "active", settings: { notifyMode: "digest" } });
+    const address = await addAddress(user.id, `${user.id}@inbox.test`);
+    await addEmailChannel(form.id, address.id, address.email);
+    const { id } = await (await postJson(form.id, { message: "daily please" })).json<{ id: string }>();
+    const row = await waitFor(async () => {
+      const r = await getSubmission(id);
+      return r?.digestAt ? r : undefined;
+    });
+    await sendDueDigests(env, row.digestAt! + 1);
+    expect(http.emails().find((e) => e.to[0] === address.email).text).not.toContain("Why a digest?");
+  });
+});

@@ -1,5 +1,5 @@
 import type { Locale } from "@sendm8/shared/i18n";
-import type { Delivery, Limits } from "@sendm8/shared";
+import { retryDelayMinutes, type Delivery, type Limits } from "@sendm8/shared";
 import { languageUrl } from "../lib/language-link";
 import { and, eq, isNull } from "drizzle-orm";
 import { getLimits } from "../config";
@@ -13,8 +13,12 @@ import { claimSystemEmail } from "../email/budget";
 import { byokUsable, sendByokEmail, sendSystemEmail, type OutgoingEmail } from "../email/sender";
 import { notificationEmail } from "../email/templates";
 import { decryptJson } from "../lib/secrets";
+import { formEmailsUrl } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
+import { verdictUrl } from "../lib/verdict-link";
 import { captureError } from "../ops/errors";
+import { applyAiSpamCheck } from "./ai-spam";
+import { claimInviteDue } from "./claim-invite";
 
 export type ChannelRow = typeof channels.$inferSelect;
 type AddressRow = typeof emailAddresses.$inferSelect;
@@ -27,8 +31,13 @@ export interface EmailChannelConfig {
 const EMAIL_PATTERN = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
 export const isEmail = (value: string | undefined): value is string => Boolean(value && value.length <= 254 && EMAIL_PATTERN.test(value));
 
-/** Retry delays after attempt 1, 2, 3, 4 (minutes). */
-const BACKOFF_MINUTES = [1, 5, 30, 120, 720];
+/**
+ * How far ahead a delivery is queued for the retry cron when someone is about to attempt it themselves. By
+ * then they've finished, which clears it, or been stopped: work a request hands to waitUntil gets 30
+ * seconds after the response, and a cron run 15 minutes. So the cron never delivers alongside them, and
+ * still delivers what they didn't.
+ */
+export const DELIVERY_LEASE_MS = 15 * 60_000;
 
 export function nextDigestAt(now: number, limits: Limits): number {
   const d = new Date(now);
@@ -59,6 +68,12 @@ export function buildNotification(
     languagePage?: string;
     /** The language an account holder picked in the dashboard. */
     accountLocale?: Locale | null;
+    /** The page that moves the message to spam, for a real (not test) notification. */
+    spamUrl?: string;
+    /** For a form with no account: the page that turns its emails off and back on. */
+    stopFormUrl?: string;
+    /** For a form with no account, once: what signing in adds (pipeline/claim-invite.ts). */
+    claimInvite?: { limit: number; accountLimit: number };
   } = {},
 ): OutgoingEmail {
   const replyTo = submission.meta.special._replyto ?? (typeof submission.data.email === "string" ? submission.data.email : undefined);
@@ -78,6 +93,9 @@ export function buildNotification(
     unclaimedEmail: form.userId ? undefined : (form.ownerEmail ?? undefined),
     locale,
     languageUrl: extra.languagePage,
+    spamUrl: extra.spamUrl,
+    stopFormUrl: extra.stopFormUrl,
+    claimInvite: extra.claimInvite,
   });
   return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
 }
@@ -109,12 +127,17 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e && e !== recipient.email && verified.has(e));
 
-  const message: OutgoingEmail = {
-    ...buildNotification(env, form, submission, false, input.files, form.userId ? { accountLocale: settings?.locale } : { languagePage: await languageUrl(env, recipient.email) }),
+  const spamUrl = await verdictUrl(env, "spam", submission.id, now);
+  const extra = form.userId
+    ? { accountLocale: settings?.locale, spamUrl }
+    : { languagePage: await languageUrl(env, recipient.email), spamUrl, stopFormUrl: await formEmailsUrl(env, channel.id) };
+  const compose = (claimInvite?: { limit: number; accountLimit: number }): OutgoingEmail => ({
+    ...buildNotification(env, form, submission, false, input.files, { ...extra, claimInvite }),
     to: [recipient.email],
     ...(cc.length && { cc }),
     idempotencyKey: `notify:${submission.id}:${channel.id}`,
-  };
+  });
+  const message = compose();
 
   if (byokUsable(settings)) {
     const result = await sendByokEmail(env, settings, message);
@@ -129,7 +152,9 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
   if (!(await claimSystemEmail(env.DB, limits, "instant", form.userId ?? `form:${form.id}`, now))) {
     return { channelId: channel.id, status: "digest", attempts, error: "instant_limit_reached", at: now };
   }
-  return fromChannelResult(channel.id, await sendSystemEmail(env, message), attempts, limits, now);
+  const invite = await claimInviteDue(env, form, submission, now);
+  const outgoing = invite ? compose({ limit: limits.submissionsPerUnclaimedFormPerMonth, accountLimit: limits.submissionsPerFormPerMonth }) : message;
+  return fromChannelResult(channel.id, await sendSystemEmail(env, outgoing), attempts, limits, now);
 }
 
 async function deliverToChannel(input: DeliveryInput, channel: ChannelRow, attempts: number): Promise<Delivery> {
@@ -156,10 +181,25 @@ async function deliverToChannel(input: DeliveryInput, channel: ChannelRow, attem
 }
 
 /**
+ * Whether a message reached delivery without the AI check its first dispatch runs: that dispatch was cut
+ * off, or the confirmation backlog ran out of queries before reaching it. Not once anything was attempted
+ * (a retry), the model has scored it, or the owner has said what it is.
+ */
+export function missedAiCheck(env: Pick<Env, "AI">, submission: Pick<SubmissionRow, "deliveries" | "meta">, form: Pick<FormRow, "settings">): boolean {
+  return (
+    Boolean(env.AI && form.settings.aiSpamScoring) &&
+    submission.deliveries.length === 0 &&
+    !submission.meta.ownerVerdict &&
+    !submission.meta.spamReasons.some((reason) => reason.startsWith("ai:"))
+  );
+}
+
+/**
  * Fans a stored submission out to its form's channels, then records the outcome in one write.
  * Safe to call repeatedly (retries): channels already sent/digested/skipped are left alone.
+ * With `screen`, a message that missed its AI check (missedAiCheck) gets it first, and isn't delivered if it's spam.
  */
-export async function deliverSubmission(env: Env, submissionId: string, now = Date.now()): Promise<void> {
+export async function deliverSubmission(env: Env, submissionId: string, now = Date.now(), { screen = false } = {}): Promise<void> {
   const db = getDb(env);
   const limits = getLimits(env);
 
@@ -178,6 +218,8 @@ export async function deliverSubmission(env: Env, submissionId: string, now = Da
     if (submission.retryAt !== null) await db.update(submissions).set({ retryAt: null }).where(eq(submissions.id, submission.id));
     return;
   }
+  // Binning it also takes it off the retry queue.
+  if (screen && missedAiCheck(env, submission, form) && (await applyAiSpamCheck(env, submission, form))) return;
 
   const [channelRows, addresses, settingsRows] = await db.batch([
     db.select().from(channels).where(and(eq(channels.formId, form.id), eq(channels.enabled, true))),
@@ -211,7 +253,7 @@ export async function deliverSubmission(env: Env, submissionId: string, now = Da
   const deliveries = [...results, ...submission.deliveries.filter((d) => !current.has(d.channelId))];
 
   const failed = results.filter((d) => d.status === "failed");
-  const retryAt = failed.length ? now + BACKOFF_MINUTES[Math.min(Math.max(...failed.map((d) => d.attempts)) - 1, BACKOFF_MINUTES.length - 1)]! * 60_000 : null;
+  const retryAt = failed.length ? now + retryDelayMinutes(Math.max(...failed.map((d) => d.attempts))) * 60_000 : null;
   const wantsDigest = results.some((d) => d.status === "digest");
   const digestAt = wantsDigest ? (submission.digestAt ?? nextDigestAt(now, limits)) : null;
 

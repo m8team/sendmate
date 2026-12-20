@@ -2,12 +2,12 @@
 
 # Privacy policy
 
-_Last updated: 19 December 2026_
+_Last updated: 20 December 2026_
 
 sendm8 ("we") is a free form backend operated by m8team, a small group of people based in the United Kingdom (hello@sendm8.com). m8team isn't a registered company. This policy covers two groups of people:
 
-- **Form owners:** people who sign in to sendm8 or set up a form.
-- **Visitors:** people who fill in a form that uses sendm8.
+- **Form owners:** people who sign in to sendm8 or set up a form or a sign-up list.
+- **Visitors:** people who fill in a form that uses sendm8, including signing up to a list.
 
 We don't sell data, show ads, or use form submissions to train AI models.
 
@@ -21,6 +21,15 @@ We don't sell data, show ads, or use form submissions to train AI models.
 
 Submissions belong to the form owner. We store them to deliver them and to show them in the owner's dashboard. We may look at submissions when investigating abuse or fixing a problem with a form. If you submitted a form and want your data removed, contact the website owner. If you can't reach them, contact us.
 
+### When someone signs up to a list
+
+A sign-up list is a waitlist or newsletter box that keeps its sign-ups with sendm8. When you sign up to one, we store:
+
+- **What the sign-up form sends:** your email address as you typed it, and your name and up to 10 other fields if the form asks for them. Fields that look like passwords or card numbers are never kept.
+- **A consent record:** when you signed up, the page you signed up on, a one-way hash of your IP address (we never store the raw IP), and the text the page sent saying what you agreed to, if it sent one.
+
+The list belongs to the list owner, and we process it for them: they can see it, remove people from it and export it to send emails with their own tools. **We never email anyone on a list:** no welcome email, no confirmation and no newsletter. The list owner gets a daily count of sign-ups, never who signed up. If you want to be removed from a list, or you've unsubscribed from its emails, contact the website owner: they can remove you in sendm8. There's no public way to remove yourself, because it would let anyone remove anyone and show who's on a list. If you can't reach the owner, contact us.
+
 ### When you use the dashboard
 
 - **Your account:** name, email address and profile picture from GitHub or Google, and which provider you used.
@@ -31,7 +40,7 @@ Submissions belong to the form owner. We store them to deliver them and to show 
 
 ### Zero-signup email endpoints
 
-If a form posts to `sendm8.com/f/<your email>`, we store that address and email it **once** to ask whether you want the submissions. If you choose "Not me", the form is disabled, its stored messages are deleted, and we won't email you about it again.
+If a form posts to `sendm8.com/f/<your email>`, or a sign-up list to `sendm8.com/l/<your email>`, we store that address and email it **once** to ask whether you want the submissions or the list. If you choose "Not me", the form or list is disabled, its stored messages or sign-ups are deleted, and we won't email you about it again.
 
 ### Visiting sendm8.com
 
@@ -50,16 +59,18 @@ If something breaks, in our servers or in your browser while you're on sendm8.co
 | Provider | What for |
 |---|---|
 | Cloudflare | Hosting, database (D1), file storage (R2), bot checks (Turnstile), AI spam checks (Workers AI), and visit counts on sendm8.com (Web Analytics) |
-| Resend | Sending notification, digest, verification and weekly spam-summary emails |
+| Resend | Sending notification, digest, verification, weekly spam-summary and daily list-summary emails, only ever to form and list owners |
 | GitHub / Google | Signing in |
 | Discord, Slack, Telegram, or any webhook URL | Only where a form owner connected them. Submissions are sent there on the owner's instruction. |
-| Discord | Private alerts to m8team about the service: new sign-ups and forms (names, with email addresses partly hidden), forms flagged for abuse, and errors. Never the contents of submissions. |
+| Discord | Private alerts to m8team about the service: new accounts, forms and lists (names, with email addresses partly hidden), forms flagged for abuse, and errors. Never the contents of submissions or who signed up to a list. |
 
 If a form owner uses their own Resend key, emails for their forms are sent through their Resend account.
 
 ## How long we keep things
 
 - **Submissions and files:** until the form owner deletes them, deletes the form, or closes their account.
+- **Zero-signup forms nobody confirmed:** deleted 30 days after the form was set up, with the messages and files waiting in them.
+- **Sign-ups to a list:** until the list owner removes them, deletes the list, or closes their account. A list started at `sendm8.com/l/<email>` that nobody confirms is deleted 30 days after it was set up, with its sign-ups. If its owner chooses "Not me", its sign-ups are deleted straight away.
 - **Submissions marked as spam:** deleted automatically after 30 days.
 - **Unfinished bot checks:** deleted after 1 day.
 - **Usage counters:** about 100 days.
@@ -68,7 +79,7 @@ If a form owner uses their own Resend key, emails for their forms are sent throu
 
 ## Your rights
 
-You can export your submissions (CSV or JSON) and delete submissions, forms and connected services from the dashboard at any time. To delete your account or exercise other rights (access, correction, deletion, objection), email hello@sendm8.com. If you're in the UK or EU you can also complain to your data protection authority.
+You can export your submissions (CSV or JSON) and delete submissions, forms and connected services from the dashboard at any time. List owners can export a list (CSV), remove people from it and delete it there too. To delete your account or exercise other rights (access, correction, deletion, objection), email hello@sendm8.com. If you're in the UK or EU you can also complain to your data protection authority.
 
 ## Cookies
 

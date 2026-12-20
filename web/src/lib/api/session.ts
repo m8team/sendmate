@@ -1,5 +1,5 @@
 /** Auth guard for /app pages, plus helpers for reading the form id out of the URL. */
-import type { MeDto } from '@sendm8/shared';
+import type { FormKind, MeDto } from '@sendm8/shared';
 import { isApiError } from './client';
 import { loadHasSession, loadMe } from './store';
 
@@ -62,12 +62,28 @@ export async function guardSession(
   }
 }
 
-/** `/app/forms/k3x9q2m7ab/settings` → `k3x9q2m7ab`. Null for anything that isn't a valid id. */
+/** `/app/forms/k3x9q2m7ab/settings` (or `/app/lists/…`) → `k3x9q2m7ab`. Null for anything that isn't a valid id. */
 export function formIdFromPath(pathname: string): string | null {
-  const m = pathname.match(/^\/app\/forms\/([^/]+)/);
+  const m = pathname.match(/^\/app\/(?:forms|lists)\/([^/]+)/);
   if (!m) return null;
   const id = decodeURIComponent(m[1]);
   return FORM_ID_RE.test(id) ? id : null;
+}
+
+/** A list's pages live under /app/lists, a form's under /app/forms. */
+export const kindFromPath = (pathname: string): FormKind => (pathname.startsWith('/app/lists/') ? 'list' : 'form');
+
+/** The dashboard page of a form (its inbox) or a list (its people). */
+export const formPath = (f: { id: string; kind?: FormKind }) => `/app/${f.kind === 'list' ? 'lists' : 'forms'}/${f.id}`;
+
+/**
+ * The same page in the section that suits what the id turned out to be, e.g. a list opened at
+ * `/app/forms/<id>/settings` belongs at `/app/lists/<id>/settings`. Null when it's in the right place.
+ */
+export function pathForKind(pathname: string, kind: FormKind): string | null {
+  if (kindFromPath(pathname) === kind) return null;
+  const m = pathname.match(/^\/app\/(?:forms|lists)\/(.*)$/);
+  return m ? `/app/${kind === 'list' ? 'lists' : 'forms'}/${m[1]}` : null;
 }
 
 export function initials(name: string, email = '') {

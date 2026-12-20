@@ -40,6 +40,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: 'أُزيل العنوان من حسابك',
+    channel_disabled: 'أُوقفت القناة قبل إرسال الملخص',
     recipient_unverified: 'لم يتم التحقق من العنوان بعد',
     byok_key_rejected: 'رفضت Resend مفتاح API الخاص بك، لذا ستنتظر الملخص',
     instant_limit_reached: 'نفدت رسائل البريد الفورية لهذا اليوم، لذا ستنتظر الملخص',

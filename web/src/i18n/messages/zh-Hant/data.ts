@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
   },
   deliveryError: {
     recipient_removed: '該地址已從您的帳號中移除',
+    channel_disabled: '摘要寄出前，該管道已關閉',
     recipient_unverified: '該地址尚未驗證',
     byok_key_rejected: 'Resend 拒絕了您的 API 金鑰，因此會改在摘要中寄出',
     instant_limit_reached: '今天的即時通知信已用完，因此會改在摘要中寄出',

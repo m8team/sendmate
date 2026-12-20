@@ -151,6 +151,8 @@ describe("challenge page", () => {
 
     const always = await createForm({ settings: { challenge: "always" } });
     challengeId(await postForm(always.id, { message: "totally normal" }));
+    // Leaving out the Accept header gets a JSON answer elsewhere, but not a way past the challenge.
+    challengeId(await postForm(always.id, { message: "totally normal" }, { accept: "*/*" }));
 
     const off = await createForm({ settings: { challenge: "off" } });
     expect(new URL((await postForm(off.id, SUSPICIOUS)).headers.get("location")!).pathname).toBe("/thanks");

@@ -79,6 +79,11 @@ const cases: Case[] = [
   ['resolveError', () => api.resolveError('e1'), 'POST', '/api/admin/errors/e1/resolve'],
   ['reopenError', () => api.reopenError('e1'), 'POST', '/api/admin/errors/e1/reopen'],
   ['exportPage', () => api.exportPage('abc1234567', 'csv', 'all', 'c2'), 'GET', '/api/forms/abc1234567/export?format=csv&filter=all&cursor=c2'],
+  ['createList', () => api.createList(' Waitlist '), 'POST', '/api/forms', { name: 'Waitlist', kind: 'list' }],
+  ['listSubscribers', () => api.listSubscribers('abc1234567', { q: ' ana ', cursor: '41', limit: 50 }), 'GET', '/api/lists/abc1234567/subscribers?q=ana&cursor=41&limit=50'],
+  ['listSubscribers defaults', () => api.listSubscribers('abc1234567'), 'GET', '/api/lists/abc1234567/subscribers'],
+  ['deleteSubscriber', () => api.deleteSubscriber('abc1234567', 's1'), 'DELETE', '/api/lists/abc1234567/subscribers/s1'],
+  ['removeAddress', () => api.removeAddress('abc1234567', ' ana@example.com '), 'POST', '/api/lists/abc1234567/remove', { email: 'ana@example.com' }],
 ];
 
 describe('api endpoints', () => {
@@ -89,6 +94,10 @@ describe('api endpoints', () => {
     expect(calls[0].method).toBe(method);
     expect(calls[0].url).toBe(url);
     expect(calls[0].body).toEqual(body);
+  });
+
+  it('links to a list’s CSV export', () => {
+    expect(api.listExportUrl('abc1234567')).toBe('/api/lists/abc1234567/export');
   });
 
   it('encodes ids in paths', async () => {

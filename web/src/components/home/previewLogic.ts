@@ -5,6 +5,8 @@
  * docs/webhooks.md), so keep them in step if those change.
  */
 
+import type { WebhookPayload } from '@sendm8/shared';
+
 export const PLACEHOLDER_EMAIL = 'you@example.com';
 export const FORM_NAME = 'Contact';
 
@@ -50,21 +52,19 @@ export const replyToFor = (f: Fields) => (isEmail(f.email) ? f.email.trim() : nu
 export function webhookBody(f: Fields, opts: { id: string; createdAt: string; referrer: string }): string {
   const data: Record<string, string> = {};
   for (const r of rowsFor(f)) data[r.name] = r.value;
-  return JSON.stringify(
-    {
-      event: 'submission.created',
-      form: { id: 'k3x9q2m7ab', name: FORM_NAME },
-      submission: {
-        id: opts.id,
-        createdAt: opts.createdAt,
-        data,
-        subject: null,
-        replyTo: replyToFor(f),
-        referrer: opts.referrer,
-        country: 'GB',
-      },
+  const payload: WebhookPayload = {
+    event: 'submission.created',
+    form: { id: 'k3x9q2m7ab', name: FORM_NAME },
+    submission: {
+      id: opts.id,
+      createdAt: opts.createdAt,
+      data,
+      subject: null,
+      replyTo: replyToFor(f),
+      referrer: opts.referrer,
+      country: 'GB',
+      files: [],
     },
-    null,
-    2,
-  );
+  };
+  return JSON.stringify(payload, null, 2);
 }

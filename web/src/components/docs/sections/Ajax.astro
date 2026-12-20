@@ -6,7 +6,7 @@ import CodeBlock from '../../ui/CodeBlock.astro';
 import CodeTabs from '../../ui/CodeTabs.astro';
 import Callout from '../Callout.astro';
 import DocsSection from './DocsSection.astro';
-import { limits } from '../../../config/site';
+import { limits, site } from '../../../config/site';
 import { ajaxSnippet } from '../../../config/snippets';
 import { FORM } from './docsSections';
 
@@ -73,6 +73,34 @@ Content-Type: application/json
   ]
 }`;
 
+const testRequest = `
+curl ${site.endpointBase}you@yourstudio.com \\
+  -H "Content-Type: application/json" \\
+  -d '{"_test": 1, "_site": "yourstudio.com", "email": "you@yourstudio.com", "message": "Setup test"}'`;
+
+const testResponse = `
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "ok": true,
+  "test": true,
+  "stored": false,
+  "outcome": "waiting",
+  "message": "Test received, nothing stored. Delivery starts once the owner confirms: we're emailing a confirmation link to y…@yourstudio.com now. If it doesn't arrive, check spam.",
+  "form_status": "pending",
+  "created": true,
+  "pending": "confirmation",
+  "status_url": "${site.url}/f/status/en0gpeyy6j.my60m6qz.2c7ab417d25621516215f8df7540948f",
+  "spam": { "verdict": "delivered", "score": 0.15, "reasons": ["no_browser"] },
+  "special_fields": ["_test", "_site"],
+  "ignored_fields": [],
+  "reply_to": "you@yourstudio.com",
+  "origin": { "host": null, "allowed": true },
+  "captcha": "not_required",
+  "errors": []
+}`;
+
 const reactCode = `
 // npm install @sendm8/react
 import { useForm, ValidationError } from "@sendm8/react";
@@ -94,8 +122,8 @@ export function ContactForm() {
 }`;
 
 const statusRows = [
-  { code: '200', means: 'Stored. A 2xx always means the submission is safely saved.' },
-  { code: '303', means: 'Browser posts only: redirect to your thank-you page, or to the Turnstile challenge page.' },
+  { code: '200', means: 'Stored. A 2xx always means the submission is safely saved. For a test (_test=1), the report of what a real one would get.' },
+  { code: '303', means: 'A browser’s form post (its Accept header includes text/html): redirect to your thank-you page. Also the Turnstile challenge page, for a post that looks suspicious and didn’t ask for JSON.' },
   { code: '400', means: `We couldn’t read it: bad JSON, more than ${limits.fieldsPerSubmission} fields, or a body over ${limits.bodyKb} KB without files. Or the endpoint is a throwaway inbox (disposable_endpoint), a reserved domain like example.com that can’t receive mail (undeliverable_endpoint), or an email endpoint posted to from a sendm8.com page (invalid_origin: our own pages never post to one, so it’s how forged requests look).` },
   { code: '403', means: 'The page it came from isn’t on the form’s allowed domains (localhost always is, for testing), or a Turnstile check failed.' },
   { code: '404', means: 'No form with that id. Check for a typo in the URL.' },
@@ -112,6 +140,12 @@ const statusRows = [
     <p>
       Want to stay on the page and show your own message? Send the form with <code>fetch</code> and an <code>Accept: application/json</code> header.
       Instead of a redirect you get JSON back, with a proper HTTP status code. It works with any framework, or none.
+    </p>
+    <p>
+      Only a request that asks for HTML gets a redirect: a browser’s own form post, whose <code>Accept</code> header includes <code>text/html</code>.
+      Anything else gets JSON, so <code>curl</code>, a server’s HTTP client or a script sees the answer even with no <code>Accept</code> header. Still send
+      <code>Accept: application/json</code>: without it, a post that looks suspicious is sent to the Turnstile challenge page, which only a person in a
+      browser can pass.
     </p>
     <p>
       Using React? <a href="https://www.npmjs.com/package/@sendm8/react"><code>@sendm8/react</code></a> does this for you: a <code>useForm</code> hook
@@ -145,7 +179,12 @@ const statusRows = [
     <p>
       <code>ok</code> is always there, so checking it is enough. The <code>id</code> is the submission’s id in your dashboard. On an
       <a href="/docs/zero-signup/">email endpoint</a> that hasn’t been confirmed yet, there’s also <code>"pending": "confirmation"</code> and a
-      <code>message</code> saying when the confirmation link was emailed: the submission is stored, but nothing is delivered until it’s clicked. On failure, <code>error.message</code> is a plain-English sentence you can show to your visitor as it is, and <code>error.code</code> (like <code>quota_exceeded</code> or <code>rate_limited</code>) stays the same for your code to check.
+      <code>message</code> saying when the confirmation link was emailed: the submission is stored, but nothing is delivered until it’s clicked. It also has a
+      <code>status_url</code>, a private link for that form: a <code>GET</code> on it returns <code>status</code> (<code>"pending"</code>, then
+      <code>"active"</code> once the owner confirms, or <code>"declined"</code>; rarely <code>"paused"</code>, <code>"disabled"</code> or
+      <code>"deleted"</code>), <code>confirmation_sent_at</code>, <code>can_resend_at</code> and <code>confirmation_bounced</code>, and stops
+      working after 7 days. When <code>confirmation_bounced</code> is <code>true</code>, the confirmation email couldn’t be delivered, so the address is
+      probably mistyped. On failure, <code>error.message</code> is a plain-English sentence you can show to your visitor as it is, and <code>error.code</code> (like <code>quota_exceeded</code> or <code>rate_limited</code>) stays the same for your code to check.
     </p>
     <p>
       When the problem is a particular field, there’s also an <code>errors</code> array with one entry per field, shaped like Formspree’s, so you can
@@ -154,6 +193,47 @@ const statusRows = [
     </p>
   </div>
   <CodeBlock code={fieldErrResponse} lang="http" filename="422 with field errors" compact />
+
+  <h3 class="ds-h3">Test a form without sending a message</h3>
+  <div class="prose">
+    <p>
+      Add <code>_test=1</code> to the body, or send the header <code>X-Sendm8-Test: 1</code>, and the submission is checked but not stored, delivered or
+      counted against the form’s limits. The answer is always JSON: a report of what a real submission exactly like it would get. On a new <a
+        href="/docs/zero-signup/">email endpoint</a>, a test still sets the form up and emails its owner the confirmation link, so an AI assistant
+      setting a form up for someone can send one without leaving a fake message in their inbox.
+    </p>
+  </div>
+  <CodeBlock code={testRequest} lang="sh" filename="terminal" compact />
+  <CodeBlock code={testResponse} lang="http" filename="200 OK" compact />
+  <div class="prose">
+    <ul>
+      <li>
+        <code>outcome</code> is what a real submission would get: <code>delivered</code> (the form is active), <code>waiting</code> (the owner hasn’t
+        confirmed yet), <code>held</code> or <code>spam</code> (kept, not delivered), or <code>refused</code>. <code>message</code> says it in a sentence,
+        and what to do next.
+      </li>
+      <li>
+        <code>spam</code> is what the spam checks made of it, with their reasons. The AI check, which follows on an active form, isn’t run for a test.
+      </li>
+      <li>
+        <code>special_fields</code> lists the underscore fields sendm8 acted on, and <code>ignored_fields</code> those it doesn’t know, like another
+        service’s <code>_captcha</code>. <code>reply_to</code> is the address a reply to the notification would go to.
+      </li>
+      <li>
+        <code>origin</code> is the site the request names and whether the form takes posts from it, <code>captcha</code> is the form’s own Turnstile check,
+        and <code>errors</code> lists fields a real submission would be refused for. A test reports these instead of failing on them. A form that requires
+        Turnstile reports <code>"captcha": "missing"</code> when the test sends no token, and checks a token it does send.
+      </li>
+      <li>
+        <code>form_status</code>, <code>created</code> and <code>status_url</code> only appear when a real submission would be delivered. Otherwise
+        nothing is set up and no email is sent.
+      </li>
+    </ul>
+    <p>
+      Everything that guards against abuse still applies to a test, with the same error as a real submission: rate limits, the caps on new email
+      endpoints, blocked senders and sites, and a form’s monthly cap.
+    </p>
+  </div>
 
   <div class="table-wrap wide status-table">
     <table class="table">

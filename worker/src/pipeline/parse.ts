@@ -11,10 +11,18 @@ export interface ParsedSubmission {
   droppedFiles: string[];
   /** Uploaded files, when uploads are enabled. */
   files: IncomingFile[];
+  /** The field `special._replyto` came from, when it was one of REPLY_TO_ALIASES rather than `_replyto`. */
+  replyToAlias?: string;
 }
 
 /** Captcha tokens are consumed, never stored. */
 const TOKEN_FIELDS = new Set(["cf-turnstile-response", "g-recaptcha-response", "h-captcha-response"]);
+
+/**
+ * Names scripts and apps use for the address to reply to, read as `_replyto` when that isn't sent. Not
+ * `to`: sendm8 delivers to the form's owner only, whatever a submission says.
+ */
+export const REPLY_TO_ALIASES = ["reply_to", "replyTo"] as const;
 
 const encoder = new TextEncoder();
 
@@ -91,7 +99,15 @@ class FieldCollector {
   }
 
   result(): ParsedSubmission {
-    return { fields: this.fields, special: this.special, droppedFiles: this.droppedFiles, files: this.files };
+    const parsed: ParsedSubmission = { fields: this.fields, special: this.special, droppedFiles: this.droppedFiles, files: this.files };
+    const alias = "_replyto" in this.special ? undefined : REPLY_TO_ALIASES.find((name) => name in this.fields);
+    if (alias) {
+      // Moved, as `_replyto` would have been: the first value is the address, and it isn't a message field.
+      this.special._replyto = [this.fields[alias]!].flat()[0]!;
+      delete this.fields[alias];
+      parsed.replyToAlias = alias;
+    }
+    return parsed;
   }
 }
 

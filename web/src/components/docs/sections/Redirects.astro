@@ -17,7 +17,7 @@ const nextCode = `
 <DocsSection id="redirects" kicker="After they hit send">
   <div class="prose">
     <p>
-      After a normal form post (not AJAX), sendm8 answers with a <code>303</code> redirect, so refreshing the next page never submits the form twice.
+      After a normal form post in a browser, sendm8 answers with a <code>303</code> redirect, so refreshing the next page never submits the form twice.
       Where the visitor lands is decided in this order:
     </p>
     <ol>
@@ -25,6 +25,10 @@ const nextCode = `
       <li>The redirect URL in the dashboard, under <strong>Form settings → General</strong>.</li>
       <li>Our default thank-you page.</li>
     </ol>
+    <p>
+      A request that doesn’t ask for HTML (AJAX, <code>curl</code>, server code) gets JSON instead of a redirect, with the <code>_next</code> or
+      dashboard redirect URL, if there is one, in its <code>next</code> field.
+    </p>
   </div>
 
   <CodeBlock code={nextCode} lang="html" filename="contact.html" highlight={[2]} class="wide" />

@@ -24,10 +24,13 @@ X-Sendm8-Signature: t=1757930400,v1=5f2b…
     "subject": null,
     "replyTo": "ada@example.com",
     "referrer": "https://yoursite.com/contact",
-    "country": "GB"
+    "country": "GB",
+    "files": []
   }
 }
 ```
+
+`files` lists uploaded files, each with `field`, `name`, `size`, `type` and a signed download `url` that expires. It's empty when nothing was uploaded.
 
 The **Send test** button sends the same shape with `"event": "test"`.
 
@@ -55,5 +58,6 @@ Always verify against the **raw** body, before parsing the JSON.
 - Respond with any `2xx` within 5 seconds.
 - `408`, `429`, `5xx`, timeouts and network errors are retried after 1, 5, 30 and 120 minutes (5 attempts in total).
 - Other `4xx` responses and redirects are treated as permanent failures. Redirects are never followed.
+- If your URL is a Google Apps Script web app (`https://script.google.com/macros/s/…/exec`), its `302` to `script.googleusercontent.com` counts as delivered. Apps Script runs `doPost` first, then redirects to a page holding what it returned. sendm8 doesn't fetch that page, so it never sees your script's reply. If the web app redirects to Google's sign-in page instead, set **Who has access** to **Anyone** in the deployment settings.
 - URLs must be `https://` on a public host.
 - `X-Sendm8-Delivery` is the submission id. A retry can deliver the same submission more than once, so use it to de-duplicate.
