@@ -114,6 +114,5 @@ export const rack = {
     placeholderOther: 'Which site, post or person?',
     /** Buttons. */
     skip: 'Skip',
-    send: 'Send',
   },
 };

@@ -50,6 +50,7 @@ describe("how did you hear about sendm8?", () => {
   });
 
   it("still takes the two AI answers an old dashboard offers, and stores them as the one AI answer", async () => {
+    mockFetch();
     for (const source of ["ai_assistant", "ai_builder"]) {
       const { headers, userId } = await signIn();
       const res = await api<{ data: { heardFrom: string } }>("/settings/heard-from", { method: "PUT", headers, body: { source, detail: "Freebuff" } });
@@ -57,6 +58,46 @@ describe("how did you hear about sendm8?", () => {
       expect(res.body.data.heardFrom).toBe("ai_tool");
       expect(await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get()).toMatchObject({ heardFrom: "ai_tool", heardFromDetail: "Freebuff" });
     }
+  });
+
+  it("saves on one tap, then takes a name for a few minutes, and never switches the answer", async () => {
+    const http = mockFetch();
+    const { headers, userId } = await signIn();
+    expect((await api("/settings/heard-from", { method: "PUT", headers, body: { source: "ai_tool" } })).status).toBe(200);
+    expect(await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get()).toMatchObject({ heardFrom: "ai_tool", heardFromDetail: null });
+
+    // The name tapped afterwards updates the same answer, and changing it again is fine while the dialog is up.
+    expect((await api("/settings/heard-from", { method: "PATCH", headers, body: { detail: "Claude" } })).status).toBe(200);
+    const res = await api<{ data: { heardFromDetail: string | null } }>("/settings/heard-from", { method: "PATCH", headers, body: { detail: "  Muse " } });
+    expect(res.body.data.heardFromDetail).toBe("Muse");
+    expect((await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get())?.heardFromDetail).toBe("Muse");
+    await waitFor(async () => http.to("alerts.example.com").find((r) => JSON.stringify(r.body).includes("“Muse”")));
+
+    // A second answer (another tab, a replay) gets the first one back and changes nothing.
+    const again = await api<{ data: { heardFrom: string } }>("/settings/heard-from", { method: "PUT", headers, body: { source: "github", detail: "nope" } });
+    expect(again.status).toBe(200);
+    expect(again.body.data.heardFrom).toBe("ai_tool");
+    expect(await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get()).toMatchObject({ heardFrom: "ai_tool", heardFromDetail: "Muse" });
+    expect((await api("/settings/heard-from", { method: "PUT", headers, body: { source: "skipped" } })).status).toBe(200);
+    expect((await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get())?.heardFrom).toBe("ai_tool");
+
+    // Empty clears the words; too long is refused as the answer's own detail is.
+    expect((await api("/settings/heard-from", { method: "PATCH", headers, body: { detail: "" } })).status).toBe(200);
+    expect((await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get())?.heardFromDetail).toBeNull();
+    expect((await api("/settings/heard-from", { method: "PATCH", headers, body: { detail: "x".repeat(201) } })).status).toBe(422);
+
+    // Ten minutes on, the answer is fixed.
+    await db().update(userSettings).set({ heardFromAt: Date.now() - 10 * 60_000 - 1 }).where(eq(userSettings.userId, userId));
+    const late = await api<{ error: { code: string } }>("/settings/heard-from", { method: "PATCH", headers, body: { detail: "Grok" } });
+    expect(late.status).toBe(409);
+    expect(late.body.error.code).toBe("heard_from_fixed");
+  });
+
+  it("has nothing to add a name to before an answer or after a skip", async () => {
+    const { headers } = await signIn();
+    expect((await api("/settings/heard-from", { method: "PATCH", headers, body: { detail: "Claude" } })).status).toBe(409);
+    await api("/settings/heard-from", { method: "PUT", headers, body: { source: "skipped" } });
+    expect((await api("/settings/heard-from", { method: "PATCH", headers, body: { detail: "Claude" } })).status).toBe(409);
   });
 
   it("rejects answers that aren't on the list", async () => {

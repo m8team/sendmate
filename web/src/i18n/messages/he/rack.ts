@@ -70,6 +70,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: 'איזה?',
     placeholderOther: 'איזה אתר, פוסט או אדם?',
     skip: 'לדלג',
-    send: 'לשלוח',
   },
 };

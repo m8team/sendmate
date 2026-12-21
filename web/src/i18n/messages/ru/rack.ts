@@ -70,6 +70,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: 'Какой именно?',
     placeholderOther: 'Какой сайт, пост или человек?',
     skip: 'Пропустить',
-    send: 'Отправить',
   },
 };

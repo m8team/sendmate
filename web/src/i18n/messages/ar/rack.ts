@@ -72,6 +72,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: 'أيّها؟',
     placeholderOther: 'أي موقع أو منشور أو شخص؟',
     skip: 'تخطٍّ',
-    send: 'إرسال',
   },
 };

@@ -102,12 +102,15 @@ export const api = {
   signOut: () => apiFetch('/api/auth/sign-out', { method: 'POST', body: {} }).then(() => undefined),
   devLogin: (email = 'dev@sendm8.local') => request<{ userId: string; email: string }>('/api/dev/login', { method: 'POST', body: { email } }),
   me: () => request<MeDto>('/api/me'),
-  /** Answer "How did you hear about sendm8?", or skip it. Either way it isn't asked again. */
+  /** Answer "How did you hear about sendm8?", or skip it. Either way it isn't asked again, and the answer is kept as first given. */
   heardFrom: (source: HeardFrom | 'skipped', detail?: string) =>
     request<{ heardFrom: HeardFrom | 'skipped' }>('/api/settings/heard-from', {
       method: 'PUT',
       body: { source, ...(source !== 'skipped' && detail?.trim() && { detail: detail.trim() }) },
     }),
+  /** Adds or changes the few words under that answer (a name, who to thank), for a few minutes after it. Empty clears them. */
+  heardFromDetail: (detail: string) =>
+    request<{ heardFromDetail: string | null }>('/api/settings/heard-from', { method: 'PATCH', body: { detail: detail.trim() } }),
   /** The dashboard's language, which the account's emails follow too. */
   setLocale: (locale: Locale) => request<{ locale: Locale }>('/api/settings/locale', { method: 'PUT', body: { locale } }),
   /** Better Auth's session probe: 200 with `null` when signed out, so it doesn't log a 401. */

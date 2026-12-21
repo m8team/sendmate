@@ -69,6 +69,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: '哪一個？',
     placeholderOther: '哪個網站、文章或人？',
     skip: '略過',
-    send: '送出',
   },
 };

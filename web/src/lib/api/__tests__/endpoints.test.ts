@@ -74,6 +74,8 @@ const cases: Case[] = [
   ['heardFrom', () => api.heardFrom('ai_tool', '  Claude  '), 'PUT', '/api/settings/heard-from', { source: 'ai_tool', detail: 'Claude' }],
   ['heardFrom without detail', () => api.heardFrom('github', '   '), 'PUT', '/api/settings/heard-from', { source: 'github' }],
   ['heardFrom skipped', () => api.heardFrom('skipped', 'ignored'), 'PUT', '/api/settings/heard-from', { source: 'skipped' }],
+  ['heardFromDetail', () => api.heardFromDetail('  Muse  '), 'PATCH', '/api/settings/heard-from', { detail: 'Muse' }],
+  ['heardFromDetail cleared', () => api.heardFromDetail('   '), 'PATCH', '/api/settings/heard-from', { detail: '' }],
   ['adminErrors', () => api.adminErrors(), 'GET', '/api/admin/errors'],
   ['adminErrors resolved', () => api.adminErrors('resolved'), 'GET', '/api/admin/errors?status=resolved'],
   ['resolveError', () => api.resolveError('e1'), 'POST', '/api/admin/errors/e1/resolve'],

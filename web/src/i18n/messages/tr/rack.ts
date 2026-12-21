@@ -69,6 +69,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: 'Hangisi?',
     placeholderOther: 'Hangi site, yazı ya da kişi?',
     skip: 'Atla',
-    send: 'Gönder',
   },
 };

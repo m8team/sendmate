@@ -70,6 +70,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: 'Quale?',
     placeholderOther: 'Quale sito, post o persona?',
     skip: 'Salta',
-    send: 'Invia',
   },
 };

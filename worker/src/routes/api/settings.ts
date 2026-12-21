@@ -1,6 +1,6 @@
-import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_SOURCES, heardFromGroup, type EmailSettingsDto } from "@sendm8/shared";
+import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_DETAIL_MINUTES, HEARD_FROM_SOURCES, heardFromGroup, type EmailSettingsDto, type HeardFrom } from "@sendm8/shared";
 import { LOCALES } from "@sendm8/shared/i18n";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter } from "../../app";
 import { getLimits } from "../../config";
@@ -21,18 +21,50 @@ const heardFromSchema = z.object({
   detail: z.string().trim().max(HEARD_FROM_DETAIL_MAX).optional(),
 });
 
-/** Saves the answer to "How did you hear about sendm8?" (or that they skipped it), so it's asked once. */
+/**
+ * Saves the answer to "How did you hear about sendm8?" (or that they skipped it), so it's asked once. The
+ * dashboard saves it on one tap. The answer is written once and never switched afterwards: it's what the
+ * admin counts, and a second tab or a replayed request mustn't rewrite it. A repeat gets the stored answer back.
+ */
 settingsRoutes.put("/heard-from", async (c) => {
   const input = await readJson(c.req.raw, heardFromSchema);
   const user = c.get("user");
   const answered = input.source !== "skipped";
   const values = { heardFrom: input.source, heardFromDetail: answered ? input.detail || null : null, heardFromAt: Date.now() };
-  await getDb(c.env)
+  const db = getDb(c.env);
+  const written = await db
     .insert(userSettings)
     .values({ userId: user.id, ...values })
-    .onConflictDoUpdate({ target: userSettings.userId, set: values });
+    .onConflictDoUpdate({ target: userSettings.userId, set: values, setWhere: isNull(userSettings.heardFrom) })
+    .returning({ heardFrom: userSettings.heardFrom });
+  if (written.length === 0) {
+    const stored = await db.select({ heardFrom: userSettings.heardFrom }).from(userSettings).where(eq(userSettings.userId, user.id)).get();
+    return c.json({ data: { heardFrom: stored?.heardFrom ?? input.source } });
+  }
   if (input.source !== "skipped") alertHeardFrom(c.env, user, input.source, values.heardFromDetail);
   return c.json({ data: { heardFrom: input.source } });
+});
+
+const heardFromDetailSchema = z.object({ detail: z.string().trim().max(HEARD_FROM_DETAIL_MAX) });
+
+/**
+ * The few words under an answer (which AI tool, who to thank), added or changed after the one tap. Only
+ * for HEARD_FROM_DETAIL_MINUTES after answering, while the question is still on screen; after that the
+ * answer is fixed. Empty clears them. A skip has nothing to add to.
+ */
+settingsRoutes.patch("/heard-from", async (c) => {
+  const { detail } = await readJson(c.req.raw, heardFromDetailSchema);
+  const user = c.get("user");
+  const updated = await c.env.DB.prepare(
+    `UPDATE user_settings SET heard_from_detail = ?1
+     WHERE user_id = ?2 AND heard_from IS NOT NULL AND heard_from != 'skipped' AND heard_from_at > ?3
+     RETURNING heard_from AS heardFrom`,
+  )
+    .bind(detail || null, user.id, Date.now() - HEARD_FROM_DETAIL_MINUTES * 60_000)
+    .first<{ heardFrom: HeardFrom }>();
+  if (!updated) throw new ApiError(409, "heard_from_fixed", "There's no answer to add to, or it was given too long ago to change.");
+  if (detail) alertHeardFrom(c.env, user, updated.heardFrom, detail);
+  return c.json({ data: { heardFromDetail: detail || null } });
 });
 
 const localeSchema = z.object({ locale: z.enum(LOCALES) });

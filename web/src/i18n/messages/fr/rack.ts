@@ -73,6 +73,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: 'Lequel ?',
     placeholderOther: 'Quel site, quel article ou quelle personne ?',
     skip: 'Passer',
-    send: 'Envoyer',
   },
 };

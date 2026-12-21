@@ -69,6 +69,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: '어느 것인가요?',
     placeholderOther: '어떤 사이트, 글, 사람인가요?',
     skip: '건너뛰기',
-    send: '보내기',
   },
 };
