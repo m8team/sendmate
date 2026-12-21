@@ -67,7 +67,7 @@
     { "name": "RL_SUBMIT_FORM", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
     // Channel create/test calls make outbound requests on the user's behalf.
     { "name": "RL_CHANNEL_ACTIONS", "namespace_id": "1003", "simple": { "limit": 20, "period": 60 } },
-    // Abuse reports and challenge attempts, per IP.
+    // Abuse reports, challenge attempts, and asking for and trying sign-in codes, per IP.
     { "name": "RL_PUBLIC_ACTIONS", "namespace_id": "1004", "simple": { "limit": 10, "period": 60 } }
   ],
 

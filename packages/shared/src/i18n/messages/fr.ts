@@ -38,7 +38,7 @@ export const fr: Messages = {
       stopForm: "Arrêter les e-mails de ce formulaire",
       inviteHeading: "On dirait que des visiteurs ont trouvé votre formulaire.",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `Connectez-vous gratuitement avec ${v.email} (une minute, avec Google ou GitHub) et le formulaire rejoint un compte\u{202f}: ${v.accountLimit} messages par mois au lieu de ${v.limit}, une boîte de réception avec recherche et export CSV, un dossier spam que vous pouvez consulter, et des webhooks ou des alertes sur Discord, Slack ou Telegram.`,
+        `Connectez-vous gratuitement avec ${v.email} (une minute, avec Google, GitHub ou un code par e-mail) et le formulaire rejoint un compte\u{202f}: ${v.accountLimit} messages par mois au lieu de ${v.limit}, une boîte de réception avec recherche et export CSV, un dossier spam que vous pouvez consulter, et des webhooks ou des alertes sur Discord, Slack ou Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) =>
@@ -136,7 +136,7 @@ export const fr: Messages = {
           ? `Votre formulaire sendm8${v.site ? ` sur ${v.site}` : ""} a utilisé ses ${v.limit} messages gratuits du mois\u{202f}: les nouveaux messages sont donc refusés jusqu’au 1er du mois prochain, ou jusqu’à ce que vous vous connectiez.`
           : `Votre formulaire sendm8${v.site ? ` sur ${v.site}` : ""} a utilisé ${v.used} des ${v.limit} messages gratuits auxquels un formulaire sans compte a droit chaque mois. Une fois ce seuil atteint, les nouveaux messages sont refusés.`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `La connexion avec ${v.email} est gratuite, prend une minute (Google ou GitHub) et relève la limite à ${v.accountLimit} messages par mois. Votre formulaire rejoint un tableau de bord avec tous ses messages, la recherche et l’export CSV, et peut aussi publier sur Discord, Slack, Telegram ou un webhook.`,
+        `La connexion avec ${v.email} est gratuite, prend une minute (Google, GitHub ou un code par e-mail) et relève la limite à ${v.accountLimit} messages par mois. Votre formulaire rejoint un tableau de bord avec tous ses messages, la recherche et l’export CSV, et peut aussi publier sur Discord, Slack, Telegram ou un webhook.`,
       instant: (v: { perDay: number; hour: string }) =>
         `${pl(v.perDay, {
           one: `Sans compte, seul ${v.perDay} e-mail instantané part chaque jour.`,
@@ -251,6 +251,26 @@ export const fr: Messages = {
       instantCapFix: "Votre propre clé Resend lève la limite (dans «\u{202f}Email & BYOK\u{202f}» du tableau de bord). Discord, Slack, Telegram et les webhooks ne sont jamais limités.",
       instantCapFixUnclaimed: "Connectez-vous gratuitement pour ajouter votre propre clé Resend, qui lève la limite, ou pour recevoir chaque message dans Discord, Slack, Telegram ou par webhook, jamais limités.",
     },
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code} est votre code de connexion sendm8`,
+      preheader: (v: { minutes: number }) => `Saisissez-le sur la page de connexion. Il sert une fois, pendant ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
+      heading: "Votre code de connexion",
+      lead: (v: { email: string }) => `Saisissez ce code sur la page de connexion de sendm8 pour vous connecter en tant que ${v.email}.`,
+      codeLabel: "Code de connexion",
+      expires: (v: { minutes: number }) => `Il sert une fois, pendant ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
+      notYou: "Vous ne l’avez pas demandé\u{202f}? Ignorez cet e-mail. Personne ne peut se connecter sans le code, et il expire tout seul.",
+      footer: "Vous recevez cet e-mail parce que quelqu’un a demandé à se connecter à sendm8 avec cette adresse.",
+    },
+    signInAttached: {
+      subject: "Se connecter à sendm8",
+      preheader: "Cette adresse fait partie d’un compte sendm8, elle ne reçoit donc pas de code de connexion.",
+      heading: "Connectez-vous comme d’habitude.",
+      lead: (v: { email: string }) => `Quelqu’un a demandé un code de connexion sendm8 pour ${v.email}. Cette adresse est rattachée à un compte sendm8, nous ne lui envoyons donc pas de code.`,
+      fix: "Connectez-vous à ce compte comme d’habitude. Ses formulaires s’y trouvent.",
+      button: "Aller à la connexion",
+      notYou: "Vous ne l’avez pas demandé\u{202f}? Ignorez cet e-mail. Rien n’a changé.",
+      footer: "Vous recevez cet e-mail parce que quelqu’un a demandé à se connecter à sendm8 avec cette adresse.",
+    },
   },
 
   page: {
@@ -300,7 +320,7 @@ export const fr: Messages = {
       body: (v: { email: string }) =>
         `La liste appartient désormais à ${v.email}. Vous recevrez un court récapitulatif les jours où des personnes s’inscrivent. sendm8 n’envoie jamais d’e-mail aux personnes qui y figurent.`,
       pitch:
-        "Connectez-vous avec cette adresse e-mail pour voir qui s’est inscrit, retirer quiconque le demande et exporter la liste en CSV pour votre propre outil d’e-mailing. C’est gratuit, et un clic suffit avec Google ou GitHub.",
+        "Connectez-vous avec cette adresse e-mail pour voir qui s’est inscrit, retirer quiconque le demande et exporter la liste en CSV pour votre propre outil d’e-mailing. C’est gratuit\u{202f}: connectez-vous avec Google, GitHub ou un code envoyé à cette adresse.",
       signIn: "Se connecter pour voir votre liste",
     },
     declined: {
@@ -390,7 +410,7 @@ export const fr: Messages = {
       heading: "C’est réglé. Le courrier arrive.",
       body: (v: { email: string }) => `Les messages arriveront désormais à ${v.email}, à commencer par ceux qui étaient en attente.`,
       pitch:
-        "Connectez-vous avec cette adresse e-mail et le formulaire rejoint un compte\u{202f}: tous les messages réunis au même endroit, un dossier spam à consulter et, si vous le souhaitez, des alertes sur Discord, Slack ou Telegram. C’est gratuit, et un clic suffit avec Google ou GitHub.",
+        "Connectez-vous avec cette adresse e-mail et le formulaire rejoint un compte\u{202f}: tous les messages réunis au même endroit, un dossier spam à consulter et, si vous le souhaitez, des alertes sur Discord, Slack ou Telegram. C’est gratuit\u{202f}: connectez-vous avec Google, GitHub ou un code envoyé à cette adresse.",
       signIn: "Se connecter pour voir vos messages",
     },
     challenge: {

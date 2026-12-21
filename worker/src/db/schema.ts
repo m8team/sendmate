@@ -126,7 +126,12 @@ export const emailAddresses = sqliteTable(
     remindedAt: integer("reminded_at"),
     createdAt: integer("created_at").notNull(),
   },
-  (t) => [uniqueIndex("email_addresses_user_email_idx").on(t.userId, t.email), index("email_addresses_token_idx").on(t.tokenHash)],
+  (t) => [
+    uniqueIndex("email_addresses_user_email_idx").on(t.userId, t.email),
+    index("email_addresses_token_idx").on(t.tokenHash),
+    // Looking an address up across every account (a sign-in code's request) without the user it's on.
+    index("email_addresses_email_idx").on(t.email),
+  ],
 );
 
 /**

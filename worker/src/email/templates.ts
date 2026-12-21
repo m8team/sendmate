@@ -168,6 +168,8 @@ const ENGLISH = {
   listSummary: "In English: people signed up to your lists in the last 24 hours. sendm8 never emails them.",
   reminderList: "In English: a website's sign-up list is still waiting for this address to confirm it. Open the link above to confirm, or choose “Not me”.",
   listCap: "In English: your sign-up list is nearly full, or full. When it's full, new sign-ups are turned away.",
+  signInCode: "In English: here is your code to sign in to sendm8. It works once, for a few minutes. Didn't ask for it? Ignore this email.",
+  signInAttached: "In English: this address is part of a sendm8 account, so it gets no sign-in code. Sign in the way you usually do.",
 };
 
 function fieldsText(data: Record<string, FieldValue>): string {
@@ -598,6 +600,55 @@ export function listCapWarningEmail(opts: {
       languageUrl: opts.languageUrl,
     }),
     text: `${t.heading({ full })}\n\n${t.lead(v)}\n\n${fixText}\n${action}: ${opts.url}\n\n${t.footer}\n${locale === "en" ? "" : `\n${ENGLISH.listCap}\n`}${languageText(locale, opts.languageUrl)}`,
+  };
+}
+
+/**
+ * A sign-in code. The code is large, in monospace and on its own, so it's easy to read and to copy, and it's
+ * in the subject so it shows in a notification. There's no link: a link that signed in would let anyone who
+ * opens the email (a mail scanner, a colleague) in.
+ */
+export function signInCodeEmail(opts: { email: string; code: string; minutes: number; locale?: Locale }): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.signInCode;
+  const english = locale === "en" ? "" : `\n${ENGLISH.signInCode}\n`;
+  return {
+    subject: t.subject({ code: opts.code }),
+    html: layout({
+      locale,
+      preheader: t.preheader({ minutes: opts.minutes }),
+      heading: t.heading,
+      body: `<p style="margin:0 0 18px;">${rich(t.lead, { email: opts.email }, { email: strong(opts.email) })}</p>
+<p class="e-muted" style="margin:0 0 6px;color:${MUTED};font-size:13px;">${escapeHtml(t.codeLabel)}</p>
+<p style="margin:0 0 18px;"><span class="e-sunk" dir="ltr" style="display:inline-block;padding:10px 16px;border-radius:4px;background:${SUNK};font:700 30px/1.2 ${MONO};letter-spacing:0.16em;-webkit-user-select:all;user-select:all;">${escapeHtml(opts.code)}</span></p>
+<p style="margin:0 0 18px;">${escapeHtml(t.expires({ minutes: opts.minutes }))}</p>
+${note(escapeHtml(t.notYou), "0")}`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.signInCode,
+    }),
+    text: `${t.heading}\n\n${t.lead({ email: opts.email })}\n\n${t.codeLabel}: ${opts.code}\n\n${t.expires({ minutes: opts.minutes })}\n\n${t.notYou}\n${english}`,
+  };
+}
+
+/** Sent instead of a code to an address on someone's account: no code, and how to get in. */
+export function signInAttachedEmail(opts: { email: string; signInUrl: string; locale?: Locale }): RenderedEmail {
+  const locale = opts.locale ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).email.signInAttached;
+  const english = locale === "en" ? "" : `\n${ENGLISH.signInAttached}\n`;
+  return {
+    subject: t.subject,
+    html: layout({
+      locale,
+      preheader: t.preheader,
+      heading: t.heading,
+      body: `<p style="margin:0 0 16px;">${rich(t.lead, { email: opts.email }, { email: strong(opts.email) })}</p>
+<p style="margin:0 0 24px;">${escapeHtml(t.fix)}</p>
+<p style="margin:0 0 24px;">${button(opts.signInUrl, t.button)}</p>
+${note(escapeHtml(t.notYou), "0")}`,
+      footer: escapeHtml(t.footer),
+      english: ENGLISH.signInAttached,
+    }),
+    text: `${t.heading}\n\n${t.lead({ email: opts.email })}\n\n${t.fix}\n${t.button}: ${opts.signInUrl}\n\n${t.notYou}\n${english}`,
   };
 }
 

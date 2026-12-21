@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, lt, lte, ne } from "drizzle-orm";
 import type { SubmissionStatus } from "@sendm8/shared";
 import { getLimits } from "./config";
 import { getDb } from "./db/client";
-import { submissions, usageDaily } from "./db/schema";
+import { submissions, usageDaily, verification } from "./db/schema";
 import { deleteSubmissionFiles } from "./files/storage";
 import { ulidFloor } from "./lib/ids";
 import { withQueryBudget, type QueryBudget } from "./lib/query-budget";
@@ -82,6 +82,8 @@ export async function cleanup(env: Env, now: number, budget: QueryBudget = budge
   }
 
   if (budget.has(1)) await db.delete(usageDaily).where(lt(usageDaily.day, dayKey(now - USAGE_RETENTION_DAYS * 86_400_000)));
+  // Sign-in codes and their decoys that have run out (Better Auth also clears these now and then as codes are used).
+  if (budget.has(1)) await db.delete(verification).where(lt(verification.expiresAt, new Date(now)));
   if (budget.has(1)) await purgeOldErrors(budget.env, now);
   // No-account forms whose owner never confirmed, with the messages that waited for them.
   await deleteExpiredPendingForms(env, now, budget);

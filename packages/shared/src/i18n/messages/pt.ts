@@ -40,7 +40,7 @@ export const pt: Messages = {
       stopForm: "Parar os e-mails deste formulário",
       inviteHeading: "Parece que os visitantes encontraram o seu formulário.",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `Entre de graça com ${v.email} (leva um minuto, com Google ou GitHub) e o formulário passa para uma conta: ${v.accountLimit} mensagens por mês em vez de ${v.limit}, uma caixa de entrada com busca e exportação em CSV, uma pasta de spam que você pode conferir, e webhooks ou alertas no Discord, Slack ou Telegram.`,
+        `Entre de graça com ${v.email} (leva um minuto, com Google, GitHub ou um código por e-mail) e o formulário passa para uma conta: ${v.accountLimit} mensagens por mês em vez de ${v.limit}, uma caixa de entrada com busca e exportação em CSV, uma pasta de spam que você pode conferir, e webhooks ou alertas no Discord, Slack ou Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirme os envios do formulário em ${v.site}` : "Confirme os envios do formulário"),
@@ -128,7 +128,7 @@ export const pt: Messages = {
           ? `Seu formulário do sendm8${onSite(v.site)} já usou todos os ${v.limit} envios grátis deste mês, então novos envios serão recusados até o dia 1º ou até você entrar na sua conta.`
           : `Seu formulário do sendm8${onSite(v.site)} já usou ${v.used} dos ${v.limit} envios grátis que um formulário sem conta tem por mês. Ao chegar a ${v.limit}, novos envios são recusados.`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `Entrar com ${v.email} é grátis, leva um minuto (com Google ou GitHub) e aumenta o limite para ${v.accountLimit} por mês. Seu formulário passa para um painel com todos os envios, busca e exportação em CSV, e também pode publicar no Discord, Slack, Telegram ou em um webhook.`,
+        `Entrar com ${v.email} é grátis, leva um minuto (com Google, GitHub ou um código por e-mail) e aumenta o limite para ${v.accountLimit} por mês. Seu formulário passa para um painel com todos os envios, busca e exportação em CSV, e também pode publicar no Discord, Slack, Telegram ou em um webhook.`,
       instant: (v: { perDay: number; hour: string }) =>
         pl(v.perDay, {
           one: `Sem conta, só ${v.perDay} e-mail instantâneo é enviado por dia. O resto chega em um resumo às ${v.hour}.`,
@@ -226,6 +226,26 @@ export const pt: Messages = {
       instantCapFix: "Sua própria chave do Resend remove o limite (em “Email & BYOK” no painel). Discord, Slack, Telegram e webhooks nunca têm limite.",
       instantCapFixUnclaimed: "Entre de graça para adicionar sua própria chave do Resend, que remove o limite, ou para receber cada mensagem no Discord, Slack, Telegram ou num webhook, que nunca têm limite.",
     },
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code} é o seu código para entrar no sendm8`,
+      preheader: (v: { minutes: number }) => `Digite-o na página de entrada. Ele vale uma vez, por ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,
+      heading: "Seu código para entrar",
+      lead: (v: { email: string }) => `Digite este código na página de entrada do sendm8 para entrar como ${v.email}.`,
+      codeLabel: "Código de acesso",
+      expires: (v: { minutes: number }) => `Ele vale uma vez, por ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,
+      notYou: "Não pediu? Pode ignorar este e-mail. Ninguém entra sem o código, e ele expira sozinho.",
+      footer: "Você recebeu este e-mail porque alguém pediu para entrar no sendm8 com este endereço.",
+    },
+    signInAttached: {
+      subject: "Entrar no sendm8",
+      preheader: "Este endereço faz parte de uma conta do sendm8, então não recebe códigos de acesso.",
+      heading: "Entre como você costuma entrar.",
+      lead: (v: { email: string }) => `Alguém pediu um código de acesso do sendm8 para ${v.email}. Esse endereço está vinculado a uma conta do sendm8, então não enviamos códigos para ele.`,
+      fix: "Entre nessa conta como você costuma entrar. Os formulários dela estão lá.",
+      button: "Ir para a entrada",
+      notYou: "Não pediu? Pode ignorar este e-mail. Nada mudou.",
+      footer: "Você recebeu este e-mail porque alguém pediu para entrar no sendm8 com este endereço.",
+    },
   },
 
   page: {
@@ -275,7 +295,7 @@ export const pt: Messages = {
       body: (v: { email: string }) =>
         `A lista agora é de ${v.email}. Você vai receber um resumo curto nos dias em que alguém se inscrever. O sendm8 nunca manda e-mails para as pessoas da lista.`,
       pitch:
-        "Entre com este e-mail para ver quem se inscreveu, remover quem pedir e exportar a lista em CSV para a sua própria ferramenta de e-mail. É grátis e leva um clique com Google ou GitHub.",
+        "Entre com este e-mail para ver quem se inscreveu, remover quem pedir e exportar a lista em CSV para a sua própria ferramenta de e-mail. É grátis: entre com Google, GitHub ou um código que enviamos para este endereço.",
       signIn: "Entre para ver sua lista",
     },
     declined: {
@@ -365,7 +385,7 @@ export const pt: Messages = {
       heading: "Tudo certo. As mensagens estão a caminho.",
       body: (v: { email: string }) => `A partir de agora, os envios chegam em ${v.email}, começando pelos que estavam esperando.`,
       pitch:
-        "Entre com este e-mail e o formulário passa para uma conta: todas as mensagens num só lugar, uma pasta de spam para conferir e alertas no Discord, Slack ou Telegram, se você quiser. É grátis e leva um clique com Google ou GitHub.",
+        "Entre com este e-mail e o formulário passa para uma conta: todas as mensagens num só lugar, uma pasta de spam para conferir e alertas no Discord, Slack ou Telegram, se você quiser. É grátis: entre com Google, GitHub ou um código que enviamos para este endereço.",
       signIn: "Entre para ver suas mensagens",
     },
     challenge: {

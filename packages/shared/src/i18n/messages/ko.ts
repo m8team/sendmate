@@ -38,7 +38,7 @@ export const ko: Messages = {
       stopForm: "이 폼의 메일 멈추기",
       inviteHeading: "방문자들이 폼을 찾아온 것 같아요.",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `${v.email} 주소로 무료 로그인하면(Google 또는 GitHub로 1분) 폼이 계정으로 옮겨져요. 한도는 월 ${v.limit}건에서 ${v.accountLimit}건으로 늘고, 검색과 CSV 내보내기가 되는 받은편지함, 확인할 수 있는 스팸함, webhook이나 Discord, Slack, Telegram 알림도 쓸 수 있어요.`,
+        `${v.email} 주소로 무료 로그인하면(Google, GitHub 또는 메일로 받은 코드로 1분) 폼이 계정으로 옮겨져요. 한도는 월 ${v.limit}건에서 ${v.accountLimit}건으로 늘고, 검색과 CSV 내보내기가 되는 받은편지함, 확인할 수 있는 스팸함, webhook이나 Discord, Slack, Telegram 알림도 쓸 수 있어요.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site}의 폼 제출을 확인해 주세요` : "폼 제출을 확인해 주세요"),
@@ -125,7 +125,7 @@ export const ko: Messages = {
           ? `${on(v.site)}sendm8 폼이 이번 달 무료 제출 ${v.limit}건을 모두 사용해서, 다음 달 1일이 되거나 로그인할 때까지 새 제출이 거부돼요.`
           : `${on(v.site)}sendm8 폼이 계정 없는 폼에 매달 주어지는 무료 제출 ${v.limit}건 중 ${v.used}건을 사용했어요. ${v.limit}건이 되면 새 제출이 거부돼요.`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `${v.email} 주소로 로그인하는 건 무료이고 1분이면 돼요(Google 또는 GitHub). 한도도 월 ${v.accountLimit}건으로 늘어나요. 폼은 모든 제출 내용과 검색, CSV 내보내기가 있는 대시보드로 옮겨지고, Discord, Slack, Telegram이나 webhook으로도 보낼 수 있어요.`,
+        `${v.email} 주소로 로그인하는 건 무료이고 1분이면 돼요(Google, GitHub 또는 메일로 받은 코드). 한도도 월 ${v.accountLimit}건으로 늘어나요. 폼은 모든 제출 내용과 검색, CSV 내보내기가 있는 대시보드로 옮겨지고, Discord, Slack, Telegram이나 webhook으로도 보낼 수 있어요.`,
       instant: (v: { perDay: number; hour: string }) =>
         `계정이 없으면 즉시 보내는 메일은 하루 ${v.perDay}통까지예요. 나머지는 ${v.hour}에 다이제스트 한 통으로 모아서 보내 드려요.`,
       button: "로그인하고 한도 늘리기",
@@ -211,6 +211,26 @@ export const ko: Messages = {
       instantCapFix: "직접 Resend 키를 등록하면 한도가 없어져요(대시보드의 ‘Email & BYOK’). Discord, Slack, Telegram, 웹훅에는 한도가 없어요.",
       instantCapFixUnclaimed: "무료로 로그인하면 한도를 없애 주는 Resend 키를 등록하거나, 한도가 없는 Discord, Slack, Telegram, 웹훅으로 모든 메시지를 받을 수 있어요.",
     },
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code}: sendm8 로그인 코드`,
+      preheader: (v: { minutes: number }) => `로그인 페이지에 입력하세요. 한 번, ${`${v.minutes}분`} 동안 쓸 수 있어요.`,
+      heading: "로그인 코드",
+      lead: (v: { email: string }) => `${v.email}(으)로 로그인하려면 sendm8 로그인 페이지에 이 코드를 입력하세요.`,
+      codeLabel: "로그인 코드",
+      expires: (v: { minutes: number }) => `한 번, ${`${v.minutes}분`} 동안 쓸 수 있어요.`,
+      notYou: "요청한 적이 없나요? 이 메일은 무시하셔도 돼요. 코드 없이는 아무도 로그인할 수 없고, 코드는 저절로 만료돼요.",
+      footer: "누군가 이 주소로 sendm8에 로그인하려고 해서 이 메일을 보냈어요.",
+    },
+    signInAttached: {
+      subject: "sendm8 로그인",
+      preheader: "이 주소는 sendm8 계정에 속해 있어서 로그인 코드를 받지 않아요.",
+      heading: "평소처럼 로그인하세요.",
+      lead: (v: { email: string }) => `누군가 ${v.email}의 sendm8 로그인 코드를 요청했어요. 이 주소는 sendm8 계정에 연결되어 있어서 코드를 보내지 않아요.`,
+      fix: "그 계정에 평소 쓰던 방법으로 로그인하세요. 폼은 거기 있어요.",
+      button: "로그인하러 가기",
+      notYou: "요청한 적이 없나요? 이 메일은 무시하셔도 돼요. 바뀐 건 없어요.",
+      footer: "누군가 이 주소로 sendm8에 로그인하려고 해서 이 메일을 보냈어요.",
+    },
   },
 
   page: {
@@ -262,7 +282,7 @@ export const ko: Messages = {
       body: (v: { email: string }) =>
         `이제 이 리스트는 ${v.email} 주소의 것이에요. 등록이 있는 날에는 짧은 요약을 보내 드려요. sendm8은 리스트에 있는 사람들에게 절대 메일을 보내지 않아요.`,
       pitch:
-        "이 이메일로 로그인하면 누가 등록했는지 보고, 요청한 사람을 삭제하고, 사용하는 이메일 도구에 맞게 리스트를 CSV로 내보낼 수 있어요. 무료이고, Google이나 GitHub로 클릭 한 번이면 돼요.",
+        "이 이메일로 로그인하면 누가 등록했는지 보고, 요청한 사람을 삭제하고, 사용하는 이메일 도구에 맞게 리스트를 CSV로 내보낼 수 있어요. 무료예요. Google, GitHub 또는 이 주소로 보내 드리는 코드로 로그인하세요.",
       signIn: "로그인해서 리스트 보기",
     },
     declined: {
@@ -356,7 +376,7 @@ export const ko: Messages = {
       heading: "됐어요. 메일이 가고 있어요.",
       body: (v: { email: string }) => `이제 제출 내용이 ${v.email} 주소로 도착해요. 대기 중이던 것부터 보내 드릴게요.`,
       pitch:
-        "이 이메일로 로그인하면 폼이 계정으로 옮겨져요. 모든 메시지를 한곳에 보관하고, 스팸함도 확인하고, 원하면 Discord, Slack, Telegram 알림도 받을 수 있어요. 무료이고, Google이나 GitHub로 클릭 한 번이면 돼요.",
+        "이 이메일로 로그인하면 폼이 계정으로 옮겨져요. 모든 메시지를 한곳에 보관하고, 스팸함도 확인하고, 원하면 Discord, Slack, Telegram 알림도 받을 수 있어요. 무료예요. Google, GitHub 또는 이 주소로 보내 드리는 코드로 로그인하세요.",
       signIn: "로그인해서 메시지 보기",
     },
     challenge: {

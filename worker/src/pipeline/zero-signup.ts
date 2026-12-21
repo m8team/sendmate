@@ -945,17 +945,35 @@ export async function claimFormsForUser(env: Env, user: SessionUser): Promise<{ 
   return claimFormsForAddresses(env, user.id, owned);
 }
 
+/**
+ * What owning these addresses proves: the addresses themselves, lowercased, and every inbox their owner is
+ * sure to own (ownedInbox: dots and googlemail.com for Gmail, +tags). Owning a throwaway or reserved-domain
+ * address proves nothing, so those are left out.
+ */
+export function provenAddresses(owned: string[]): { emails: string[]; inboxes: string[] } {
+  const emails = [...new Set(owned.map((e) => e.trim().toLowerCase()))].filter((e) => !disposableDomain(e) && !undeliverableDomain(e));
+  return { emails, inboxes: [...new Set(emails.map(ownedInbox).filter((k): k is string => k !== null))] };
+}
+
+/**
+ * Whether owning `proven` (provenAddresses) proves owning `address` too, whose inbox key is `inbox`: its
+ * inbox is one they're sure to own, or mail to it reaches one of their addresses. The one rule claiming and
+ * sign-in codes go by.
+ */
+export function ownsAddress(proven: { emails: string[]; inboxes: string[] }, address: string, inbox: string | null): boolean {
+  return (inbox !== null && proven.inboxes.includes(inbox)) || proven.emails.some((email) => reachesInboxOf(address, email));
+}
+
 /** The claiming itself, for addresses `userId` is known to own (signed in with, or verified). */
 export async function claimFormsForAddresses(env: Env, userId: string, owned: string[]): Promise<{ formIds: string[]; reopened: string[] }> {
   const none = { formIds: [], reopened: [] };
-  // Owning a throwaway or reserved-domain address proves nothing, so it never claims or opens a form.
-  const emails = [...new Set(owned.map((e) => e.trim().toLowerCase()))].filter((e) => !disposableDomain(e) && !undeliverableDomain(e));
+  const proven = provenAddresses(owned);
+  const { emails, inboxes } = proven;
   if (emails.length === 0) return none;
   const db = getDb(env);
 
-  // Every spelling of an inbox the user is sure to own (dots and googlemail.com for Gmail, +tags), by the
-  // stored inbox key; and by address too, for forms whose key isn't filled in.
-  const inboxes = [...new Set(emails.map(ownedInbox).filter((k): k is string => k !== null))];
+  // Every spelling of an inbox the user is sure to own, by the stored inbox key; and by address too, for
+  // forms whose key isn't filled in.
   const matches = emails.flatMap((email) => {
     const variants = plusVariantsPattern(email);
     return [eq(forms.ownerEmail, email), ...(variants ? [sql`${forms.ownerEmail} LIKE ${variants} ESCAPE '!'`] : [])];
@@ -966,9 +984,7 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
     .where(and(isNull(forms.userId), or(...matches, ...(inboxes.length ? [inArray(forms.ownerInbox, inboxes)] : []))))
     .all();
   // The LIKE only narrows the query; this decides.
-  const unclaimed = candidates.filter(
-    (f) => f.ownerEmail && ((f.ownerInbox !== null && inboxes.includes(f.ownerInbox)) || emails.some((email) => reachesInboxOf(f.ownerEmail!, email))),
-  );
+  const unclaimed = candidates.filter((f) => f.ownerEmail && ownsAddress(proven, f.ownerEmail, f.ownerInbox));
   if (unclaimed.length === 0) return none;
 
   const now = Date.now();

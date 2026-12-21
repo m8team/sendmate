@@ -38,7 +38,7 @@ export const de: Messages = {
       stopForm: "E-Mails für dieses Formular stoppen",
       inviteHeading: "Sieht aus, als hätten Besucher Ihr Formular gefunden.",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `Melden Sie sich kostenlos mit ${v.email} an (in einer Minute, mit Google oder GitHub), dann zieht das Formular in ein Konto um: ${v.accountLimit} Einsendungen pro Monat statt ${v.limit}, ein Posteingang mit Suche und CSV-Export, ein Spam-Ordner zum Nachsehen sowie Webhooks oder Benachrichtigungen in Discord, Slack oder Telegram.`,
+        `Melden Sie sich kostenlos mit ${v.email} an (in einer Minute, mit Google, GitHub oder einem Code per E-Mail), dann zieht das Formular in ein Konto um: ${v.accountLimit} Einsendungen pro Monat statt ${v.limit}, ein Posteingang mit Suche und CSV-Export, ein Spam-Ordner zum Nachsehen sowie Webhooks oder Benachrichtigungen in Discord, Slack oder Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Formulareinsendungen auf ${v.site} bestätigen` : "Formulareinsendungen bestätigen"),
@@ -135,7 +135,7 @@ export const de: Messages = {
           ? `Ihr sendm8-Formular${v.site ? ` auf ${v.site}` : ""} hat alle ${v.limit} kostenlosen Einsendungen dieses Monats verbraucht. Neue Einsendungen werden deshalb bis zum Monatsersten abgewiesen – oder bis Sie sich anmelden.`
           : `Ihr sendm8-Formular${v.site ? ` auf ${v.site}` : ""} hat ${v.used} der ${v.limit} kostenlosen Einsendungen verbraucht, die ein Formular ohne Konto pro Monat erhält. Ist das Limit erreicht, werden neue Einsendungen abgewiesen.`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `Die Anmeldung mit ${v.email} ist kostenlos, dauert eine Minute (mit Google oder GitHub) und hebt das Limit auf ${v.accountLimit} Einsendungen pro Monat an. Ihr Formular zieht in ein Dashboard mit allen Einsendungen, Suche und CSV-Export und kann außerdem an Discord, Slack, Telegram oder einen Webhook senden.`,
+        `Die Anmeldung mit ${v.email} ist kostenlos, dauert eine Minute (mit Google, GitHub oder einem Code per E-Mail) und hebt das Limit auf ${v.accountLimit} Einsendungen pro Monat an. Ihr Formular zieht in ein Dashboard mit allen Einsendungen, Suche und CSV-Export und kann außerdem an Discord, Slack, Telegram oder einen Webhook senden.`,
       instant: (v: { perDay: number; hour: string }) =>
         `${pl(v.perDay, {
           one: `Ohne Konto wird pro Tag nur ${v.perDay} E-Mail sofort verschickt.`,
@@ -244,6 +244,26 @@ export const de: Messages = {
       instantCapFix: "Ihr eigener Resend-Schlüssel hebt das Limit auf (unter „Email & BYOK“ im Dashboard). Discord, Slack, Telegram und Webhooks sind nie begrenzt.",
       instantCapFixUnclaimed: "Melden Sie sich kostenlos an, dann können Sie einen eigenen Resend-Schlüssel hinterlegen, der das Limit aufhebt, oder jede Nachricht in Discord, Slack, Telegram oder per Webhook erhalten – die sind nie begrenzt.",
     },
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code} ist Ihr sendm8-Anmeldecode`,
+      preheader: (v: { minutes: number }) => `Geben Sie ihn auf der Anmeldeseite ein. Er gilt einmal, ${pl(v.minutes, { one: "1 Minute", other: `${v.minutes} Minuten` })} lang.`,
+      heading: "Ihr Anmeldecode",
+      lead: (v: { email: string }) => `Geben Sie diesen Code auf der Anmeldeseite von sendm8 ein, um sich als ${v.email} anzumelden.`,
+      codeLabel: "Anmeldecode",
+      expires: (v: { minutes: number }) => `Er gilt einmal, ${pl(v.minutes, { one: "1 Minute", other: `${v.minutes} Minuten` })} lang.`,
+      notYou: "Nicht angefordert? Dann können Sie diese E-Mail ignorieren. Ohne den Code kann sich niemand anmelden, und er verfällt von selbst.",
+      footer: "Sie erhalten diese E-Mail, weil jemand sich mit dieser Adresse bei sendm8 anmelden wollte.",
+    },
+    signInAttached: {
+      subject: "Anmelden bei sendm8",
+      preheader: "Diese Adresse gehört zu einem sendm8-Konto und erhält deshalb keine Anmeldecodes.",
+      heading: "Melden Sie sich wie gewohnt an.",
+      lead: (v: { email: string }) => `Jemand hat einen sendm8-Anmeldecode für ${v.email} angefordert. Diese Adresse ist mit einem sendm8-Konto verknüpft, deshalb senden wir ihr keine Codes.`,
+      fix: "Melden Sie sich bei diesem Konto so an, wie Sie es gewohnt sind. Dort finden Sie seine Formulare.",
+      button: "Zur Anmeldung",
+      notYou: "Nicht angefordert? Dann können Sie diese E-Mail ignorieren. Es hat sich nichts geändert.",
+      footer: "Sie erhalten diese E-Mail, weil jemand sich mit dieser Adresse bei sendm8 anmelden wollte.",
+    },
   },
 
   page: {
@@ -294,7 +314,7 @@ export const de: Messages = {
       body: (v: { email: string }) =>
         `Die Liste gehört jetzt ${v.email}. An Tagen, an denen sich jemand einträgt, bekommen Sie eine kurze Zusammenfassung. sendm8 schreibt den Personen darauf nie.`,
       pitch:
-        "Melden Sie sich mit dieser E-Mail-Adresse an, um zu sehen, wer sich eingetragen hat, Personen auf Wunsch zu entfernen und die Liste als CSV für Ihr eigenes E-Mail-Tool zu exportieren. Kostenlos und mit einem Klick über Google oder GitHub.",
+        "Melden Sie sich mit dieser E-Mail-Adresse an, um zu sehen, wer sich eingetragen hat, Personen auf Wunsch zu entfernen und die Liste als CSV für Ihr eigenes E-Mail-Tool zu exportieren. Kostenlos: Melden Sie sich mit Google, GitHub oder einem Code an, den wir an diese Adresse senden.",
       signIn: "Anmelden und Liste ansehen",
     },
     declined: {
@@ -384,7 +404,7 @@ export const de: Messages = {
       heading: "Alles klar. Die Post ist unterwegs.",
       body: (v: { email: string }) => `Einsendungen gehen ab jetzt an ${v.email} – angefangen mit denen, die schon gewartet haben.`,
       pitch:
-        "Melden Sie sich mit dieser E-Mail-Adresse an, und das Formular zieht in ein Konto um: alle Nachrichten an einem Ort, ein Spam-Ordner, den Sie prüfen können, und auf Wunsch Benachrichtigungen in Discord, Slack oder Telegram. Kostenlos und mit einem Klick über Google oder GitHub.",
+        "Melden Sie sich mit dieser E-Mail-Adresse an, und das Formular zieht in ein Konto um: alle Nachrichten an einem Ort, ein Spam-Ordner, den Sie prüfen können, und auf Wunsch Benachrichtigungen in Discord, Slack oder Telegram. Kostenlos: Melden Sie sich mit Google, GitHub oder einem Code an, den wir an diese Adresse senden.",
       signIn: "Anmelden und Nachrichten ansehen",
     },
     challenge: {
