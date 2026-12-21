@@ -8,10 +8,10 @@ import { claimSignInCodeEmail } from "../email/budget";
 import { sendSystemEmail } from "../email/sender";
 import { isSuppressed } from "../email/suppression";
 import { signInAttachedEmail, signInCodeEmail } from "../email/templates";
-import { inboxKey } from "../lib/email-address";
+import { inboxKey, ownedInbox } from "../lib/email-address";
 import { newId } from "../lib/ids";
 import { urls } from "../lib/urls";
-import { accountUser, codeAccount, type CodeAccount } from "./code-account";
+import { codeAccount, type CodeAccount } from "./code-account";
 import { addressLocale } from "./zero-signup";
 
 /**
@@ -27,13 +27,45 @@ export const codeIdentifier = (email: string) => `sign-in-otp-${email}`;
 const DECOY = "decoy";
 
 /**
- * The address a code for `typed` is stored under: the account's own address when an account signs in with
- * this mailbox under another spelling (accountUser), otherwise the address as typed, lowercased. Both asking
- * for a code and using one go through this, so they always meet at the same row.
+ * Where a request for a code leaves word of the address its code (or decoy) went under: one per inbox, so
+ * every spelling of a Gmail inbox finds it. Other addresses are their own key (ownedInbox is null for a
+ * tagged address off Gmail, which may be a mailbox of its own).
+ */
+const askKey = (typed: string) => {
+  const email = typed.trim().toLowerCase();
+  return `sign-in-ask-${ownedInbox(email) ?? email}`;
+};
+
+/**
+ * Notes, for the inbox `typed` lands in, the address its latest code or decoy is stored under (codeAccount's
+ * `email`, which can be another spelling: the account's own, or the confirmed one). Replaces any earlier note.
+ */
+async function rememberAsk(env: Env, typed: string, storedUnder: string, now: number) {
+  const identifier = askKey(typed);
+  const expiresAt = now + getLimits(env).signInCodeMinutes * 60_000;
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM verification WHERE identifier = ?1").bind(identifier),
+    env.DB.prepare("INSERT INTO verification (id, identifier, value, expires_at, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)").bind(
+      newId(),
+      identifier,
+      storedUnder,
+      expiresAt,
+      now,
+    ),
+  ]);
+}
+
+/**
+ * The address a code typed in for `typed` is checked against: where the inbox's latest request stored its
+ * code or decoy, whichever spelling is typed now, else the address as typed. It looks nothing else up, and
+ * reads the note even once it has expired (the row it points to expired with it, and says so), so trying
+ * codes answers the same whether or not the address has an account, under any spelling.
  */
 export async function codeAddress(env: Env, typed: string): Promise<string> {
-  const email = typed.trim().toLowerCase();
-  return (await accountUser(env, email))?.email ?? email;
+  const note = await env.DB.prepare("SELECT value FROM verification WHERE identifier = ?1 ORDER BY created_at DESC LIMIT 1")
+    .bind(askKey(typed))
+    .first<{ value: string }>();
+  return note?.value ?? typed.trim().toLowerCase();
 }
 
 /**
@@ -77,6 +109,7 @@ export async function sendSignInCode(env: Env, typed: string, pageLocale: Locale
     account.kind !== "none" && !(await isSuppressed(env.DB, account.email)) && (await claimSignInCodeEmail(env.DB, getLimits(env), inboxKey(account.email), now));
   if (!sendable || account.kind === "attached") {
     await storeDecoy(env, account.email, now);
+    await rememberAsk(env, typed, account.email, now);
     if (!sendable) return "none";
     await sendSystemEmail(env, {
       to: [account.email],
@@ -86,6 +119,7 @@ export async function sendSignInCode(env: Env, typed: string, pageLocale: Locale
   }
 
   const code = await getAuth(env).api.createVerificationOTP({ body: { email: account.email, type: "sign-in" } });
+  await rememberAsk(env, typed, account.email, now);
   await sendSystemEmail(env, {
     to: [account.email],
     ...signInCodeEmail({ email: account.email, code, minutes: getLimits(env).signInCodeMinutes, locale: await emailLocale(env, account, pageLocale) }),

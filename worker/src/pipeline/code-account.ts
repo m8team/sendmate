@@ -17,7 +17,8 @@ import { ownsAddress, provenAddresses } from "./zero-signup";
  * - `none`: anything else. Nothing is sent.
  *
  * `email` is the address the code (or a decoy, pipeline/sign-in-code.ts) is stored under and sent to: the
- * account's own address when one signs in with this mailbox, otherwise the address as typed, lowercased.
+ * account's own address when one signs in with this mailbox; for `new`, the confirmed spelling of this
+ * mailbox when there is one; otherwise the address as typed, lowercased.
  */
 export type CodeAccount =
   | { kind: "user"; email: string; userId: string }
@@ -104,6 +105,13 @@ export async function codeAccount(env: Env, typed: string): Promise<CodeAccount>
 
   const verified = await provenVerifiedAddresses(env, email);
   if (verified.some((a) => a.userId !== null && sameMailbox(a.email, email))) return { kind: "attached", email };
-  if (verified.some((a) => a.userId === null)) return { kind: "new", email };
-  return { kind: "none", email };
+  const unowned = verified.filter((a) => a.userId === null);
+  if (unowned.length === 0) return { kind: "none", email };
+  // The new account takes the spelling its owner confirmed, when one is this same mailbox, so nobody picks
+  // the spelling of someone else's account by asking with an odd one. Typed, plain, then first: the same
+  // answer for the same rows. Owning `kim@` through a confirmed `kim+shop@` (not the same mailbox) keeps `kim@`.
+  const inbox = ownedInbox(email);
+  const same = unowned.filter((a) => sameMailbox(a.email, email)).sort((a, b) => (a.email < b.email ? -1 : 1));
+  const confirmed = same.find((a) => a.email === email) ?? same.find((a) => a.email === inbox) ?? same[0];
+  return { kind: "new", email: confirmed?.email ?? email };
 }

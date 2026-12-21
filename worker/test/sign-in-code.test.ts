@@ -7,7 +7,7 @@ import { getLimits } from "../src/config";
 import { emailAddresses, forms, usageDaily, user, userSettings } from "../src/db/schema";
 import { suppress } from "../src/email/suppression";
 import { hashIp } from "../src/lib/crypto";
-import { inboxKey } from "../src/lib/email-address";
+import { inboxKey, ownedInbox } from "../src/lib/email-address";
 import { newFormId, newId } from "../src/lib/ids";
 import { dayKey } from "../src/lib/time";
 import worker from "../src/index";
@@ -410,6 +410,96 @@ describe("using a code", () => {
   });
 });
 
+describe("trying codes under another spelling of the address asked with", () => {
+  type Scenario = "account" | "new" | "attached" | "unknown";
+  const SCENARIOS: Scenario[] = ["account", "new", "attached", "unknown"];
+
+  /** Sets `base` up as the scenario says: an account's address, a confirmed one, an extra address, or nothing. */
+  async function setUp(scenario: Scenario, base: string) {
+    if (scenario === "account") await createUser({ email: base, emailVerified: true });
+    if (scenario === "new") await knownAddress(base);
+    if (scenario === "attached") await addAddress((await createUser({ email: unique("someone.dev"), emailVerified: true })).id, base, true);
+  }
+
+  /** What four wrong codes typed in for `tried` get, after a code was asked for with `asked`. */
+  async function triesAfterAsking(http: Http, asked: string, tried: string) {
+    await askForCode(asked);
+    // The request's background work leaves a note of where its code (or decoy) went; once a real code is
+    // stored, wait for its email too, so the wrong code is surely wrong and fetch is still faked when it's sent.
+    const storedUnder = await waitFor(async () => (await codeAddressFor(asked)) ?? undefined);
+    const row = await env.DB.prepare("SELECT value FROM verification WHERE identifier = ?1").bind(codeIdentifier(storedUnder)).first<{ value: string }>();
+    const sent = row!.value.startsWith("decoy") ? [] : [await codeSentTo(http, storedUnder)];
+    const wrong = ["000000", "111111"].find((c) => !sent.includes(c))!;
+    const seen = [];
+    for (let i = 0; i < 4; i++) seen.push((await errorOf(await useCode(tried, wrong))).code);
+    return seen;
+  }
+
+  const codeAddressFor = async (asked: string) => {
+    const key = `sign-in-ask-${ownedInbox(asked.toLowerCase()) ?? asked.toLowerCase()}`;
+    return (await env.DB.prepare("SELECT value FROM verification WHERE identifier = ?1").bind(key).first<{ value: string }>())?.value ?? null;
+  };
+
+  it("answers the same whether the Gmail inbox has an account or not (asked dotted, tried plain)", async () => {
+    // From the security review: an account's row used to be met from any spelling, a decoy only from the
+    // one asked with, so four wrong tries told the two apart.
+    const http = mockFetch();
+    const withAccount = `kimsmith${Date.now()}${counter++}@gmail.com`;
+    await createUser({ email: withAccount, emailVerified: true });
+    const withoutAccount = `kimsmith${Date.now()}${counter++}@gmail.com`;
+    const dotted = (plain: string) => `${plain.slice(0, 3)}.${plain.slice(3)}`;
+    const a = await triesAfterAsking(http, dotted(withAccount), withAccount);
+    const b = await triesAfterAsking(http, dotted(withoutAccount), withoutAccount);
+    expect(a).toEqual(b);
+    expect(a).toEqual(["invalid_code", "invalid_code", "invalid_code", "too_many_attempts"]);
+  });
+
+  for (const variant of ["gmail", "plus tag"] as const) {
+    for (const pair of ["same spelling", "other spelling"] as const) {
+      it(`answers the same for an account, a new address, an extra address and an unknown one (${variant}, ${pair})`, async () => {
+        const http = mockFetch();
+        const results: Record<string, string[]> = {};
+        for (const scenario of SCENARIOS) {
+          const name = `matrix${Date.now()}${counter++}`;
+          const base = variant === "gmail" ? `${name}@gmail.com` : `${name}@matrix-co.dev`;
+          const asked = variant === "gmail" ? `${name.slice(0, 2)}.${name.slice(2)}+site@googlemail.com` : `${name}+shop@matrix-co.dev`;
+          await setUp(scenario, base);
+          results[scenario] = await triesAfterAsking(http, asked, pair === "same spelling" ? asked : base);
+        }
+        expect(results.new, JSON.stringify(results)).toEqual(results.account);
+        expect(results.attached, JSON.stringify(results)).toEqual(results.account);
+        expect(results.unknown, JSON.stringify(results)).toEqual(results.account);
+        // The inbox's latest code is met from every Gmail spelling; off Gmail a +tag is its own address.
+        const meets = pair === "same spelling" || variant === "gmail";
+        expect(results.account).toEqual(meets ? ["invalid_code", "invalid_code", "invalid_code", "too_many_attempts"] : Array(4).fill("invalid_code"));
+      });
+    }
+  }
+
+  it("makes a new account under the spelling its owner confirmed, whichever spelling asked", async () => {
+    const http = mockFetch();
+    const name = `confirmed${Date.now()}${counter++}`;
+    const confirmed = `${name}@gmail.com`;
+    await knownAddress(confirmed);
+    const odd = `${name.slice(0, 4)}.${name.slice(4)}+x@googlemail.com`;
+    expect(await codeAccount(env, odd)).toEqual({ kind: "new", email: confirmed });
+
+    await askForCode(odd);
+    const code = await codeSentTo(http, confirmed);
+    expect(emailsTo(http, odd)).toHaveLength(0);
+    expect((await useCode(odd, code)).status).toBe(200);
+    await signUpAlerted(http);
+    expect(await usersWithEmail(confirmed)).toHaveLength(1);
+    expect(await usersWithEmail(odd)).toHaveLength(0);
+  });
+
+  it("keeps the typed address when the confirmed one is a +tag it owns but not the same mailbox", async () => {
+    const base = unique("own-tags.dev");
+    await knownAddress(base.replace("@", "+shop@"));
+    expect(await codeAccount(env, base)).toEqual({ kind: "new", email: base });
+  });
+});
+
 describe("what the answers give away", () => {
   const comparable = async (res: Response) => ({
     status: res.status,
@@ -472,18 +562,18 @@ describe("sign-in code limits", () => {
     const owner = `${name}@gmail.com`;
     await knownAddress(owner);
     const limit = getLimits(env).signInCodesPerInboxPerDay;
+    // Asked under either spelling, each code goes to (and is stored under) the spelling the owner confirmed.
     for (let i = 1; i <= limit; i++) {
       await askForCode(i % 2 ? owner : `${name}+site@gmail.com`);
-      await settled(i % 2 ? owner : `${name}+site@gmail.com`, Math.ceil(i / 2));
+      await settled(owner, i);
     }
-    await waitFor(async () => http.emails().filter((e) => codeOf(e)).length === limit);
-    const last = codeOf(http.emails().filter((e) => codeOf(e)).at(-1)!)!;
-    const lastTo = http.emails().filter((e) => codeOf(e)).at(-1)!.to[0]!;
+    await waitFor(async () => emailsTo(http, owner).filter((e) => codeOf(e)).length === limit);
+    const last = codeOf(emailsTo(http, owner).filter((e) => codeOf(e)).at(-1)!)!;
 
-    await askForCode(lastTo);
-    await settled(lastTo, lastTo === owner ? Math.ceil(limit / 2) + 1 : Math.floor(limit / 2) + 1);
+    await askForCode(`${name}+site@gmail.com`);
+    await settled(owner, limit + 1);
     expect(http.emails().filter((e) => codeOf(e))).toHaveLength(limit);
-    expect(await errorOf(await useCode(lastTo, last))).toEqual({ status: 400, code: "invalid_code" });
+    expect(await errorOf(await useCode(owner, last))).toEqual({ status: 400, code: "invalid_code" });
   });
 
   it("keeps its own count, apart from the inbox's confirmation emails", async () => {
