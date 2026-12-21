@@ -276,9 +276,9 @@ D1 sometimes fails a query for a moment on its own side, with an error such as `
 
 ## Feedback from your users
 
-The dashboard can offer **Send feedback** at the bottom of the sidebar, beside the language menu. It sends a bug report or a feature request to one of your own forms. The form is set by `feedbackEndpoint` in [`web/src/config/site.ts`](../web/src/config/site.ts).
+The dashboard can offer **Send feedback** at the bottom of the sidebar, beside the language menu. It sends a bug report or a feature request to one of your own forms. **Need more?**, shown beside the monthly and daily limits, opens the same dialog and asks what the person needs and what they'd pay for it. The form is set by `feedbackEndpoint` in [`web/src/config/site.ts`](../web/src/config/site.ts).
 
-The dashboard only offers it when that form is on the instance it's served from. The value in this repo is sendm8.com's own form, so a copy deployed anywhere else shows no **Send feedback** entry, and nothing goes to sendm8.com.
+The dashboard only offers it when that form is on the instance it's served from. The value in this repo is sendm8.com's own form, so a copy deployed anywhere else shows no **Send feedback** or **Need more?**, and nothing goes to sendm8.com.
 
 To get your users' feedback, create a form in your dashboard and put its endpoint there, then rebuild and deploy:
 
@@ -286,9 +286,11 @@ To get your users' feedback, create a form in your dashboard and put its endpoin
 feedbackEndpoint: 'https://forms.example.com/f/k3x9q2m7ab',
 ```
 
-To remove the entry entirely, set it to `''`.
+To remove both entirely, set it to `''`.
 
-Each message arrives as a submission on that form. It has the fields `kind` (`bug` or `feature`), `message`, `page` (the dashboard path, with any form or list id replaced by `[id]`), `language` and `browser`. The subject is "Bug report" or "Feature request", and the sender's account address is the reply-to unless they untick it. The dialog lists every field before it's sent.
+Each message arrives as a submission on that form. It has the fields `kind` (`bug`, `feature` or `more`), `message`, `would_pay` (only from **Need more?**, if they answered), `page` (the dashboard path, with any form or list id replaced by `[id]`), `language` and `browser`. The subject is "Bug report", "Feature request" or "Need more", and the sender's account address is the reply-to unless they untick it. The dialog lists every field before it's sent.
+
+On sendm8.com, the monthly-limit emails also end with a **Need more?** link that writes to hello@sendm8.com. Your copy's emails leave that line out, whatever `feedbackEndpoint` is set to.
 
 ## Privacy policy and terms
 
