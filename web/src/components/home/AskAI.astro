@@ -1,0 +1,48 @@
+---
+/**
+ * "Ask your AI about sendm8": opens the visitor's chat assistant with a prompt that points it at
+ * /llms.txt, so it reads the real docs and limits instead of guessing. Plain links (no script), plus
+ * a copy button for assistants that don't take a prompt in the URL.
+ */
+import CopyButton from '../ui/CopyButton.astro';
+import { site } from '../../config/site';
+
+const prompt = `Read ${site.url}/llms.txt and help me add a sendm8 form to my website. Ask me what my site is built with, then give me the code.`;
+const q = encodeURIComponent(prompt);
+const assistants = [
+  { name: 'ChatGPT', href: `https://chatgpt.com/?q=${q}` },
+  { name: 'Claude', href: `https://claude.ai/new?q=${q}` },
+  { name: 'Perplexity', href: `https://www.perplexity.ai/search?q=${q}` },
+];
+---
+
+<div class="ask">
+  <p class="ask-label label">Ask your AI about sendm8</p>
+  <ul class="ask-list" role="list">
+    {
+      assistants.map((a) => (
+        <li>
+          <a class="btn btn-outline btn-sm" href={a.href} rel="noopener" target="_blank">
+            {a.name}
+          </a>
+        </li>
+      ))
+    }
+    <li><CopyButton text={prompt} label="Copy the prompt" variant="ghost" size="sm" /></li>
+  </ul>
+</div>
+
+<style>
+  .ask {
+    margin-top: var(--s-5);
+  }
+  .ask-label {
+    color: var(--fg-muted);
+    margin-bottom: var(--s-2);
+  }
+  .ask-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+</style>

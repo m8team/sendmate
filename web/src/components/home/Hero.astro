@@ -1,6 +1,7 @@
 ---
 import Icon from '../ui/Icon.astro';
 import EmailSheet from './EmailSheet.astro';
+import AskAI from './AskAI.astro';
 import { site, limits, fmt } from '../../config/site';
 import { PLACEHOLDER_EMAIL } from './previewLogic';
 
@@ -39,6 +40,8 @@ const snippet = `<form action="${site.endpointBase}${PLACEHOLDER_EMAIL}" method=
           <p class="line-next">Paste it into your form, send yourself a test, click the link we email you. <a href="#setup">See the steps</a></p>
         </div>
       </div>
+
+      <AskAI />
 
       <ul class="rh-facts mono" role="list">
         <li>{fmt.n(limits.submissionsPerFormPerMonth)} submissions a month, per form</li>
@@ -199,6 +202,9 @@ const snippet = `<form action="${site.endpointBase}${PLACEHOLDER_EMAIL}" method=
     }
     .rh-copy > :nth-child(4) {
       animation-delay: 180ms;
+    }
+    .rh-copy > :nth-child(5) {
+      animation-delay: 240ms;
     }
     .rh-mail {
       animation: rh-land 640ms var(--ease-out) 260ms both;
