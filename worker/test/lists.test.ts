@@ -266,7 +266,11 @@ describe("a list with no account", () => {
     const body = await first.json<ListSignUpSuccess>();
     expect(body).toMatchObject({ ok: true, position: 1, count: 1, pending: "confirmation" });
     expect(body.message).toMatch(/^Signed up\. The list goes live once the owner confirms/);
-    expect(body.status_url).toMatch(/\/f\/status\//);
+    // Under /l/, like the list; it answers, as an older /f/status/ link to the same list still does.
+    expect(body.status_url).toMatch(/^https:\/\/sendm8\.test\/l\/status\//);
+    for (const link of [body.status_url!, body.status_url!.replace("/l/status/", "/f/status/")]) {
+      expect(await (await SELF.fetch(link)).json()).toMatchObject({ status: "pending", confirmation_bounced: false });
+    }
 
     const list = await db().select().from(forms).where(and(eq(forms.ownerEmail, owner), eq(forms.kind, "list"))).get();
     expect(list).toMatchObject({ kind: "list", status: "pending_confirmation", userId: null, name: `List for ${owner}` });

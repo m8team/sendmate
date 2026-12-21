@@ -356,7 +356,7 @@ listRoutes.post("/:listId", async (c) => {
     }
 
     // Whoever posts as JSON to a list that waits (in practice the assistant that set it up) can check on it.
-    const statusLink = pending && json ? await statusUrl(env, list.id, now) : null;
+    const statusLink = pending && json ? await statusUrl(env, list.id, now, "list") : null;
     return success(c, list, { position: place.position, count: place.count }, next, pending, statusLink);
   } catch (error) {
     if (error instanceof SubmitError) return failure(c, json, list, error, { list: true });

@@ -16,9 +16,10 @@ export const STATUS_LINK_TTL_MS = 7 * 86_400_000;
 
 const sign = async (env: Pick<Env, "BETTER_AUTH_SECRET">, payload: string) => (await hmacHex(env.BETTER_AUTH_SECRET, `status:${payload}`)).slice(0, 32);
 
-export async function statusUrl(env: Pick<Env, "BETTER_AUTH_SECRET" | "APP_URL">, formId: string, now = Date.now()): Promise<string> {
+/** A list's link sits under `/l/status/`, beside its endpoint; both paths answer for any token (index.ts). */
+export async function statusUrl(env: Pick<Env, "BETTER_AUTH_SECRET" | "APP_URL">, formId: string, now = Date.now(), kind: "form" | "list" = "form"): Promise<string> {
   const payload = `${formId}.${(now + STATUS_LINK_TTL_MS).toString(36)}`;
-  return `${env.APP_URL}/f/status/${payload}.${await sign(env, payload)}`;
+  return `${env.APP_URL}/${kind === "list" ? "l" : "f"}/status/${payload}.${await sign(env, payload)}`;
 }
 
 /** The form a status token was made for; "expired" for a genuine one past its time; null if it was altered or made up. */

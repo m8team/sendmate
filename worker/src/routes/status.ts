@@ -5,8 +5,8 @@ import { readStatusToken } from "../lib/status-link";
 import { confirmationStatus } from "../pipeline/zero-signup";
 
 /**
- * GET /f/status/<token>: whether a no-account form's owner has confirmed it, for the AI assistant that set
- * it up (lib/status-link.ts). The only key is a signed token naming one form, never an email address, and
+ * GET /f/status/<token>, or /l/status/<token> for a list: whether a no-account form's owner has confirmed it,
+ * for the AI assistant that set it up (lib/status-link.ts). The only key is a signed token naming one form, never an email address, and
  * the answer says nothing about the form or its owner beyond where the confirmation stands.
  */
 export const statusRoutes = createRouter();
