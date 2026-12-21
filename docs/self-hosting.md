@@ -123,7 +123,8 @@ The GitHub and Google buttons still show. They fail until their OAuth apps are s
 | Limit | Default | What it does |
 |---|---|---|
 | `signInCodesPerInboxPerDay` | 5 | Code emails one inbox gets a day. Past it, nothing is sent and the last code stops working. |
-| `signInCodeRequestsPerIpPerDay` | 20 | Requests one IP can make a day, whatever the address. Counted in D1. |
+| `signInCodeRequestsPerIpPerDay` | 20 | Requests one IP (an IPv6 /64 counts as one) can make a day, whatever the address. Counted in D1. |
+| `signInCodeEmailsPerDay` | 300 | Code emails across your whole instance a day, so codes can't use up the email budget that confirmations and notifications need. Past it, nothing is sent until midnight UTC, and `ALERT_WEBHOOK_URL` gets one alert that day. |
 | `signInCodeMinutes` | 10 | How long a code works. |
 | `signInCodeAttempts` | 3 | Wrong tries before a code stops working. |
 

@@ -16,6 +16,7 @@ export type Limits = {
   confirmationEmailsPerInboxPerDay: number;
   signInCodesPerInboxPerDay: number;
   signInCodeRequestsPerIpPerDay: number;
+  signInCodeEmailsPerDay: number;
   signInCodeMinutes: number;
   signInCodeAttempts: number;
   instantEmailsPerUserPerDay: number;
@@ -105,6 +106,12 @@ export const LIMITS: Limits = {
   signInCodesPerInboxPerDay: 5,
   /** Requests for a sign-in code one IP can make per day, whatever the address. Counted in D1, so it holds without rate-limit bindings. */
   signInCodeRequestsPerIpPerDay: 20,
+  /**
+   * Sign-in code emails (and notes to attached addresses) across the whole instance per day, so codes can't
+   * use up the system email budget that confirmations and notifications need. Past it, requests get decoys
+   * like any other request that sends nothing.
+   */
+  signInCodeEmailsPerDay: 300,
   /** How long a sign-in code works. */
   signInCodeMinutes: 10,
   /** Wrong tries a sign-in code allows. Then it stops working and a new one is needed. */

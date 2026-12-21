@@ -99,6 +99,7 @@ async function errorOf(res: Response) {
 
 beforeEach(async () => {
   await db().delete(usageDaily).where(eq(usageDaily.scope, "system_email"));
+  await db().delete(usageDaily).where(eq(usageDaily.scope, "sign_in_code_all"));
 });
 
 afterEach(() => {
@@ -622,6 +623,29 @@ describe("sign-in code limits", () => {
       .values({ scope: "confirm_inbox", scopeId: inboxKey(owner), day: dayKey(Date.now()), emails: getLimits(env).confirmationEmailsPerInboxPerDay });
     await askForCode(owner);
     await codeSentTo(http, owner);
+  });
+
+  it("sends no more than the instance's sign-in code emails for the day, keeps the rest of the budget, and tells the operator once", async () => {
+    const http = mockFetch();
+    const limit = getLimits(env).signInCodeEmailsPerDay;
+    await db().insert(usageDaily).values({ scope: "sign_in_code_all", scopeId: "all", day: dayKey(Date.now()), emails: limit });
+    const owners = [unique(), unique()];
+    for (const owner of owners) {
+      await knownAddress(owner);
+      expect((await askForCode(owner)).status).toBe(200);
+      await settled(owner);
+    }
+    const alerts = await waitFor(async () => {
+      const sent = http.to("alerts.example.com").filter((r) => JSON.stringify(r.body).includes("Sign-in code emails used up"));
+      return sent.length > 0 && sent;
+    });
+    for (const owner of owners) expect(emailsTo(http, owner)).toHaveLength(0);
+    // Neither the inboxes' own counts nor the system budget were spent on codes that didn't go.
+    const spent = await env.DB.prepare("SELECT scope, emails FROM usage_daily WHERE day = ?1 AND (scope = 'system_email' OR (scope = 'sign_in_code_inbox' AND scope_id IN (?2, ?3)))")
+      .bind(dayKey(Date.now()), inboxKey(owners[0]!), inboxKey(owners[1]!))
+      .all<{ scope: string; emails: number }>();
+    expect(spent.results.filter((r) => r.emails > 0)).toEqual([]);
+    expect(alerts).toHaveLength(1);
   });
 
   it("sends nothing once the system's emails for the day are used up", async () => {

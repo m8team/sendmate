@@ -381,3 +381,21 @@ export async function newFormsPausedAlert(env: AlertEnv, limit: number, hour: st
     now,
   );
 }
+
+/**
+ * Once a day it happens: the instance's sign-in code emails for the day are used up, so requests get decoys
+ * until midnight UTC and nobody new can sign in by code. Normal use is far below the cap, so this is almost
+ * always someone asking for codes in bulk.
+ */
+export function alertSignInCodesCapped(env: AlertEnv, limit: number, day: string) {
+  if (!env.ALERT_WEBHOOK_URL) return;
+  waitUntil(
+    notifyOps(env, {
+      kind: "sign_in_codes_capped",
+      title: "Sign-in code emails used up for today",
+      description: `${limit} sign-in code emails went out today (UTC), the most allowed (signInCodeEmailsPerDay). Until midnight UTC, asking for a code sends nothing; GitHub and Google sign-in, confirmations and notifications are unaffected. Normal use is far below this, so look for someone asking for codes in bulk.`,
+      fields: [{ name: "Day", value: day }, { name: "Cap", value: String(limit) }],
+      dedupeKey: day,
+    }),
+  );
+}

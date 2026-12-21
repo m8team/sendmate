@@ -10,7 +10,9 @@ import { isSuppressed } from "../email/suppression";
 import { signInAttachedEmail, signInCodeEmail } from "../email/templates";
 import { inboxKey, ownedInbox } from "../lib/email-address";
 import { newId } from "../lib/ids";
+import { dayKey } from "../lib/time";
 import { urls } from "../lib/urls";
+import { alertSignInCodesCapped } from "../ops/events";
 import { codeAccount, type CodeAccount } from "./code-account";
 import { addressLocale } from "./zero-signup";
 
@@ -116,8 +118,10 @@ async function emailLocale(env: Env, account: CodeAccount, pageLocale: Locale | 
  */
 export async function sendSignInCode(env: Env, typed: string, pageLocale: Locale | null, now = Date.now()): Promise<"code" | "attached" | "none"> {
   const account = await codeAccount(env, typed);
-  const sendable =
-    account.kind !== "none" && !(await isSuppressed(env.DB, account.email)) && (await claimSignInCodeEmail(env.DB, getLimits(env), inboxKey(account.email), now));
+  const limits = getLimits(env);
+  const claimed = account.kind !== "none" && !(await isSuppressed(env.DB, account.email)) ? await claimSignInCodeEmail(env.DB, limits, inboxKey(account.email), now) : null;
+  if (claimed === "codes") alertSignInCodesCapped(env, limits.signInCodeEmailsPerDay, dayKey(now));
+  const sendable = claimed === "ok";
   if (!sendable || account.kind === "attached") {
     await storeDecoy(env, account.email, now);
     await rememberAsk(env, typed, account.email, now);
