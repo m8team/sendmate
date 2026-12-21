@@ -1,0 +1,104 @@
+---
+/**
+ * Who makes sendm8: Turtledove Cyber builds it and gives it away. Photos are served from /team/
+ * (not hot-linked), so the footer makes no third-party requests. A person without a photo shows
+ * their initial instead.
+ */
+const company = { name: 'Turtledove Cyber', href: 'https://turtledovecyber.com' };
+const people = [
+  { name: 'Jacob', role: 'Builds sendm8', href: 'https://github.com/JacobDavidAlcock', photo: '' },
+  { name: 'Savva Pistolas', role: 'Director, Turtledove Cyber', href: 'https://turtledovecyber.com/about/', photo: '/team/savva.jpg' },
+];
+---
+
+<section class="mb" aria-labelledby="mb-title">
+  <h2 id="mb-title" class="mb-line">
+    Built and given away free by <a href={company.href} rel="noopener">{company.name}</a>, a cyber security company in Sheffield, UK.
+  </h2>
+  <ul class="mb-people" role="list">
+    {
+      people.map((p) => (
+        <li>
+          <a class="mb-person" href={p.href} rel="noopener">
+            {p.photo ? (
+              <img class="mb-photo" src={p.photo} alt="" width="40" height="40" loading="lazy" decoding="async" />
+            ) : (
+              <span class="mb-photo mb-initial" aria-hidden="true">
+                {p.name[0]}
+              </span>
+            )}
+            <span class="mb-text">
+              <span class="mb-name">{p.name}</span>
+              <span class="mb-role">{p.role}</span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .mb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4) var(--s-6);
+    padding-block: var(--s-5);
+    border-bottom: 1px solid var(--line);
+  }
+  .mb-line {
+    flex: 1 1 32ch;
+    max-width: 52ch;
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    color: var(--fg-muted);
+  }
+  .mb-line a {
+    color: var(--fg);
+    font-weight: 700;
+  }
+  .mb-people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-5);
+  }
+  .mb-person {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .mb-person:hover .mb-name {
+    text-decoration: underline;
+  }
+  .mb-photo {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    object-fit: cover;
+  }
+  .mb-initial {
+    display: grid;
+    place-items: center;
+    background: var(--signal);
+    color: #fff;
+    font-weight: 800;
+  }
+  .mb-text {
+    display: grid;
+    line-height: 1.25;
+  }
+  .mb-name {
+    font-weight: 700;
+    font-size: var(--fs-sm);
+  }
+  .mb-role {
+    font-size: var(--fs-xs);
+    color: var(--fg-muted);
+  }
+</style>
