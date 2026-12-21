@@ -1,13 +1,16 @@
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../src/db/client";
 import { D1_RETRY, inD1Invocation, isReadOnly, retryingD1, retryWait, transientD1Error, withD1Retry, withoutD1Retry } from "../src/db/retry";
-import { forms, submissions, usageDaily } from "../src/db/schema";
+import { forms, subscribers, submissions, usageDaily } from "../src/db/schema";
 import { claimCount } from "../src/email/budget";
+import worker from "../src/index";
 import { withQueryBudget } from "../src/lib/query-budget";
-import { newId } from "../src/lib/ids";
-import { createForm, db } from "./helpers";
+import { newFormId, newId } from "../src/lib/ids";
+import { recordError } from "../src/ops/errors";
+import { createForm, db, mockFetch, randomIp, waitFor } from "./helpers";
 
 /** D1's errors as the binding throws them: the reason prefixed, and again as the cause. */
 const d1Error = (reason: string) => new Error(`D1_ERROR: ${reason}`, { cause: new Error(reason) });
@@ -310,3 +313,76 @@ describe("the env for a request", () => {
   });
 });
 
+describe("the error recorder", () => {
+  it("doesn't retry, and sends the alert that needs no database", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const http = mockFetch();
+    const flaky = flakyD1();
+    flaky.failAlways(d1Error(OVERLOADED));
+    const report = { source: "worker" as const, name: "Error", message: "boom", context: { where: "submit" } };
+    expect(await recordError(withD1Retry({ ...env, DB: flaky.DB }), report, Date.UTC(2092, 0, 1))).toBeNull();
+    expect(flaky.sent).toHaveLength(1);
+    await waitFor(async () => http.to("alerts.example.com").length === 1);
+  });
+});
+
+describe("a visitor's post while D1 stalls", () => {
+  async function post(path: string, body: unknown, DB: D1Database) {
+    const ctx = createExecutionContext();
+    const response = await worker.fetch(
+      new Request(`https://sendm8.test${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": randomIp(), "user-agent": "node" },
+        body: JSON.stringify(body),
+      }),
+      { ...env, DB },
+      ctx,
+    );
+    await waitOnExecutionContext(ctx);
+    return response;
+  }
+
+  it("stores a message to an email endpoint when the form lookup fails once", async () => {
+    mockFetch();
+    const ownerEmail = uniqueEmail();
+    const form = await createForm({ userId: null, ownerEmail, status: "active" });
+    const flaky = flakyD1();
+    flaky.failNext(d1Error(OVERLOADED));
+    const response = await post(`/f/${ownerEmail}`, { name: "Visitor", message: "Do you open on Sundays?" }, flaky.DB);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true });
+    expect(flaky.sent[0]!.sql).toMatch(/^select .* from "forms" where \("forms"."owner_email" = \? and "forms"."kind" = \?\)$/);
+    expect(flaky.sent[1]!.sql).toBe(flaky.sent[0]!.sql);
+    expect(await db().select().from(submissions).where(eq(submissions.formId, form.id)).all()).toHaveLength(1);
+    expect(warned("D1 query succeeded on a retry")).toEqual([expect.objectContaining({ attempts: 2, reason: OVERLOADED })]);
+  });
+
+  it("stores a sign-up to a list when its first query fails once", async () => {
+    mockFetch();
+    const list = await createForm({ name: "Waitlist", kind: "list" });
+    const flaky = flakyD1();
+    flaky.failNext(d1Error(OVERLOADED));
+    const response = await post(`/l/${list.id}`, { email: "fan@people.dev" }, flaky.DB);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, position: 1 });
+    expect(await db().select().from(subscribers).where(eq(subscribers.listId, list.id)).all()).toHaveLength(1);
+  });
+
+  it("answers 500 as before when every try fails, and the recorder alerts without retrying", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const http = mockFetch();
+    const flaky = flakyD1();
+    flaky.failAlways(d1Error(OVERLOADED));
+    const response = await post(`/f/${newFormId()}`, { message: "hello" }, flaky.DB);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ ok: false, error: { code: "internal_error" } });
+    expect(flaky.sent.filter((s) => s.sql === "batch of 4")).toHaveLength(3);
+    // The recorder's first query, its daily cap, was sent once.
+    expect(flaky.sent.filter((s) => s.values[0] === "error_events")).toHaveLength(1);
+    await waitFor(async () => http.to("alerts.example.com").length > 0);
+    const unsaved = http.to("alerts.example.com").map((r) => r.body as { embeds: { title: string; fields: { name: string; value: string }[] }[] });
+    expect(unsaved).toHaveLength(1);
+    expect(unsaved[0]!.embeds[0]!.title).toContain("couldn't be saved");
+    expect(unsaved[0]!.embeds[0]!.fields.find((f) => f.name === "Not saved because")?.value).toContain("Requests queued for too long");
+  });
+});
