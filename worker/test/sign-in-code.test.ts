@@ -73,7 +73,19 @@ const storedFor = async (email: string) =>
   (await env.DB.prepare("SELECT count(*) AS n FROM verification WHERE identifier = ?1").bind(codeIdentifier(email)).first<{ n: number }>())!.n;
 
 /** Waits until a request's background work has stored its code or decoy (the n-th for this address). */
-const settled = (email: string, n = 1) => waitFor(async () => (await storedFor(email)) >= n);
+const settled = (email: string) => waitFor(async () => (await storedFor(email)) >= 1);
+
+/** Asks for a code and waits until that request's background work is done (its note is the newest). */
+async function askAndSettle(email: string, opts: { lang?: string } = {}) {
+  const since = Date.now();
+  await askForCode(email, opts);
+  const lower = email.toLowerCase();
+  const key = `sign-in-ask-${ownedInbox(lower) ?? lower}`;
+  await waitFor(async () => {
+    const note = await env.DB.prepare("SELECT created_at AS at FROM verification WHERE identifier = ?1").bind(key).first<{ at: number }>();
+    return note && note.at >= since;
+  });
+}
 
 const usersWithEmail = (email: string) => db().select().from(user).where(eq(user.email, email)).all();
 
@@ -381,6 +393,35 @@ describe("using a code", () => {
     await signUpAlerted(http);
   });
 
+  it("keeps the code before dead even once the new one is used up", async () => {
+    // From the review: the plugin checks only the newest row, so the older code used to work again once
+    // the newer row had taken its wrong tries and gone.
+    const http = mockFetch();
+    const { owner, code } = await codeFor(http);
+    await askAndSettle(owner);
+    const second = await codeSentTo(http, owner, 2);
+    expect(await storedFor(owner)).toBe(1);
+    const wrong = ["000000", "111111", "222222"].find((c) => c !== code && c !== second)!;
+    for (let i = 0; i < getLimits(env).signInCodeAttempts; i++) await useCode(owner, wrong);
+    expect((await errorOf(await useCode(owner, second))).code).toBe("too_many_attempts");
+    expect(await errorOf(await useCode(owner, code))).toEqual({ status: 400, code: "invalid_code" });
+    expect(await usersWithEmail(owner)).toHaveLength(0);
+  });
+
+  it("keeps a code dead once a decoy has replaced it (the day's codes used up)", async () => {
+    const http = mockFetch();
+    const { owner, code } = await codeFor(http);
+    await db()
+      .insert(usageDaily)
+      .values({ scope: "sign_in_code_inbox", scopeId: inboxKey(owner), day: dayKey(Date.now()), emails: getLimits(env).signInCodesPerInboxPerDay })
+      .onConflictDoUpdate({ target: [usageDaily.scope, usageDaily.scopeId, usageDaily.day], set: { emails: getLimits(env).signInCodesPerInboxPerDay } });
+    await askAndSettle(owner);
+    expect(await storedFor(owner)).toBe(1);
+    const wrong = code === "000000" ? "111111" : "000000";
+    for (let i = 0; i <= getLimits(env).signInCodeAttempts; i++) await useCode(owner, wrong);
+    expect(await errorOf(await useCode(owner, code))).toEqual({ status: 400, code: "invalid_code" });
+  });
+
   it("can't make a user through the plugin for an address sendm8 doesn't know, even with a real code", async () => {
     const stranger = unique("stranger.dev");
     const auth = getAuth(env);
@@ -541,10 +582,9 @@ describe("what the answers give away", () => {
     expect(await tries(stranger)).toEqual(await tries(known));
 
     // Expiry looks the same too.
-    await askForCode(known);
-    await askForCode(stranger);
+    await askAndSettle(known);
+    await askAndSettle(stranger);
     await codeSentTo(http, known, 2);
-    await settled(stranger);
     await env.DB.prepare("UPDATE verification SET expires_at = ?1 WHERE identifier IN (?2, ?3)").bind(Date.now() - 1000, codeIdentifier(known), codeIdentifier(stranger)).run();
     expect(await comparable(await useCode(stranger, wrong))).toEqual(await comparable(await useCode(known, wrong)));
   });
@@ -563,15 +603,11 @@ describe("sign-in code limits", () => {
     await knownAddress(owner);
     const limit = getLimits(env).signInCodesPerInboxPerDay;
     // Asked under either spelling, each code goes to (and is stored under) the spelling the owner confirmed.
-    for (let i = 1; i <= limit; i++) {
-      await askForCode(i % 2 ? owner : `${name}+site@gmail.com`);
-      await settled(owner, i);
-    }
+    for (let i = 1; i <= limit; i++) await askAndSettle(i % 2 ? owner : `${name}+site@gmail.com`);
     await waitFor(async () => emailsTo(http, owner).filter((e) => codeOf(e)).length === limit);
     const last = codeOf(emailsTo(http, owner).filter((e) => codeOf(e)).at(-1)!)!;
 
-    await askForCode(`${name}+site@gmail.com`);
-    await settled(owner, limit + 1);
+    await askAndSettle(`${name}+site@gmail.com`);
     expect(http.emails().filter((e) => codeOf(e))).toHaveLength(limit);
     expect(await errorOf(await useCode(owner, last))).toEqual({ status: 400, code: "invalid_code" });
   });

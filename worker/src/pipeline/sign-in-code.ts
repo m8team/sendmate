@@ -75,16 +75,27 @@ export async function codeAddress(env: Env, typed: string): Promise<string> {
  * nothing about whether sendm8 knows the address. It replaces any code sent before.
  */
 async function storeDecoy(env: Env, email: string, now: number) {
-  await getDb(env)
-    .insert(verification)
-    .values({
+  const db = getDb(env);
+  await db.batch([
+    db.delete(verification).where(eq(verification.identifier, codeIdentifier(email))),
+    db.insert(verification).values({
       id: newId(),
       identifier: codeIdentifier(email),
       value: `${DECOY}:0`,
       expiresAt: new Date(now + getLimits(env).signInCodeMinutes * 60_000),
       createdAt: new Date(now),
       updatedAt: new Date(now),
-    });
+    }),
+  ]);
+}
+
+/**
+ * A new code for `email`, replacing every earlier one. The plugin only adds a row and checks the newest, so
+ * an older code would come back to life once the newer row was used up: the earlier rows go first.
+ */
+async function newCode(env: Env, email: string): Promise<string> {
+  await getDb(env).delete(verification).where(eq(verification.identifier, codeIdentifier(email)));
+  return getAuth(env).api.createVerificationOTP({ body: { email, type: "sign-in" } });
 }
 
 /** The language to write in: the account's, else the one stored on the address's forms, else the page's. */
@@ -118,7 +129,7 @@ export async function sendSignInCode(env: Env, typed: string, pageLocale: Locale
     return "attached";
   }
 
-  const code = await getAuth(env).api.createVerificationOTP({ body: { email: account.email, type: "sign-in" } });
+  const code = await newCode(env, account.email);
   await rememberAsk(env, typed, account.email, now);
   await sendSystemEmail(env, {
     to: [account.email],
@@ -134,9 +145,8 @@ export async function sendSignInCode(env: Env, typed: string, pageLocale: Locale
  * address codeAccount() calls `new`; the caller checks. The code is made and used here and never leaves the Worker.
  */
 export async function signInAsKnownAddress(env: Env, headers: Headers, email: string): Promise<Response | null> {
-  const auth = getAuth(env);
-  const otp = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
-  const res = await auth.api.signInEmailOTP({ body: { email, otp }, headers, asResponse: true });
+  const otp = await newCode(env, email);
+  const res = await getAuth(env).api.signInEmailOTP({ body: { email, otp }, headers, asResponse: true });
   return res.ok ? res : null;
 }
 
