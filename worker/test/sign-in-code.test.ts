@@ -8,6 +8,7 @@ import { emailAddresses, forms, usageDaily, user, userSettings } from "../src/db
 import { suppress } from "../src/email/suppression";
 import { hashIp } from "../src/lib/crypto";
 import { inboxKey, ownedInbox } from "../src/lib/email-address";
+import { ipNetwork } from "../src/lib/http";
 import { newFormId, newId } from "../src/lib/ids";
 import { dayKey } from "../src/lib/time";
 import worker from "../src/index";
@@ -655,6 +656,25 @@ describe("sign-in code limits", () => {
     for (const email of [known, unique("stranger.dev")]) expect(await errorOf(await askForCode(email, { ip }))).toEqual({ status: 429, code: "rate_limited" });
     expect(await storedFor(known)).toBe(0);
     expect((await askForCode(known)).status).toBe(200);
+  });
+
+  it("counts an IPv6 /64 as one IP, per day and per minute", async () => {
+    // From the security review: each address in a /64 used to get its own allowance.
+    mockFetch();
+    const net = () => `2001:db8:${Math.floor(Math.random() * 0xffff).toString(16)}:${(counter++).toString(16)}`;
+    const prefix = net();
+    const [a, b] = [`${prefix}::1`, `${prefix}:0:0:0:2`];
+    await db()
+      .insert(usageDaily)
+      .values({ scope: "sign_in_code_ip", scopeId: (await hashIp(env.IP_HASH_SECRET, ipNetwork(a)))!, day: dayKey(Date.now()), emails: getLimits(env).signInCodeRequestsPerIpPerDay });
+    for (const ip of [a, b]) expect(await errorOf(await askForCode(unique("stranger.dev"), { ip }))).toEqual({ status: 429, code: "rate_limited" });
+    expect((await askForCode(unique("stranger.dev"), { ip: `${net()}::1` })).status).toBe(200);
+
+    // The per-minute limits too: twelve tries from twelve addresses in one /64.
+    const other = net();
+    const tries = [];
+    for (let i = 1; i <= 12; i++) tries.push((await useCode(unique("stranger.dev"), "123456", { ip: `${other}::${i.toString(16)}` })).status);
+    expect(tries).toContain(429);
   });
 
   it("limits requests and tries per IP per minute where the rate limiter is bound", async () => {

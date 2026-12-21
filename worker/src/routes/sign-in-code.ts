@@ -4,7 +4,7 @@ import { getLimits } from "../config";
 import { claimCounter } from "../email/budget";
 import { ApiError, readJson } from "../lib/api-error";
 import { hashIp } from "../lib/crypto";
-import { clientIp } from "../lib/http";
+import { clientIp, ipNetwork } from "../lib/http";
 import { askedLocale, requestLocale } from "../lib/i18n";
 import { dayKey } from "../lib/time";
 import { captureError } from "../ops/errors";
@@ -40,11 +40,17 @@ async function limitPerMinute(env: Env, action: string, ipHash: string | null) {
   if (limited?.success === false) throw tooMany();
 }
 
+/** Who's asking, for the per-IP limits: an IPv6 /64 counts as one, as for new endpoints (lib/http ipNetwork). */
+async function networkHash(env: Env, request: Request) {
+  const ip = clientIp(request);
+  return hashIp(env.IP_HASH_SECRET, ip ? ipNetwork(ip) : null);
+}
+
 const sendBody = z.object({ email: z.email().max(254), lang: z.string().max(10).optional() });
 
 signInCodeRoutes.post("/send", async (c) => {
   const { email, lang } = await readJson(c.req.raw, sendBody);
-  const ipHash = await hashIp(c.env.IP_HASH_SECRET, clientIp(c.req.raw));
+  const ipHash = await networkHash(c.env, c.req.raw);
   await limitPerMinute(c.env, "sign-in-code", ipHash);
   const now = Date.now();
   // A daily count in D1 too, which holds wherever the Worker runs.
@@ -65,7 +71,7 @@ const CODE_ERRORS: Record<CodeError, string> = {
 
 signInCodeRoutes.post("/verify", async (c) => {
   const { email, code } = await readJson(c.req.raw, verifyBody);
-  await limitPerMinute(c.env, "sign-in-verify", await hashIp(c.env.IP_HASH_SECRET, clientIp(c.req.raw)));
+  await limitPerMinute(c.env, "sign-in-verify", await networkHash(c.env, c.req.raw));
   // Spaces and dashes are how people copy codes; anything else that isn't six digits is wrong whoever asks.
   const digits = code.replace(/[\s-]/g, "");
   if (!/^\d{6}$/.test(digits)) throw new ApiError(400, "invalid_code", CODE_ERRORS.invalid_code);
