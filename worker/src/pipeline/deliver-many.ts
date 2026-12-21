@@ -1,6 +1,7 @@
 import { inArray } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
+import { inList } from "../db/in-list";
 import { submissions } from "../db/schema";
 import { withQueryBudget } from "../lib/query-budget";
 import { DELIVERY_LEASE_MS, deliverSubmission } from "./deliver";
@@ -20,7 +21,7 @@ export async function deliverMany(env: Env, ids: string[], opts: { alreadyUsed?:
   const budget = withQueryBudget(env, getLimits(env).queriesPerInvocation, opts.alreadyUsed ?? 0);
   const db = getDb(budget.env);
 
-  await db.update(submissions).set({ retryAt: now + DELIVERY_LEASE_MS }).where(inArray(submissions.id, ids));
+  await db.update(submissions).set({ retryAt: now + DELIVERY_LEASE_MS }).where(inArray(submissions.id, inList(ids)));
 
   let delivered = 0;
   for (const id of ids) {
@@ -30,6 +31,6 @@ export async function deliverMany(env: Env, ids: string[], opts: { alreadyUsed?:
   }
   // The query budget's safety margin leaves room for this one.
   const rest = ids.slice(delivered);
-  if (rest.length) await db.update(submissions).set({ retryAt: now }).where(inArray(submissions.id, rest));
+  if (rest.length) await db.update(submissions).set({ retryAt: now }).where(inArray(submissions.id, inList(rest)));
   return delivered;
 }
