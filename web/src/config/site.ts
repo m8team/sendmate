@@ -35,6 +35,13 @@ export const site = {
    * Bing re-checks it, so removing it unverifies the site. Empty it in a self-hosted copy.
    */
   bingSiteVerification: '2136517A12147D80BD40B1B46A038677',
+  /**
+   * Where the dashboard's "Send feedback" (bug reports and feature requests) posts: a form on this same
+   * instance. The dashboard only offers it when this form is on the site it's served from, so a
+   * self-hosted copy that keeps sendm8.com's form shows no feedback entry. Empty turns it off; in a
+   * self-hosted copy, put one of your own forms here to get your users' feedback.
+   */
+  feedbackEndpoint: 'https://sendm8.com/f/eacs349h4v',
 } as const;
 
 const MB = 1024 * 1024;

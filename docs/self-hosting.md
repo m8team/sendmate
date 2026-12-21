@@ -229,6 +229,22 @@ Each kind is capped at `opsAlertsPerTypePerDay` (50) a day, so a spam wave can't
 
 Errors work like Sentry issues: occurrences are grouped by fingerprint, with a count, first and last seen, the latest stack trace and context (route, page, browser). Browser errors come from the site and dashboard through `POST /api/errors`. Emails and tokens are scrubbed before anything is stored or posted. Review and resolve them on the **Errors** page (`/app/admin/errors`). Up to `errorEventsPerDay` (500) are recorded a day, and groups are deleted `errorRetentionDays` (30) after they were last seen.
 
+## Feedback from your users
+
+The dashboard can offer **Send feedback** at the bottom of the sidebar, beside the language menu. It sends a bug report or a feature request to one of your own forms. The form is set by `feedbackEndpoint` in [`web/src/config/site.ts`](../web/src/config/site.ts).
+
+The dashboard only offers it when that form is on the instance it's served from. The value in this repo is sendm8.com's own form, so a copy deployed anywhere else shows no **Send feedback** entry, and nothing goes to sendm8.com.
+
+To get your users' feedback, create a form in your dashboard and put its endpoint there, then rebuild and deploy:
+
+```ts
+feedbackEndpoint: 'https://forms.example.com/f/k3x9q2m7ab',
+```
+
+To remove the entry entirely, set it to `''`.
+
+Each message arrives as a submission on that form. It has the fields `kind` (`bug` or `feature`), `message`, `page` (the dashboard path, with any form or list id replaced by `[id]`), `language` and `browser`. The subject is "Bug report" or "Feature request", and the sender's account address is the reply-to unless they untick it. The dialog lists every field before it's sent.
+
 ## Privacy policy and terms
 
 `/privacy` and `/terms` are built from [`docs/legal/`](legal/). They name m8team, which runs sendm8.com, as the operator. If you run a public instance, replace the operator, contact emails and governing law with your own, and have them checked.

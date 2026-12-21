@@ -2,7 +2,7 @@
 /**
  * The dashboard rail: Forms with each form nested under it (the open form shows its Inbox and
  * Settings), Lists with each list nested under it (the open list shows its People and Settings),
- * account Settings, Admin, and the account at the bottom.
+ * account Settings, Admin, and at the bottom the account, Send feedback, the language menu and Sign out.
  * A sticky sidebar on wide screens, a drawer opened from the topbar's menu button below 960px.
  * Everything user-specific is filled in by the scripts below; the static build ships skeletons.
  */
@@ -11,6 +11,8 @@ import Icon from '../../ui/Icon.astro';
 import ThemeToggle from '../../ui/ThemeToggle.astro';
 import RailPigeonholes from './RailPigeonholes.astro';
 import LanguagePicker from './LanguagePicker.astro';
+import FeedbackDialog from './FeedbackDialog.vue';
+import { site } from '../../../config/site';
 import { en } from '../../../i18n/messages/en';
 
 const r = en.shell.rail;
@@ -69,6 +71,8 @@ const { active } = Astro.props;
       </span>
       <ThemeToggle />
     </div>
+    {/* Bug reports and feature requests. Not built at all without an endpoint; see site.feedbackEndpoint. */}
+    {site.feedbackEndpoint && <FeedbackDialog client:only="vue" configured={site.feedbackEndpoint} />}
     <LanguagePicker />
     <button type="button" class="rail-link rail-signout" data-signout><Icon name="logout" size={16} /> <span data-t="shell.rail.signOut">{r.signOut}</span></button>
   </div>

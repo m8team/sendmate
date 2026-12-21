@@ -21,6 +21,49 @@ export const shell = {
     formSettings: 'Settings',
     unread: (v: { n: number; more: boolean }) => `${v.n}${v.more ? ' or more' : ''} unread`,
   },
+  /**
+   * "Send feedback" at the bottom of the rail: a bug report or a feature request, posted to the team that
+   * runs this site. "We" and "us" are that team.
+   */
+  feedback: {
+    open: 'Send feedback',
+    title: 'Send feedback',
+    sub: 'Tell us what isn’t working, or what you’d like to see.',
+    kindLabel: 'What is it?',
+    bug: 'Report a bug',
+    feature: 'Request a feature',
+    bugLabel: 'What happened?',
+    bugHint: 'What you did, what happened, and what you expected instead.',
+    featureLabel: 'What would you like?',
+    featureHint: 'What you’d like to be able to do, and what it would help you with.',
+    replyLabel: 'Include my email address',
+    replyTo: (v: { email: string }) => `We’ll reply to ${v.email}.`,
+    noReply: 'Sent without your address, so we can’t reply.',
+    whatsSent: 'What’s sent',
+    /** One label per posted field, shown beside the exact value under "What's sent". */
+    fields: {
+      kind: 'Kind',
+      message: 'Message',
+      subject: 'Subject',
+      replyTo: 'Reply to',
+      page: 'Page',
+      language: 'Language',
+      browser: 'Browser',
+    },
+    /** Below the list: what any request to a form carries, that the page doesn't choose. */
+    alsoRecorded: 'Like any form submission, it’s also stored with your country and a hashed copy of your IP address, never the IP itself.',
+    send: 'Send',
+    sending: 'Sending…',
+    sent: 'Thanks, it’s on its way.',
+    another: 'Send another',
+    failed: {
+      rate_limited: 'Too many messages just now. Wait a minute, then try again.',
+      offline: 'Couldn’t send it. Check your connection and try again.',
+      refused: 'It couldn’t be sent just now. Try again in a little while.',
+    },
+    /** After any failure: nothing typed is lost. */
+    kept: 'Your message is still here.',
+  },
   breadcrumb: 'Breadcrumb',
   language: 'Language',
   languageSaveFailed: 'Couldn’t save your language. It’s changed in this browser only.',
