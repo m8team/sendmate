@@ -464,7 +464,9 @@ export const en = {
     heading: "Your message is on its way.",
     body: "It’s been passed on to whoever runs the site. If they need to get back to you, they’ll use the details you gave.",
     bodyNamed: "It’s been passed on to {name}. If they need to get back to you, they’ll use the details you gave.",
-    pending: "It’s saved safely. This form is new, so it’ll be passed on as soon as whoever runs the site confirms their email address.",
+    /** With `?pending=1`, instead of heading: the form waits for its owner, so the message isn’t on its way yet. */
+    pendingHeading: "Your message is saved.",
+    pending: "This form is new, so your message will be passed on as soon as whoever runs the site confirms their email address.",
     /** After a sign-up to a list (`?list=1`), instead of the message wording. */
     listSent: "Signed up",
     listHeading: "You’re on the list.",

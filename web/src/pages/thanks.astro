@@ -5,7 +5,9 @@
  *
  * Query params (all optional, read client-side):
  *   name    Site name, e.g. "Achterberg Studio"
- *   back    URL for the "← Back to <host>" link (shown only for http/https URLs)
+ *   back    URL for the "← Back to <host>" link (shown only for http/https URLs). Usually only the site's
+ *           origin, so a click goes back in history instead when this page came from that site
+ *   pending 1 when the form waits for its owner to confirm: saved, not yet on its way
  *   accent  Hex colour, e.g. #335c67 (used for marks, never for text)
  *   ref     Tracking number to quote to the site owner
  *   list    1 after a sign-up to a list (/l/), which gets sign-up wording instead
@@ -123,9 +125,10 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
       document.title = fill(T.titleNamed, { name: name });
     }
 
-    // The form is new and its owner hasn't confirmed their address yet: stored, not yet delivered.
+    // The form is new and its owner hasn't confirmed their address yet: stored, not yet on its way.
     if (q.get('pending') === '1') {
-      root.querySelector('[data-ty-body]').textContent = T.pending;
+      set('[data-ty-heading]', T.pendingHeading);
+      set('[data-ty-body]', T.pending);
     }
 
     // A sign-up to a list, not a message: they're on it, at this place when the list said.
@@ -153,6 +156,17 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
           backLink.href = u.href;
           root.querySelector('[data-ty-back-label]').textContent = fill(T.backTo, { host: u.hostname.replace(/^www\./, '') });
           backLink.hidden = false;
+          // Browsers send only a site's origin as Referer to another site, so `back` is usually its home page.
+          // A form post answered with a redirect leaves no entry of its own: the entry before this page is the
+          // one the form was on. When this page was reached from that same site, go back to it; otherwise,
+          // or with no history, the link goes to `back`. Only where the visitor was, so nothing to redirect.
+          backLink.addEventListener('click', function (e) {
+            var from = '';
+            try { from = new URL(document.referrer).origin; } catch (err) {}
+            if (from !== u.origin || history.length < 2 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            history.back();
+          });
         }
       } catch (e) {}
     }
