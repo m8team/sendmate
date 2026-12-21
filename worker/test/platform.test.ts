@@ -42,6 +42,23 @@ describe("limits config", () => {
   });
 });
 
+describe("an account with every form it can have", () => {
+  it("lists all 100 with their counts", async () => {
+    const session = await signIn();
+    const now = Date.now();
+    const ids = Array.from({ length: LIMITS.maxFormsPerUser }, (_, i) => `full${String(i).padStart(6, "0")}`);
+    // One statement each: a single insert would hit the same 100-value cap this is about.
+    await env.DB.batch(ids.map((id) => env.DB.prepare("INSERT INTO forms (id, user_id, name, created_at) VALUES (?, ?, ?, ?)").bind(id, session.userId, id, now)));
+    await db().insert(usageDaily).values({ scope: "form", scopeId: ids[99]!, day: dayKey(now), submissions: 7 });
+
+    const res = await api<Data<{ id: string; submissionsThisMonth: number }[]>>("/forms", { headers: session.headers });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toHaveLength(LIMITS.maxFormsPerUser);
+    expect(res.body.data.find((f) => f.id === ids[99])?.submissionsThisMonth).toBe(7);
+    expect(res.body.data.find((f) => f.id === ids[0])?.submissionsThisMonth).toBe(0);
+  });
+});
+
 describe("routing", () => {
   it("hides API routes from signed-out users, 404s for signed-in ones, and shows a page elsewhere", async () => {
     expect((await SELF.fetch("https://sendm8.test/api/nope")).status).toBe(401);
