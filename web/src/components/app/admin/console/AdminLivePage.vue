@@ -43,6 +43,7 @@ import {
   kindWord,
   liveViewFrom,
   narrowed,
+  noRequestNote,
   rowBlockTargets,
   SUBMISSION_STATUS_LABELS,
   submissionStatusTag,
@@ -474,8 +475,7 @@ onMounted(() => {
             <p v-if="f.form.flaggedReason" class="lv-flag"><Icon name="flag" :size="14" /> {{ f.form.flaggedReason }}</p>
             <p v-if="f.first?.test" class="muted lv-fields">Opened by a test post, which stores no message. The request that opened it:</p>
             <RequestMeta v-if="f.first" :meta="f.first" view="forms" :list="f.form.kind === 'list'" />
-            <p v-else-if="f.form.kind === 'list'" class="muted lv-fields">{{ f.form.userId ? 'Made in the dashboard. No sign-ups yet.' : 'No sign-ups kept.' }}</p>
-            <p v-else class="muted lv-fields">Made in the dashboard: no request details.</p>
+            <p v-else class="muted lv-fields">{{ noRequestNote(f.madeVia, f.form) }}</p>
             <div class="lv-actions">
               <BlockButton :targets="rowBlockTargets(f.form, f.first)" />
               <a class="btn btn-ghost btn-xs" :href="formLink(f.form.id)">Open {{ kindWord(f.form.kind) }} <Icon name="external" :size="12" /></a>

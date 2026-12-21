@@ -1,4 +1,4 @@
-import type { FormKind, SubmissionMeta, SubmissionStatus } from "@sendm8/shared";
+import { DECLINED_REASON, type FormKind, type SubmissionMeta, type SubmissionStatus } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
@@ -33,7 +33,7 @@ import { deliverMany, QUERIES_PER_DELIVERY } from "./deliver-many";
  * Signing in with that (verified) email claims the form into the account.
  */
 
-export const DECLINED_REASON = "declined_by_recipient";
+export { DECLINED_REASON };
 const CONFIRM_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const BACKLOG_LIMIT = 25;
 

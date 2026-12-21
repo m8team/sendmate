@@ -18,6 +18,7 @@ import {
   liveViewFrom,
   metricLevels,
   narrowed,
+  noRequestNote,
   ofCap,
   peopleCount,
   rowBlockTargets,
@@ -187,5 +188,40 @@ describe('what a row can block', () => {
     const gmail = rowBlockTargets({ owner: 'kim+1@gmail.com', inbox: 'kim@gmail.com', userId: null }, { ipHash: null, site: 'shop.dev' }).filter(Boolean);
     expect(gmail.map((t) => t!.type)).toEqual(['email', 'email', 'site']);
     expect(rowBlockTargets({ owner: 'me@agency.dev', inbox: 'me@agency.dev', userId: 'u1' }, { ipHash: 'b'.repeat(32), site: null }).filter(Boolean)).toEqual([{ type: 'ip_hash', value: 'b'.repeat(32) }]);
+  });
+});
+
+describe('a new form or list with no request to show', () => {
+  const form = (over: Partial<{ kind: 'form' | 'list'; userId: string | null; status: 'active' | 'pending_confirmation' | 'disabled' | 'paused'; flaggedReason: string | null }> = {}) => ({
+    kind: 'form' as const,
+    userId: null,
+    status: 'pending_confirmation' as const,
+    flaggedReason: null,
+    ...over,
+  });
+
+  it('is called made in the dashboard only when it was', () => {
+    expect(noRequestNote('dashboard', form({ userId: 'u1', status: 'active' }))).toBe('Made in the dashboard. No messages stored, so no request to show.');
+    expect(noRequestNote('dashboard', form({ kind: 'list', userId: 'u1', status: 'active' }))).toBe('Made in the dashboard. No sign-ups on it, so no request to show.');
+    // Dec 2026: an unconfirmed endpoint a test post opened was labelled as made in the dashboard.
+    for (const kind of ['form', 'list'] as const) {
+      for (const f of [form({ kind }), form({ kind, userId: 'u1' }), form({ kind, status: 'disabled', flaggedReason: 'declined_by_recipient' }), form({ kind, status: 'active' })]) {
+        expect(noRequestNote('address', f)).not.toMatch(/dashboard/);
+      }
+    }
+  });
+
+  it('says what happened to an endpoint opened at its address', () => {
+    expect(noRequestNote('address', form())).toBe(
+      'Opened at its address with no account, and no message stored: a test post opened it before those kept their request, or its messages were deleted. No request to show.',
+    );
+    expect(noRequestNote('address', form({ status: 'disabled', flaggedReason: 'declined_by_recipient' }))).toBe(
+      'Opened at its address with no account. Its owner said “Not me”, which deleted its messages, so no request to show.',
+    );
+    expect(noRequestNote('address', form({ kind: 'list', status: 'disabled', flaggedReason: 'declined_by_recipient' }))).toContain('which deleted its sign-ups');
+    expect(noRequestNote('address', form({ userId: 'u1', status: 'active' }))).toBe('Opened at its address, then claimed into an account. No messages stored, so no request to show.');
+    expect(noRequestNote('address', form({ kind: 'list', userId: 'u1' }))).toBe('Opened at its address, then claimed into an account. No sign-ups on it now, so no request to show.');
+    expect(noRequestNote('address', form({ status: 'active' }))).toContain('confirmed by its owner');
+    expect(noRequestNote('address', form({ kind: 'list' }))).toBe('Opened at its address with no account. Its sign-ups were deleted, so no request to show.');
   });
 });

@@ -37,6 +37,7 @@ import {
   kindTab,
   kindWord,
   liveLink,
+  noRequestNote,
   ofCap,
   SUBMISSION_STATUS_LABELS,
   submissionStatusTag,
@@ -374,7 +375,7 @@ onMounted(() => {
             </div>
           </div>
         </template>
-        <p v-else-if="!subs.length" class="office-empty">None stored.</p>
+        <p v-else-if="!subs.length" class="office-empty">{{ noRequestNote(form.madeVia, form) }}</p>
         <ul v-else role="list" class="fd-subs">
           <li v-for="s in subs" :key="s.id" class="fd-sub">
             <p class="fd-sub-top">

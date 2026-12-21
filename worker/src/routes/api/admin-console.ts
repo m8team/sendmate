@@ -17,6 +17,7 @@ import type {
   BulkDisableResultDto,
   FormKind,
   FormStatus,
+  MadeVia,
   NowMetric,
   SubmissionMeta,
   SubmissionStatus,
@@ -224,7 +225,7 @@ adminConsoleRoutes.get("/activity/submissions", async (c) => {
   return c.json({ data, nextCursor: results.length > limit ? rows[rows.length - 1]!.sid : null });
 });
 
-type NewFormRowRaw = FormRowRaw & { first: string | null; submissions: number; people: number };
+type NewFormRowRaw = FormRowRaw & { first: string | null; submissions: number; people: number; made_via: MadeVia };
 
 adminConsoleRoutes.get("/activity/forms", async (c) => {
   const filters = parseFilters(c.req.query());
@@ -237,6 +238,7 @@ adminConsoleRoutes.get("/activity/forms", async (c) => {
     submissions: r.submissions,
     people: r.kind === "list" ? r.people : null,
     first: requestMeta(r.first),
+    madeVia: r.made_via,
   }));
   const last = rows[rows.length - 1];
   return c.json({ data, nextCursor: results.length > limit && last ? `${last.created_at}.${last.id}` : null });
@@ -673,6 +675,8 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
       redirectUrl: form.redirect_url,
       reviewedAt: form.reviewed_at,
       locale: form.locale,
+      // A no-account endpoint keeps its owner address when it's claimed; a form made in the dashboard never has one.
+      madeVia: form.owner_email ? "address" : "dashboard",
     },
     opener: requestMeta(form.opener),
     user: form.uid ? { id: form.uid, email: form.uemail!, name: form.uname!, createdAt: form.ucreated!, suspended: Boolean(form.suspended) } : null,

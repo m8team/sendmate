@@ -991,9 +991,20 @@ describe("endpoints a test post opened", () => {
     expect(preview.matching).toBe(1);
   });
 
+  it("say where each new form was made, so the console never calls an endpoint a dashboard form", async () => {
+    const owner = await createUser({ email: `maker${Date.now()}@made-via.dev` });
+    const dashboard = await createForm({ userId: owner.id });
+    const claimed = await createForm({ userId: owner.id, ownerEmail: owner.email, ownerInbox: owner.email, status: "active" });
+    const made = async (id: string) => (await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=1h&form=${id}`)).body.data[0]!.madeVia;
+    expect([await made(formId), await made(dashboard.id), await made(claimed.id)]).toEqual(["address", "dashboard", "address"]);
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${dashboard.id}`)).body.data.form.madeVia).toBe("dashboard");
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${claimed.id}`)).body.data.form.madeVia).toBe("address");
+  });
+
   it("give the form's page the request that opened it", async () => {
     const detail = (await get<Data<AdminFormDetailDto>>(`/admin/forms/${formId}`)).body.data;
     expect(detail.opener).toMatchObject({ ipHash, country: "ID", test: true });
+    expect(detail.form.madeVia).toBe("address");
     // A form with messages, or made in the dashboard, has none.
     expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${(await createForm()).id}`)).body.data.opener).toBeNull();
   });

@@ -295,7 +295,7 @@ export function formsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: 
   return db
     .prepare(
       `WITH c AS MATERIALIZED (
-         SELECT ${FORM_COLUMNS}, f.subscriber_count AS people,
+         SELECT ${FORM_COLUMNS}, f.subscriber_count AS people, CASE WHEN f.owner_email IS NULL THEN 'dashboard' ELSE 'address' END AS made_via,
                 CASE WHEN f.kind = 'list'
                   THEN (SELECT json_object('referrer', p.source, 'ipHash', p.ip_hash) FROM subscribers p WHERE p.list_id = f.id ORDER BY p.position LIMIT 1)
                   ELSE coalesce((SELECT s.meta FROM submissions s WHERE s.form_id = f.id ORDER BY s.id LIMIT 1), json_extract(f.settings, '$.opener')) END AS first

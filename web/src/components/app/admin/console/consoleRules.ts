@@ -1,5 +1,5 @@
 /** Pure rules for the admin console pages: filters in the URL, spike detection, labels. */
-import { ACTIVITY_WINDOWS, bigMailProvider, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminNowDto, type FormKind, type NowMetric } from '@sendm8/shared';
+import { ACTIVITY_WINDOWS, bigMailProvider, DECLINED_REASON, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminNowDto, type FormKind, type MadeVia, type NowMetric } from '@sendm8/shared';
 import { ago, countryName } from '../pulse';
 
 export const FILTER_KEYS = ['window', 'status', 'country', 'ip', 'site', 'owner', 'account', 'form', 'kind'] as const;
@@ -203,6 +203,22 @@ export function browserHint(ua: string | null | undefined) {
             ? 'Safari'
             : 'Other';
   return os ? `${app} · ${os}` : app;
+}
+
+/**
+ * Why a new form or list has no request to show (no first message or sign-up, and no test post's request
+ * kept), from what the row says about it. Only a form made in the dashboard is said to be one: an endpoint
+ * opened at its address with no account was opened by someone posting to it, whatever came of it since.
+ */
+export function noRequestNote(madeVia: MadeVia, form: Pick<AdminFormRef, 'kind' | 'userId' | 'status' | 'flaggedReason'>): string {
+  const list = form.kind === 'list';
+  const things = list ? 'sign-ups' : 'messages';
+  if (madeVia === 'dashboard') return `Made in the dashboard. No ${things} ${list ? 'on it' : 'stored'}, so no request to show.`;
+  if (form.flaggedReason === DECLINED_REASON) return `Opened at its address with no account. Its owner said “Not me”, which deleted its ${things}, so no request to show.`;
+  if (form.userId) return `Opened at its address, then claimed into an account. No ${things} ${list ? 'on it now' : 'stored'}, so no request to show.`;
+  if (list) return 'Opened at its address with no account. Its sign-ups were deleted, so no request to show.';
+  if (form.status === 'active') return 'Opened at its address with no account and confirmed by its owner. No messages stored, so no request to show.';
+  return 'Opened at its address with no account, and no message stored: a test post opened it before those kept their request, or its messages were deleted. No request to show.';
 }
 
 /** Big mail providers (the list is shared with the Worker, which refuses them as one-tap domain blocks). */

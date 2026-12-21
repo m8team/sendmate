@@ -57,6 +57,9 @@ export interface EndpointOpener extends Pick<SubmissionMeta, "ipHash" | "country
   at: number;
 }
 
+/** A no-account form's flagged reason once its owner said "Not me": disabled for good, its messages deleted. */
+export const DECLINED_REASON = "declined_by_recipient";
+
 export interface SubmissionMeta {
   ipHash: string | null;
   country: string | null;
@@ -765,7 +768,14 @@ export interface AdminNewFormItem {
    * For a list, its first sign-up's page and IP hash only: sign-ups keep no country or user agent.
    */
   first: AdminRequestMeta | null;
+  /**
+   * Where it was made: in the dashboard, or by a post to its owner's address (`/f/<address>`, `/l/<address>`).
+   * Still "address" once it's claimed into an account. With `first` null, it's how the console says why.
+   */
+  madeVia: MadeVia;
 }
+
+export type MadeVia = "dashboard" | "address";
 
 /**
  * One sign-up to a list, as the console shows it: when, its place, the site and IP hash it came from, and
@@ -900,7 +910,7 @@ export interface AdminListActivity {
 }
 
 export interface AdminFormDetailDto {
-  form: AdminFormRef & { allowedOrigins: string[]; redirectUrl: string | null; reviewedAt: number | null; locale: string | null };
+  form: AdminFormRef & { allowedOrigins: string[]; redirectUrl: string | null; reviewedAt: number | null; locale: string | null; madeVia: MadeVia };
   /** The test post that opened this no-account endpoint without storing a message (`test` set), while it's kept. */
   opener: AdminRequestMeta | null;
   user: { id: string; email: string; name: string; createdAt: number; suspended: boolean } | null;
