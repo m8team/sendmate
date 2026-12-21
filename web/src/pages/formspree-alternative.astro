@@ -10,7 +10,7 @@ import CodeBlock from '../components/ui/CodeBlock.astro';
 import Icon from '../components/ui/Icon.astro';
 import { checkedOnLabel, competitors, fairPoints } from '../config/compare';
 import { vsFor } from '../config/vs';
-import { fmt, limits, site } from '../config/site';
+import { fmt, limits, site, endpointHref } from '../config/site';
 
 const formspree = competitors.find((c) => c.slug === 'formspree')!;
 const vs = vsFor('formspree')!;
@@ -64,7 +64,7 @@ const faqLd = {
       sendm8 is a free, open-source form backend that does all of that at no cost, and you can switch by changing one URL.
     </p>
     <div class="fa-cta">
-      <a class="btn btn-signal btn-lg" href="/app/onboarding">Get your endpoint <Icon name="arrow-right" /></a>
+      <a class="btn btn-signal btn-lg" href={endpointHref}>Get your endpoint <Icon name="arrow-right" /></a>
       <a class="btn btn-ghost btn-lg" href="#switch">How to switch</a>
     </div>
   </section>

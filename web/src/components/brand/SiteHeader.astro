@@ -2,7 +2,7 @@
 import Logo from './Logo.astro';
 import Icon from '../ui/Icon.astro';
 import ThemeToggle from '../ui/ThemeToggle.astro';
-import { nav } from '../../config/site';
+import { nav, endpointHref } from '../../config/site';
 
 const trim = (p: string) => p.replace(/\/$/, '') || '/';
 const path = trim(Astro.url.pathname);
@@ -32,9 +32,10 @@ const isActive = (href: string) => !href.startsWith('http') && !href.includes('#
     </nav>
     <div class="sh-actions">
       <ThemeToggle />
-      <!-- Which pair shows is decided before paint from the signed-in marker cookie (Base.astro, base.css). -->
+      <!-- Which pair shows is decided before paint from the signed-in marker cookie (Base.astro, base.css).
+           Signed out, the endpoint needs no account: the button goes to the home page's line, not to sign-in. -->
       <a class="btn btn-ghost btn-sm sh-signin auth-out" href="/app/sign-in">Sign in</a>
-      <a class="btn btn-signal btn-sm sh-cta auth-out" href="/app/onboarding">Get an endpoint</a>
+      <a class="btn btn-signal btn-sm sh-cta auth-out" href={endpointHref}>Get an endpoint</a>
       <a class="btn btn-signal btn-sm sh-cta auth-in" href="/app">Dashboard <Icon name="arrow-right" size={16} /></a>
       <button type="button" class="icon-btn sh-menu-btn" aria-haspopup="dialog" aria-controls="mobile-menu" data-menu-open>
         <Icon name="menu" size={20} />
@@ -68,7 +69,7 @@ const isActive = (href: string) => !href.startsWith('http') && !href.includes('#
     </ol>
   </nav>
   <div class="mm-foot">
-    <a class="btn btn-signal btn-lg auth-out" href="/app/onboarding">Get an endpoint <Icon name="arrow-right" /></a>
+    <a class="btn btn-signal btn-lg auth-out" href={endpointHref} data-menu-close>Get an endpoint <Icon name="arrow-right" /></a>
     <a class="btn btn-outline btn-lg auth-out" href="/app/sign-in">Sign in</a>
     <a class="btn btn-signal btn-lg auth-in" href="/app">Go to dashboard <Icon name="arrow-right" /></a>
     <a class="btn btn-outline btn-lg auth-in" href="/app/onboarding">New form</a>

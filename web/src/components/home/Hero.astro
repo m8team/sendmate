@@ -16,11 +16,11 @@ const snippet = `<form action="${site.endpointBase}${PLACEHOLDER_EMAIL}" method=
       </p>
 
       <div class="line" data-rd-line>
-        <label class="line-label label label-lg" for="rd-email">Type your email to make it yours</label>
+        <label class="line-label label label-lg" for="endpoint">Type your email to make it yours</label>
         <div class="line-box">
           <code class="line-code"
             ><span class="line-fixed">&lt;form action="{site.endpointBase}</span><input
-              id="rd-email"
+              id="endpoint"
               class="line-input"
               type="email"
               inputmode="email"
@@ -120,6 +120,8 @@ const snippet = `<form action="${site.endpointBase}${PLACEHOLDER_EMAIL}" method=
     white-space: pre;
   }
   .line-input {
+    /* "Get an endpoint" links to this input (/#endpoint), which the browser focuses: keep the label in view under the header. */
+    scroll-margin-top: 4.5rem;
     min-width: 8ch;
     max-width: 100%;
     padding: 0 0.1ch;

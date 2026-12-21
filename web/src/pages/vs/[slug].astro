@@ -10,7 +10,7 @@ import CodeBlock from '../../components/ui/CodeBlock.astro';
 import Icon from '../../components/ui/Icon.astro';
 import { competitors, fairPoints } from '../../config/compare';
 import { vsFor } from '../../config/vs';
-import { site } from '../../config/site';
+import { site, endpointHref } from '../../config/site';
 
 export function getStaticPaths() {
   return competitors.map((c) => ({ params: { slug: c.slug } }));
@@ -62,7 +62,7 @@ const faqLd = {
     </p>
 
     <div class="vs-cta">
-      <a class="btn btn-signal btn-lg" href="/app/onboarding">Get your endpoint <Icon name="arrow-right" /></a>
+      <a class="btn btn-signal btn-lg" href={endpointHref}>Get your endpoint <Icon name="arrow-right" /></a>
       <a class="btn btn-ghost btn-lg" href="#table">See the full table</a>
     </div>
 
