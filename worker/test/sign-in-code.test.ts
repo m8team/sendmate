@@ -290,6 +290,20 @@ describe("asking for a sign-in code", () => {
   });
 });
 
+describe("a Gmail inbox on someone's account under another spelling", () => {
+  it("gets the note, not a code, and no second account", async () => {
+    const http = mockFetch();
+    const plain = unique("gmail.com");
+    const dotted = plain.replace("owner", "own.er");
+    await knownAddress(dotted);
+    const someone = await createUser({ email: unique(), emailVerified: true });
+    await addAddress(someone.id, plain);
+    expect(await codeAccount(env, dotted)).toEqual({ kind: "attached", email: dotted });
+    expect(await sendSignInCode(env, dotted, null)).toBe("attached");
+    expect(emailsTo(http, dotted)[0]!.subject).toBe("Signing in to sendm8");
+  });
+});
+
 describe("using a code", () => {
   async function codeFor(http: Http) {
     const owner = unique();

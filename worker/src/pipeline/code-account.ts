@@ -37,6 +37,12 @@ export function sameMailbox(a: string, b: string): boolean {
   return x === y || (ownedInbox(x) !== null && ownedInbox(x) === ownedInbox(y));
 }
 
+/** The plain form of a Gmail inbox (no dots, no tag) and its googlemail.com twin, where they differ from `email`. */
+function otherSpellings(email: string): string[] {
+  const inbox = ownedInbox(email);
+  return inbox ? [inbox, inbox.replace(/@gmail\.com$/, "@googlemail.com")].filter((s) => s !== email) : [];
+}
+
 /**
  * The account a mailbox signs in to: a user whose own email is this address, or another spelling of the same
  * Gmail inbox (dots, googlemail.com, a +tag), so a code can't make a second account for one Gmail inbox. Only
@@ -50,7 +56,7 @@ export function sameMailbox(a: string, b: string): boolean {
 export async function accountUser(env: Env, email: string): Promise<{ id: string; email: string; emailVerified: boolean } | null> {
   const typed = email.trim().toLowerCase();
   const inbox = ownedInbox(typed);
-  const spellings = [...new Set([typed, ...(inbox ? [inbox, inbox.replace(/@gmail\.com$/, "@googlemail.com")] : [])])];
+  const spellings = [typed, ...otherSpellings(typed)];
   const marks = spellings.map((_, i) => `?${i + 2}`).join(",");
   const { results } = await env.DB.prepare(
     `SELECT id, email, email_verified AS verified FROM user
@@ -64,7 +70,8 @@ export async function accountUser(env: Env, email: string): Promise<{ id: string
 
 /**
  * The verified addresses owning `email` proves, on accounts or not: the address itself, its +tags when it
- * has none, and for Gmail every spelling with a form under its inbox. Decided by ownsAddress(), as claiming is.
+ * has none, and for Gmail its plain spelling and every spelling with a form under its inbox. Decided by
+ * ownsAddress(), as claiming is.
  */
 async function provenVerifiedAddresses(env: Env, email: string): Promise<{ email: string; userId: string | null }[]> {
   const proven = provenAddresses([email]);
@@ -75,9 +82,9 @@ async function provenVerifiedAddresses(env: Env, email: string): Promise<{ email
   const { results } = await env.DB.prepare(
     `SELECT email, user_id AS userId FROM email_addresses
      WHERE verified_at IS NOT NULL
-       AND (email = ?1 OR (email >= ?2 AND email < ?3) OR email IN (SELECT owner_email FROM forms WHERE owner_inbox = ?4))`,
+       AND (email IN (?1, ?5, ?6) OR (email >= ?2 AND email < ?3) OR email IN (SELECT owner_email FROM forms WHERE owner_inbox = ?4))`,
   )
-    .bind(email, untagged ? `${local}+` : "", untagged ? `${local},` : "", proven.inboxes[0] ?? null)
+    .bind(email, untagged ? `${local}+` : "", untagged ? `${local},` : "", proven.inboxes[0] ?? null, ...[...otherSpellings(email), null, null].slice(0, 2))
     .all<{ email: string; userId: string | null }>();
   return results.filter((row) => ownsAddress(proven, row.email, inboxKey(row.email)));
 }
