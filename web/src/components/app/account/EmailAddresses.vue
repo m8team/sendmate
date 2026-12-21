@@ -111,6 +111,7 @@ async function removeAddress(a: EmailAddressDto) {
     <header class="panel-head">
       <h2 id="rk-recips-title" class="h3">{{ t.account.addresses.title }}</h2>
       <p>{{ t.account.addresses.help }}</p>
+      <p v-html="t.account.addresses.claimNote"></p>
     </header>
     <ul class="recip-list" role="list" :aria-busy="loading ? 'true' : undefined">
       <li v-if="loading" class="recip" aria-hidden="true">

@@ -1,10 +1,14 @@
 import { DEFAULT_LOCALE, messagesFor, type Locale, type Messages } from "@sendm8/shared/i18n";
-import { createRouter } from "../app";
+import type { Context } from "hono";
+import { createRouter, type AppEnv } from "../app";
+import { getAuth } from "../auth";
+import { getLimits } from "../config";
 import { getDb } from "../db/client";
 import { findByToken } from "../email/verification";
 import { hashIp } from "../lib/crypto";
 import { clientIp, escapeHtml } from "../lib/http";
 import { askedLocale, requestLocale, rich, strong } from "../lib/i18n";
+import { hasSessionCookie, syncHint } from "../lib/signed-in-hint";
 import { urls } from "../lib/urls";
 import { pageButton, pageLink, renderPage } from "../pages/layout";
 import { findTokenAddress } from "../email/verification";
@@ -22,6 +26,9 @@ import {
   type StoppedKinds,
 } from "../pipeline/zero-signup";
 import { captureError } from "../ops/errors";
+import { codeAccount } from "../pipeline/code-account";
+import { issueTicket, OPEN_DASHBOARD_PATH, spendTicket, ticketCookie, ticketCookieFrom } from "../pipeline/open-dashboard";
+import { signInAsKnownAddress } from "../pipeline/sign-in-code";
 
 export const confirmRoutes = createRouter();
 
@@ -83,6 +90,106 @@ ${pageButton(t.yes, 'name="action" value="confirm"', true)}${pageButton(t.no, 'n
   });
 });
 
+/** The signed-in user, if the request has a session. Only looked up when there's a session cookie at all. */
+async function signedInUser(c: Context<AppEnv>) {
+  if (!hasSessionCookie(c.req.header("cookie"))) return null;
+  return (await getAuth(c.env).api.getSession({ headers: c.req.raw.headers }).catch(() => null))?.user ?? null;
+}
+
+/** Signing in without a password from these pages goes with codes: 0 codes per inbox turns both off. */
+const openDashboardOn = (env: Env) => getLimits(env).signInCodesPerInboxPerDay > 0;
+
+/**
+ * What the confirmed page offers after its pitch (pipeline/open-dashboard.ts): the "Open your dashboard"
+ * button, with the cookie that ties it to this browser, only for an address with no account yet, where it
+ * makes that account; otherwise what to do instead. Never for an address an account already signs in with:
+ * anyone can post to /f/<that address> and set off a confirm email, and whoever ends up holding the link (a
+ * colleague it was forwarded to, a ticketing system) mustn't get into the account. That owner signs in the
+ * usual way. The button never switches accounts either: someone already signed in as another account is
+ * told how to bring the address into that one.
+ */
+async function nextStep(c: Context<AppEnv>, email: string, locale: Locale, list: boolean): Promise<{ html: string; cookie?: string }> {
+  const t = messagesFor(locale).page;
+  const done = list ? t.confirmedList : t.confirmed;
+  const o = t.openDashboard;
+  const signIn = { html: `<p class="muted">${escapeHtml(done.pitch)}</p>\n<div class="actions">${pageLink(done.signIn, urls.signIn(c.env.APP_URL), true)}</div>` };
+  if (!openDashboardOn(c.env)) return signIn;
+
+  const account = await codeAccount(c.env, email);
+  const current = await signedInUser(c);
+  if (current) {
+    const theirs = account.kind === "user" && account.userId === current.id;
+    const note = theirs ? "" : `<p>${rich(o.signedInOther, { email, current: current.email }, { email: strong(email), current: strong(current.email) })}</p>\n`;
+    return { html: `${note}<div class="actions">${pageLink(o.button, urls.dashboard(c.env.APP_URL), true)}</div>` };
+  }
+  if (account.kind === "attached") {
+    return { html: `<p>${rich(o.attached, { email }, { email: strong(email) })}</p>\n<div class="actions">${pageLink(o.signIn, urls.signIn(c.env.APP_URL), true)}</div>` };
+  }
+  if (account.kind !== "new") return signIn;
+  // Only when this site's own confirm page sent the POST. Another site could otherwise post someone's own
+  // confirm link from a victim's browser and leave that browser holding a button to sign in to the
+  // attacker's new account (login CSRF). The confirmation itself works either way.
+  if (c.req.header("origin") !== new URL(c.env.APP_URL).origin) return signIn;
+
+  const { ticket, browser } = await issueTicket(c.env, account.email);
+  const minutes = getLimits(c.env).signInCodeMinutes;
+  return {
+    html: `<p class="muted">${escapeHtml(list ? o.listPitch : o.pitch)}</p>
+<form method="POST" action="${OPEN_DASHBOARD_PATH}" class="actions">
+<input type="hidden" name="ticket" value="${ticket}">
+<input type="hidden" name="lang" value="${locale}">
+${pageButton(o.button, "", true)}
+</form>
+<p class="muted">${rich(o.note, { email: account.email, minutes }, { email: strong(account.email) })}</p>`,
+    cookie: ticketCookie(c.req.url, browser, minutes * 60),
+  };
+}
+
+/**
+ * The "Open your dashboard" button (pipeline/open-dashboard.ts). Registered before /:token so it isn't
+ * taken for a confirm link. Signs in exactly as a sign-in code does, then goes to the dashboard. Whatever
+ * happens, the ticket is spent and the browser's cookie cleared.
+ */
+confirmRoutes.post("/sign-in", async (c) => {
+  const body = await c.req.parseBody();
+  const locale = askedLocale(body.lang) ?? requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
+  const o = messagesFor(locale).page.openDashboard;
+  const page = (status: number, heading: string, html: string) => {
+    const res = renderPage({ status, locale, title: o.title, heading, body: html });
+    res.headers.append("set-cookie", ticketCookie(c.req.url, "", 0));
+    return res;
+  };
+  const signInLink = `<div class="actions">${pageLink(o.signIn, urls.signIn(c.env.APP_URL), true)}</div>`;
+  const expiredPage = () => page(400, o.expiredHeading, `<p>${escapeHtml(o.expiredBody)}</p>\n${signInLink}`);
+
+  // The button is a form on this site's own page. Another site's form can't use it (its Origin differs, and
+  // the SameSite=Strict cookie stays behind), so nobody can be signed in to an account of someone else's choosing.
+  if (c.req.header("origin") !== new URL(c.env.APP_URL).origin || !openDashboardOn(c.env)) return expiredPage();
+  const email = await spendTicket(c.env, typeof body.ticket === "string" ? body.ticket : "", ticketCookieFrom(c.req.header("cookie")));
+  if (!email) return expiredPage();
+
+  // Things may have changed since the page was shown: decide again, the same way.
+  const account = await codeAccount(c.env, email);
+  const current = await signedInUser(c);
+  if (current && !(account.kind === "user" && account.userId === current.id)) {
+    return page(200, o.signedInHeading, `<p>${rich(o.signedInOther, { email, current: current.email }, { email: strong(email), current: strong(current.email) })}</p>
+<div class="actions">${pageLink(o.button, urls.dashboard(c.env.APP_URL), true)}</div>`);
+  }
+  if (account.kind === "attached") {
+    return page(200, o.attachedHeading, `<p>${rich(o.attached, { email }, { email: strong(email) })}</p>\n${signInLink}`);
+  }
+  // Only a new account: no ticket is made for an address an account signs in with, and if one became so since,
+  // it's refused here too (see nextStep).
+  const signedIn = current ? null : account.kind === "new" ? await signInAsKnownAddress(c.env, c.req.raw.headers, account.email) : null;
+  if (!current && !signedIn) return expiredPage();
+
+  const res = new Response(null, { status: 303, headers: { location: urls.dashboard(c.env.APP_URL), "cache-control": "no-store" } });
+  for (const cookie of signedIn?.headers.getSetCookie() ?? []) res.headers.append("set-cookie", cookie);
+  res.headers.append("set-cookie", ticketCookie(c.req.url, "", 0));
+  // The marker the static pages read to say "Dashboard", set alongside the session as /api does.
+  return syncHint(c.req.raw, res);
+});
+
 confirmRoutes.post("/:token", async (c) => {
   const token = c.req.param("token");
   const body = await c.req.parseBody();
@@ -105,15 +212,18 @@ confirmRoutes.post("/:token", async (c) => {
   if (!confirmed) return expired(c.env, token, chosen);
   c.executionCtx.waitUntil(deliverBacklog(c.env, confirmed.formIds).catch((error) => captureError(c.env, error, { where: "backlog delivery" })));
   // Only lists were waiting: nothing is on its way, the list is live.
-  const done = confirmed.lists > 0 && confirmed.lists === confirmed.formIds.length ? { ...t.confirmed, ...t.confirmedList } : t.confirmed;
-  return renderPage({
+  const list = confirmed.lists > 0 && confirmed.lists === confirmed.formIds.length;
+  const done = list ? { ...t.confirmed, ...t.confirmedList } : t.confirmed;
+  const next = await nextStep(c, confirmed.email, locale, list);
+  const res = renderPage({
     locale,
     title: done.title,
     heading: done.heading,
     body: `<p>${rich(done.body, { email: confirmed.email }, { email: strong(confirmed.email) })}</p>
-<p class="muted">${escapeHtml(done.pitch)}</p>
-<div class="actions">${pageLink(done.signIn, urls.signIn(c.env.APP_URL), true)}</div>`,
+${next.html}`,
   });
+  if (next.cookie) res.headers.append("set-cookie", next.cookie);
+  return res;
 });
 
 /**

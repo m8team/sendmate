@@ -14,6 +14,10 @@ const SYSTEM_SCOPE = "system_email";
 const USER_SCOPE = "user_email";
 /** Confirmation emails per inbox per day, keyed by `inboxKey()`. */
 const CONFIRM_INBOX_SCOPE = "confirm_inbox";
+/** Sign-in code emails per inbox per day, keyed by `inboxKey()`. */
+const SIGN_IN_CODE_INBOX_SCOPE = "sign_in_code_inbox";
+/** Sign-in code emails across the instance per day (scope id "all"), so codes can't use up the system budget. */
+const SIGN_IN_CODE_ALL_SCOPE = "sign_in_code_all";
 
 /** Atomically increments a daily counter only if it's below `limit`. Returns whether it was claimed. */
 export async function claimCounter(db: D1Database, scope: string, scopeId: string, day: string, limit: number): Promise<boolean> {
@@ -72,6 +76,27 @@ export async function claimConfirmationEmail(db: D1Database, limits: Limits, inb
     return false;
   }
   return true;
+}
+
+/**
+ * A sign-in code email (or the note sent instead of one, to an address that belongs to an account): one of
+ * the inbox's few a day across all its aliases, counted apart from its confirmation emails, one of the
+ * instance's sign-in code emails for the day, and an "account" email from the system budget. Nothing is
+ * claimed unless all of it can be. Says which ran out, for the operator's alert.
+ */
+export async function claimSignInCodeEmail(db: D1Database, limits: Limits, inbox: string, now: number): Promise<"ok" | "inbox" | "codes" | "system"> {
+  const day = dayKey(now);
+  if (!(await claimCounter(db, SIGN_IN_CODE_INBOX_SCOPE, inbox, day, limits.signInCodesPerInboxPerDay))) return "inbox";
+  if (!(await claimCounter(db, SIGN_IN_CODE_ALL_SCOPE, "all", day, limits.signInCodeEmailsPerDay))) {
+    await release(db, SIGN_IN_CODE_INBOX_SCOPE, inbox, day);
+    return "codes";
+  }
+  if (!(await claimSystemEmail(db, limits, "account", null, now))) {
+    await release(db, SIGN_IN_CODE_ALL_SCOPE, "all", day);
+    await release(db, SIGN_IN_CODE_INBOX_SCOPE, inbox, day);
+    return "system";
+  }
+  return "ok";
 }
 
 /**

@@ -47,7 +47,7 @@ export const en = {
       /** Instead of claim, once per no-account form: the first message that looks like it came from someone other than whoever set it up. */
       inviteHeading: "Looks like visitors have found your form.",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `Sign in with ${v.email}, free, in a minute with Google or GitHub, and the form moves into an account: ${v.accountLimit} messages a month instead of ${v.limit}, an inbox with search and CSV export, a spam folder you can check, and webhooks or alerts in Discord, Slack or Telegram.`,
+        `Sign in with ${v.email}, free, in a minute with Google, GitHub or a code by email, and the form moves into an account: ${v.accountLimit} messages a month instead of ${v.limit}, an inbox with search and CSV export, a spam folder you can check, and webhooks or alerts in Discord, Slack or Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirm form submissions on ${v.site}` : "Confirm form submissions"),
@@ -139,10 +139,10 @@ export const en = {
           ? `Your sendm8 form${v.site ? ` on ${v.site}` : ""} has used all ${v.limit} of its free submissions this month, so new submissions are being turned away until the 1st, or until you sign in.`
           : `Your sendm8 form${v.site ? ` on ${v.site}` : ""} has used ${v.used} of the ${v.limit} free submissions a form without an account gets each month. At ${v.limit}, new submissions are turned away.`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `Signing in with ${v.email} is free, takes a minute (Google or GitHub), and lifts the limit to ${v.accountLimit} a month. Your form moves into a dashboard with all its submissions, search and CSV export, and can post to Discord, Slack, Telegram or a webhook too.`,
+        `Signing in with ${v.email} is free, takes a minute (Google, GitHub or a code by email), and lifts the limit to ${v.accountLimit} a month. Your form moves into a dashboard with all its submissions, search and CSV export, and can post to Discord, Slack, Telegram or a webhook too.`,
       instant: (v: { perDay: number; hour: string }) => `Without an account, only ${v.perDay} instant emails go out a day. The rest arrive in one digest at ${v.hour}.`,
       button: "Sign in and lift the limit",
-      otherAddress: "Can't sign in with that address? Sign in with another, then add it under Email & BYOK. Once it's verified, the form moves in.",
+      otherAddress: "Can't sign in with that address? Sign in with any account, then add it under Settings → Email addresses. Once it's verified, the form moves in.",
       footer: "We send this at most twice per form per month: once near the limit, once at it.",
     },
     spam: {
@@ -228,6 +228,29 @@ export const en = {
       instantCapFix: "Your own Resend key lifts the limit (Email & BYOK in the dashboard). Discord, Slack, Telegram and webhooks are never limited.",
       instantCapFixUnclaimed: "Sign in, free, to add your own Resend key, which lifts it, or to get every message in Discord, Slack, Telegram or a webhook, which are never limited.",
     },
+    /** The one-time code to sign in with. Nothing in it signs anyone in: the code has to be typed in on the sign-in page. */
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code} is your sendm8 sign-in code`,
+      preheader: (v: { minutes: number }) => `Enter it on the sign-in page. It works once, for ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
+      heading: "Your sign-in code",
+      lead: (v: { email: string }) => `Enter this code on the sendm8 sign-in page to sign in as ${v.email}.`,
+      /** Above the code, and before it in the plain-text email. */
+      codeLabel: "Sign-in code",
+      expires: (v: { minutes: number }) => `It works once, for ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
+      notYou: "Didn't ask for it? You can ignore this email. Nobody can sign in without the code, and it stops working on its own.",
+      footer: "You're getting this because someone asked to sign in to sendm8 with this address.",
+    },
+    /** Sent instead of a code to an address that's an extra address on an account, which a code would sign in to. */
+    signInAttached: {
+      subject: "Signing in to sendm8",
+      preheader: "This address is part of a sendm8 account, so it doesn't get sign-in codes.",
+      heading: "Sign in the way you usually do.",
+      lead: (v: { email: string }) => `Someone asked for a sendm8 sign-in code for ${v.email}. That address is attached to a sendm8 account, so we don't send codes to it.`,
+      fix: "Sign in to that account the way you usually do. Its forms are there.",
+      button: "Go to sign-in",
+      notYou: "Didn't ask? You can ignore this email. Nothing has changed.",
+      footer: "You're getting this because someone asked to sign in to sendm8 with this address.",
+    },
   },
 
   page: {
@@ -280,7 +303,7 @@ export const en = {
     confirmedList: {
       heading: "Sorted. Your list is live.",
       body: (v: { email: string }) => `The list belongs to ${v.email} now. You'll get a short summary on days people sign up. sendm8 never emails the people on it.`,
-      pitch: "Sign in with this email to see who signed up, remove anyone who asks, and export the list as a CSV for your own email tool. It's free, and it's one click with Google or GitHub.",
+      pitch: "Sign in with this email to see who signed up, remove anyone who asks, and export the list as a CSV for your own email tool. It's free: sign in with Google, GitHub or a code we email to this address.",
       signIn: "Sign in to see your list",
     },
     declined: {
@@ -372,8 +395,29 @@ export const en = {
       heading: "Sorted. Mail's on its way.",
       body: (v: { email: string }) => `Submissions will now arrive at ${v.email}, starting with any that were waiting.`,
       pitch:
-        "Sign in with this email and the form moves into an account: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them. It's free, and it's one click with Google or GitHub.",
+        "Sign in with this email and the form moves into an account: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them. It's free: sign in with Google, GitHub or a code we email to this address.",
       signIn: "Sign in to see your messages",
+    },
+    /** The confirmed page's "Open your dashboard" button, and the pages it leads to (routes/confirm.ts). */
+    openDashboard: {
+      button: "Open your dashboard",
+      /** Under the button. */
+      note: (v: { email: string; minutes: number }) => `Signs you in as ${v.email}. No password needed. The button works for ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
+      /** Instead of confirmed.pitch, next to the button. */
+      pitch: "Your form comes with a free dashboard too: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them.",
+      /** Instead of confirmedList.pitch, next to the button. */
+      listPitch: "Your list comes with a free dashboard too: see who signed up, remove anyone who asks, and export the list as a CSV for your own email tool.",
+      /** Instead of the button, for a visitor signed in to another account: the button never switches accounts. */
+      signedInOther: (v: { email: string; current: string }) =>
+        `You're signed in as ${v.current}. To bring the forms and lists of ${v.email} into that account, add it under Settings → Email addresses.`,
+      /** Instead of the button, for an address that is an extra address on an account. */
+      attached: (v: { email: string }) => `${v.email} is part of a sendm8 account. Sign in to that account the way you usually do.`,
+      title: "Sign in",
+      expiredHeading: "That button has expired.",
+      expiredBody: "It works once, for a few minutes after you confirm. Sign in instead, with GitHub, Google or a code we email you.",
+      attachedHeading: "Sign in the way you usually do.",
+      signedInHeading: "You're signed in to another account.",
+      signIn: "Sign in",
     },
     challenge: {
       title: "One quick check",

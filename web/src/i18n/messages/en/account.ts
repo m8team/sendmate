@@ -19,6 +19,8 @@ export const account = {
   addresses: {
     title: 'Email addresses',
     help: 'Addresses that can receive notifications. Each one confirms by email first.',
+    /** HTML. Under help: verifying an address also brings in the no-account forms sent to it. */
+    claimNote: 'Forms set up for an address, like <code>/f/hello@yourbusiness.com</code>, move into this account once you verify that address here.',
     /** Tag on an address. Tooltip below explains it. */
     bounced: 'Bounced',
     bouncedHint: 'Mail to this address bounced, or it was reported as spam, so we’ve stopped sending to it.',

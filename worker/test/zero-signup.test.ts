@@ -28,10 +28,11 @@ async function confirmationToken(http: ReturnType<typeof mockFetch>, email: stri
   return { email: sent, token: sent.text.match(/\/confirm\/([\w-]+)/)![1]! };
 }
 
+/** As the confirm page's buttons post it: from this site, with its Origin. */
 function postConfirm(token: string, action: "confirm" | "decline") {
   return SELF.fetch(`https://sendm8.test/confirm/${token}`, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://sendm8.test" },
     body: new URLSearchParams({ action }),
   });
 }
@@ -455,9 +456,9 @@ describe("confirming", () => {
     expect(confirmed.status).toBe(200);
     const confirmedHtml = await confirmed.text();
     expect(confirmedHtml).toContain("Mail&#39;s on its way");
-    // The page asks them to sign in, with what that gets them.
-    expect(confirmedHtml).toContain("Sign in to see your messages");
-    expect(confirmedHtml).toContain("/app/sign-in");
+    // The page offers the dashboard, with what that gets them (open-dashboard.test.ts).
+    expect(confirmedHtml).toContain("Open your dashboard");
+    expect(confirmedHtml).toContain('action="/confirm/sign-in"');
 
     const form = (await formFor(email))!;
     expect(form.status).toBe("active");

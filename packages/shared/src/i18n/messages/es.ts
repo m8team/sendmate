@@ -40,7 +40,7 @@ export const es: Messages = {
       stopForm: "Dejar de recibir correos de este formulario",
       inviteHeading: "Parece que los visitantes han encontrado tu formulario.",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `Inicia sesión gratis con ${v.email} (en un minuto, con Google o GitHub) y el formulario pasa a una cuenta: ${v.accountLimit} mensajes al mes en lugar de ${v.limit}, una bandeja de entrada con búsqueda y exportación a CSV, una carpeta de spam que puedes revisar, y webhooks o avisos en Discord, Slack o Telegram.`,
+        `Inicia sesión gratis con ${v.email} (en un minuto, con Google, GitHub o un código por correo) y el formulario pasa a una cuenta: ${v.accountLimit} mensajes al mes en lugar de ${v.limit}, una bandeja de entrada con búsqueda y exportación a CSV, una carpeta de spam que puedes revisar, y webhooks o avisos en Discord, Slack o Telegram.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `Confirma los envíos del formulario de ${v.site}` : "Confirma los envíos del formulario"),
@@ -129,7 +129,7 @@ export const es: Messages = {
           ? `Tu formulario de sendm8${onSite(v.site)} ha usado los ${v.limit} envíos gratis de este mes, así que los nuevos se rechazarán hasta el día 1 o hasta que inicies sesión.`
           : `Tu formulario de sendm8${onSite(v.site)} ha usado ${v.used} de los ${v.limit} envíos gratis que recibe cada mes un formulario sin cuenta. Al llegar a ${v.limit}, los envíos nuevos se rechazan.`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `Iniciar sesión con ${v.email} es gratis, se hace en un minuto (con Google o GitHub) y sube el límite a ${v.accountLimit} al mes. Tu formulario pasa a un panel con todos sus envíos, búsqueda y exportación a CSV, y además puede publicar en Discord, Slack, Telegram o un webhook.`,
+        `Iniciar sesión con ${v.email} es gratis, se hace en un minuto (con Google, GitHub o un código por correo) y sube el límite a ${v.accountLimit} al mes. Tu formulario pasa a un panel con todos sus envíos, búsqueda y exportación a CSV, y además puede publicar en Discord, Slack, Telegram o un webhook.`,
       instant: (v: { perDay: number; hour: string }) =>
         pl(v.perDay, {
           one: `Sin cuenta, solo se envía 1 correo instantáneo al día. El resto llega en un resumen a las ${v.hour}.`,
@@ -137,7 +137,7 @@ export const es: Messages = {
         }),
       button: "Iniciar sesión y quitar el límite",
       otherAddress:
-        "¿No puedes iniciar sesión con esa dirección? Entra con otra y añádela en Email & BYOK. En cuanto esté verificada, el formulario pasará a tu cuenta.",
+        "¿No puedes iniciar sesión con esa dirección? Entra con cualquier cuenta y añádela en Ajustes → Direcciones de correo. En cuanto esté verificada, el formulario pasará a tu cuenta.",
       footer: "Te escribimos como máximo dos veces al mes por formulario: una cuando se acerca al límite y otra cuando lo alcanza.",
     },
     spam: {
@@ -228,6 +228,26 @@ export const es: Messages = {
       instantCapFix: "Tu propia clave de Resend quita el límite (en «Email & BYOK» del panel). Discord, Slack, Telegram y los webhooks nunca tienen límite.",
       instantCapFixUnclaimed: "Inicia sesión gratis para añadir tu propia clave de Resend, que quita el límite, o para recibir cada mensaje en Discord, Slack, Telegram o un webhook, que nunca tienen límite.",
     },
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code} es tu código para entrar en sendm8`,
+      preheader: (v: { minutes: number }) => `Escríbelo en la página de inicio de sesión. Sirve una vez, durante ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,
+      heading: "Tu código para entrar",
+      lead: (v: { email: string }) => `Escribe este código en la página de inicio de sesión de sendm8 para entrar como ${v.email}.`,
+      codeLabel: "Código de acceso",
+      expires: (v: { minutes: number }) => `Sirve una vez, durante ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,
+      notYou: "¿No lo pediste? Puedes ignorar este correo. Nadie puede entrar sin el código, y caduca solo.",
+      footer: "Recibes este correo porque alguien pidió entrar en sendm8 con esta dirección.",
+    },
+    signInAttached: {
+      subject: "Iniciar sesión en sendm8",
+      preheader: "Esta dirección forma parte de una cuenta de sendm8, así que no recibe códigos de acceso.",
+      heading: "Entra como lo haces siempre.",
+      lead: (v: { email: string }) => `Alguien pidió un código de acceso de sendm8 para ${v.email}. Esa dirección está vinculada a una cuenta de sendm8, así que no le enviamos códigos.`,
+      fix: "Entra en esa cuenta como lo haces siempre. Sus formularios están ahí.",
+      button: "Ir a iniciar sesión",
+      notYou: "¿No lo pediste? Puedes ignorar este correo. No ha cambiado nada.",
+      footer: "Recibes este correo porque alguien pidió entrar en sendm8 con esta dirección.",
+    },
   },
 
   page: {
@@ -277,7 +297,7 @@ export const es: Messages = {
       body: (v: { email: string }) =>
         `La lista ahora es de ${v.email}. Recibirás un breve resumen los días en que alguien se inscriba. sendm8 nunca escribe a las personas de la lista.`,
       pitch:
-        "Inicia sesión con este correo para ver quién se ha inscrito, quitar a quien lo pida y exportar la lista en CSV para tu propia herramienta de correo. Es gratis y se hace con un clic con Google o GitHub.",
+        "Inicia sesión con este correo para ver quién se ha inscrito, quitar a quien lo pida y exportar la lista en CSV para tu propia herramienta de correo. Es gratis: entra con Google, GitHub o un código que enviamos a esta dirección.",
       signIn: "Inicia sesión para ver tu lista",
     },
     declined: {
@@ -367,8 +387,23 @@ export const es: Messages = {
       heading: "Listo. El correo va en camino.",
       body: (v: { email: string }) => `A partir de ahora los envíos llegarán a ${v.email}, empezando por los que estaban esperando.`,
       pitch:
-        "Inicia sesión con este correo y el formulario pasará a una cuenta: todos los mensajes en un solo sitio, una carpeta de spam que puedes revisar y avisos en Discord, Slack o Telegram si los quieres. Es gratis y se hace con un clic con Google o GitHub.",
+        "Inicia sesión con este correo y el formulario pasará a una cuenta: todos los mensajes en un solo sitio, una carpeta de spam que puedes revisar y avisos en Discord, Slack o Telegram si los quieres. Es gratis: entra con Google, GitHub o un código que enviamos a esta dirección.",
       signIn: "Inicia sesión para ver tus mensajes",
+    },
+    openDashboard: {
+      button: "Abrir tu panel",
+      note: (v: { email: string; minutes: number }) => `Te inicia sesión como ${v.email}, sin contraseña. El botón funciona durante ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,
+      pitch: "Tu formulario también incluye un panel gratuito: todos los mensajes en un solo sitio, una carpeta de spam que puedes revisar y, si quieres, avisos en Discord, Slack o Telegram.",
+      listPitch: "Tu lista también incluye un panel gratuito: mira quién se ha apuntado, quita a quien lo pida y exporta la lista como CSV para tu propia herramienta de correo.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `Has iniciado sesión como ${v.current}. Para traer los formularios y listas de ${v.email} a esa cuenta, añádela en Ajustes → Direcciones de correo.`,
+      attached: (v: { email: string }) => `${v.email} forma parte de una cuenta de sendm8. Entra en esa cuenta como lo haces siempre.`,
+      title: "Iniciar sesión",
+      expiredHeading: "Ese botón ha caducado.",
+      expiredBody: "Funciona una vez, durante unos minutos después de confirmar. Inicia sesión de otra forma: con GitHub, Google o un código que te enviamos por correo.",
+      attachedHeading: "Entra como lo haces siempre.",
+      signedInHeading: "Has iniciado sesión en otra cuenta.",
+      signIn: "Iniciar sesión",
     },
     challenge: {
       title: "Una comprobación rápida",

@@ -203,3 +203,34 @@ export async function waitFor<T>(check: () => Promise<T | undefined | null | fal
     await new Promise((r) => setTimeout(r, 20));
   }
 }
+
+/**
+ * Signs in through the GitHub OAuth flow end to end, with GitHub's side faked: `emails` is what GitHub's
+ * /user/emails answers. Returns the callback's response (a redirect, with the session cookie on success).
+ * Leaves fetch mocked, so the sign-up alert it may send stays inside the test: restore it in afterEach.
+ */
+export async function githubSignIn(github: { id: number; emails: { email: string; primary: boolean; verified: boolean }[]; name?: string }) {
+  mockFetch((req) => {
+    const url = new URL(req.url);
+    if (url.hostname === "github.com") return Response.json({ access_token: "gho_test", token_type: "bearer", scope: "read:user,user:email" });
+    if (url.hostname === "api.github.com" && url.pathname === "/user") return Response.json({ id: github.id, login: `gh${github.id}`, name: github.name ?? "Kim", email: null, avatar_url: null });
+    if (url.hostname === "api.github.com" && url.pathname === "/user/emails") return Response.json(github.emails);
+    return undefined;
+  });
+  const start = await SELF.fetch("https://sendm8.test/api/auth/sign-in/social", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "https://sendm8.test" },
+    body: JSON.stringify({ provider: "github", callbackURL: "/app", errorCallbackURL: "/app/sign-in" }),
+  });
+  const { url } = await start.json<{ url: string }>();
+  const state = new URL(url).searchParams.get("state");
+  const cookie = start.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const res = await SELF.fetch(`https://sendm8.test/api/auth/callback/github?code=test-code&state=${state}`, { headers: { cookie }, redirect: "manual" });
+  return res;
+}
+
+/** The session token cookie a response sets, as a Cookie header value, or null when it signs nobody in. */
+export function sessionCookieFrom(res: Response): string | null {
+  const set = res.headers.getSetCookie().find((c) => /^(?:__Secure-)?sendm8\.session_token=[^;]+/.test(c));
+  return set ? set.split(";")[0]! : null;
+}

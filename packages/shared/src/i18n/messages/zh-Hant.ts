@@ -39,7 +39,7 @@ export const zhHant: Messages = {
       stopForm: "停止這個表單的郵件",
       inviteHeading: "看來已經有訪客找到您的表單了。",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `使用 ${v.email} 免費登入（用 Google 或 GitHub，一分鐘搞定），表單就會移進帳號：每月上限從 ${v.limit} 筆提高到 ${v.accountLimit} 筆，有可搜尋、可匯出 CSV 的收件匣，有可以查看的垃圾訊息匣，還能用 webhook 或在 Discord、Slack、Telegram 收到通知。`,
+        `使用 ${v.email} 免費登入（用 Google、GitHub 或電子郵件驗證碼，一分鐘搞定），表單就會移進帳號：每月上限從 ${v.limit} 筆提高到 ${v.accountLimit} 筆，有可搜尋、可匯出 CSV 的收件匣，有可以查看的垃圾訊息匣，還能用 webhook 或在 Discord、Slack、Telegram 收到通知。`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `確認接收 ${v.site} 的表單回覆` : "確認接收表單回覆"),
@@ -124,10 +124,10 @@ export const zhHant: Messages = {
           ? `您${on(v.site)}的 sendm8 表單本月 ${v.limit} 筆免費回覆已全數用完，因此在下個月 1 日或您登入之前，新的回覆都會被拒收。`
           : `沒有帳號的表單每月可免費接收 ${v.limit} 筆回覆，您${on(v.site)}的 sendm8 表單已用了 ${v.used} 筆。達到 ${v.limit} 筆後，新的回覆將被拒收。`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `使用 ${v.email} 登入完全免費，一分鐘就能搞定（可用 Google 或 GitHub），上限會提高到每月 ${v.accountLimit} 筆。您的表單會移進儀表板，所有回覆一覽無遺，還能搜尋、匯出 CSV，也能傳送到 Discord、Slack、Telegram 或 webhook。`,
+        `使用 ${v.email} 登入完全免費，一分鐘就能搞定（可用 Google、GitHub 或電子郵件驗證碼），上限會提高到每月 ${v.accountLimit} 筆。您的表單會移進儀表板，所有回覆一覽無遺，還能搜尋、匯出 CSV，也能傳送到 Discord、Slack、Telegram 或 webhook。`,
       instant: (v: { perDay: number; hour: string }) => `沒有帳號時，每天只會寄出 ${v.perDay} 封即時通知信，其餘的會在 ${v.hour} 彙整成一封摘要寄出。`,
       button: "登入並解除上限",
-      otherAddress: "無法用這個地址登入嗎？先用其他地址登入，再到「Email & BYOK」新增這個地址。驗證完成後，表單就會移進您的帳號。",
+      otherAddress: "無法用這個地址登入嗎？先用任何帳號登入，再到「設定」→「電子郵件地址」新增這個地址。驗證完成後，表單就會移進您的帳號。",
       footer: "每個表單每月最多寄送兩次這類通知：一次在接近上限時，一次在達到上限時。",
     },
     spam: {
@@ -209,6 +209,26 @@ export const zhHant: Messages = {
       instantCapFix: "使用您自己的 Resend 金鑰即可解除上限（儀表板中的「Email & BYOK」）。Discord、Slack、Telegram 和 Webhook 從不受限。",
       instantCapFixUnclaimed: "免費登入後，您可以加入自己的 Resend 金鑰來解除上限，或透過從不受限的 Discord、Slack、Telegram 或 Webhook 接收每一則訊息。",
     },
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code} 是您的 sendm8 登入驗證碼`,
+      preheader: (v: { minutes: number }) => `請在登入頁面輸入。只能使用一次，${`${v.minutes} 分鐘`}內有效。`,
+      heading: "您的登入驗證碼",
+      lead: (v: { email: string }) => `在 sendm8 登入頁面輸入這組驗證碼，即可以 ${v.email} 的身分登入。`,
+      codeLabel: "登入驗證碼",
+      expires: (v: { minutes: number }) => `只能使用一次，${`${v.minutes} 分鐘`}內有效。`,
+      notYou: "不是您申請的嗎？忽略這封郵件即可。沒有驗證碼誰都無法登入，驗證碼也會自動失效。",
+      footer: "有人申請用這個地址登入 sendm8，所以您收到了這封郵件。",
+    },
+    signInAttached: {
+      subject: "登入 sendm8",
+      preheader: "這個地址屬於一個 sendm8 帳號，所以不會收到登入驗證碼。",
+      heading: "請用您平常的方式登入。",
+      lead: (v: { email: string }) => `有人為 ${v.email} 申請了 sendm8 登入驗證碼。這個地址已連結到一個 sendm8 帳號，所以我們不會寄驗證碼給它。`,
+      fix: "請用您平常的方式登入那個帳號，表單都在那裡。",
+      button: "前往登入",
+      notYou: "不是您申請的嗎？忽略這封郵件即可，什麼都沒有改變。",
+      footer: "有人申請用這個地址登入 sendm8，所以您收到了這封郵件。",
+    },
   },
 
   page: {
@@ -259,7 +279,7 @@ export const zhHant: Messages = {
       heading: "搞定，您的名單已啟用。",
       body: (v: { email: string }) => `這份名單現在屬於 ${v.email}。有人登記的日子，您會收到一封簡短的摘要。sendm8 絕不會寄信給名單上的人。`,
       pitch:
-        "使用這個電子郵件地址登入，就能查看誰登記了、依要求移除任何人，並把名單匯出為 CSV，用於您自己的電子郵件工具。完全免費，用 Google 或 GitHub 一鍵就能登入。",
+        "使用這個電子郵件地址登入，就能查看誰登記了、依要求移除任何人，並把名單匯出為 CSV，用於您自己的電子郵件工具。完全免費：用 Google、GitHub 或寄到這個地址的驗證碼登入。",
       signIn: "登入查看名單",
     },
     declined: {
@@ -349,8 +369,23 @@ export const zhHant: Messages = {
       heading: "搞定，信件正在路上。",
       body: (v: { email: string }) => `之後的回覆會寄到 ${v.email}，等待中的會最先寄出。`,
       pitch:
-        "使用這個電子郵件地址登入，表單就會移進帳號：每則訊息集中保存，垃圾訊息匣隨時可查，想要的話也能在 Discord、Slack 或 Telegram 收到通知。完全免費，用 Google 或 GitHub 一鍵就能登入。",
+        "使用這個電子郵件地址登入，表單就會移進帳號：每則訊息集中保存，垃圾訊息匣隨時可查，想要的話也能在 Discord、Slack 或 Telegram 收到通知。完全免費：用 Google、GitHub 或寄到這個地址的驗證碼登入。",
       signIn: "登入查看訊息",
+    },
+    openDashboard: {
+      button: "開啟控制台",
+      note: (v: { email: string; minutes: number }) => `不需要密碼，以 ${v.email} 的身分登入。按鈕在 ${`${v.minutes} 分鐘`}內有效。`,
+      pitch: "您的表單還附帶免費的控制台：所有訊息集中在一處，可以檢查的垃圾郵件資料夾，還能視需要在 Discord、Slack 或 Telegram 收到通知。",
+      listPitch: "您的名單還附帶免費的控制台：查看誰登記了，依要求移除任何人，並把名單匯出成 CSV 給您自己的郵件工具使用。",
+      signedInOther: (v: { email: string; current: string }) =>
+        `您目前以 ${v.current} 的身分登入。若要把 ${v.email} 的表單和名單移到這個帳號，請到「設定」→「電子郵件地址」新增這個地址。`,
+      attached: (v: { email: string }) => `${v.email} 屬於一個 sendm8 帳號。請用您平常的方式登入那個帳號。`,
+      title: "登入",
+      expiredHeading: "這個按鈕已失效。",
+      expiredBody: "它只能在確認後的幾分鐘內使用一次。請改用 GitHub、Google 或我們寄到您信箱的驗證碼登入。",
+      attachedHeading: "請用您平常的方式登入。",
+      signedInHeading: "您已登入另一個帳號。",
+      signIn: "登入",
     },
     challenge: {
       title: "快速確認一下",

@@ -11,6 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'Адреса почты',
     help: 'Адреса, на которые могут приходить уведомления. Каждый сначала подтверждается по email.',
+    claimNote: 'Формы, настроенные на адрес, например <code>/f/hello@yourbusiness.com</code>, переезжают в этот аккаунт, как только вы подтвердите здесь этот адрес.',
     bounced: 'Недоставка',
     bouncedHint: 'Письма на этот адрес не доходят или их пометили как спам, поэтому мы перестали туда писать.',
     verified: (v: { date: string | null; login: boolean }) =>

@@ -35,7 +35,7 @@ export const ja: Messages = {
       stopForm: "このフォームのメールを停止",
       inviteHeading: "訪問者がフォームを見つけたようです。",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `${v.email}で無料でサインインすると（GoogleまたはGitHubで1分）、フォームがアカウントに移ります。受け付けは月${v.limit}件から${v.accountLimit}件に増え、検索とCSVエクスポートができる受信箱、確認できるスパムフォルダ、webhookやDiscord・Slack・Telegramへの通知が使えます。`,
+        `${v.email}で無料でサインインすると（Google、GitHub、またはメールで届くコードで1分）、フォームがアカウントに移ります。受け付けは月${v.limit}件から${v.accountLimit}件に増え、検索とCSVエクスポートができる受信箱、確認できるスパムフォルダ、webhookやDiscord・Slack・Telegramへの通知が使えます。`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site}のフォーム送信を確認してください` : "フォーム送信を確認してください"),
@@ -123,11 +123,11 @@ export const ja: Messages = {
           ? `${on(v.site)}sendm8フォームは、今月の無料枠${v.limit}件をすべて使い切りました。来月1日になるか、サインインするまで、新しい送信は受け付けられません。`
           : `${on(v.site)}sendm8フォームは、アカウントのないフォームに毎月与えられる無料枠${v.limit}件のうち、${v.used}件を使いました。${v.limit}件に達すると、新しい送信は受け付けられなくなります。`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `${v.email}でのサインインは無料で、1分で済みます（GoogleまたはGitHub）。上限は月${v.accountLimit}件に引き上げられます。フォームはダッシュボードに移り、すべての送信内容の閲覧、検索、CSVエクスポートができるほか、Discord、Slack、Telegram、webhookへの転送も使えます。`,
+        `${v.email}でのサインインは無料で、1分で済みます（Google、GitHub、またはメールで届くコード）。上限は月${v.accountLimit}件に引き上げられます。フォームはダッシュボードに移り、すべての送信内容の閲覧、検索、CSVエクスポートができるほか、Discord、Slack、Telegram、webhookへの転送も使えます。`,
       instant: (v: { perDay: number; hour: string }) =>
         `アカウントがない場合、即時メールは1日${v.perDay}通までです。残りは${v.hour}に1通のダイジェストにまとめてお届けします。`,
       button: "サインインして上限を引き上げる",
-      otherAddress: "そのアドレスでサインインできない場合は、別のアドレスでサインインしてから「Email & BYOK」でこのアドレスを追加してください。確認が済むと、フォームが移ります。",
+      otherAddress: "そのアドレスでサインインできない場合は、どのアカウントでもサインインしてから「設定」→「メールアドレス」でこのアドレスを追加してください。確認が済むと、フォームが移ります。",
       footer: "このお知らせは1つのフォームにつき月2回まで、上限が近づいたときと上限に達したときにお送りします。",
     },
     spam: {
@@ -209,6 +209,26 @@ export const ja: Messages = {
       instantCapFix: "ご自身のResendキーを設定すると上限がなくなります（ダッシュボードの「Email & BYOK」）。Discord、Slack、Telegram、Webhookには上限がありません。",
       instantCapFixUnclaimed: "無料でログインすると、上限をなくすご自身のResendキーを追加したり、上限のないDiscord、Slack、Telegram、Webhookで毎回メッセージを受け取ったりできます。",
     },
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code}：sendm8のサインインコード`,
+      preheader: (v: { minutes: number }) => `サインインページで入力してください。1回限り、${`${v.minutes}分`}有効です。`,
+      heading: "サインインコード",
+      lead: (v: { email: string }) => `${v.email}としてサインインするには、sendm8のサインインページでこのコードを入力してください。`,
+      codeLabel: "サインインコード",
+      expires: (v: { minutes: number }) => `1回限り、${`${v.minutes}分`}有効です。`,
+      notYou: "心当たりがない場合は、このメールは無視してください。コードがなければ誰もサインインできず、コードは自動で無効になります。",
+      footer: "このアドレスでsendm8へのサインインが求められたため、このメールをお送りしています。",
+    },
+    signInAttached: {
+      subject: "sendm8へのサインイン",
+      preheader: "このアドレスはsendm8のアカウントに含まれているため、サインインコードはお送りしていません。",
+      heading: "いつもの方法でサインインしてください。",
+      lead: (v: { email: string }) => `${v.email}宛てにsendm8のサインインコードが求められました。このアドレスはsendm8のアカウントに追加されているため、コードはお送りしていません。`,
+      fix: "そのアカウントにいつもの方法でサインインしてください。フォームはそちらにあります。",
+      button: "サインインページへ",
+      notYou: "心当たりがない場合は、このメールは無視してください。何も変わっていません。",
+      footer: "このアドレスでsendm8へのサインインが求められたため、このメールをお送りしています。",
+    },
   },
 
   page: {
@@ -260,7 +280,7 @@ export const ja: Messages = {
       body: (v: { email: string }) =>
         `このリストは${v.email}のものになりました。登録があった日には、短いまとめをお送りします。sendm8がリストの登録者にメールを送ることはありません。`,
       pitch:
-        "このメールアドレスでサインインすると、誰が登録したかを確認したり、希望した人を削除したり、お使いのメール配信ツール用にリストをCSVでエクスポートしたりできます。無料で、GoogleかGitHubならワンクリックです。",
+        "このメールアドレスでサインインすると、誰が登録したかを確認したり、希望した人を削除したり、お使いのメール配信ツール用にリストをCSVでエクスポートしたりできます。無料です。Google、GitHub、またはこのアドレスに届くコードでサインインできます。",
       signIn: "サインインしてリストを見る",
     },
     declined: {
@@ -353,8 +373,23 @@ export const ja: Messages = {
       heading: "完了です。メールをお届けします。",
       body: (v: { email: string }) => `今後、送信内容は${v.email}に届きます。まずは受け取り待ちのものからお届けします。`,
       pitch:
-        "このメールアドレスでサインインすると、フォームがアカウントに移ります。すべてのメッセージを1か所に保存でき、スパムフォルダも確認でき、必要ならDiscord、Slack、Telegramへの通知も使えます。無料で、GoogleかGitHubならワンクリックです。",
+        "このメールアドレスでサインインすると、フォームがアカウントに移ります。すべてのメッセージを1か所に保存でき、スパムフォルダも確認でき、必要ならDiscord、Slack、Telegramへの通知も使えます。無料です。Google、GitHub、またはこのアドレスに届くコードでサインインできます。",
       signIn: "サインインしてメッセージを見る",
+    },
+    openDashboard: {
+      button: "ダッシュボードを開く",
+      note: (v: { email: string; minutes: number }) => `パスワードなしで${v.email}としてサインインします。ボタンは${`${v.minutes}分間`}有効です。`,
+      pitch: "フォームには無料のダッシュボードも付いています。すべてのメッセージを1か所に保存でき、スパムフォルダも確認でき、必要ならDiscord、Slack、Telegramへの通知も使えます。",
+      listPitch: "リストには無料のダッシュボードも付いています。登録した人を確認したり、希望した人を削除したり、リストをCSVで書き出してお使いのメール配信ツールに取り込んだりできます。",
+      signedInOther: (v: { email: string; current: string }) =>
+        `${v.current}でサインインしています。${v.email}のフォームとリストをこのアカウントに移すには、「設定」→「メールアドレス」でこのアドレスを追加してください。`,
+      attached: (v: { email: string }) => `${v.email}はsendm8のアカウントに含まれています。そのアカウントにいつもの方法でサインインしてください。`,
+      title: "サインイン",
+      expiredHeading: "このボタンは期限切れです。",
+      expiredBody: "ボタンは確認後の数分間、1回だけ使えます。GitHub、Google、またはメールでお送りするコードでサインインしてください。",
+      attachedHeading: "いつもの方法でサインインしてください。",
+      signedInHeading: "別のアカウントでサインインしています。",
+      signIn: "サインイン",
     },
     challenge: {
       title: "簡単な確認",

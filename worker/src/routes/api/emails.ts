@@ -23,7 +23,7 @@ const toDto = (row: AddressRow): EmailAddressDto => ({
   createdAt: row.createdAt,
 });
 
-/** The address the user signed in with is already verified by GitHub/Google, so it costs no email. */
+/** The address the user signed in with is already verified (by GitHub, Google or a sign-in code), so it costs no email. */
 export async function ensureAccountAddress(db: Db, user: SessionUser) {
   if (!user.emailVerified) return;
   const now = Date.now();

@@ -15,9 +15,11 @@ APP_URL=
 # Sender for notification emails. The domain must be verified in Resend, e.g. Forms <notify@example.com>
 EMAIL_FROM=
 # Resend API key for the shared sender. Blank = emails are logged instead of sent.
+# Also sends sign-in codes, so with it, addresses with a confirmed form can sign in without an OAuth app.
 RESEND_API_KEY=
 
 # GitHub OAuth app for dashboard sign-in. Callback URL: {APP_URL}/api/auth/callback/github
+# Sign-in codes by email need no setting here; to turn them off, see "Sign in with a code by email" in docs/self-hosting.md.
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 # Optional Google sign-in. Callback URL: {APP_URL}/api/auth/callback/google

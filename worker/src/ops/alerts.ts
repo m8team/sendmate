@@ -26,7 +26,8 @@ export type AlertKind =
   | "new_forms_surge"
   | "new_forms_paused"
   | "abuse_report"
-  | "reports_waiting";
+  | "reports_waiting"
+  | "sign_in_codes_capped";
 
 export interface OpsAlert {
   kind: AlertKind;
@@ -62,6 +63,7 @@ const STYLE: Record<AlertKind, { emoji: string; colour: number }> = {
   new_forms_paused: { emoji: "🧯", colour: 0xcc3117 },
   abuse_report: { emoji: "📣", colour: 0xe0a100 },
   reports_waiting: { emoji: "🗂️", colour: 0xe0a100 },
+  sign_in_codes_capped: { emoji: "🔑", colour: 0xcc3117 },
 };
 
 /** Usage alerts are already once per metric, threshold and day, so they skip the daily cap. */

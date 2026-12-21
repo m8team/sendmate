@@ -14,6 +14,11 @@ export type Limits = {
   zeroSignupFormsPerHour: number;
   unconfirmedFormsPerInbox: number;
   confirmationEmailsPerInboxPerDay: number;
+  signInCodesPerInboxPerDay: number;
+  signInCodeRequestsPerIpPerDay: number;
+  signInCodeEmailsPerDay: number;
+  signInCodeMinutes: number;
+  signInCodeAttempts: number;
   instantEmailsPerUserPerDay: number;
   systemEmailsPerDay: number;
   reservedAccountEmailsPerDay: number;
@@ -91,6 +96,26 @@ export const LIMITS: Limits = {
    * aliases of one inbox from each getting their own.
    */
   confirmationEmailsPerInboxPerDay: 3,
+  /**
+   * Sign-in code emails one inbox gets per day (UTC), across all its aliases, counting the note sent instead
+   * of a code to an address that belongs to an account. A count of its own, not the confirmations': asking
+   * for codes mustn't use up the links that confirm a new form, nor the other way round. Past it, a request
+   * sends nothing and the code sent before stops working, and the page says the same as ever. 0 turns
+   * signing in with a code off.
+   */
+  signInCodesPerInboxPerDay: 5,
+  /** Requests for a sign-in code one IP can make per day, whatever the address. Counted in D1, so it holds without rate-limit bindings. */
+  signInCodeRequestsPerIpPerDay: 20,
+  /**
+   * Sign-in code emails (and notes to attached addresses) across the whole instance per day, so codes can't
+   * use up the system email budget that confirmations and notifications need. Past it, requests get decoys
+   * like any other request that sends nothing.
+   */
+  signInCodeEmailsPerDay: 300,
+  /** How long a sign-in code works. */
+  signInCodeMinutes: 10,
+  /** Wrong tries a sign-in code allows. Then it stops working and a new one is needed. */
+  signInCodeAttempts: 3,
 
   /** Instant notification emails per user per day via the sendm8 sender. Overflow goes to the digest. */
   instantEmailsPerUserPerDay: 10,

@@ -25,6 +25,7 @@ import { unsubscribeRoutes } from "./routes/unsubscribe";
 import { verdictRoutes } from "./routes/verdict";
 import { webhookRoutes } from "./routes/webhooks";
 import { signInPage } from "./routes/sign-in";
+import { signInCodeRoutes } from "./routes/sign-in-code";
 import { markdownOrPage } from "./routes/markdown";
 import { hintChange } from "./lib/signed-in-hint";
 
@@ -52,6 +53,8 @@ app.route("/api/dev", devRoutes);
 app.route("/api/errors", clientErrorRoutes);
 // Signed by the sender, not a signed-in user, so also before /api.
 app.route("/api/webhooks", webhookRoutes);
+// Signing in with an emailed code: for signed-out visitors, so before /api too.
+app.route("/api/sign-in-code", signInCodeRoutes);
 app.route("/api", apiRoutes);
 // Public MCP server for coding agents: no auth, no cookies, open CORS (routes/mcp.ts).
 app.route("/mcp", mcpRoutes);

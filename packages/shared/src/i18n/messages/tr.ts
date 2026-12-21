@@ -40,7 +40,7 @@ export const tr: Messages = {
       stopForm: "Bu formun e-postalarını durdur",
       inviteHeading: "Görünüşe göre ziyaretçiler formunuzu buldu.",
       invite: (v: { email: string; limit: string; accountLimit: string }) =>
-        `${v.email} adresiyle ücretsiz giriş yapın (bir dakika sürer, Google ya da GitHub ile), form bir hesaba taşınsın: ${v.limit} yerine ayda ${v.accountLimit} mesaj, arama ve CSV dışa aktarma içeren bir gelen kutusu, kontrol edebileceğiniz bir spam klasörü ve webhook'lar ya da Discord, Slack veya Telegram bildirimleri.`,
+        `${v.email} adresiyle ücretsiz giriş yapın (bir dakika sürer, Google, GitHub ya da e-postayla gelen bir kodla), form bir hesaba taşınsın: ${v.limit} yerine ayda ${v.accountLimit} mesaj, arama ve CSV dışa aktarma içeren bir gelen kutusu, kontrol edebileceğiniz bir spam klasörü ve webhook'lar ya da Discord, Slack veya Telegram bildirimleri.`,
     },
     confirm: {
       subject: (v: { site: string | null }) => (v.site ? `${v.site} sitesindeki form gönderimlerini onaylayın` : "Form gönderimlerini onaylayın"),
@@ -129,12 +129,12 @@ export const tr: Messages = {
           ? `${v.site ? `${v.site} sitesindeki ` : ""}sendm8 formunuz bu ayki ${v.limit} ücretsiz gönderimin tamamını kullandı. Bu yüzden yeni gönderimler ayın 1'ine kadar ya da siz giriş yapana kadar geri çevriliyor.`
           : `${v.site ? `${v.site} sitesindeki ` : ""}sendm8 formunuz, hesabı olmayan bir formun her ay aldığı ${v.limit} ücretsiz gönderimin ${v.used} tanesini kullandı. Sayı ${v.limit} gönderime ulaştığında yeni gönderimler geri çevrilir.`,
       fix: (v: { email: string; accountLimit: string }) =>
-        `${v.email} adresiyle giriş yapmak ücretsizdir, bir dakika sürer (Google ya da GitHub ile) ve limiti ayda ${v.accountLimit} gönderime çıkarır. Formunuz tüm gönderimleri, arama ve CSV dışa aktarma ile birlikte bir panele taşınır; isterseniz Discord, Slack, Telegram ya da bir webhook'a da gönderim yapabilir.`,
+        `${v.email} adresiyle giriş yapmak ücretsizdir, bir dakika sürer (Google, GitHub ya da e-postayla gelen bir kodla) ve limiti ayda ${v.accountLimit} gönderime çıkarır. Formunuz tüm gönderimleri, arama ve CSV dışa aktarma ile birlikte bir panele taşınır; isterseniz Discord, Slack, Telegram ya da bir webhook'a da gönderim yapabilir.`,
       instant: (v: { perDay: number; hour: string }) =>
         `Hesap olmadan günde yalnızca ${v.perDay} anlık e-posta gönderilir. Geri kalanı tek bir özet halinde gelir (saat ${v.hour}).`,
       button: "Giriş yap ve limiti kaldır",
       otherAddress:
-        "O adresle giriş yapamıyor musunuz? Başka bir adresle giriş yapın, ardından bu adresi Email & BYOK bölümünden ekleyin. Adres doğrulanınca form hesabınıza taşınır.",
+        "O adresle giriş yapamıyor musunuz? Herhangi bir hesapla giriş yapın, ardından bu adresi Ayarlar → E-posta adresleri bölümünden ekleyin. Adres doğrulanınca form hesabınıza taşınır.",
       footer: "Bu e-postayı her form için ayda en fazla iki kez göndeririz: biri limite yaklaşıldığında, biri limit dolduğunda.",
     },
     spam: {
@@ -220,6 +220,26 @@ export const tr: Messages = {
       instantCapFix: "Kendi Resend anahtarınız sınırı kaldırır (panelde “Email & BYOK” altında). Discord, Slack, Telegram ve webhook'lar hiçbir zaman sınırlı değildir.",
       instantCapFixUnclaimed: "Ücretsiz giriş yapın: sınırı kaldıran kendi Resend anahtarınızı ekleyebilir ya da her mesajı hiçbir zaman sınırlı olmayan Discord, Slack, Telegram veya bir webhook üzerinden alabilirsiniz.",
     },
+    signInCode: {
+      subject: (v: { code: string }) => `${v.code}, sendm8 giriş kodunuz`,
+      preheader: (v: { minutes: number }) => `Giriş sayfasına yazın. Bir kez ve ${`${v.minutes} dakika`} boyunca geçerlidir.`,
+      heading: "Giriş kodunuz",
+      lead: (v: { email: string }) => `${v.email} olarak giriş yapmak için bu kodu sendm8 giriş sayfasına yazın.`,
+      codeLabel: "Giriş kodu",
+      expires: (v: { minutes: number }) => `Bir kez ve ${`${v.minutes} dakika`} boyunca geçerlidir.`,
+      notYou: "Siz istemediyseniz bu e-postayı yok sayabilirsiniz. Kod olmadan kimse giriş yapamaz ve kodun süresi kendiliğinden dolar.",
+      footer: "Bu e-postayı, biri bu adresle sendm8’e giriş yapmak istediği için aldınız.",
+    },
+    signInAttached: {
+      subject: "sendm8’e giriş",
+      preheader: "Bu adres bir sendm8 hesabına ait olduğu için giriş kodu almaz.",
+      heading: "Her zamanki gibi giriş yapın.",
+      lead: (v: { email: string }) => `Biri ${v.email} için bir sendm8 giriş kodu istedi. Bu adres bir sendm8 hesabına bağlı olduğu için ona kod göndermiyoruz.`,
+      fix: "O hesaba her zamanki yönteminizle giriş yapın. Formları orada.",
+      button: "Giriş sayfasına git",
+      notYou: "Siz istemediyseniz bu e-postayı yok sayabilirsiniz. Hiçbir şey değişmedi.",
+      footer: "Bu e-postayı, biri bu adresle sendm8’e giriş yapmak istediği için aldınız.",
+    },
   },
 
   page: {
@@ -271,7 +291,7 @@ export const tr: Messages = {
       body: (v: { email: string }) =>
         `Liste artık ${v.email} adresine ait. Birilerinin kaydolduğu günlerde kısa bir özet alacaksınız. sendm8, listedeki kişilere asla e-posta göndermez.`,
       pitch:
-        "Kimlerin kaydolduğunu görmek, isteyenleri listeden çıkarmak ve listeyi kendi e-posta aracınız için CSV olarak dışa aktarmak için bu e-posta adresiyle giriş yapın. Ücretsizdir ve Google ya da GitHub ile tek tıkla olur.",
+        "Kimlerin kaydolduğunu görmek, isteyenleri listeden çıkarmak ve listeyi kendi e-posta aracınız için CSV olarak dışa aktarmak için bu e-posta adresiyle giriş yapın. Ücretsizdir: Google, GitHub ya da bu adrese gönderdiğimiz bir kodla giriş yapın.",
       signIn: "Listenizi görmek için giriş yapın",
     },
     declined: {
@@ -365,8 +385,23 @@ export const tr: Messages = {
       heading: "Tamamdır. Postanız yolda.",
       body: (v: { email: string }) => `Gönderimler artık ${v.email} adresine gelecek; önce bekleyenler.`,
       pitch:
-        "Bu e-posta adresiyle giriş yaptığınızda form bir hesaba taşınır: tüm mesajlar tek bir yerde, kontrol edebileceğiniz bir spam klasörü ve isterseniz Discord, Slack ya da Telegram bildirimleri. Ücretsizdir ve Google ya da GitHub ile tek tıkla olur.",
+        "Bu e-posta adresiyle giriş yaptığınızda form bir hesaba taşınır: tüm mesajlar tek bir yerde, kontrol edebileceğiniz bir spam klasörü ve isterseniz Discord, Slack ya da Telegram bildirimleri. Ücretsizdir: Google, GitHub ya da bu adrese gönderdiğimiz bir kodla giriş yapın.",
       signIn: "Mesajlarınızı görmek için giriş yapın",
+    },
+    openDashboard: {
+      button: "Panelinizi açın",
+      note: (v: { email: string; minutes: number }) => `Şifresiz olarak ${v.email} hesabıyla giriş yapar. Düğme ${`${v.minutes} dakika`} boyunca çalışır.`,
+      pitch: "Formunuzla birlikte ücretsiz bir panel de gelir: tüm mesajlar tek bir yerde, kontrol edebileceğiniz bir spam klasörü ve isterseniz Discord, Slack ya da Telegram bildirimleri.",
+      listPitch: "Listenizle birlikte ücretsiz bir panel de gelir: kimlerin kaydolduğunu görün, isteyenleri çıkarın ve listeyi kendi e-posta aracınız için CSV olarak dışa aktarın.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `${v.current} olarak giriş yaptınız. ${v.email} adresinin formlarını ve listelerini bu hesaba almak için adresi Ayarlar → E-posta adresleri bölümünden ekleyin.`,
+      attached: (v: { email: string }) => `${v.email} bir sendm8 hesabına ait. O hesaba her zamanki yönteminizle giriş yapın.`,
+      title: "Giriş yap",
+      expiredHeading: "Bu düğmenin süresi doldu.",
+      expiredBody: "Onayladıktan sonra yalnızca birkaç dakika ve bir kez çalışır. Bunun yerine GitHub, Google ya da e-postayla gönderdiğimiz bir kodla giriş yapın.",
+      attachedHeading: "Her zamanki gibi giriş yapın.",
+      signedInHeading: "Başka bir hesapla giriş yapmışsınız.",
+      signIn: "Giriş yap",
     },
     challenge: {
       title: "Kısa bir kontrol",

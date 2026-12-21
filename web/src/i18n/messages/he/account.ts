@@ -11,6 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'כתובות מייל',
     help: 'כתובות שיכולות לקבל התראות. כל כתובת מאשרת קודם במייל.',
+    claimNote: 'טפסים שהוגדרו לכתובת, כמו <code>/f/hello@yourbusiness.com</code>, עוברים לחשבון הזה ברגע שמאמתים כאן את הכתובת.',
     bounced: 'הוחזרה',
     bouncedHint: 'דואר לכתובת הזו הוחזר, או שדווח כספאם, ולכן הפסקנו לשלוח אליה.',
     verified: (v: { date: string | null; login: boolean }) =>
