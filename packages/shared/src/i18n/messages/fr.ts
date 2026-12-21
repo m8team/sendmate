@@ -144,7 +144,7 @@ export const fr: Messages = {
         })} Les autres arrivent regroupés dans un récapitulatif à ${v.hour}.`,
       button: "Se connecter et relever la limite",
       otherAddress:
-        "Impossible de vous connecter avec cette adresse\u{202f}? Connectez-vous avec une autre, puis ajoutez la première dans «\u{202f}Email & BYOK\u{202f}». Dès qu’elle est vérifiée, le formulaire rejoint votre compte.",
+        "Impossible de vous connecter avec cette adresse\u{202f}? Connectez-vous avec n’importe quel compte, puis ajoutez-la dans «\u{202f}Paramètres → Adresses e-mail\u{202f}». Dès qu’elle est vérifiée, le formulaire rejoint votre compte.",
       footer: "Nous envoyons cet e-mail au plus deux fois par formulaire et par mois\u{202f}: une fois à l’approche de la limite, une fois quand elle est atteinte.",
     },
     spam: {

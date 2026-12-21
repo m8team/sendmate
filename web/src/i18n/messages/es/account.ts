@@ -11,6 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'Direcciones de correo',
     help: 'Direcciones que pueden recibir notificaciones. Cada una se confirma primero por correo.',
+    claimNote: 'Los formularios configurados para una dirección, como <code>/f/hello@yourbusiness.com</code>, pasan a esta cuenta en cuanto verificas esa dirección aquí.',
     bounced: 'Rebotada',
     bouncedHint: 'El correo a esta dirección rebotó o se denunció como spam, así que hemos dejado de enviarle.',
     verified: (v: { date: string | null; login: boolean }) =>

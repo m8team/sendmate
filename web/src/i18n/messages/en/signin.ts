@@ -16,6 +16,10 @@ export const signin = {
   zeroSignupTitle: 'Used a form without an account?',
   /** HTML. */
   zeroSignupBody: 'Sign in with the same email and any forms you set up at <code>/f/you@example.com</code> move into your dashboard, submissions and all.',
+  /** Under zeroSignup: the address their forms use isn't one they can sign in with. */
+  otherAddressTitle: 'Can’t sign in with that address?',
+  /** Settings and Email addresses are the names of the dashboard's settings page and its section. */
+  otherAddressBody: 'Sign in with any account, then add the address under Settings → Email addresses. Once it’s verified, forms sent to it move into your account.',
   card: {
     title: 'Sorry we missed you',
     number: 'Card No. 0001',

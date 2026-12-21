@@ -13,6 +13,8 @@ export const signin: AppMessages['signin'] = {
   zeroSignupTitle: 'Vous avez utilisé un formulaire sans compte ?',
   zeroSignupBody:
     'Connectez-vous avec la même adresse e-mail et tous les formulaires créés via <code>/f/you@example.com</code> rejoignent votre tableau de bord, messages compris.',
+  otherAddressTitle: 'Impossible de vous connecter avec cette adresse ?',
+  otherAddressBody: 'Connectez-vous avec n’importe quel compte, puis ajoutez l’adresse dans Paramètres → Adresses e-mail. Dès qu’elle est vérifiée, les formulaires qui y envoient rejoignent votre compte.',
   card: {
     title: 'Avis de passage',
     number: 'Avis n° 0001',

@@ -12,6 +12,8 @@ export const signin: AppMessages['signin'] = {
   basicsBody: 'Tu nombre y tu correo verificado. Nada más. Ni contactos, ni repositorios, ni publicar en tu nombre.',
   zeroSignupTitle: '¿Usaste un formulario sin cuenta?',
   zeroSignupBody: 'Inicia sesión con el mismo correo y los formularios que configuraste en <code>/f/you@example.com</code> pasarán a tu panel, con todos sus envíos.',
+  otherAddressTitle: '¿No puedes iniciar sesión con esa dirección?',
+  otherAddressBody: 'Inicia sesión con cualquier cuenta y añade la dirección en Ajustes → Direcciones de correo. En cuanto esté verificada, los formularios que envían a ella pasan a tu cuenta.',
   card: {
     title: 'Aviso de llegada',
     number: 'Aviso n.º 0001',

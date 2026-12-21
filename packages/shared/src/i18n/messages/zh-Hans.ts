@@ -127,7 +127,7 @@ export const zhHans: Messages = {
         `用 ${v.email} 登录完全免费，一分钟就能搞定（支持 Google 或 GitHub），上限会提高到每月 ${v.accountLimit} 次。您的表单会移入控制台，所有提交一目了然，支持搜索和 CSV 导出，还能推送到 Discord、Slack、Telegram 或 webhook。`,
       instant: (v: { perDay: number; hour: string }) => `没有账户时，每天只发送 ${v.perDay} 封即时邮件，其余的会在 ${v.hour} 合并成一封摘要发出。`,
       button: "登录并解除上限",
-      otherAddress: "无法用这个地址登录？先用其他地址登录，再在“Email & BYOK”中添加这个地址。验证通过后，表单就会移入您的账户。",
+      otherAddress: "无法用这个地址登录？先用任意账户登录，再在“设置”→“邮箱地址”中添加这个地址。验证通过后，表单就会移入您的账户。",
       footer: "每个表单每月最多发送两次此类邮件：一次在接近上限时，一次在达到上限时。",
     },
     spam: {

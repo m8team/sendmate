@@ -127,7 +127,7 @@ export const zhHant: Messages = {
         `使用 ${v.email} 登入完全免費，一分鐘就能搞定（可用 Google 或 GitHub），上限會提高到每月 ${v.accountLimit} 筆。您的表單會移進儀表板，所有回覆一覽無遺，還能搜尋、匯出 CSV，也能傳送到 Discord、Slack、Telegram 或 webhook。`,
       instant: (v: { perDay: number; hour: string }) => `沒有帳號時，每天只會寄出 ${v.perDay} 封即時通知信，其餘的會在 ${v.hour} 彙整成一封摘要寄出。`,
       button: "登入並解除上限",
-      otherAddress: "無法用這個地址登入嗎？先用其他地址登入，再到「Email & BYOK」新增這個地址。驗證完成後，表單就會移進您的帳號。",
+      otherAddress: "無法用這個地址登入嗎？先用任何帳號登入，再到「設定」→「電子郵件地址」新增這個地址。驗證完成後，表單就會移進您的帳號。",
       footer: "每個表單每月最多寄送兩次這類通知：一次在接近上限時，一次在達到上限時。",
     },
     spam: {

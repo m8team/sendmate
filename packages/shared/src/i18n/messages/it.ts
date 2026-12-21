@@ -144,7 +144,7 @@ export const it: Messages = {
         })} Le altre arrivano in un unico riepilogo alle ore ${v.hour}.`,
       button: "Accedi e alza il limite",
       otherAddress:
-        "Non puoi accedere con quell’indirizzo? Accedi con un altro, poi aggiungi quello originale in «Email & BYOK». Appena è verificato, il modulo passa nel tuo account.",
+        "Non puoi accedere con quell’indirizzo? Accedi con un account qualsiasi, poi aggiungilo in «Impostazioni → Indirizzi email». Appena è verificato, il modulo passa nel tuo account.",
       footer: "Inviamo questa email al massimo due volte al mese per modulo: una quando ti avvicini al limite, una quando lo raggiungi.",
     },
     spam: {

@@ -143,7 +143,7 @@ export const de: Messages = {
         })} Alle weiteren kommen gesammelt in einer Zusammenfassung um ${v.hour}.`,
       button: "Anmelden und Limit anheben",
       otherAddress:
-        "Sie können sich mit dieser Adresse nicht anmelden? Melden Sie sich mit einer anderen an und fügen Sie die ursprüngliche dann unter „Email & BYOK“ hinzu. Sobald sie bestätigt ist, zieht das Formular um.",
+        "Sie können sich mit dieser Adresse nicht anmelden? Melden Sie sich mit einem beliebigen Konto an und fügen Sie sie dann unter „Einstellungen → E-Mail-Adressen“ hinzu. Sobald sie bestätigt ist, zieht das Formular um.",
       footer: "Wir senden diese E-Mail höchstens zweimal pro Formular und Monat: einmal kurz vor dem Limit und einmal, wenn es erreicht ist.",
     },
     spam: {

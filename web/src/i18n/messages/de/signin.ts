@@ -12,6 +12,8 @@ export const signin: AppMessages['signin'] = {
   basicsBody: 'Ihren Namen und Ihre bestätigte E-Mail-Adresse. Das war’s. Keine Kontakte, keine Repos, keine Beiträge in Ihrem Namen.',
   zeroSignupTitle: 'Ein Formular ohne Konto genutzt?',
   zeroSignupBody: 'Melden Sie sich mit derselben E-Mail-Adresse an, und alle Formulare, die Sie unter <code>/f/you@example.com</code> eingerichtet haben, ziehen in Ihr Dashboard um – mit allen Einsendungen.',
+  otherAddressTitle: 'Mit dieser Adresse klappt die Anmeldung nicht?',
+  otherAddressBody: 'Melden Sie sich mit einem beliebigen Konto an und fügen Sie die Adresse dann unter Einstellungen → E-Mail-Adressen hinzu. Sobald sie bestätigt ist, ziehen die Formulare, die an sie senden, in Ihr Konto um.',
   card: {
     title: 'Leider nicht angetroffen',
     number: 'Karte Nr. 0001',

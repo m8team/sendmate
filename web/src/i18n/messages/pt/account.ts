@@ -13,6 +13,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'Endereços de e-mail',
     help: 'Endereços que podem receber notificações. Cada um é confirmado por e-mail antes.',
+    claimNote: 'Formulários configurados para um endereço, como <code>/f/hello@yourbusiness.com</code>, passam para esta conta assim que você verifica esse endereço aqui.',
     bounced: 'Devolvido',
     bouncedHint: 'Os e-mails para este endereço voltaram ou foram denunciados como spam, então paramos de enviar para ele.',
     verified: (v: { date: string | null; login: boolean }) =>

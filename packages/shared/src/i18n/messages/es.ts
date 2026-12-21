@@ -137,7 +137,7 @@ export const es: Messages = {
         }),
       button: "Iniciar sesión y quitar el límite",
       otherAddress:
-        "¿No puedes iniciar sesión con esa dirección? Entra con otra y añádela en Email & BYOK. En cuanto esté verificada, el formulario pasará a tu cuenta.",
+        "¿No puedes iniciar sesión con esa dirección? Entra con cualquier cuenta y añádela en Ajustes → Direcciones de correo. En cuanto esté verificada, el formulario pasará a tu cuenta.",
       footer: "Te escribimos como máximo dos veces al mes por formulario: una cuando se acerca al límite y otra cuando lo alcanza.",
     },
     spam: {

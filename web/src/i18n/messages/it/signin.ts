@@ -12,6 +12,8 @@ export const signin: AppMessages['signin'] = {
   basicsBody: 'Il tuo nome e la tua email verificata. Nient’altro. Niente contatti, niente repository, niente post a tuo nome.',
   zeroSignupTitle: 'Hai usato un modulo senza account?',
   zeroSignupBody: 'Accedi con la stessa email e i moduli configurati su <code>/f/you@example.com</code> passano nella tua dashboard, messaggi compresi.',
+  otherAddressTitle: 'Non riesci ad accedere con quell’indirizzo?',
+  otherAddressBody: 'Accedi con un account qualsiasi, poi aggiungi l’indirizzo in Impostazioni → Indirizzi email. Appena è verificato, i moduli che inviano lì passano nel tuo account.',
   card: {
     title: 'Avviso di giacenza',
     number: 'Avviso n. 0001',

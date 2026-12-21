@@ -11,6 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'Adresses e-mail',
     help: 'Les adresses qui peuvent recevoir des notifications. Chacune doit d’abord être confirmée par e-mail.',
+    claimNote: 'Les formulaires configurés pour une adresse, comme <code>/f/hello@yourbusiness.com</code>, rejoignent ce compte dès que vous vérifiez cette adresse ici.',
     bounced: 'Rejetée',
     bouncedHint: 'Les e-mails envoyés à cette adresse ont été rejetés, ou signalés comme spam : nous avons donc arrêté d’y écrire.',
     verified: (v: { date: string | null; login: boolean }) =>

@@ -136,7 +136,7 @@ export const pt: Messages = {
         }),
       button: "Entrar e tirar o limite",
       otherAddress:
-        "Não consegue entrar com esse endereço? Entre com outro e adicione este em Email & BYOK. Assim que ele for verificado, o formulário passa para a sua conta.",
+        "Não consegue entrar com esse endereço? Entre com qualquer conta e adicione-o em Configurações → Endereços de e-mail. Assim que ele for verificado, o formulário passa para a sua conta.",
       footer: "Mandamos este aviso no máximo duas vezes por mês para cada formulário: uma perto do limite e outra quando ele é atingido.",
     },
     spam: {

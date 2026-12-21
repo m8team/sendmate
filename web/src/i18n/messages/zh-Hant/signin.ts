@@ -12,6 +12,8 @@ export const signin: AppMessages['signin'] = {
   basicsBody: '您的名字和已驗證的電子郵件地址，就這樣。不讀聯絡人、不碰程式庫，也不會代您發文。',
   zeroSignupTitle: '曾在沒有帳號時使用過表單？',
   zeroSignupBody: '用同一個電子郵件地址登入，您在 <code>/f/you@example.com</code> 建立的表單就會連同所有回覆一起移進您的儀表板。',
+  otherAddressTitle: '無法用這個地址登入嗎？',
+  otherAddressBody: '用任何帳號登入，再到「設定」→「電子郵件地址」新增這個地址。驗證完成後，寄往它的表單就會移進您的帳號。',
   card: {
     title: '郵件招領通知',
     number: '通知單號 0001',

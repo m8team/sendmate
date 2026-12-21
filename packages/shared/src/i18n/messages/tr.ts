@@ -134,7 +134,7 @@ export const tr: Messages = {
         `Hesap olmadan günde yalnızca ${v.perDay} anlık e-posta gönderilir. Geri kalanı tek bir özet halinde gelir (saat ${v.hour}).`,
       button: "Giriş yap ve limiti kaldır",
       otherAddress:
-        "O adresle giriş yapamıyor musunuz? Başka bir adresle giriş yapın, ardından bu adresi Email & BYOK bölümünden ekleyin. Adres doğrulanınca form hesabınıza taşınır.",
+        "O adresle giriş yapamıyor musunuz? Herhangi bir hesapla giriş yapın, ardından bu adresi Ayarlar → E-posta adresleri bölümünden ekleyin. Adres doğrulanınca form hesabınıza taşınır.",
       footer: "Bu e-postayı her form için ayda en fazla iki kez göndeririz: biri limite yaklaşıldığında, biri limit dolduğunda.",
     },
     spam: {

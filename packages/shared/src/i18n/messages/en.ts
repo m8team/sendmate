@@ -142,7 +142,7 @@ export const en = {
         `Signing in with ${v.email} is free, takes a minute (Google or GitHub), and lifts the limit to ${v.accountLimit} a month. Your form moves into a dashboard with all its submissions, search and CSV export, and can post to Discord, Slack, Telegram or a webhook too.`,
       instant: (v: { perDay: number; hour: string }) => `Without an account, only ${v.perDay} instant emails go out a day. The rest arrive in one digest at ${v.hour}.`,
       button: "Sign in and lift the limit",
-      otherAddress: "Can't sign in with that address? Sign in with another, then add it under Email & BYOK. Once it's verified, the form moves in.",
+      otherAddress: "Can't sign in with that address? Sign in with any account, then add it under Settings → Email addresses. Once it's verified, the form moves in.",
       footer: "We send this at most twice per form per month: once near the limit, once at it.",
     },
     spam: {

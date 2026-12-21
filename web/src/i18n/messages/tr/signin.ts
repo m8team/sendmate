@@ -12,6 +12,8 @@ export const signin: AppMessages['signin'] = {
   basicsBody: 'Adınız ve doğrulanmış e-postanız. Hepsi bu. Kişileriniz, depolarınız ya da sizin adınıza paylaşım yok.',
   zeroSignupTitle: 'Bir formu hesapsız mı kullandınız?',
   zeroSignupBody: 'Aynı e-postayla giriş yapın; <code>/f/you@example.com</code> adresiyle kurduğunuz formlar tüm gönderimleriyle birlikte panelinize taşınır.',
+  otherAddressTitle: 'O adresle giriş yapamıyor musunuz?',
+  otherAddressBody: 'Herhangi bir hesapla giriş yapın, ardından adresi Ayarlar → E-posta adresleri bölümünden ekleyin. Adres doğrulanınca, ona gönderen formlar hesabınıza taşınır.',
   card: {
     title: 'Sizi bulamadık',
     number: 'İhbarname No. 0001',

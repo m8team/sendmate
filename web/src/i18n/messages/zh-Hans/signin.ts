@@ -12,6 +12,8 @@ export const signin: AppMessages['signin'] = {
   basicsBody: '您的名字和已验证的邮箱，仅此而已。不读通讯录，不碰代码仓库，也不会以您的名义发布任何内容。',
   zeroSignupTitle: '没注册账户就用过表单？',
   zeroSignupBody: '用同一个邮箱登录，您在 <code>/f/you@example.com</code> 设置的表单就会连同所有提交一起移入您的控制台。',
+  otherAddressTitle: '无法用这个地址登录？',
+  otherAddressBody: '用任意账户登录，然后在“设置”→“邮箱地址”中添加这个地址。验证通过后，发往它的表单就会移入您的账户。',
   card: {
     title: '投递未果通知单',
     number: '单号 0001',

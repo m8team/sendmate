@@ -11,6 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'عناوين البريد الإلكتروني',
     help: 'العناوين التي يمكنها استقبال الإشعارات. يؤكد كل عنوان عبر البريد أولًا.',
+    claimNote: 'النماذج المُعدّة لعنوان ما، مثل <code>/f/hello@yourbusiness.com</code>، تنتقل إلى هذا الحساب بمجرد أن تتحقق من ذلك العنوان هنا.',
     bounced: 'مرتدّ',
     bouncedHint: 'ارتدّ البريد المرسل إلى هذا العنوان، أو أُبلغ عنه كبريد عشوائي، لذا توقفنا عن الإرسال إليه.',
     verified: (v: { date: string | null; login: boolean }) =>
