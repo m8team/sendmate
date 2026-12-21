@@ -3,6 +3,7 @@ import { waitUntil } from "cloudflare:workers";
 import { eq, lt, sql } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
+import { withoutD1Retry } from "../db/retry";
 import { errorGroups } from "../db/schema";
 import { claimCounter } from "../email/budget";
 import { sha256Hex } from "../lib/crypto";
@@ -206,8 +207,12 @@ function alertUnrecorded(env: ErrorEnv, report: ErrorReport, failure: unknown, n
 /**
  * Records an occurrence and alerts when it's worth a look. Never throws.
  * Returns the group id, or null if it wasn't recorded (daily cap, or D1 unavailable).
+ * Its queries aren't retried (db/retry.ts): an error worth recording often comes from a query that has just
+ * run out of retries, and trying the same database again would only add to its load and hold up the alert.
+ * The alert without the database (alertUnrecorded) is the answer then.
  */
 export async function recordError(env: ErrorEnv, report: ErrorReport, now = Date.now()): Promise<string | null> {
+  env = withoutD1Retry(env);
   const clean: ErrorReport = {
     source: report.source,
     name: plain(report.name || "Error", 100),

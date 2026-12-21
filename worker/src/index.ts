@@ -5,6 +5,7 @@ import { getAuth } from "./auth";
 import { ApiError } from "./lib/api-error";
 import { securityHeaders, withSecurityHeaders } from "./lib/security-headers";
 import { captureError, scrubPath } from "./ops/errors";
+import { inD1Invocation, withD1Retry } from "./db/retry";
 import { renderPage, stamp } from "./pages/layout";
 import { apiRoutes } from "./routes/api";
 import { appShellRoutes, listShellRoutes, listsPage } from "./routes/app-shell";
@@ -95,25 +96,31 @@ app.onError((error, c) => {
   return c.json({ error: { code: "internal_error", message: "Something went wrong." } }, 500);
 });
 
+// Every query a request or scheduled run makes, through Drizzle or not, goes through a DB that retries D1's
+// transient failures (db/retry.ts), with a small allowance of retries for the whole invocation.
 export default {
-  async fetch(request, env, ctx) {
-    try {
-      await ensureAppUrl(env, request, ctx);
-      return await app.fetch(request, env, ctx);
-    } catch (error) {
-      // Hono's onError covers routes; this catches anything outside them.
-      ctx.waitUntil(captureError(env, error, { where: "fetch", method: request.method, path: scrubPath(request.url) }));
-      return withSecurityHeaders(new Response("Something went wrong.", { status: 500 }));
-    }
-  },
-  async scheduled(controller, env) {
-    try {
-      await ensureAppUrl(env);
-      await handleScheduled(controller, env);
-    } catch (error) {
-      await captureError(env, error, { where: "scheduled job", cron: controller.cron });
-      // Rethrow so Cloudflare still marks the run as failed.
-      throw error;
-    }
-  },
+  fetch: (request, platformEnv, ctx) =>
+    inD1Invocation(async () => {
+      const env = withD1Retry(platformEnv);
+      try {
+        await ensureAppUrl(env, request, ctx);
+        return await app.fetch(request, env, ctx);
+      } catch (error) {
+        // Hono's onError covers routes; this catches anything outside them.
+        ctx.waitUntil(captureError(env, error, { where: "fetch", method: request.method, path: scrubPath(request.url) }));
+        return withSecurityHeaders(new Response("Something went wrong.", { status: 500 }));
+      }
+    }),
+  scheduled: (controller, platformEnv) =>
+    inD1Invocation(async () => {
+      const env = withD1Retry(platformEnv);
+      try {
+        await ensureAppUrl(env);
+        await handleScheduled(controller, env);
+      } catch (error) {
+        await captureError(env, error, { where: "scheduled job", cron: controller.cron });
+        // Rethrow so Cloudflare still marks the run as failed.
+        throw error;
+      }
+    }),
 } satisfies ExportedHandler<Env>;
