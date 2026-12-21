@@ -58,6 +58,12 @@ const LABELS: Record<keyof FeedbackPayload, string> = {
   browser: f.fields.browser,
 };
 
+/**
+ * The address inside a right-to-left sentence keeps its own direction (Unicode first-strong isolate), so
+ * the full stop after it stays at the end of the sentence instead of jumping in front of the address.
+ */
+const isolate = (text: string) => `\u2068${text}\u2069`;
+
 const replyTo = computed(() => (includeEmail.value && email.value ? email.value : null));
 const payload = computed(() =>
   feedbackPayload({
@@ -155,7 +161,7 @@ onBeforeUnmount(() => document.removeEventListener('astro:before-swap', beforeSw
         </header>
         <div ref="thanks" role="status" class="fb-done" tabindex="-1">
           <p class="fb-thanks"><Icon name="check" :size="16" /> {{ f.sent }}</p>
-          <p v-if="sentTo" class="fb-sub">{{ f.replyTo({ email: sentTo }) }}</p>
+          <p v-if="sentTo" class="fb-sub">{{ f.replyTo({ email: isolate(sentTo) }) }}</p>
         </div>
         <footer class="fb-actions">
           <button type="button" class="btn btn-ghost btn-sm" @click="another">{{ f.another }}</button>
@@ -200,7 +206,7 @@ onBeforeUnmount(() => document.removeEventListener('astro:before-swap', beforeSw
             <input v-model="includeEmail" type="checkbox" class="check" aria-describedby="fb-reply-note" />
             <span>{{ f.replyLabel }}</span>
           </label>
-          <p id="fb-reply-note" class="field-hint">{{ includeEmail ? f.replyTo({ email }) : f.noReply }}</p>
+          <p id="fb-reply-note" class="field-hint">{{ includeEmail ? f.replyTo({ email: isolate(email) }) : f.noReply }}</p>
         </div>
 
         <details class="fb-sent">
