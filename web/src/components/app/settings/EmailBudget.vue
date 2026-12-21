@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../../ui/Icon.vue';
+import NeedMore from '../shell/NeedMore.vue';
 import { useFormSettings } from './useFormSettings';
 import { t } from '../../../i18n';
 
@@ -46,6 +47,7 @@ const { used, emailLimit, byok, simulating, pct, overCap, digestAt, toggleCapPre
           {{ simulating ? t.settings.budget.showReal : t.settings.budget.preview }}
         </button>
       </div>
+      <p class="budget-more"><NeedMore /></p>
     </template>
     <p v-if="emailSettings?.byok.configured && !emailSettings.byok.healthy" class="notice notice-signal">
       <span class="notice-icon"><Icon name="alert" :size="18" /></span>
@@ -64,6 +66,9 @@ const { used, emailLimit, byok, simulating, pct, overCap, digestAt, toggleCapPre
 }
 .budget-notice {
   margin-top: var(--s-2);
+}
+.budget-more {
+  font-size: var(--fs-xs);
 }
 .budget-foot {
   display: flex;

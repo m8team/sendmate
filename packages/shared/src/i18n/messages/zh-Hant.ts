@@ -162,6 +162,13 @@ export const zhHant: Messages = {
       button: "查看它的垃圾訊息匣",
       footer: "這封郵件每月最多寄送一次。",
     },
+    needMore: {
+      ask: "需要更多？",
+      tell: "告訴我們您需要什麼，以及願意為此付多少錢",
+      subject: "需要更多 sendm8 額度",
+      need: "您需要什麼？",
+      pay: "您願意為此付多少錢？",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `您的 sendm8 檔案儲存空間：已用 ${v.used}，共 ${v.limit}`,
       tag: "儲存空間",

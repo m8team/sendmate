@@ -19,6 +19,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'エンドポイント',
     emptyTitle: 'フォームはまだありません',
     emptyBody: 'フォームを作成してエンドポイントを取得し、サイトのフォームの送信先に指定してください。',
+    monthlyLimit: (v: { limit: string }) => `各フォームが受け付ける送信は月${v.limit}件までです。`,
     listsElsewhere: 'リストは「リスト」にあります',
   },
 

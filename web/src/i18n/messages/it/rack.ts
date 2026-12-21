@@ -20,6 +20,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'Endpoint',
     emptyTitle: 'Ancora nessun modulo',
     emptyBody: 'Crea un modulo per avere un endpoint, poi collegaci il modulo del tuo sito.',
+    monthlyLimit: (v: { limit: string }) => `Ogni modulo accetta ${v.limit} messaggi al mese.`,
     listsElsewhere: 'Le tue liste sono in Liste',
   },
 

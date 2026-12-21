@@ -88,8 +88,19 @@ describe('feedbackPayload', () => {
     expect(payload.message).toBe('Webhooks for lists, please.');
   });
 
+  it('posts "Need more?" with what they need and what they’d pay', () => {
+    const payload = feedbackPayload(draft({ kind: 'more', message: ' 5,000 submissions a month ', wouldPay: ' £5 a month ' }));
+    expect(payload).toMatchObject({ kind: 'more', message: '5,000 submissions a month', would_pay: '£5 a month', _subject: 'Need more' });
+  });
+
+  it('leaves out what they’d pay when it’s empty, or wasn’t asked', () => {
+    expect(feedbackPayload(draft({ kind: 'more', wouldPay: '  ' }))).not.toHaveProperty('would_pay');
+    expect(feedbackPayload(draft({ kind: 'more' }))).not.toHaveProperty('would_pay');
+    expect(feedbackPayload(draft({ kind: 'bug', wouldPay: '£5' }))).not.toHaveProperty('would_pay');
+  });
+
   it('leaves the reply address out entirely when they send without it', () => {
-    for (const kind of ['bug', 'feature'] as const) {
+    for (const kind of ['bug', 'feature', 'more'] as const) {
       const payload = feedbackPayload(draft({ kind, replyTo: null }));
       expect('_replyto' in payload).toBe(false);
       expect(JSON.stringify(payload)).not.toContain('kim@example.com');
@@ -98,9 +109,9 @@ describe('feedbackPayload', () => {
 
   it('holds nothing beyond the fields the dialog lists', () => {
     // FeedbackDialog.vue labels exactly these (its LABELS is typed by FeedbackPayload's keys).
-    const shown: (keyof FeedbackPayload)[] = ['kind', 'message', '_subject', '_replyto', 'page', 'language', 'browser'];
+    const shown: (keyof FeedbackPayload)[] = ['kind', 'message', 'would_pay', '_subject', '_replyto', 'page', 'language', 'browser'];
     const extra = { ...draft(), formId: 'k3x9q2m7ab', token: 'secret', submissions: [{ a: 1 }] } as FeedbackDraft;
-    for (const d of [extra, draft({ replyTo: null }), draft({ kind: 'feature' })]) {
+    for (const d of [extra, draft({ replyTo: null }), draft({ kind: 'feature' }), draft({ kind: 'more', wouldPay: '£5' })]) {
       const payload = feedbackPayload(d);
       expect(Object.keys(payload).every((k) => shown.includes(k as keyof FeedbackPayload))).toBe(true);
       expect(Object.values(payload).every((v) => typeof v === 'string')).toBe(true);

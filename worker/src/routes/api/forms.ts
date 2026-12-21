@@ -87,17 +87,19 @@ export async function loadOwnedForm(db: Db, userId: string, formId: string): Pro
 
 async function formStats(db: Db, formIds: string[], now: number) {
   if (formIds.length === 0) return { usage: new Map<string, number>(), last: new Map<string, number>() };
+  // One bound value however many forms there are: D1 allows 100 a query, and an account can hold 100 forms.
+  const ids = sql`(SELECT value FROM json_each(${JSON.stringify(formIds)}))`;
   const [usageRows, lastRows] = await db.batch([
     db
       .select({ formId: usageDaily.scopeId, total: sql<number>`sum(${usageDaily.submissions})` })
       .from(usageDaily)
-      .where(and(eq(usageDaily.scope, "form"), inArray(usageDaily.scopeId, formIds), gte(usageDaily.day, monthStartKey(now))))
+      .where(and(eq(usageDaily.scope, "form"), inArray(usageDaily.scopeId, ids), gte(usageDaily.day, monthStartKey(now))))
       .groupBy(usageDaily.scopeId),
     // max(id) is an index-only lookup; the ULID encodes the timestamp.
     db
       .select({ formId: submissions.formId, lastId: max(submissions.id) })
       .from(submissions)
-      .where(inArray(submissions.formId, formIds))
+      .where(inArray(submissions.formId, ids))
       .groupBy(submissions.formId),
   ]);
   return {

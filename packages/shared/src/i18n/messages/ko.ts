@@ -164,6 +164,13 @@ export const ko: Messages = {
       button: "스팸함 확인하기",
       footer: "이 메일은 한 달에 한 번까지만 보내요.",
     },
+    needMore: {
+      ask: "더 필요하세요?",
+      tell: "무엇이 필요한지, 얼마까지 낼 의향이 있는지 알려 주세요",
+      subject: "sendm8 한도가 더 필요해요",
+      need: "무엇이 필요하세요?",
+      pay: "얼마까지 낼 의향이 있으세요?",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `sendm8 파일 저장 공간: ${v.limit} 중 ${v.used} 사용`,
       tag: "저장 공간",
