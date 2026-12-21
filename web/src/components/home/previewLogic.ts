@@ -1,8 +1,9 @@
 /**
- * Pure logic behind the homepage's live previews: the endpoint line that follows
- * the visitor's email, and what each channel receives for a submission. Formats mirror
- * the Worker's real output (worker/src/email/templates.ts, worker/src/channels/*,
- * docs/webhooks.md), so keep them in step if those change.
+ * Logic behind the homepage's live previews: the endpoint line that follows the visitor's
+ * email (and the placeholder address in the page's other code), and what each channel
+ * receives for a submission. Formats mirror the Worker's real output
+ * (worker/src/email/templates.ts, worker/src/channels/*, docs/webhooks.md), so keep them
+ * in step if those change.
  */
 
 import type { WebhookPayload } from '@sendm8/shared';
@@ -34,6 +35,37 @@ export function addressFor(input: string): string {
 export const endpointFor = (base: string, input: string) => `${base}${addressFor(input)}`;
 
 export const snippetFor = (base: string, input: string) => `<form action="${endpointFor(base, input)}" method="POST">`;
+
+/**
+ * Wraps each `placeholder` in the text under `roots` in a span of its own and returns the spans, so the
+ * page can swap in what the visitor types. Highlighted code splits text into many spans, but an address
+ * sits inside one string token, so matching text node by text node finds every copy.
+ */
+export function markPlaceholders(roots: Iterable<Node>, placeholder: string): HTMLElement[] {
+  const marks: HTMLElement[] = [];
+  for (const root of roots) {
+    const doc = root.ownerDocument ?? (root as Document);
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes: Text[] = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.nodeValue?.includes(placeholder)) nodes.push(n as Text);
+    for (const node of nodes) {
+      const parts = node.nodeValue!.split(placeholder);
+      const pieces: Node[] = [];
+      parts.forEach((part, i) => {
+        if (i > 0) {
+          const mark = doc.createElement('span');
+          mark.dataset.rdAddress = '';
+          mark.textContent = placeholder;
+          marks.push(mark);
+          pieces.push(mark);
+        }
+        if (part) pieces.push(doc.createTextNode(part));
+      });
+      node.replaceWith(...pieces);
+    }
+  }
+  return marks;
+}
 
 /** Fields as the Worker stores them: in form order, empty ones kept so the preview never jumps. */
 export function rowsFor(f: Fields): Row[] {

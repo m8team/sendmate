@@ -44,7 +44,17 @@ const softwareLd = {
 </Marketing>
 
 <script>
-  import { addressFor, endpointFor, isEmail, replyToFor, snippetFor, webhookBody, type Fields } from '../components/home/previewLogic';
+  import {
+    PLACEHOLDER_EMAIL,
+    addressFor,
+    endpointFor,
+    isEmail,
+    markPlaceholders,
+    replyToFor,
+    snippetFor,
+    webhookBody,
+    type Fields,
+  } from '../components/home/previewLogic';
   import { site } from '../config/site';
 
   const base = site.endpointBase;
@@ -52,12 +62,20 @@ const softwareLd = {
 
   // ---- The endpoint line: what they type flows into the snippet, every copy button and the email's To. ----
   const input = document.querySelector<HTMLInputElement>('#rd-email');
+  // The placeholder address in the page's other code (the setup tabs, the waitlist, the footer), so the
+  // bigger snippets someone copies post to them too, not to you@example.com.
+  const addresses = markPlaceholders(document.querySelectorAll('main pre, footer code'), PLACEHOLDER_EMAIL);
+  const copies = $all<HTMLElement>('[data-copy]')
+    .filter((b) => !b.hasAttribute('data-rd-copy') && b.dataset.copy?.includes(PLACEHOLDER_EMAIL))
+    .map((b) => ({ b, template: b.dataset.copy! }));
   function syncEndpoint() {
     const value = input?.value ?? '';
     const snippet = snippetFor(base, value);
     for (const b of $all<HTMLElement>('[data-rd-copy]')) b.dataset.copy = snippet;
     for (const el of $all<HTMLElement>('[data-rd-endpoint-text]')) el.textContent = snippet;
     for (const el of $all<HTMLElement>('[data-rd-to]')) el.textContent = addressFor(value);
+    for (const el of addresses) el.textContent = addressFor(value);
+    for (const { b, template } of copies) b.dataset.copy = template.replaceAll(PLACEHOLDER_EMAIL, addressFor(value));
     if (input) {
       input.style.width = `calc(${Math.max(8, addressFor(value).length)}ch + 2px)`;
       input.setAttribute('aria-invalid', value.trim() !== '' && !isEmail(value) ? 'true' : 'false');
