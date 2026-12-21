@@ -56,8 +56,7 @@ export const rack: AppMessages['rack'] = {
     thanks: 'شكرًا، هذا يفيدنا.',
     choices: {
       search: 'محرك بحث',
-      ai_assistant: 'مساعد ذكاء اصطناعي (ChatGPT، Claude…)',
-      ai_builder: 'أداة لبناء المواقع أو التطبيقات بالذكاء الاصطناعي (Lovable، Bolt…)',
+      ai_tool: 'أداة ذكاء اصطناعي (ChatGPT، Claude، Lovable…)',
       github: 'GitHub',
       social: 'وسائل التواصل الاجتماعي',
       friend: 'صديق أو زميل',

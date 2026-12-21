@@ -26,6 +26,7 @@ const n = (value: number) => value.toLocaleString("en-GB");
 const shares = computed(() =>
   growth.value ? sourceShares(growth.value.sources) : [],
 );
+const aiSplit = computed(() => shares.value.find((s) => s.split)?.split ?? null);
 const skipped = computed(
   () => growth.value?.sources.find((s) => s.source === "skipped")?.count ?? 0,
 );
@@ -72,6 +73,9 @@ onMounted(load);
               <span class="mono tabular gr-count">{{ s.count }}</span>
             </li>
           </ul>
+          <p v-if="aiSplit" class="gr-note">
+            AI tool: {{ aiSplit.tool }} as one answer, {{ aiSplit.assistant }} as “AI assistant” and {{ aiSplit.builder }} as “AI site or app builder” (the two choices offered before).
+          </p>
           <p v-if="skipped" class="gr-note">
             {{ skipped }} skipped the question.
           </p>

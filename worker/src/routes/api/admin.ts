@@ -63,6 +63,7 @@ adminRoutes.get("/growth", async (c) => {
               (SELECT count(*) FROM forms WHERE kind = 'form') AS forms, (SELECT count(*) FROM forms WHERE kind = 'form' AND created_at >= ?1) AS formsLast7d,
               (SELECT count(*) FROM forms WHERE kind = 'list') AS lists, (SELECT count(*) FROM forms WHERE kind = 'list' AND created_at >= ?1) AS listsLast7d`,
     ).bind(week),
+    // Answers as stored; the panel counts the legacy AI answers with ai_tool and shows the split.
     c.env.DB.prepare(`SELECT heard_from AS source, count(*) AS count FROM user_settings WHERE heard_from IS NOT NULL GROUP BY heard_from ORDER BY count DESC`),
     c.env.DB.prepare(
       `SELECT s.form_id AS formId, s.created_at AS createdAt, json_extract(s.meta, '$.referrer') AS referrer,
@@ -74,7 +75,7 @@ adminRoutes.get("/growth", async (c) => {
     ).bind(month),
     c.env.DB.prepare(
       `SELECT lower(trim(heard_from_detail)) AS name, count(*) AS count FROM user_settings
-       WHERE heard_from IN ('ai_assistant', 'ai_builder') AND trim(coalesce(heard_from_detail, '')) != ''
+       WHERE heard_from IN ('ai_tool', 'ai_assistant', 'ai_builder') AND trim(coalesce(heard_from_detail, '')) != ''
        GROUP BY 1 ORDER BY count DESC LIMIT 20`,
     ),
     // ULIDs sort by time, so an id range reads the primary key instead of scanning every submission.

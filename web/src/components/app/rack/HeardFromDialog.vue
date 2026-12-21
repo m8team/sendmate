@@ -18,6 +18,8 @@ const emit = defineEmits<{ done: [answer: HeardFrom | 'skipped'] }>();
 
 const dialog = ref<HTMLDialogElement | null>(null);
 const choice = ref<HeardFrom | null>(null);
+/** The names to tap, for the AI answer only. */
+const names = (c: HeardFrom) => (c === 'ai_tool' ? AI_NAMES : null);
 const detail = ref('');
 const busy = ref(false);
 const error = ref('');
@@ -80,10 +82,10 @@ function onBackdrop(e: MouseEvent) {
           </label>
         </fieldset>
 
-        <fieldset v-if="choice && AI_NAMES[choice]" class="hf-names">
+        <fieldset v-if="choice && names(choice)" class="hf-names">
           <legend class="field-label">{{ t.rack.heardFrom.whichOne }} <span class="muted">{{ t.rack.heardFrom.optional }}</span></legend>
           <button
-            v-for="name in AI_NAMES[choice]"
+            v-for="name in names(choice)"
             :key="name"
             type="button"
             class="btn btn-ghost btn-xs hf-name"
@@ -95,13 +97,13 @@ function onBackdrop(e: MouseEvent) {
         </fieldset>
 
         <div v-if="choice" class="field hf-detail">
-          <label class="field-label" for="hf-detail">{{ AI_NAMES[choice] ? t.rack.heardFrom.orTypeAnother : t.rack.heardFrom.anythingToAdd }} <span class="muted">{{ t.rack.heardFrom.optional }}</span></label>
+          <label class="field-label" for="hf-detail">{{ names(choice) ? t.rack.heardFrom.orTypeAnother : t.rack.heardFrom.anythingToAdd }} <span class="muted">{{ t.rack.heardFrom.optional }}</span></label>
           <input
             id="hf-detail"
             v-model="detail"
             class="input"
             :maxlength="HEARD_FROM_DETAIL_MAX"
-            :placeholder="choice === 'friend' ? t.rack.heardFrom.placeholderFriend : AI_NAMES[choice] ? t.rack.heardFrom.placeholderAi : t.rack.heardFrom.placeholderOther"
+            :placeholder="choice === 'friend' ? t.rack.heardFrom.placeholderFriend : names(choice) ? t.rack.heardFrom.placeholderAi : t.rack.heardFrom.placeholderOther"
           />
         </div>
 

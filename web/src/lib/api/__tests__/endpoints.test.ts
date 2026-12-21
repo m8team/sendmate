@@ -71,7 +71,7 @@ const cases: Case[] = [
   ['adminUsage', () => api.adminUsage(), 'GET', '/api/admin/usage'],
   ['adminGrowth', () => api.adminGrowth(), 'GET', '/api/admin/growth'],
   ['adminPulse', () => api.adminPulse(7), 'GET', '/api/admin/pulse?days=7'],
-  ['heardFrom', () => api.heardFrom('ai_assistant', '  Claude  '), 'PUT', '/api/settings/heard-from', { source: 'ai_assistant', detail: 'Claude' }],
+  ['heardFrom', () => api.heardFrom('ai_tool', '  Claude  '), 'PUT', '/api/settings/heard-from', { source: 'ai_tool', detail: 'Claude' }],
   ['heardFrom without detail', () => api.heardFrom('github', '   '), 'PUT', '/api/settings/heard-from', { source: 'github' }],
   ['heardFrom skipped', () => api.heardFrom('skipped', 'ignored'), 'PUT', '/api/settings/heard-from', { source: 'skipped' }],
   ['adminErrors', () => api.adminErrors(), 'GET', '/api/admin/errors'],

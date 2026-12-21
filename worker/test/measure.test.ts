@@ -135,7 +135,10 @@ describe("_via", () => {
         createdAt: Date.now(),
       });
     const named = await createUser({ email: `named-${crypto.randomUUID()}@growth.test` });
+    // A stored legacy answer and a new one: both are AI answers, so both names count.
     await db().insert(userSettings).values({ userId: named.id, heardFrom: "ai_builder", heardFromDetail: "WorkBuddy", heardFromAt: Date.now() });
+    const muse = await createUser({ email: `muse-${crypto.randomUUID()}@growth.test` });
+    await db().insert(userSettings).values({ userId: muse.id, heardFrom: "ai_tool", heardFromDetail: "Muse", heardFromAt: Date.now() });
     await recordMcpCall(env.DB, { method: "tools/call", params: { name: "get_docs", _meta: { "io.modelcontextprotocol/clientInfo": { name: "growth-test" } } }, userAgent: "node" });
     await recordMcpCall(env.DB, { method: "tools/list", params: {}, userAgent: "SentinelOracle/0.1 (liveness-only)" });
 
@@ -143,7 +146,7 @@ describe("_via", () => {
     expect(res.status).toBe(200);
     const data = res.body.data;
     expect(data.via).toEqual(expect.arrayContaining([{ via, forms: 1, submissions: 1 }]));
-    expect(data.aiNamed).toEqual(expect.arrayContaining([expect.objectContaining({ name: "workbuddy" })]));
+    expect(data.aiNamed).toEqual(expect.arrayContaining([expect.objectContaining({ name: "workbuddy" }), expect.objectContaining({ name: "muse" })]));
     expect(data.mcp.calls).toBeGreaterThanOrEqual(1);
     expect(data.mcp.botCalls).toBeGreaterThanOrEqual(1);
     expect(data.mcp.clients).toEqual(expect.arrayContaining([expect.objectContaining({ client: "growth-test", event: "tools/call:get_docs" })]));
@@ -151,7 +154,7 @@ describe("_via", () => {
 
   it("accepts the new survey answer", async () => {
     const { headers } = await signIn();
-    const res = await api("/settings/heard-from", { method: "PUT", headers, body: { source: "ai_builder", detail: "Lovable" } });
+    const res = await api("/settings/heard-from", { method: "PUT", headers, body: { source: "ai_tool", detail: "Lovable" } });
     expect(res.status).toBe(200);
   });
 });

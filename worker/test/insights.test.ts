@@ -28,13 +28,13 @@ describe("how did you hear about sendm8?", () => {
     const { headers, userId } = await signIn();
     expect((await api<{ data: MeDto }>("/me", { headers })).body.data.heardFrom).toBeNull();
 
-    const res = await api("/settings/heard-from", { method: "PUT", headers, body: { source: "ai_assistant", detail: "  Claude suggested it  " } });
+    const res = await api("/settings/heard-from", { method: "PUT", headers, body: { source: "ai_tool", detail: "  Claude suggested it  " } });
     expect(res.status).toBe(200);
-    expect((await api<{ data: MeDto }>("/me", { headers })).body.data.heardFrom).toBe("ai_assistant");
-    expect(await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get()).toMatchObject({ heardFrom: "ai_assistant", heardFromDetail: "Claude suggested it" });
+    expect((await api<{ data: MeDto }>("/me", { headers })).body.data.heardFrom).toBe("ai_tool");
+    expect(await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get()).toMatchObject({ heardFrom: "ai_tool", heardFromDetail: "Claude suggested it" });
 
     const alert = await waitFor(async () =>
-      http.to("alerts.example.com").map((r) => r.body as { embeds: { title: string; description?: string }[] }).find((b) => b.embeds[0]!.title.includes("found sendm8 via ai assistant")),
+      http.to("alerts.example.com").map((r) => r.body as { embeds: { title: string; description?: string }[] }).find((b) => b.embeds[0]!.title.includes("found sendm8 via an ai tool")),
     );
     expect(alert.embeds[0]!.description).toBe("“Claude suggested it”");
   });
@@ -47,6 +47,16 @@ describe("how did you hear about sendm8?", () => {
     expect((await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get())?.heardFromDetail).toBeNull();
     await new Promise((r) => setTimeout(r, 50));
     expect(http.to("alerts.example.com").filter((r) => JSON.stringify(r.body).includes("found sendm8"))).toHaveLength(0);
+  });
+
+  it("still takes the two AI answers an old dashboard offers, and stores them as the one AI answer", async () => {
+    for (const source of ["ai_assistant", "ai_builder"]) {
+      const { headers, userId } = await signIn();
+      const res = await api<{ data: { heardFrom: string } }>("/settings/heard-from", { method: "PUT", headers, body: { source, detail: "Freebuff" } });
+      expect(res.status).toBe(200);
+      expect(res.body.data.heardFrom).toBe("ai_tool");
+      expect(await db().select().from(userSettings).where(eq(userSettings.userId, userId)).get()).toMatchObject({ heardFrom: "ai_tool", heardFromDetail: "Freebuff" });
+    }
   });
 
   it("rejects answers that aren't on the list", async () => {

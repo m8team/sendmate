@@ -5,7 +5,7 @@ import type { AdminUserListItem } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
-import { HEARD_FROM_LABELS } from '../../../../lib/heardFrom';
+import { heardFromLabel } from '../../../../lib/heardFrom';
 import { ago } from '../pulse';
 import AdminFrame from './AdminFrame.vue';
 import { peopleCount, userLink } from './consoleRules';
@@ -16,7 +16,7 @@ const cursor = ref<string | null>(null);
 const loading = ref(true);
 const error = ref('');
 const clock = ref(Date.now());
-const heard = (s: string | null) => (s ? (HEARD_FROM_LABELS[s as keyof typeof HEARD_FROM_LABELS] ?? s) : '');
+const heard = (s: string | null) => (s ? heardFromLabel(s) : '');
 
 async function load(more = false) {
   loading.value = true;

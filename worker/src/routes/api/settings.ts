@@ -1,4 +1,4 @@
-import { HEARD_FROM_SOURCES, type EmailSettingsDto } from "@sendm8/shared";
+import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_SOURCES, heardFromGroup, type EmailSettingsDto } from "@sendm8/shared";
 import { LOCALES } from "@sendm8/shared/i18n";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -15,9 +15,10 @@ import { isEmail } from "../../pipeline/deliver";
 
 export const settingsRoutes = createRouter();
 
+// The legacy AI answers are still accepted (an old cached dashboard may send one) and stored as ai_tool.
 const heardFromSchema = z.object({
-  source: z.enum([...HEARD_FROM_SOURCES, "skipped"]),
-  detail: z.string().trim().max(200).optional(),
+  source: z.enum([...HEARD_FROM_SOURCES, "skipped"]).transform(heardFromGroup),
+  detail: z.string().trim().max(HEARD_FROM_DETAIL_MAX).optional(),
 });
 
 /** Saves the answer to "How did you hear about sendm8?" (or that they skipped it), so it's asked once. */

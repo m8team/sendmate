@@ -53,8 +53,7 @@ export const rack: AppMessages['rack'] = {
     thanks: '謝謝，很有幫助。',
     choices: {
       search: '搜尋引擎',
-      ai_assistant: 'AI 助理（ChatGPT、Claude…）',
-      ai_builder: 'AI 網站或 App 建置工具（Lovable、Bolt…）',
+      ai_tool: 'AI 工具（ChatGPT、Claude、Lovable…）',
       github: 'GitHub',
       social: '社群媒體',
       friend: '朋友或同事',

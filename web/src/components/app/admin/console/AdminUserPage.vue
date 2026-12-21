@@ -9,7 +9,7 @@ import type { AdminUserDetailDto } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
-import { HEARD_FROM_LABELS } from '../../../../lib/heardFrom';
+import { heardFromLabel } from '../../../../lib/heardFrom';
 import { setTitle } from '../../../../lib/page';
 import { ago, languageName } from '../pulse';
 import { formStatusTag } from '../adminRules';
@@ -27,7 +27,7 @@ const { busy, run } = useAdminAction();
 const when = (at: number | null) => (at ? `${new Date(at).toISOString().replace('T', ' ').slice(0, 16)} UTC` : '—');
 const formRows = computed(() => (detail.value?.forms ?? []).filter((f) => f.kind !== 'list'));
 const listRows = computed(() => (detail.value?.forms ?? []).filter((f) => f.kind === 'list'));
-const heard = (s: string | null) => (s ? (HEARD_FROM_LABELS[s as keyof typeof HEARD_FROM_LABELS] ?? s) : 'Not asked yet');
+const heard = (s: string | null) => (s ? heardFromLabel(s) : 'Not asked yet');
 
 async function load() {
   error.value = '';

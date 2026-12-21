@@ -53,8 +53,7 @@ export const rack: AppMessages['rack'] = {
     thanks: 'Teşekkürler, çok işimize yarar.',
     choices: {
       search: 'Arama motoru',
-      ai_assistant: 'Yapay zekâ asistanı (ChatGPT, Claude…)',
-      ai_builder: 'Yapay zekâ site ya da uygulama oluşturucu (Lovable, Bolt…)',
+      ai_tool: 'Bir yapay zekâ aracı (ChatGPT, Claude, Lovable…)',
       github: 'GitHub',
       social: 'Sosyal medya',
       friend: 'Bir arkadaş ya da iş arkadaşı',
