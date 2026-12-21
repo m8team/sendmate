@@ -16,6 +16,10 @@ updates:
       # TypeScript 7 is the native compiler without the JS API that astro check and the Vue tooling use.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # Hono 5 removed c.req.routePath, which error reports use for their route, and loosened c.req.query()'s
+      # type. It's a deliberate upgrade with code changes, not a weekly bump; 4.x still gets fixes.
+      - dependency-name: "hono"
+        update-types: ["version-update:semver-major"]
     groups:
       cloudflare:
         patterns: ["wrangler", "@cloudflare/*"]
