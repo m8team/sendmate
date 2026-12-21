@@ -3,6 +3,7 @@ import { languageUrl } from "../lib/language-link";
 import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb } from "../db/client";
+import { inList } from "../db/in-list";
 import { submissions, usageDaily } from "../db/schema";
 import { claimCounter, claimSystemEmail } from "../email/budget";
 import { sendSystemEmail } from "../email/sender";
@@ -73,7 +74,7 @@ export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget:
   const recent = await getDb(env)
     .select({ email: usageDaily.scopeId })
     .from(usageDaily)
-    .where(and(eq(usageDaily.scope, SPAM_SUMMARY_SCOPE), gte(usageDaily.day, dayKey(now - WEEK_MS + 86_400_000)), inArray(usageDaily.scopeId, [...byOwner.keys()])))
+    .where(and(eq(usageDaily.scope, SPAM_SUMMARY_SCOPE), gte(usageDaily.day, dayKey(now - WEEK_MS + 86_400_000)), inArray(usageDaily.scopeId, inList([...byOwner.keys()]))))
     .all();
   const sentThisWeek = new Set(recent.map((r) => r.email));
 
@@ -91,7 +92,7 @@ export async function sendSpamSummaries(outerEnv: Env, now = Date.now(), budget:
       .from(submissions)
       .where(
         and(
-          inArray(submissions.formId, owner.forms.map((f) => f.id)),
+          inArray(submissions.formId, inList(owner.forms.map((f) => f.id))),
           eq(submissions.status, "spam"),
           gte(submissions.spamScore, SPAM_SCORE),
           gte(submissions.createdAt, now - WEEK_MS),

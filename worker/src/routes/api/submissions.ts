@@ -2,6 +2,7 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter } from "../../app";
 import { getDb, type Db } from "../../db/client";
+import { inList } from "../../db/in-list";
 import { forms, submissions } from "../../db/schema";
 import { deleteSubmissionFiles, fileResponse } from "../../files/storage";
 import { deliverSubmission } from "../../pipeline/deliver";
@@ -113,7 +114,7 @@ submissionRoutes.post("/forms/:formId/submissions/bulk", async (c) => {
   const form = await loadOwnedForm(db, c.get("user").id, c.req.param("formId"));
   const target = and(
     eq(submissions.formId, form.id),
-    inArray(submissions.id, input.ids),
+    inArray(submissions.id, inList(input.ids)),
     // Held submissions can be deleted or starred, but only an admin can change their status.
     input.action === "spam" || input.action === "not_spam" ? ne(submissions.status, "held") : undefined,
   );

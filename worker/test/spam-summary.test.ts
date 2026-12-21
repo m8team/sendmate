@@ -114,4 +114,40 @@ describe("weekly spam summary", () => {
     // Nothing was marked as sent, so a later run still delivers it.
     expect(await sendSpamSummaries(env, now)).toBeGreaterThanOrEqual(1);
   });
+
+  /** Forms with one binned message each. One statement a row: D1's 100 values a query is what these tests are about. */
+  async function binned(now: number, rows: { id: string; userId?: string; ownerEmail?: string }[]) {
+    await env.DB.batch(
+      rows.flatMap(({ id, userId, ownerEmail }) => [
+        env.DB.prepare("INSERT INTO forms (id, name, user_id, owner_email, status, created_at) VALUES (?, ?, ?, ?, 'active', ?)").bind(id, id, userId ?? null, ownerEmail ?? null, now),
+        env.DB.prepare("INSERT INTO submissions (id, form_id, data, meta, spam_score, status, created_at) VALUES (?, ?, '{}', ?, 0.99, 'spam', ?)").bind(newId(), id, JSON.stringify(meta), now - 3_600_000),
+      ]),
+    );
+  }
+  const tag = () => crypto.randomUUID().slice(0, 8);
+
+  it("still sends when more than 100 owners had spam, and skips those already told", async () => {
+    const http = mockFetch();
+    const now = freshWeek();
+    const run = tag();
+    await binned(now, Array.from({ length: 120 }, (_, i) => ({ id: `${run}${i}`, ownerEmail: `${run}-${i}@example.com` })));
+
+    expect(await sendSpamSummaries(env, now)).toBeGreaterThan(0);
+    const first = (http.emails() as Email[]).flatMap((e) => e.to);
+    expect(await sendSpamSummaries(env, now + 3_600_000)).toBeGreaterThan(0);
+    const all = (http.emails() as Email[]).flatMap((e) => e.to);
+    expect(all.length).toBeGreaterThan(first.length);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("sends one summary for an owner with spam on all 100 of their forms", async () => {
+    const http = mockFetch();
+    const now = freshWeek();
+    const run = tag();
+    const owner = await createUser();
+    await binned(now, Array.from({ length: 100 }, (_, i) => ({ id: `${run}${i}`, userId: owner.id })));
+
+    await sendSpamSummaries(env, now);
+    expect(summariesTo(http, owner.email).map((e) => e.subject)).toEqual(["100 messages went to your spam folder"]);
+  });
 });

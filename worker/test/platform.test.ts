@@ -8,6 +8,7 @@ import { getLimits } from "../src/config";
 import { emailAddresses, submissions, usageDaily, userSettings } from "../src/db/schema";
 import { sendSystemEmail } from "../src/email/sender";
 import { consumeVerificationToken } from "../src/email/verification";
+import { newId } from "../src/lib/ids";
 import { submissionsToCsv } from "../src/lib/csv";
 import { withSecurityHeaders } from "../src/lib/security-headers";
 import { dayKey } from "../src/lib/time";
@@ -56,6 +57,24 @@ describe("an account with every form it can have", () => {
     expect(res.body.data).toHaveLength(LIMITS.maxFormsPerUser);
     expect(res.body.data.find((f) => f.id === ids[99])?.submissionsThisMonth).toBe(7);
     expect(res.body.data.find((f) => f.id === ids[0])?.submissionsThisMonth).toBe(0);
+  });
+});
+
+describe("bulk actions on a full selection", () => {
+  it("stars, bins, rescues and deletes 100 messages in one call", async () => {
+    mockFetch();
+    const session = await signIn();
+    const form = await createForm({ userId: session.userId });
+    const ids = Array.from({ length: 100 }, () => newId());
+    await env.DB.batch(ids.map((id) => env.DB.prepare("INSERT INTO submissions (id, form_id, data, meta, spam_score, status, created_at) VALUES (?, ?, '{}', '{}', 0, 'ok', ?)").bind(id, form.id, Date.now())));
+
+    for (const action of ["star", "spam", "not_spam", "delete"]) {
+      const res = await api<Data<{ affected: number }>>(`/forms/${form.id}/submissions/bulk`, { method: "POST", headers: session.headers, body: { ids, action } });
+      expect([action, res.status, res.body.data?.affected]).toEqual([action, 200, 100]);
+      // The rescue queues what it can't deliver at once, all 100 in one statement.
+      if (action === "not_spam") await waitFor(async () => (await listSubmissions(form.id)).some((s) => s.retryAt !== null));
+    }
+    expect(await listSubmissions(form.id)).toHaveLength(0);
   });
 });
 
