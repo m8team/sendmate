@@ -390,6 +390,21 @@ export const es: Messages = {
         "Inicia sesión con este correo y el formulario pasará a una cuenta: todos los mensajes en un solo sitio, una carpeta de spam que puedes revisar y avisos en Discord, Slack o Telegram si los quieres. Es gratis: entra con Google, GitHub o un código que enviamos a esta dirección.",
       signIn: "Inicia sesión para ver tus mensajes",
     },
+    openDashboard: {
+      button: "Abrir tu panel",
+      note: (v: { email: string; minutes: number }) => `Te inicia sesión como ${v.email}, sin contraseña. El botón funciona durante ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,
+      pitch: "Tu formulario también incluye un panel gratuito: todos los mensajes en un solo sitio, una carpeta de spam que puedes revisar y, si quieres, avisos en Discord, Slack o Telegram.",
+      listPitch: "Tu lista también incluye un panel gratuito: mira quién se ha apuntado, quita a quien lo pida y exporta la lista como CSV para tu propia herramienta de correo.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `Has iniciado sesión como ${v.current}. Para traer los formularios y listas de ${v.email} a esa cuenta, añádela en Ajustes → Direcciones de correo.`,
+      attached: (v: { email: string }) => `${v.email} forma parte de una cuenta de sendm8. Entra en esa cuenta como lo haces siempre.`,
+      title: "Iniciar sesión",
+      expiredHeading: "Ese botón ha caducado.",
+      expiredBody: "Funciona una vez, durante unos minutos después de confirmar. Inicia sesión de otra forma: con GitHub, Google o un código que te enviamos por correo.",
+      attachedHeading: "Entra como lo haces siempre.",
+      signedInHeading: "Has iniciado sesión en otra cuenta.",
+      signIn: "Iniciar sesión",
+    },
     challenge: {
       title: "Una comprobación rápida",
       heading: "Una comprobación rápida.",

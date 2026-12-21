@@ -61,6 +61,7 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
   a { color: inherit; }
   .tag { display: inline-block; margin: 0 0 12px; padding: 2px 7px; border-radius: 4px; background: var(--sunk); color: var(--muted); font-size: 12px; font-weight: 600; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .actions + p { margin-top: 14px; }
   .btn { display: inline-block; padding: 11px 18px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink);
          font: 600 15px/1 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
   .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }

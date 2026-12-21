@@ -106,11 +106,15 @@ The sign-in page also offers a six-digit code by email. A code goes only to an a
 
 **What it needs.** Resend, the same as every other email (`RESEND_API_KEY` and `EMAIL_FROM`). Without a key, the code is written to the Worker's log instead.
 
+**After confirming a form.** The page that follows has an **Open your dashboard** button, which signs the owner in without a second email. It works once, in the browser that confirmed, for `signInCodeMinutes`.
+
 **It works without an OAuth app.** If you don't set up GitHub or Google, you can still sign in with a code:
 
 1. Point a form at your address, such as `https://forms.example.com/f/you@yourbusiness.com`, and send it one submission.
-2. Click the link in the confirmation email.
-3. On the sign-in page, enter the same address under **Email me a code**, then type the code from the email.
+2. Open the link in the confirmation email and click **Yes, deliver them**.
+3. Click **Open your dashboard** on the page that follows.
+
+After that, sign in from the sign-in page: enter the same address under **Email me a code**, then type the code from the email.
 
 The GitHub and Google buttons still show. They fail until their OAuth apps are set.
 
@@ -131,7 +135,7 @@ Code emails also count against `systemEmailsPerDay`. On top of the daily limits,
 "vars": { "LIMITS_JSON": "{\"signInCodesPerInboxPerDay\": 0}" }
 ```
 
-The page then says that signing in with a code is off here, whichever address is typed in.
+The page then says that signing in with a code is off here, whichever address is typed in. This also removes the **Open your dashboard** button from the page that follows confirming a form, which signs in the same way.
 
 ## File uploads (R2)
 

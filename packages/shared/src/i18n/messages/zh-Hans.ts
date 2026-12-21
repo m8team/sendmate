@@ -372,6 +372,21 @@ export const zhHans: Messages = {
         "用这个邮箱登录，表单就会移入账户：所有留言集中保存，垃圾信息文件夹随时可查，需要的话还能在 Discord、Slack 或 Telegram 里收到提醒。完全免费：用 Google、GitHub 或发到这个地址的验证码登录。",
       signIn: "登录查看留言",
     },
+    openDashboard: {
+      button: "打开控制面板",
+      note: (v: { email: string; minutes: number }) => `无需密码，以 ${v.email} 的身份登录。按钮在 ${`${v.minutes} 分钟`}内有效。`,
+      pitch: "您的表单还附带一个免费的控制面板：所有消息集中在一处，可以查看的垃圾邮件文件夹，还能按需在 Discord、Slack 或 Telegram 收到提醒。",
+      listPitch: "您的名单还附带一个免费的控制面板：查看谁登记了，按要求移除任何人，并把名单导出为 CSV 用于您自己的邮件工具。",
+      signedInOther: (v: { email: string; current: string }) =>
+        `您已以 ${v.current} 的身份登录。要把 ${v.email} 的表单和名单移到这个账户，请在“设置”→“邮箱地址”中添加这个地址。`,
+      attached: (v: { email: string }) => `${v.email} 属于一个 sendm8 账户。请用您平时的方式登录那个账户。`,
+      title: "登录",
+      expiredHeading: "这个按钮已失效。",
+      expiredBody: "它只能在确认后的几分钟内使用一次。请改用 GitHub、Google 或我们发到您邮箱的验证码登录。",
+      attachedHeading: "请用您平时的方式登录。",
+      signedInHeading: "您已登录另一个账户。",
+      signIn: "登录",
+    },
     challenge: {
       title: "快速验证一下",
       heading: "快速验证一下。",

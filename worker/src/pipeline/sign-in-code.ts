@@ -93,6 +93,19 @@ export async function sendSignInCode(env: Env, typed: string, pageLocale: Locale
   return "code";
 }
 
+/**
+ * Signs in as an address whose mail the visitor has just proven they read some other way (the button after
+ * confirming a form: pipeline/open-dashboard.ts), through the same sign-in a code goes through, so the user
+ * it makes and the cookies it sets are exactly a code's. Only for an address codeAccount() says a code would
+ * sign in as (`user` or `new`); the caller checks. The code is made and used here and never leaves the Worker.
+ */
+export async function signInAsKnownAddress(env: Env, headers: Headers, email: string): Promise<Response | null> {
+  const auth = getAuth(env);
+  const otp = await auth.api.createVerificationOTP({ body: { email, type: "sign-in" } });
+  const res = await auth.api.signInEmailOTP({ body: { email, otp }, headers, asResponse: true });
+  return res.ok ? res : null;
+}
+
 export type CodeError = "invalid_code" | "code_expired" | "too_many_attempts";
 
 /**

@@ -1,0 +1,309 @@
+import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forms, usageDaily, user } from "../src/db/schema";
+import worker from "../src/index";
+import { OPEN_DASHBOARD_COOKIE } from "../src/pipeline/open-dashboard";
+import { addAddress, api, createUser, db, mockFetch, postJson, randomIp, sessionCookieFrom, signIn, waitFor } from "./helpers";
+
+/**
+ * The "Open your dashboard" button on the page after confirming a no-account form (pipeline/open-dashboard.ts).
+ */
+
+type Http = ReturnType<typeof mockFetch>;
+
+let counter = 0;
+const unique = (domain = "open-dash.dev") => `owner${Date.now()}${counter++}@${domain}`;
+const ORIGIN = "https://sendm8.test";
+
+/** A first submission to `email`'s endpoint (or a sign-up, for a list), and the confirm link it emails. */
+async function waitingFor(http: Http, email: string, kind: "form" | "list" = "form") {
+  const res =
+    kind === "form"
+      ? await postJson(email, { message: "Hello" })
+      : await SELF.fetch(`${ORIGIN}/l/${email}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": randomIp() },
+          body: JSON.stringify({ email: unique("people.dev") }),
+        });
+  expect(res.status).toBeLessThan(300);
+  const sent = await waitFor(async () => http.emails().find((e) => e.to[0] === email && /\/confirm\//.test(e.text)));
+  return sent.text.match(/\/confirm\/([\w-]+)/)![1]!;
+}
+
+function confirm(token: string, opts: { action?: "confirm" | "decline"; cookie?: string; lang?: string } = {}) {
+  return SELF.fetch(`${ORIGIN}/confirm/${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", ...(opts.cookie && { cookie: opts.cookie }) },
+    body: new URLSearchParams({ action: opts.action ?? "confirm", ...(opts.lang && { lang: opts.lang }) }),
+  });
+}
+
+/** The ticket in a confirmed page's button, and the browser cookie the page set with it. */
+async function offerFrom(res: Response) {
+  const html = await res.text();
+  const ticket = /name="ticket" value="([^"]+)"/.exec(html)?.[1] ?? null;
+  const set = res.headers.getSetCookie().find((c) => c.startsWith(`${OPEN_DASHBOARD_COOKIE}=`)) ?? null;
+  return { html, ticket, set, cookie: set ? set.split(";")[0]! : null };
+}
+
+function press(ticket: string, opts: { cookie?: string | null; origin?: string | null; lang?: string } = {}) {
+  return SELF.fetch(`${ORIGIN}/confirm/sign-in`, {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      ...(opts.origin !== null && { origin: opts.origin ?? ORIGIN }),
+      ...(opts.cookie && { cookie: opts.cookie }),
+    },
+    body: new URLSearchParams({ ticket, ...(opts.lang && { lang: opts.lang }) }),
+  });
+}
+
+/** Confirming hands the waiting message to waitUntil: wait for it, so it's sent while fetch is still faked. */
+const backlogDelivered = (http: Http, email: string) => waitFor(async () => http.emails().some((e) => e.to[0] === email && e.subject.startsWith("New submission")));
+
+/** Confirms a new address's first form, and the button the page offers. */
+async function confirmedOffer(http: Http, email = unique()) {
+  const token = await waitingFor(http, email);
+  const res = await confirm(token);
+  expect(res.status).toBe(200);
+  await backlogDelivered(http, email);
+  return { email, token, ...(await offerFrom(res)) };
+}
+
+const usersWithEmail = (email: string) => db().select().from(user).where(eq(user.email, email)).all();
+const signUpAlerted = (http: Http) => waitFor(async () => http.to("alerts.example.com").length > 0);
+
+beforeEach(async () => {
+  await db().delete(usageDaily).where(eq(usageDaily.scope, "system_email"));
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("the confirmed page's dashboard button", () => {
+  it("signs a new address in once, with the session an OAuth sign-in gets, and its form moves in", async () => {
+    const http = mockFetch();
+    const { email, ticket, set, cookie, html } = await confirmedOffer(http);
+    expect(html).toContain("Open your dashboard");
+    expect(html).toContain(`Signs you in as <strong>${email}</strong>`);
+    expect(ticket).toMatch(/^[0-9a-z]{52}$/);
+    // Tied to this browser, sent only to the button's own path, and never to another site's request.
+    expect(set).toMatch(/HttpOnly/);
+    expect(set).toMatch(/SameSite=Strict/);
+    expect(set).toMatch(/Path=\/confirm\/sign-in/);
+    expect(set).toMatch(/Max-Age=600/);
+    expect(set).toMatch(/Secure/);
+    // Nothing signs anyone in until the button is pressed.
+    expect(await usersWithEmail(email)).toHaveLength(0);
+
+    const res = await press(ticket!, { cookie });
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/app`);
+    const session = sessionCookieFrom(res)!;
+    expect(session).toBeTruthy();
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.some((c) => /^sendm8_signed_in=1/.test(c))).toBe(true);
+    expect(cookies.some((c) => c.startsWith(`${OPEN_DASHBOARD_COOKIE}=;`) && /Max-Age=0/.test(c))).toBe(true);
+
+    await signUpAlerted(http);
+    const users = await usersWithEmail(email);
+    expect(users).toHaveLength(1);
+    expect(users[0]!.emailVerified).toBe(true);
+    const me = await api<{ data: { user: { email: string } } }>("/me", { headers: { cookie: session, origin: ORIGIN } });
+    expect(me.body.data.user.email).toBe(email);
+    const form = await db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
+    expect(form!.userId).toBe(users[0]!.id);
+
+    // Once only.
+    const again = await press(ticket!, { cookie });
+    expect(again.status).toBe(400);
+    expect(await again.text()).toContain("That button has expired.");
+    expect(sessionCookieFrom(again)).toBeNull();
+  });
+
+  it("is offered for a list too, with what the dashboard does for lists", async () => {
+    const http = mockFetch();
+    const email = unique();
+    const token = await waitingFor(http, email, "list");
+    const { html, ticket } = await offerFrom(await confirm(token));
+    expect(html).toContain("Your list comes with a free dashboard too");
+    expect(ticket).toBeTruthy();
+  });
+
+  it("is offered in the page's language", async () => {
+    const http = mockFetch();
+    const email = unique();
+    const token = await waitingFor(http, email);
+    const { html } = await offerFrom(await confirm(token, { lang: "de" }));
+    expect(html).toContain("Dashboard öffnen");
+    await backlogDelivered(http, email);
+  });
+
+  it("isn't offered again from the spent confirm link, nor after Not me", async () => {
+    const http = mockFetch();
+    const { token } = await confirmedOffer(http);
+    for (const res of [await confirm(token), await SELF.fetch(`${ORIGIN}/confirm/${token}`)]) {
+      const { html, ticket, set } = await offerFrom(res);
+      expect(html).toContain("That link&#39;s gone stale.");
+      expect(ticket).toBeNull();
+      expect(set).toBeNull();
+    }
+
+    const declinedToken = await waitingFor(http, unique());
+    const declined = await offerFrom(await confirm(declinedToken, { action: "decline" }));
+    expect(declined.html).toContain("It&#39;s stopped.");
+    expect(declined.ticket).toBeNull();
+    expect(declined.set).toBeNull();
+  });
+
+  it("works only in the browser that confirmed: without its cookie the ticket is spent and nothing signs in", async () => {
+    const http = mockFetch();
+    const { email, ticket, cookie } = await confirmedOffer(http);
+    expect((await press(ticket!, { cookie: null })).status).toBe(400);
+    expect((await press(ticket!, { cookie: `${OPEN_DASHBOARD_COOKIE}=${"x".repeat(52)}` })).status).toBe(400);
+    expect((await press(ticket!, { cookie })).status).toBe(400);
+    expect(await usersWithEmail(email)).toHaveLength(0);
+  });
+
+  it("refuses a press from another site, which can't send the cookie anyway", async () => {
+    const http = mockFetch();
+    const { email, ticket, cookie } = await confirmedOffer(http);
+    for (const origin of ["https://evil.example", null]) {
+      const res = await press(ticket!, { cookie, origin });
+      expect(res.status).toBe(400);
+      expect(sessionCookieFrom(res)).toBeNull();
+    }
+    expect(await usersWithEmail(email)).toHaveLength(0);
+  });
+
+  it("refuses a made-up ticket, and one that has expired", async () => {
+    const http = mockFetch();
+    const { email, ticket, cookie } = await confirmedOffer(http);
+    expect((await press("a".repeat(52), { cookie })).status).toBe(400);
+    await env.DB.prepare("UPDATE verification SET expires_at = ?1 WHERE identifier LIKE 'open-dashboard:%' AND value LIKE ?2")
+      .bind(Date.now() - 1000, `%"${email}"%`)
+      .run();
+    const res = await press(ticket!, { cookie });
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain("Sign in instead");
+    expect(await usersWithEmail(email)).toHaveLength(0);
+  });
+
+  it("stores only a hash of the ticket and of the browser's value", async () => {
+    const http = mockFetch();
+    const { email, ticket, cookie } = await confirmedOffer(http);
+    const row = await env.DB.prepare("SELECT identifier, value FROM verification WHERE value LIKE ?1").bind(`%"${email}"%`).first<{ identifier: string; value: string }>();
+    expect(row!.identifier).toMatch(/^open-dashboard:[0-9a-f]{64}$/);
+    expect(row!.identifier).not.toContain(ticket!);
+    expect(row!.value).not.toContain(cookie!.split("=")[1]!);
+  });
+
+  it("signs in to the account that already uses the address, without making another", async () => {
+    const http = mockFetch();
+    const email = unique();
+    const token = await waitingFor(http, email);
+    const owner = await createUser({ email, emailVerified: true });
+    const { ticket, cookie } = await offerFrom(await confirm(token));
+    expect(ticket).toBeTruthy();
+    await backlogDelivered(http, email);
+    const res = await press(ticket!, { cookie });
+    expect(res.status).toBe(303);
+    const me = await api<{ data: { user: { id: string } } }>("/me", { headers: { cookie: sessionCookieFrom(res)!, origin: ORIGIN } });
+    expect(me.body.data.user.id).toBe(owner.id);
+    expect(await usersWithEmail(email)).toHaveLength(1);
+  });
+
+  it("doesn't sign in as an address that's an extra address on someone's account, and says how to get in", async () => {
+    const http = mockFetch();
+    const email = unique("gmail.com").replace("owner", "own.er");
+    const token = await waitingFor(http, email);
+    const someone = await createUser({ email: unique(), emailVerified: true });
+    // The same Gmail inbox, verified on their account under another spelling.
+    await addAddress(someone.id, email.replace("own.er", "owner"));
+    const { html, ticket, set } = await offerFrom(await confirm(token));
+    await backlogDelivered(http, email);
+    expect(html).toContain("is part of a sendm8 account");
+    expect(html).toContain("/app/sign-in");
+    expect(ticket).toBeNull();
+    expect(set).toBeNull();
+    expect(await usersWithEmail(email)).toHaveLength(0);
+  });
+
+  it("checks again when pressed: an address attached since the page was shown gets the note, not a session", async () => {
+    const http = mockFetch();
+    const { email, ticket, cookie } = await confirmedOffer(http, unique("gmail.com").replace("owner", "own.er"));
+    const someone = await createUser({ email: unique(), emailVerified: true });
+    await addAddress(someone.id, email.replace("own.er", "owner"));
+    const res = await press(ticket!, { cookie });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("Sign in the way you usually do.");
+    expect(sessionCookieFrom(res)).toBeNull();
+    expect(await usersWithEmail(email)).toHaveLength(0);
+  });
+
+  it("never switches accounts: signed in as someone else, the page says how to bring the address in", async () => {
+    const http = mockFetch();
+    const email = unique();
+    const token = await waitingFor(http, email);
+    const other = await createUser({ email: unique(), emailVerified: true });
+    const { headers } = await signIn(other.id);
+    const { html, ticket, set } = await offerFrom(await confirm(token, { cookie: headers.cookie }));
+    await backlogDelivered(http, email);
+    expect(html).toContain(`signed in as <strong>${other.email}</strong>`);
+    expect(html).toContain("Settings → Email addresses");
+    expect(html).toContain(`href="${ORIGIN}/app"`);
+    expect(ticket).toBeNull();
+    expect(set).toBeNull();
+  });
+
+  it("goes straight to the dashboard for the account that already uses the address, when it's signed in", async () => {
+    const http = mockFetch();
+    const email = unique();
+    const token = await waitingFor(http, email);
+    const owner = await createUser({ email, emailVerified: true });
+    const { headers } = await signIn(owner.id);
+    const { html, ticket } = await offerFrom(await confirm(token, { cookie: headers.cookie }));
+    await backlogDelivered(http, email);
+    expect(html).not.toContain("signed in as");
+    expect(html).toContain(`href="${ORIGIN}/app"`);
+    expect(ticket).toBeNull();
+  });
+
+  it("doesn't switch accounts when pressed after signing in to another one", async () => {
+    const http = mockFetch();
+    const { email, ticket, cookie } = await confirmedOffer(http);
+    const other = await createUser({ email: unique(), emailVerified: true });
+    const { headers } = await signIn(other.id);
+    const res = await press(ticket!, { cookie: `${cookie}; ${headers.cookie}` });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("You&#39;re signed in to another account.");
+    expect(sessionCookieFrom(res)).toBeNull();
+    expect(await usersWithEmail(email)).toHaveLength(0);
+  });
+
+  it("is off, with sign-in codes, at 0 codes per inbox", async () => {
+    const http = mockFetch();
+    const email = unique();
+    const token = await waitingFor(http, email);
+    const ctx = createExecutionContext();
+    const res = await worker.fetch(
+      new Request(`${ORIGIN}/confirm/${token}`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ action: "confirm" }),
+      }),
+      { ...env, LIMITS_JSON: JSON.stringify({ signInCodesPerInboxPerDay: 0 }) } as Env,
+      ctx,
+    );
+    await waitOnExecutionContext(ctx);
+    await backlogDelivered(http, email);
+    const { html, ticket, set } = await offerFrom(res);
+    expect(html).toContain("Sign in to see your messages");
+    expect(ticket).toBeNull();
+    expect(set).toBeNull();
+  });
+});

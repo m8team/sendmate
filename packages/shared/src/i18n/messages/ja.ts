@@ -376,6 +376,21 @@ export const ja: Messages = {
         "このメールアドレスでサインインすると、フォームがアカウントに移ります。すべてのメッセージを1か所に保存でき、スパムフォルダも確認でき、必要ならDiscord、Slack、Telegramへの通知も使えます。無料です。Google、GitHub、またはこのアドレスに届くコードでサインインできます。",
       signIn: "サインインしてメッセージを見る",
     },
+    openDashboard: {
+      button: "ダッシュボードを開く",
+      note: (v: { email: string; minutes: number }) => `パスワードなしで${v.email}としてサインインします。ボタンは${`${v.minutes}分間`}有効です。`,
+      pitch: "フォームには無料のダッシュボードも付いています。すべてのメッセージを1か所に保存でき、スパムフォルダも確認でき、必要ならDiscord、Slack、Telegramへの通知も使えます。",
+      listPitch: "リストには無料のダッシュボードも付いています。登録した人を確認したり、希望した人を削除したり、リストをCSVで書き出してお使いのメール配信ツールに取り込んだりできます。",
+      signedInOther: (v: { email: string; current: string }) =>
+        `${v.current}でサインインしています。${v.email}のフォームとリストをこのアカウントに移すには、「設定」→「メールアドレス」でこのアドレスを追加してください。`,
+      attached: (v: { email: string }) => `${v.email}はsendm8のアカウントに含まれています。そのアカウントにいつもの方法でサインインしてください。`,
+      title: "サインイン",
+      expiredHeading: "このボタンは期限切れです。",
+      expiredBody: "ボタンは確認後の数分間、1回だけ使えます。GitHub、Google、またはメールでお送りするコードでサインインしてください。",
+      attachedHeading: "いつもの方法でサインインしてください。",
+      signedInHeading: "別のアカウントでサインインしています。",
+      signIn: "サインイン",
+    },
     challenge: {
       title: "簡単な確認",
       heading: "簡単な確認です。",

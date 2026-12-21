@@ -388,6 +388,21 @@ export const pt: Messages = {
         "Entre com este e-mail e o formulário passa para uma conta: todas as mensagens num só lugar, uma pasta de spam para conferir e alertas no Discord, Slack ou Telegram, se você quiser. É grátis: entre com Google, GitHub ou um código que enviamos para este endereço.",
       signIn: "Entre para ver suas mensagens",
     },
+    openDashboard: {
+      button: "Abrir seu painel",
+      note: (v: { email: string; minutes: number }) => `Entra como ${v.email}, sem senha. O botão funciona por ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,
+      pitch: "Seu formulário também vem com um painel grátis: todas as mensagens num só lugar, uma pasta de spam para conferir e, se quiser, alertas no Discord, Slack ou Telegram.",
+      listPitch: "Sua lista também vem com um painel grátis: veja quem se inscreveu, remova quem pedir e exporte a lista em CSV para sua própria ferramenta de e-mail.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `Você entrou como ${v.current}. Para trazer os formulários e listas de ${v.email} para essa conta, adicione o endereço em Configurações → Endereços de e-mail.`,
+      attached: (v: { email: string }) => `${v.email} faz parte de uma conta do sendm8. Entre nessa conta como você costuma entrar.`,
+      title: "Entrar",
+      expiredHeading: "Esse botão expirou.",
+      expiredBody: "Ele funciona uma vez, por alguns minutos depois da confirmação. Entre de outra forma: com GitHub, Google ou um código que enviamos por e-mail.",
+      attachedHeading: "Entre como você costuma entrar.",
+      signedInHeading: "Você entrou em outra conta.",
+      signIn: "Entrar",
+    },
     challenge: {
       title: "Uma verificação rápida",
       heading: "Uma verificação rápida.",

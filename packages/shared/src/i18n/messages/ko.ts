@@ -379,6 +379,21 @@ export const ko: Messages = {
         "이 이메일로 로그인하면 폼이 계정으로 옮겨져요. 모든 메시지를 한곳에 보관하고, 스팸함도 확인하고, 원하면 Discord, Slack, Telegram 알림도 받을 수 있어요. 무료예요. Google, GitHub 또는 이 주소로 보내 드리는 코드로 로그인하세요.",
       signIn: "로그인해서 메시지 보기",
     },
+    openDashboard: {
+      button: "대시보드 열기",
+      note: (v: { email: string; minutes: number }) => `비밀번호 없이 ${v.email}(으)로 로그인해요. 버튼은 ${`${v.minutes}분`} 동안 쓸 수 있어요.`,
+      pitch: "폼에는 무료 대시보드도 함께 있어요. 모든 메시지를 한곳에 보관하고, 스팸함을 확인하고, 원하면 Discord, Slack, Telegram으로 알림도 받을 수 있어요.",
+      listPitch: "리스트에는 무료 대시보드도 함께 있어요. 누가 신청했는지 보고, 요청한 사람을 지우고, 리스트를 CSV로 내보내 내 이메일 도구에서 쓸 수 있어요.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `${v.current}(으)로 로그인되어 있어요. ${v.email}의 폼과 리스트를 이 계정으로 가져오려면 '설정 → 이메일 주소'에서 이 주소를 추가하세요.`,
+      attached: (v: { email: string }) => `${v.email}은(는) sendm8 계정에 속해 있어요. 그 계정에 평소 쓰던 방법으로 로그인하세요.`,
+      title: "로그인",
+      expiredHeading: "버튼이 만료됐어요.",
+      expiredBody: "이 버튼은 확인 후 몇 분 동안 한 번만 쓸 수 있어요. 대신 GitHub, Google 또는 메일로 받은 코드로 로그인하세요.",
+      attachedHeading: "평소처럼 로그인하세요.",
+      signedInHeading: "다른 계정으로 로그인되어 있어요.",
+      signIn: "로그인",
+    },
     challenge: {
       title: "간단한 확인",
       heading: "간단한 확인이에요.",

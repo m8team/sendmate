@@ -407,6 +407,21 @@ export const de: Messages = {
         "Melden Sie sich mit dieser E-Mail-Adresse an, und das Formular zieht in ein Konto um: alle Nachrichten an einem Ort, ein Spam-Ordner, den Sie prüfen können, und auf Wunsch Benachrichtigungen in Discord, Slack oder Telegram. Kostenlos: Melden Sie sich mit Google, GitHub oder einem Code an, den wir an diese Adresse senden.",
       signIn: "Anmelden und Nachrichten ansehen",
     },
+    openDashboard: {
+      button: "Dashboard öffnen",
+      note: (v: { email: string; minutes: number }) => `Meldet Sie als ${v.email} an, ganz ohne Passwort. Der Knopf funktioniert ${pl(v.minutes, { one: "1 Minute", other: `${v.minutes} Minuten` })} lang.`,
+      pitch: "Zu Ihrem Formular gehört auch ein kostenloses Dashboard: alle Nachrichten an einem Ort, ein Spam-Ordner, den Sie prüfen können, und auf Wunsch Benachrichtigungen in Discord, Slack oder Telegram.",
+      listPitch: "Zu Ihrer Liste gehört auch ein kostenloses Dashboard: Sehen Sie, wer sich eingetragen hat, entfernen Sie Personen auf Wunsch und exportieren Sie die Liste als CSV für Ihr eigenes E-Mail-Tool.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `Sie sind als ${v.current} angemeldet. Um die Formulare und Listen von ${v.email} in dieses Konto zu holen, fügen Sie die Adresse unter „Einstellungen → E-Mail-Adressen“ hinzu.`,
+      attached: (v: { email: string }) => `${v.email} gehört zu einem sendm8-Konto. Melden Sie sich bei diesem Konto so an, wie Sie es gewohnt sind.`,
+      title: "Anmelden",
+      expiredHeading: "Dieser Knopf ist abgelaufen.",
+      expiredBody: "Er funktioniert einmal, für ein paar Minuten nach dem Bestätigen. Melden Sie sich stattdessen an: mit GitHub, Google oder einem Code, den wir Ihnen per E-Mail schicken.",
+      attachedHeading: "Melden Sie sich wie gewohnt an.",
+      signedInHeading: "Sie sind bei einem anderen Konto angemeldet.",
+      signIn: "Anmelden",
+    },
     challenge: {
       title: "Kurze Prüfung",
       heading: "Nur eine kurze Prüfung.",

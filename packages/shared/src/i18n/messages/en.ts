@@ -398,6 +398,27 @@ export const en = {
         "Sign in with this email and the form moves into an account: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them. It's free: sign in with Google, GitHub or a code we email to this address.",
       signIn: "Sign in to see your messages",
     },
+    /** The confirmed page's "Open your dashboard" button, and the pages it leads to (routes/confirm.ts). */
+    openDashboard: {
+      button: "Open your dashboard",
+      /** Under the button. */
+      note: (v: { email: string; minutes: number }) => `Signs you in as ${v.email}. No password needed. The button works for ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
+      /** Instead of confirmed.pitch, next to the button. */
+      pitch: "Your form comes with a free dashboard too: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them.",
+      /** Instead of confirmedList.pitch, next to the button. */
+      listPitch: "Your list comes with a free dashboard too: see who signed up, remove anyone who asks, and export the list as a CSV for your own email tool.",
+      /** Instead of the button, for a visitor signed in to another account: the button never switches accounts. */
+      signedInOther: (v: { email: string; current: string }) =>
+        `You're signed in as ${v.current}. To bring the forms and lists of ${v.email} into that account, add it under Settings → Email addresses.`,
+      /** Instead of the button, for an address that is an extra address on an account. */
+      attached: (v: { email: string }) => `${v.email} is part of a sendm8 account. Sign in to that account the way you usually do.`,
+      title: "Sign in",
+      expiredHeading: "That button has expired.",
+      expiredBody: "It works once, for a few minutes after you confirm. Sign in instead, with GitHub, Google or a code we email you.",
+      attachedHeading: "Sign in the way you usually do.",
+      signedInHeading: "You're signed in to another account.",
+      signIn: "Sign in",
+    },
     challenge: {
       title: "One quick check",
       heading: "One quick check.",

@@ -413,6 +413,21 @@ export const it: Messages = {
         "Accedi con questa email e il modulo passa in un account: tutti i messaggi in un unico posto, una cartella spam da controllare e, se vuoi, avvisi su Discord, Slack o Telegram. È gratis: accedi con Google, GitHub o un codice che inviamo a questo indirizzo.",
       signIn: "Accedi per vedere i tuoi messaggi",
     },
+    openDashboard: {
+      button: "Apri la tua dashboard",
+      note: (v: { email: string; minutes: number }) => `Ti fa accedere come ${v.email}, senza password. Il pulsante funziona per ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minuti` })}.`,
+      pitch: "Il tuo modulo include anche una dashboard gratuita: tutti i messaggi in un unico posto, una cartella spam da controllare e, se vuoi, avvisi su Discord, Slack o Telegram.",
+      listPitch: "La tua lista include anche una dashboard gratuita: vedi chi si è iscritto, rimuovi chi lo chiede ed esporta la lista in CSV per il tuo strumento email.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `Hai effettuato l’accesso come ${v.current}. Per portare i moduli e le liste di ${v.email} in quell’account, aggiungi l’indirizzo in «Impostazioni → Indirizzi email».`,
+      attached: (v: { email: string }) => `${v.email} fa parte di un account sendm8. Accedi a quell’account come fai di solito.`,
+      title: "Accedi",
+      expiredHeading: "Quel pulsante è scaduto.",
+      expiredBody: "Funziona una volta, per qualche minuto dopo la conferma. Accedi in un altro modo: con GitHub, Google o un codice che ti inviamo via email.",
+      attachedHeading: "Accedi come fai di solito.",
+      signedInHeading: "Hai effettuato l’accesso con un altro account.",
+      signIn: "Accedi",
+    },
     challenge: {
       title: "Un controllo veloce",
       heading: "Un controllo veloce.",

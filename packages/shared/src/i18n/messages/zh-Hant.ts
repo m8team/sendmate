@@ -372,6 +372,21 @@ export const zhHant: Messages = {
         "使用這個電子郵件地址登入，表單就會移進帳號：每則訊息集中保存，垃圾訊息匣隨時可查，想要的話也能在 Discord、Slack 或 Telegram 收到通知。完全免費：用 Google、GitHub 或寄到這個地址的驗證碼登入。",
       signIn: "登入查看訊息",
     },
+    openDashboard: {
+      button: "開啟控制台",
+      note: (v: { email: string; minutes: number }) => `不需要密碼，以 ${v.email} 的身分登入。按鈕在 ${`${v.minutes} 分鐘`}內有效。`,
+      pitch: "您的表單還附帶免費的控制台：所有訊息集中在一處，可以檢查的垃圾郵件資料夾，還能視需要在 Discord、Slack 或 Telegram 收到通知。",
+      listPitch: "您的名單還附帶免費的控制台：查看誰登記了，依要求移除任何人，並把名單匯出成 CSV 給您自己的郵件工具使用。",
+      signedInOther: (v: { email: string; current: string }) =>
+        `您目前以 ${v.current} 的身分登入。若要把 ${v.email} 的表單和名單移到這個帳號，請到「設定」→「電子郵件地址」新增這個地址。`,
+      attached: (v: { email: string }) => `${v.email} 屬於一個 sendm8 帳號。請用您平常的方式登入那個帳號。`,
+      title: "登入",
+      expiredHeading: "這個按鈕已失效。",
+      expiredBody: "它只能在確認後的幾分鐘內使用一次。請改用 GitHub、Google 或我們寄到您信箱的驗證碼登入。",
+      attachedHeading: "請用您平常的方式登入。",
+      signedInHeading: "您已登入另一個帳號。",
+      signIn: "登入",
+    },
     challenge: {
       title: "快速確認一下",
       heading: "快速確認一下。",

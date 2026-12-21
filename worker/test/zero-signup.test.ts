@@ -455,9 +455,9 @@ describe("confirming", () => {
     expect(confirmed.status).toBe(200);
     const confirmedHtml = await confirmed.text();
     expect(confirmedHtml).toContain("Mail&#39;s on its way");
-    // The page asks them to sign in, with what that gets them.
-    expect(confirmedHtml).toContain("Sign in to see your messages");
-    expect(confirmedHtml).toContain("/app/sign-in");
+    // The page offers the dashboard, with what that gets them (open-dashboard.test.ts).
+    expect(confirmedHtml).toContain("Open your dashboard");
+    expect(confirmedHtml).toContain('action="/confirm/sign-in"');
 
     const form = (await formFor(email))!;
     expect(form.status).toBe("active");

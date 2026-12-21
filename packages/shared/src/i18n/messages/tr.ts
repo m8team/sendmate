@@ -388,6 +388,21 @@ export const tr: Messages = {
         "Bu e-posta adresiyle giriş yaptığınızda form bir hesaba taşınır: tüm mesajlar tek bir yerde, kontrol edebileceğiniz bir spam klasörü ve isterseniz Discord, Slack ya da Telegram bildirimleri. Ücretsizdir: Google, GitHub ya da bu adrese gönderdiğimiz bir kodla giriş yapın.",
       signIn: "Mesajlarınızı görmek için giriş yapın",
     },
+    openDashboard: {
+      button: "Panelinizi açın",
+      note: (v: { email: string; minutes: number }) => `Şifresiz olarak ${v.email} hesabıyla giriş yapar. Düğme ${`${v.minutes} dakika`} boyunca çalışır.`,
+      pitch: "Formunuzla birlikte ücretsiz bir panel de gelir: tüm mesajlar tek bir yerde, kontrol edebileceğiniz bir spam klasörü ve isterseniz Discord, Slack ya da Telegram bildirimleri.",
+      listPitch: "Listenizle birlikte ücretsiz bir panel de gelir: kimlerin kaydolduğunu görün, isteyenleri çıkarın ve listeyi kendi e-posta aracınız için CSV olarak dışa aktarın.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `${v.current} olarak giriş yaptınız. ${v.email} adresinin formlarını ve listelerini bu hesaba almak için adresi Ayarlar → E-posta adresleri bölümünden ekleyin.`,
+      attached: (v: { email: string }) => `${v.email} bir sendm8 hesabına ait. O hesaba her zamanki yönteminizle giriş yapın.`,
+      title: "Giriş yap",
+      expiredHeading: "Bu düğmenin süresi doldu.",
+      expiredBody: "Onayladıktan sonra yalnızca birkaç dakika ve bir kez çalışır. Bunun yerine GitHub, Google ya da e-postayla gönderdiğimiz bir kodla giriş yapın.",
+      attachedHeading: "Her zamanki gibi giriş yapın.",
+      signedInHeading: "Başka bir hesapla giriş yapmışsınız.",
+      signIn: "Giriş yap",
+    },
     challenge: {
       title: "Kısa bir kontrol",
       heading: "Kısa bir kontrol.",

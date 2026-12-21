@@ -413,6 +413,21 @@ export const fr: Messages = {
         "Connectez-vous avec cette adresse e-mail et le formulaire rejoint un compte\u{202f}: tous les messages réunis au même endroit, un dossier spam à consulter et, si vous le souhaitez, des alertes sur Discord, Slack ou Telegram. C’est gratuit\u{202f}: connectez-vous avec Google, GitHub ou un code envoyé à cette adresse.",
       signIn: "Se connecter pour voir vos messages",
     },
+    openDashboard: {
+      button: "Ouvrir votre tableau de bord",
+      note: (v: { email: string; minutes: number }) => `Vous connecte en tant que ${v.email}, sans mot de passe. Le bouton fonctionne pendant ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
+      pitch: "Votre formulaire est aussi livré avec un tableau de bord gratuit\u{202f}: tous les messages réunis au même endroit, un dossier spam à consulter et, si vous le souhaitez, des alertes sur Discord, Slack ou Telegram.",
+      listPitch: "Votre liste est aussi livrée avec un tableau de bord gratuit\u{202f}: voyez qui s’est inscrit, retirez qui le demande et exportez la liste en CSV pour votre propre outil d’e-mailing.",
+      signedInOther: (v: { email: string; current: string }) =>
+        `Vous êtes connecté en tant que ${v.current}. Pour rattacher les formulaires et listes de ${v.email} à ce compte, ajoutez l’adresse dans «\u{202f}Paramètres → Adresses e-mail\u{202f}».`,
+      attached: (v: { email: string }) => `${v.email} fait partie d’un compte sendm8. Connectez-vous à ce compte comme d’habitude.`,
+      title: "Se connecter",
+      expiredHeading: "Ce bouton a expiré.",
+      expiredBody: "Il fonctionne une fois, quelques minutes après la confirmation. Connectez-vous autrement\u{202f}: avec GitHub, Google ou un code envoyé par e-mail.",
+      attachedHeading: "Connectez-vous comme d’habitude.",
+      signedInHeading: "Vous êtes connecté à un autre compte.",
+      signIn: "Se connecter",
+    },
     challenge: {
       title: "Une petite vérification",
       heading: "Une petite vérification.",
