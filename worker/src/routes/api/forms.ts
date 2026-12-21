@@ -5,6 +5,7 @@ import type { DailyStat, FolderCounts, FormDto, FormSettings, Page, SubmissionDt
 import { createRouter } from "../../app";
 import { getLimits } from "../../config";
 import { getDb, type Db, type FormRow } from "../../db/client";
+import { inList } from "../../db/in-list";
 import { forms, submissions, usageDaily } from "../../db/schema";
 import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../../files/storage";
@@ -87,8 +88,7 @@ export async function loadOwnedForm(db: Db, userId: string, formId: string): Pro
 
 async function formStats(db: Db, formIds: string[], now: number) {
   if (formIds.length === 0) return { usage: new Map<string, number>(), last: new Map<string, number>() };
-  // One bound value however many forms there are: D1 allows 100 a query, and an account can hold 100 forms.
-  const ids = sql`(SELECT value FROM json_each(${JSON.stringify(formIds)}))`;
+  const ids = inList(formIds);
   const [usageRows, lastRows] = await db.batch([
     db
       .select({ formId: usageDaily.scopeId, total: sql<number>`sum(${usageDaily.submissions})` })
