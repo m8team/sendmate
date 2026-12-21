@@ -7,7 +7,7 @@ import { en } from '../../i18n/messages/en';
 const s = en.signin;
 ---
 
-<Focus title={s.title} titleKey="signin.title" description="Sign in to sendm8 with GitHub or Google. No passwords.">
+<Focus title={s.title} titleKey="signin.title" description="Sign in to sendm8 with GitHub, Google or a one-time code by email. No passwords.">
   <div class="wrap signin">
     <div class="si-poster">
       <p class="label label-lg si-kicker"><span class="bay-no">✕</span> <span data-t="signin.kicker">{s.kicker}</span></p>
@@ -56,9 +56,10 @@ const s = en.signin;
 
 <script>
   import { api } from '../../lib/api/endpoints';
-  import { friendlyError } from '../../lib/api/errors';
+  import { errorCode, friendlyError } from '../../lib/api/errors';
   import { nextFromSearch } from '../../lib/api/session';
-  import { t } from '../../i18n';
+  import { LIMITS } from '../../config/limits';
+  import { locale, t } from '../../i18n';
 
   // Where to land after signing in: the page that sent you here, if it's a dashboard page.
   const next = nextFromSearch(location.search);
@@ -96,6 +97,142 @@ const s = en.signin;
         showError(t.signin.failed({ provider: provider === 'github' ? 'GitHub' : 'Google', reason: friendlyError(err) }));
       }
     });
+  });
+
+  // Back from GitHub or Google with an error (signInSocial's errorCallbackURL).
+  const providerError = new URLSearchParams(location.search).get('error');
+  if (providerError) showError(providerError === 'account_not_linked' ? t.signin.notLinked : t.signin.providerFailed);
+
+  // ── A one-time code by email ────────────────────────────────────────────
+  // Nothing here can tell whether an address gets a code: the Worker answers every request the same way.
+  const k = t.signin.code;
+  const requestForm = document.querySelector<HTMLFormElement>('[data-code-request]')!;
+  const verifyForm = document.querySelector<HTMLFormElement>('[data-code-verify]')!;
+  const emailInput = document.querySelector<HTMLInputElement>('#si-email')!;
+  const codeInput = document.querySelector<HTMLInputElement>('#si-code')!;
+  const sendBtn = document.querySelector<HTMLButtonElement>('[data-code-send]')!;
+  const submitBtn = document.querySelector<HTMLButtonElement>('[data-code-submit]')!;
+  const resendBtn = document.querySelector<HTMLButtonElement>('[data-code-resend]')!;
+  const changeBtn = document.querySelector<HTMLButtonElement>('[data-code-change]')!;
+  const sentEl = document.querySelector<HTMLElement>('[data-code-sent]')!;
+  const codeError = document.querySelector<HTMLElement>('[data-code-error]')!;
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const RESEND_WAIT_S = 30;
+  let address = '';
+  let busy = false;
+  let resendTimer = 0;
+
+  function codeProblem(message: string | null, field?: HTMLInputElement) {
+    for (const input of [emailInput, codeInput]) input.removeAttribute('aria-invalid');
+    codeError.textContent = message ?? '';
+    codeError.hidden = !message;
+    if (message && field) {
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
+    }
+  }
+
+  const describe = (err: unknown): string => {
+    switch (errorCode(err)) {
+      case 'invalid_code':
+        return k.invalid;
+      case 'code_expired':
+        return k.expired;
+      case 'too_many_attempts':
+        return k.tooManyTries;
+      case 'rate_limited':
+        return k.tooManyRequests;
+      case 'sign_in_codes_off':
+        return k.off;
+      default:
+        return k.failed({ reason: friendlyError(err) });
+    }
+  };
+
+  function setBusy(btn: HTMLButtonElement, label: string | null) {
+    busy = label !== null;
+    if (label === null) {
+      btn.removeAttribute('aria-disabled');
+      btn.textContent = btn === sendBtn ? k.send : k.signIn;
+    } else {
+      btn.setAttribute('aria-disabled', 'true');
+      btn.textContent = label;
+    }
+  }
+
+  /** "Send a new code" waits a little after each send, so a double press doesn't spend the day's codes. */
+  function holdResend() {
+    let left = RESEND_WAIT_S;
+    window.clearInterval(resendTimer);
+    resendBtn.setAttribute('aria-disabled', 'true');
+    resendBtn.textContent = k.resendIn({ seconds: left });
+    resendTimer = window.setInterval(() => {
+      left -= 1;
+      if (left > 0) {
+        resendBtn.textContent = k.resendIn({ seconds: left });
+        return;
+      }
+      window.clearInterval(resendTimer);
+      resendBtn.removeAttribute('aria-disabled');
+      resendBtn.textContent = k.resend;
+    }, 1000);
+  }
+
+  async function sendCode(again: boolean) {
+    if (busy) return;
+    if (!again) {
+      address = emailInput.value.trim();
+      if (!EMAIL.test(address)) return codeProblem(k.badEmail, emailInput);
+    }
+    codeProblem(null);
+    if (!again) setBusy(sendBtn, k.sending);
+    try {
+      await api.sendSignInCode(address, locale);
+    } catch (err) {
+      if (!again) setBusy(sendBtn, null);
+      return codeProblem(describe(err), again ? codeInput : emailInput);
+    }
+    if (!again) setBusy(sendBtn, null);
+    sentEl.textContent = again ? k.resent : k.sent({ email: address, minutes: LIMITS.signInCodeMinutes });
+    requestForm.hidden = true;
+    verifyForm.hidden = false;
+    codeInput.value = '';
+    holdResend();
+    codeInput.focus();
+  }
+
+  requestForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void sendCode(false);
+  });
+  resendBtn.addEventListener('click', () => {
+    if (resendBtn.getAttribute('aria-disabled') === 'true') return;
+    void sendCode(true);
+  });
+  changeBtn.addEventListener('click', () => {
+    window.clearInterval(resendTimer);
+    codeProblem(null);
+    verifyForm.hidden = true;
+    requestForm.hidden = false;
+    emailInput.focus();
+    emailInput.select();
+  });
+
+  verifyForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const code = codeInput.value.replace(/[\s-]/g, '');
+    if (!/^\d{6}$/.test(code)) return codeProblem(k.noCode, codeInput);
+    codeProblem(null);
+    setBusy(submitBtn, k.signingIn);
+    try {
+      await api.signInWithCode(address, code);
+      window.location.href = next;
+    } catch (err) {
+      setBusy(submitBtn, null);
+      codeProblem(describe(err), codeInput);
+      codeInput.select();
+    }
   });
 
   // Dev sign-in: only offered when running locally (the Worker also refuses it anywhere else).

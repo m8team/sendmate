@@ -1,13 +1,15 @@
 ---
 /**
  * The "Sorry we missed you" card: the sign-in buttons dressed as a postal delivery card.
- * The buttons are wired up by the sign-in page's script (data-provider, data-dev-signin, data-signin-error).
+ * The buttons and the code form are wired up by the sign-in page's script (data-provider, data-code-*,
+ * data-dev-signin, data-signin-error).
  */
 import Icon from '../ui/Icon.astro';
 import Barcode from '../brand/Barcode.astro';
 import { en } from '../../i18n/messages/en';
 
 const c = en.signin.card;
+const k = en.signin.code;
 
 const cardNo = 'SM8 CARD 0001 KN';
 const reasons = [
@@ -62,6 +64,57 @@ const reasons = [
       </button>
     </div>
     <p class="field-error si-error" data-signin-error role="alert" hidden></p>
+
+    <div class="code">
+      <p class="label code-or" data-t="signin.code.or">{k.or}</p>
+      <form class="code-step" data-code-request novalidate>
+        <label class="code-label" for="si-email" data-t="signin.code.emailLabel">{k.emailLabel}</label>
+        <div class="code-row">
+          <input
+            id="si-email"
+            class="input"
+            type="email"
+            name="email"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck="false"
+            dir="ltr"
+            required
+            maxlength="254"
+            placeholder="you@yourbusiness.com"
+            aria-describedby="si-code-error"
+          />
+          <button type="submit" class="btn btn-outline code-btn" data-code-send data-t="signin.code.send">{k.send}</button>
+        </div>
+      </form>
+      <form class="code-step" data-code-verify novalidate hidden>
+        <p class="code-sent" role="status" data-code-sent></p>
+        <label class="code-label" for="si-code" data-t="signin.code.codeLabel">{k.codeLabel}</label>
+        <div class="code-row">
+          <input
+            id="si-code"
+            class="input code-input"
+            type="text"
+            name="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9 ]*"
+            maxlength="7"
+            dir="ltr"
+            required
+            aria-describedby="si-code-hint si-code-error"
+          />
+          <button type="submit" class="btn code-btn" data-code-submit data-t="signin.code.signIn">{k.signIn}</button>
+        </div>
+        <p id="si-code-hint" class="card-fine code-hint" data-t="signin.code.codeHint">{k.codeHint}</p>
+        <div class="code-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-code-resend data-t="signin.code.resend">{k.resend}</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-code-change data-t="signin.code.change">{k.change}</button>
+        </div>
+      </form>
+      <p id="si-code-error" class="field-error code-error" data-code-error role="alert" hidden></p>
+      <p class="card-fine" data-t="signin.code.who">{k.who}</p>
+    </div>
     <p class="card-fine" data-t="signin.card.firstTime">{c.firstTime}</p>
     <p class="card-fine card-legal" data-t-html="signin.card.legal" set:html={c.legal} />
     <div class="si-dev" data-dev-signin hidden>
@@ -193,6 +246,67 @@ const reasons = [
   .card-legal a {
     color: var(--fg);
     font-weight: 600;
+  }
+  .code {
+    margin-top: var(--s-4);
+  }
+  .code-or {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    margin-bottom: var(--s-3);
+    color: var(--fg-muted);
+  }
+  .code-or::before,
+  .code-or::after {
+    content: '';
+    flex: 1;
+    border-top: 1px dashed var(--line-strong);
+  }
+  .code-step[hidden] {
+    display: none;
+  }
+  .code-label {
+    display: block;
+    margin-bottom: var(--s-2);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .code-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .code-row .input {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  .code-btn {
+    flex: 0 0 auto;
+  }
+  .code-input {
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    letter-spacing: 0.2em;
+    max-width: 12rem;
+  }
+  .code-sent {
+    margin-bottom: var(--s-3);
+    font-size: var(--fs-sm);
+  }
+  .code-hint {
+    margin-top: var(--s-2);
+  }
+  .code-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-top: var(--s-2);
+    margin-inline-start: calc(var(--s-2) * -1);
+  }
+  .code-error:not([hidden]) {
+    display: flex;
+    margin-top: var(--s-3);
   }
   .si-error:not([hidden]) {
     display: flex;

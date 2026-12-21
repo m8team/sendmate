@@ -90,10 +90,15 @@ export interface ListSubmissionsQuery {
 
 export const api = {
   // ── Auth ────────────────────────────────────────────────────────────────
+  /** A refused or failed GitHub/Google sign-in comes back to the sign-in page with `?error=`. */
   signInSocial: (provider: 'github' | 'google', callbackURL = '/app') =>
-    apiFetch('/api/auth/sign-in/social', { method: 'POST', body: { provider, callbackURL } }).then(
+    apiFetch('/api/auth/sign-in/social', { method: 'POST', body: { provider, callbackURL, errorCallbackURL: '/app/sign-in' } }).then(
       (res) => res.json() as Promise<{ url: string; redirect: boolean }>,
     ),
+  /** Asks for a sign-in code by email. The answer is the same whether or not the address gets one. */
+  sendSignInCode: (email: string, lang: Locale) => request<{ sent: true }>('/api/sign-in-code/send', { method: 'POST', body: { email, lang } }),
+  /** Signs in with an emailed code; the session cookie comes with the answer. */
+  signInWithCode: (email: string, code: string) => request<{ signedIn: true }>('/api/sign-in-code/verify', { method: 'POST', body: { email, code } }),
   signOut: () => apiFetch('/api/auth/sign-out', { method: 'POST', body: {} }).then(() => undefined),
   devLogin: (email = 'dev@sendm8.local') => request<{ userId: string; email: string }>('/api/dev/login', { method: 'POST', body: { email } }),
   me: () => request<MeDto>('/api/me'),
