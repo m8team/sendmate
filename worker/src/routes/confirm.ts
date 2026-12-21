@@ -101,9 +101,12 @@ const openDashboardOn = (env: Env) => getLimits(env).signInCodesPerInboxPerDay >
 
 /**
  * What the confirmed page offers after its pitch (pipeline/open-dashboard.ts): the "Open your dashboard"
- * button, with the cookie that ties it to this browser, for an address a sign-in code would sign in as;
- * otherwise what to do instead. The button never switches accounts: someone already signed in as another
- * account is told how to bring the address into that one.
+ * button, with the cookie that ties it to this browser, only for an address with no account yet, where it
+ * makes that account; otherwise what to do instead. Never for an address an account already signs in with:
+ * anyone can post to /f/<that address> and set off a confirm email, and whoever ends up holding the link (a
+ * colleague it was forwarded to, a ticketing system) mustn't get into the account. That owner signs in the
+ * usual way. The button never switches accounts either: someone already signed in as another account is
+ * told how to bring the address into that one.
  */
 async function nextStep(c: Context<AppEnv>, email: string, locale: Locale, list: boolean): Promise<{ html: string; cookie?: string }> {
   const t = messagesFor(locale).page;
@@ -122,7 +125,7 @@ async function nextStep(c: Context<AppEnv>, email: string, locale: Locale, list:
   if (account.kind === "attached") {
     return { html: `<p>${rich(o.attached, { email }, { email: strong(email) })}</p>\n<div class="actions">${pageLink(o.signIn, urls.signIn(c.env.APP_URL), true)}</div>` };
   }
-  if (account.kind === "none") return signIn;
+  if (account.kind !== "new") return signIn;
 
   const { ticket, browser } = await issueTicket(c.env, account.email);
   const minutes = getLimits(c.env).signInCodeMinutes;
@@ -171,7 +174,9 @@ confirmRoutes.post("/sign-in", async (c) => {
   if (account.kind === "attached") {
     return page(200, o.attachedHeading, `<p>${rich(o.attached, { email }, { email: strong(email) })}</p>\n${signInLink}`);
   }
-  const signedIn = current ? null : account.kind === "user" || account.kind === "new" ? await signInAsKnownAddress(c.env, c.req.raw.headers, account.email) : null;
+  // Only a new account: no ticket is made for an address an account signs in with, and if one became so since,
+  // it's refused here too (see nextStep).
+  const signedIn = current ? null : account.kind === "new" ? await signInAsKnownAddress(c.env, c.req.raw.headers, account.email) : null;
   if (!current && !signedIn) return expiredPage();
 
   const res = new Response(null, { status: 303, headers: { location: urls.dashboard(c.env.APP_URL), "cache-control": "no-store" } });

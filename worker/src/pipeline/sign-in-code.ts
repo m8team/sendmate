@@ -94,10 +94,10 @@ export async function sendSignInCode(env: Env, typed: string, pageLocale: Locale
 }
 
 /**
- * Signs in as an address whose mail the visitor has just proven they read some other way (the button after
- * confirming a form: pipeline/open-dashboard.ts), through the same sign-in a code goes through, so the user
- * it makes and the cookies it sets are exactly a code's. Only for an address codeAccount() says a code would
- * sign in as (`user` or `new`); the caller checks. The code is made and used here and never leaves the Worker.
+ * Makes the account for an address with none, whose mail the visitor has just proven they read some other
+ * way (the button after confirming a form: pipeline/open-dashboard.ts), and signs in to it, through the same
+ * sign-in a code goes through, so the user it makes and the cookies it sets are exactly a code's. Only for an
+ * address codeAccount() calls `new`; the caller checks. The code is made and used here and never leaves the Worker.
  */
 export async function signInAsKnownAddress(env: Env, headers: Headers, email: string): Promise<Response | null> {
   const auth = getAuth(env);

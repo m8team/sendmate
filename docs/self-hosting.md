@@ -106,7 +106,7 @@ The sign-in page also offers a six-digit code by email. A code goes only to an a
 
 **What it needs.** Resend, the same as every other email (`RESEND_API_KEY` and `EMAIL_FROM`). Without a key, the code is written to the Worker's log instead.
 
-**After confirming a form.** The page that follows has an **Open your dashboard** button, which signs the owner in without a second email. It works once, in the browser that confirmed, for `signInCodeMinutes`.
+**After confirming a form.** If the form's address has no account yet, the page that follows has an **Open your dashboard** button. It makes the account for that address and signs the owner in, without a second email. It works once, in the browser that confirmed, for `signInCodeMinutes`. An address that already has an account gets the usual sign-in link instead: anyone can set off a confirmation email, so the button never opens an existing account.
 
 **It works without an OAuth app.** If you don't set up GitHub or Google, you can still sign in with a code:
 

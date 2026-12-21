@@ -5,9 +5,10 @@ import { sha256Hex } from "../lib/crypto";
 import { newId, randomId } from "../lib/ids";
 
 /**
- * The "Open your dashboard" button on the page that follows confirming a no-account form (routes/confirm.ts).
- * Confirming proves the visitor reads the address's mail, as much as typing in a code does, so the page can
- * sign them in without a second email. But only from that page, once, for a few minutes:
+ * The "Open your dashboard" button on the page that follows confirming a no-account form (routes/confirm.ts),
+ * for an address with no account yet. Confirming proves the visitor reads the address's mail, as much as
+ * typing in a code does, so the page can make the account and sign them in without a second email. Never for
+ * an address an account already signs in with (see nextStep there). Only from that page, once, for a few minutes:
  *
  * - The button carries a random ticket (260 bits). Only its hash is stored, under `open-dashboard:<hash>`,
  *   with the address it signs in as. The confirm link itself isn't involved: it's spent by the time the

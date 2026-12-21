@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forms, usageDaily, user } from "../src/db/schema";
 import worker from "../src/index";
-import { OPEN_DASHBOARD_COOKIE } from "../src/pipeline/open-dashboard";
+import { issueTicket, OPEN_DASHBOARD_COOKIE } from "../src/pipeline/open-dashboard";
 import { addAddress, api, createUser, db, mockFetch, postJson, randomIp, sessionCookieFrom, signIn, waitFor } from "./helpers";
 
 /**
@@ -202,19 +202,34 @@ describe("the confirmed page's dashboard button", () => {
     expect(row!.value).not.toContain(cookie!.split("=")[1]!);
   });
 
-  it("signs in to the account that already uses the address, without making another", async () => {
+  it("isn't offered for an address an account signs in with: a stranger's form must not open that account", async () => {
+    // From the security review: anyone can post to /f/<someone's account address>, which emails them a
+    // confirm link, and whoever holds that link (forwarded, in a ticketing system) used to get a session.
     const http = mockFetch();
-    const email = unique();
+    const email = unique("victim-co.dev");
+    const victim = await createUser({ email, emailVerified: true });
     const token = await waitingFor(http, email);
-    const owner = await createUser({ email, emailVerified: true });
-    const { ticket, cookie } = await offerFrom(await confirm(token));
-    expect(ticket).toBeTruthy();
+    const { html, ticket, set } = await offerFrom(await confirm(token));
     await backlogDelivered(http, email);
+    expect(html).toContain("Sign in to see your messages");
+    expect(html).toContain(`href="${ORIGIN}/app/sign-in"`);
+    expect(ticket).toBeNull();
+    expect(set).toBeNull();
+
+    // A ticket for it can't be made, but the button refuses one anyway.
+    const made = await issueTicket(env, victim.email);
+    const res = await press(made.ticket, { cookie: `${OPEN_DASHBOARD_COOKIE}=${made.browser}` });
+    expect(res.status).toBe(400);
+    expect(sessionCookieFrom(res)).toBeNull();
+  });
+
+  it("refuses when the address has become an account's since the page was shown", async () => {
+    const http = mockFetch();
+    const { email, ticket, cookie } = await confirmedOffer(http);
+    await createUser({ email, emailVerified: true });
     const res = await press(ticket!, { cookie });
-    expect(res.status).toBe(303);
-    const me = await api<{ data: { user: { id: string } } }>("/me", { headers: { cookie: sessionCookieFrom(res)!, origin: ORIGIN } });
-    expect(me.body.data.user.id).toBe(owner.id);
-    expect(await usersWithEmail(email)).toHaveLength(1);
+    expect(res.status).toBe(400);
+    expect(sessionCookieFrom(res)).toBeNull();
   });
 
   it("doesn't sign in as an address that's an extra address on someone's account, and says how to get in", async () => {

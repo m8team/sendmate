@@ -49,8 +49,10 @@ function createAuth(env: Env) {
     secret: env.BETTER_AUTH_SECRET,
     trustedOrigins: [env.APP_URL],
     database: drizzleAdapter(getDb(env), { provider: "sqlite", schema: { user, session, account, verification } }),
-    // OAuth, and a one-time code by email for addresses sendm8 already knows. No passwords (hashing one
-    // doesn't fit the 10ms CPU budget) and no sign-in links (a mail scanner opening one would sign in).
+    // OAuth, and a one-time code by email for addresses sendm8 already knows. Also, right after a no-account
+    // form or list is confirmed, a button on that page that makes the account for its address (never one
+    // that signs in to an existing account: routes/confirm.ts). No passwords (hashing one doesn't fit the
+    // 10ms CPU budget) and no sign-in links (a mail scanner opening one would sign in).
     socialProviders,
     plugins: [
       emailOTP({
