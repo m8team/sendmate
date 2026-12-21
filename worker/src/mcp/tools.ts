@@ -253,7 +253,7 @@ Submissions
 - Per no-account email endpoint (/f/you@example.com) per month: ${n(limits.submissionsPerUnclaimedFormPerMonth)}. Signing in with the same address lifts it to the per-form limit.
 - New no-account endpoints per IP per day: ${n(limits.zeroSignupFormsPerIpPerDay)}, and across all of sendm8 per hour: ${n(limits.zeroSignupFormsPerHour)} (past that, new ones wait for the next hour: 429 new_forms_paused).
 - No-account forms waiting for confirmation per inbox: ${n(limits.unconfirmedFormsPerInbox)}. Every spelling of an address counts as one inbox (+tags; dots and googlemail.com for Gmail). Past that, a new endpoint gets 429 unconfirmed_forms_waiting until the owner confirms the waiting ones or signs in.
-- Confirmation emails per inbox per day: ${n(limits.confirmationEmailsPerInboxPerDay)}, and at most one per address every 24 hours.
+${limits.bouncesPerDomainPerDay > 0 ? `- Hard bounces from one email domain per day: ${n(limits.bouncesPerDomainPerDay)}. Past that, new no-account endpoints for addresses there get 429 domain_bouncing until midnight UTC (never for big providers like gmail.com).\n` : ""}- Confirmation emails per inbox per day: ${n(limits.confirmationEmailsPerInboxPerDay)}, and at most one per address every 24 hours.
 - Forms per account: ${n(limits.maxFormsPerUser)}.
 
 Notifications

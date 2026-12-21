@@ -1,4 +1,4 @@
-import type { FormKind, SubmissionMeta, SubmissionStatus } from "@sendm8/shared";
+import { DECLINED_REASON, type FormKind, type SubmissionMeta, type SubmissionStatus } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
@@ -33,7 +33,7 @@ import { deliverMany, QUERIES_PER_DELIVERY } from "./deliver-many";
  * Signing in with that (verified) email claims the form into the account.
  */
 
-export const DECLINED_REASON = "declined_by_recipient";
+export { DECLINED_REASON };
 const CONFIRM_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const BACKLOG_LIMIT = 25;
 
@@ -812,6 +812,13 @@ export async function deliverBacklog(env: Env, formIds: string[]) {
   await deliverMany(env, deliver, { alreadyUsed: budget.used() });
 }
 
+/**
+ * A form's settings without the request that opened it (FormSettings.opener). It's kept only while nobody
+ * has answered for the endpoint: once its owner confirms or claims it, its messages carry their own
+ * details, which the owner can see and delete; on "Not me" its messages are deleted, and this goes with them.
+ */
+const withoutOpener = sql`json_remove(${forms.settings}, '$.opener')`;
+
 export async function confirmZeroSignup(env: Env, token: string, now = Date.now()) {
   const db = getDb(env);
   const address = await findByToken(db, token, now);
@@ -830,7 +837,7 @@ export async function confirmZeroSignup(env: Env, token: string, now = Date.now(
   await runBatch(db, [
     // An address confirmed before (for its form, and now its list, or the other way round) keeps its first date.
     db.update(emailAddresses).set({ verifiedAt: address.verifiedAt ?? now, tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
-    ...(formIds.length ? [db.update(forms).set({ status: "active" }).where(inArray(forms.id, formIds)), queueBacklog(db, formIds, now)] : []),
+    ...(formIds.length ? [db.update(forms).set({ status: "active", settings: withoutOpener }).where(inArray(forms.id, formIds)), queueBacklog(db, formIds, now)] : []),
     // Lists deliver nothing, so they get no email channel: their daily summary goes to the owner address itself.
     ...(await emailChannelStatements(env, db, pending.filter((f) => f.kind === "form").map((f) => f.id), address)),
   ]);
@@ -860,7 +867,7 @@ export async function declineAddress(env: Env, address: { id: string; email: str
     db.update(emailAddresses).set({ tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
     ...(formIds.length
       ? [
-          db.update(forms).set({ status: "disabled", flaggedReason: DECLINED_REASON, subscriberCount: 0 }).where(inArray(forms.id, formIds)),
+          db.update(forms).set({ status: "disabled", flaggedReason: DECLINED_REASON, subscriberCount: 0, settings: withoutOpener }).where(inArray(forms.id, formIds)),
           db.delete(submissions).where(inArray(submissions.formId, formIds)),
           // "Not me" on a list: whoever set it up can't keep the sign-ups it gathered under this address.
           db.delete(subscribers).where(inArray(subscribers.listId, formIds)),
@@ -1027,7 +1034,7 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
       statements.push(
         db
           .update(forms)
-          .set({ userId, status: reopen ? "active" : form.status, flaggedReason: declined ? null : form.flaggedReason })
+          .set({ userId, status: reopen ? "active" : form.status, flaggedReason: declined ? null : form.flaggedReason, settings: withoutOpener })
           .where(eq(forms.id, form.id)),
       );
     }

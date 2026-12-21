@@ -21,6 +21,7 @@ import { LOAD_SHED_SCOPE } from "../lib/usage";
 import { captureError } from "../ops/errors";
 import { alertFormCreated, alertNewFormsPaused, alertNewFormsSurge } from "../ops/events";
 import { renderPage, stamp } from "../pages/layout";
+import { domainBouncing, domainBouncingError } from "../pipeline/bounce-breaker";
 import { isEmail } from "../pipeline/deliver";
 import { listCapLevel, sendListCapWarning } from "../pipeline/limit-warnings";
 import { alertIfListSurging, noteSensitiveFields, sensitiveFields, surgeCheckDue } from "../pipeline/list-watch";
@@ -410,6 +411,7 @@ async function addSubscriber(c: Ctx, input: NewSubscriber): Promise<{ position: 
   if (newList && (await newEndpointsPause(env))) {
     throw new SubmitError(503, "new_endpoints_paused", SAYS.new_endpoints_paused);
   }
+  if (newList && (await domainBouncing(env, newList.ownerEmail!, now))) throw domainBouncingError(SAYS.domain_bouncing, now);
   const ownerInbox = !list.userId && waiting ? formInbox(list) : null;
   if (ownerInbox) {
     const standing = await inboxStanding(env, ownerInbox);

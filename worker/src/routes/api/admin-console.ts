@@ -17,6 +17,7 @@ import type {
   BulkDisableResultDto,
   FormKind,
   FormStatus,
+  MadeVia,
   NowMetric,
   SubmissionMeta,
   SubmissionStatus,
@@ -224,7 +225,7 @@ adminConsoleRoutes.get("/activity/submissions", async (c) => {
   return c.json({ data, nextCursor: results.length > limit ? rows[rows.length - 1]!.sid : null });
 });
 
-type NewFormRowRaw = FormRowRaw & { first: string | null; submissions: number; people: number };
+type NewFormRowRaw = FormRowRaw & { first: string | null; submissions: number; people: number; made_via: MadeVia };
 
 adminConsoleRoutes.get("/activity/forms", async (c) => {
   const filters = parseFilters(c.req.query());
@@ -237,6 +238,7 @@ adminConsoleRoutes.get("/activity/forms", async (c) => {
     submissions: r.submissions,
     people: r.kind === "list" ? r.people : null,
     first: requestMeta(r.first),
+    madeVia: r.made_via,
   }));
   const last = rows[rows.length - 1];
   return c.json({ data, nextCursor: results.length > limit && last ? `${last.created_at}.${last.id}` : null });
@@ -598,12 +600,13 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
     ucreated: number | null;
     suspended: number;
     people: number;
+    opener: string | null;
   };
   const [formRows, channelRows, countRows, monthRows, reportRows] = await db.batch([
     db
       .prepare(
         `SELECT f.id, f.name, f.kind, f.status, f.user_id, f.flagged_reason, f.created_at, f.owner_inbox AS inbox, f.allowed_origins, f.redirect_url, f.reviewed_at, f.owner_email, f.subscriber_count AS people,
-                json_extract(f.settings, '$.locale') AS locale, lower(coalesce(u.email, f.owner_email)) AS owner,
+                json_extract(f.settings, '$.locale') AS locale, json_extract(f.settings, '$.opener') AS opener, lower(coalesce(u.email, f.owner_email)) AS owner,
                 u.id AS uid, u.email AS uemail, u.name AS uname, u.created_at AS ucreated,
                 EXISTS (SELECT 1 FROM blocklist b WHERE b.type = 'user' AND b.value = u.id) AS suspended
          FROM forms f LEFT JOIN user u ON u.id = f.user_id WHERE f.id = ?1`,
@@ -672,7 +675,10 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
       redirectUrl: form.redirect_url,
       reviewedAt: form.reviewed_at,
       locale: form.locale,
+      // A no-account endpoint keeps its owner address when it's claimed; a form made in the dashboard never has one.
+      madeVia: form.owner_email ? "address" : "dashboard",
     },
+    opener: requestMeta(form.opener),
     user: form.uid ? { id: form.uid, email: form.uemail!, name: form.uname!, createdAt: form.ucreated!, suspended: Boolean(form.suspended) } : null,
     address: (addressRows!.results[0] as AdminFormDetailDto["address"]) ?? null,
     channels: (channelRows!.results as (Omit<Channel, "enabled"> & { enabled: number })[]).map((ch) => ({ ...ch, enabled: Boolean(ch.enabled) })),

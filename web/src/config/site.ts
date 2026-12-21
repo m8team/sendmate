@@ -84,6 +84,8 @@ export const limits = {
   confirmationsPerInboxPerDay: LIMITS.confirmationEmailsPerInboxPerDay,
   /** Zero-signup: forms one inbox can have waiting for confirmation before no new ones open for it. */
   unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
+  /** Zero-signup: hard bounces and complaints from one email domain in a UTC day before no new endpoints open there until tomorrow. 0 is off. */
+  bouncesPerDomainPerDay: LIMITS.bouncesPerDomainPerDay,
   /** Time the daily digest goes out (24h, UTC). */
   digestHourUtc: LIMITS.digestHourUtc,
   /** Lists (/l/): people on one list in an account. */

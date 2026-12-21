@@ -39,7 +39,26 @@ export interface FormSettings {
    * that looked like a visitor's rather than their own test (worker pipeline/claim-invite.ts). Shown once.
    */
   claimInviteAt?: number;
+  /**
+   * The request that opened this no-account form endpoint without storing a message: a test post (`_test`).
+   * For the admin console, which otherwise reads a new form's request from its first message. Never sent
+   * to the owner (lib/dto.ts), and removed when the owner confirms or claims the form or says "Not me".
+   */
+  opener?: EndpointOpener;
 }
+
+/**
+ * What a stored first message's meta would have said about the request that opened an endpoint, and no
+ * more: the same IP hash, country, user agent and referrer, the `_site` and `_via` it named (never its
+ * `_replyto` or `_cc`), and its spam reasons.
+ */
+export interface EndpointOpener extends Pick<SubmissionMeta, "ipHash" | "country" | "userAgent" | "referrer" | "special" | "spamReasons"> {
+  test: true;
+  at: number;
+}
+
+/** A no-account form's flagged reason once its owner said "Not me": disabled for good, its messages deleted. */
+export const DECLINED_REASON = "declined_by_recipient";
 
 export interface SubmissionMeta {
   ipHash: string | null;
@@ -676,6 +695,11 @@ export interface AdminRequestMeta {
   site: string | null;
   spamReasons: string[];
   via: string | null;
+  /**
+   * Set when these are the details of the test post that opened a no-account endpoint, which stored no
+   * message (FormSettings.opener), rather than of a stored message.
+   */
+  test?: true;
 }
 
 export interface AdminFormRef {
@@ -739,11 +763,19 @@ export interface AdminNewFormItem {
   /** People on a list; null for a form. */
   people: number | null;
   /**
-   * The request that created a no-account form (its first submission); null for forms made in the dashboard.
+   * The request that created a no-account form: its first submission, or when it has none, the test post
+   * that opened it (`test` set). Null when neither is kept, as for a form made in the dashboard.
    * For a list, its first sign-up's page and IP hash only: sign-ups keep no country or user agent.
    */
   first: AdminRequestMeta | null;
+  /**
+   * Where it was made: in the dashboard, or by a post to its owner's address (`/f/<address>`, `/l/<address>`).
+   * Still "address" once it's claimed into an account. With `first` null, it's how the console says why.
+   */
+  madeVia: MadeVia;
 }
+
+export type MadeVia = "dashboard" | "address";
 
 /**
  * One sign-up to a list, as the console shows it: when, its place, the site and IP hash it came from, and
@@ -878,7 +910,9 @@ export interface AdminListActivity {
 }
 
 export interface AdminFormDetailDto {
-  form: AdminFormRef & { allowedOrigins: string[]; redirectUrl: string | null; reviewedAt: number | null; locale: string | null };
+  form: AdminFormRef & { allowedOrigins: string[]; redirectUrl: string | null; reviewedAt: number | null; locale: string | null; madeVia: MadeVia };
+  /** The test post that opened this no-account endpoint without storing a message (`test` set), while it's kept. */
+  opener: AdminRequestMeta | null;
   user: { id: string; email: string; name: string; createdAt: number; suspended: boolean } | null;
   /** The endpoint address of a no-account form and where its confirmation stands. */
   address: { email: string; confirmedAt: number | null; confirmationSentAt: number | null; remindedAt: number | null } | null;

@@ -121,6 +121,7 @@ const errorRows = [
   { code: '429', name: 'unconfirmed_forms_waiting', means: `The address in <code>/l/you@example.com</code> already has ${limits.unconfirmedFormsPerInbox} forms or lists waiting for confirmation. Confirm those, or sign in with the address.` },
   { code: '429', name: 'too_many_new_forms', means: 'Too many new <code>/l/</code> and <code>/f/</code> email endpoints were opened from one network today, or sendm8 is under heavy load and isn’t opening new ones.' },
   { code: '429', name: 'new_forms_paused', means: 'Too many new email endpoints were opened across sendm8 in the last hour. A <code>Retry-After</code> header says when to try again.' },
+  { code: '429', name: 'domain_bouncing', means: 'sendm8’s emails to the domain of the address in <code>/l/you@example.com</code> bounced several times today, so no new list opens for an address there until midnight UTC. Lists already open there still take sign-ups.' },
   { code: '503', name: 'list_waiting', means: 'sendm8 is under heavy load, and a list still waiting for confirmation takes no new sign-ups until it passes.' },
   { code: '503', name: 'new_endpoints_paused', means: 'sendm8 has paused new email endpoints for now. Existing lists still take sign-ups.' },
   { code: '503', name: 'captcha_unavailable', means: 'Turnstile couldn’t be reached to check the sign-up. Try again.' },

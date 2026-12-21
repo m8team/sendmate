@@ -308,6 +308,27 @@ export function alertEmailSuppressed(env: AlertEnv, address: string, reason: "bo
   });
 }
 
+/**
+ * Once a domain a day: its addresses bounced or complained bouncesPerDomainPerDay times today, so new
+ * no-account endpoints there are refused until midnight UTC (pipeline/bounce-breaker.ts). The domain is
+ * shown whole: it's what to look up, block or leave be, and it names no one.
+ */
+export function alertDomainBouncing(env: AlertEnv, domain: string, limit: number, day: string) {
+  notifyOpsLater(env, {
+    kind: "domain_bouncing",
+    title: `New email endpoints paused for ${plain(domain, 100)} until midnight UTC`,
+    description: `Emails to ${limit} addresses at ${plain(domain, 100)} hard-bounced or were marked as spam today (UTC), the most allowed (bouncesPerDomainPerDay). New no-account forms and lists for addresses there are refused until midnight UTC; its existing endpoints and confirmed forms are unaffected. Someone may be opening endpoints for made-up addresses there: check its newest forms, and block the domain if it keeps up.`,
+    fields: [
+      { name: "Domain", value: plain(domain, 100) },
+      { name: "Bounces today", value: String(limit) },
+      { name: "Resumes", value: "00:00 UTC" },
+    ],
+    path: `${ADMIN_PAGES.live}?view=forms&window=24h&owner=${encodeURIComponent(domain)}`,
+    dedupeKey: `${domain}:${day}`,
+    dedupeWindow: "day",
+  });
+}
+
 const utcHour = (hour: string) => `${hour.replace("T", " ")}:00 UTC`;
 const nextHour = (hour: string) => new Date(Date.parse(`${hour}:00:00Z`) + 3600_000).toISOString().slice(11, 16) + " UTC";
 

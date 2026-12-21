@@ -24,7 +24,7 @@ import type {
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { formsQuery, hostSql, parseFilters, signUpsQuery, siteOf, submissionsQuery } from "../src/admin/activity";
 import { deleteUnclaimedForm } from "../src/routes/api/admin-console";
 import { inboxKey } from "../src/lib/email-address";
@@ -948,5 +948,73 @@ describe("lists apart from forms in the console", () => {
     expect(detail.list!.account).toEqual({ lists: 1, people: 3, cap: getLimits(env).subscribersPerUser });
     expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${busy}`)).body.data.list!.account).toBeNull();
     expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${form}`)).body.data.list).toBeNull();
+  });
+});
+
+describe("endpoints a test post opened", () => {
+  // Dec 2026: a script opened 20 endpoints with test posts, which store no message, and the console had
+  // no request to show or block for any of them.
+  let email: string;
+  let formId: string;
+  let ipHash: string;
+  beforeAll(async () => {
+    mockFetch();
+    email = `sales+x-attachment-1-y${Date.now()}@burst-target.dev`;
+    const res = await SELF.fetch(`https://sendm8.test/f/${email}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": "203.0.113.77", "user-agent": "python-requests/2.31" },
+      body: JSON.stringify({ name: "x", message: "y", _test: true }),
+      cf: { country: "ID" },
+    });
+    expect(res.status).toBe(200);
+    const row = await db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
+    formId = row!.id;
+    ipHash = row!.settings.opener!.ipHash!;
+    vi.restoreAllMocks();
+  });
+
+  it("show the post's request in the new-forms feed, tagged as a test post, and the IP filter finds them", async () => {
+    const page = await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=1h&owner=${encodeURIComponent(email)}`);
+    expect(page.body.data).toHaveLength(1);
+    expect(page.body.data[0]).toMatchObject({ submissions: 0, first: { ipHash, country: "ID", userAgent: "python-requests/2.31", referrer: null, site: null, test: true } });
+
+    const byIp = await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=1h&ip=${ipHash.slice(0, 8)}`);
+    expect(byIp.body.data.map((f) => f.form.id)).toEqual([formId]);
+    expect((await get<Page<AdminNewFormItem>>("/admin/activity/forms?window=1h&country=ID")).body.data.map((f) => f.form.id)).toContain(formId);
+  });
+
+  it("count in the offender groups and the bulk action by IP hash", async () => {
+    const groups = (await get<Data<AdminOffendersDto>>(`/admin/activity/offenders?window=1h&country=ID`)).body.data;
+    expect(groups.forms.ip).toEqual([{ key: ipHash, count: 1, unconfirmed: 1 }]);
+    expect(groups.forms.country).toEqual([{ key: "ID", count: 1, unconfirmed: 1 }]);
+    const preview = (await get<Data<BulkDisablePreviewDto>>(`/admin/bulk/preview?window=1h&ip=${ipHash}`)).body.data;
+    expect(preview.matching).toBe(1);
+  });
+
+  it("say where each new form was made, so the console never calls an endpoint a dashboard form", async () => {
+    const owner = await createUser({ email: `maker${Date.now()}@made-via.dev` });
+    const dashboard = await createForm({ userId: owner.id });
+    const claimed = await createForm({ userId: owner.id, ownerEmail: owner.email, ownerInbox: owner.email, status: "active" });
+    const made = async (id: string) => (await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=1h&form=${id}`)).body.data[0]!.madeVia;
+    expect([await made(formId), await made(dashboard.id), await made(claimed.id)]).toEqual(["address", "dashboard", "address"]);
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${dashboard.id}`)).body.data.form.madeVia).toBe("dashboard");
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${claimed.id}`)).body.data.form.madeVia).toBe("address");
+  });
+
+  it("give the form's page the request that opened it", async () => {
+    const detail = (await get<Data<AdminFormDetailDto>>(`/admin/forms/${formId}`)).body.data;
+    expect(detail.opener).toMatchObject({ ipHash, country: "ID", test: true });
+    expect(detail.form.madeVia).toBe("address");
+    // A form with messages, or made in the dashboard, has none.
+    expect((await get<Data<AdminFormDetailDto>>(`/admin/forms/${(await createForm()).id}`)).body.data.opener).toBeNull();
+  });
+
+  it("show a first message instead, once one is stored", async () => {
+    mockFetch();
+    expect((await postJson(email, { message: "A real question" }, { "user-agent": "Mozilla/5.0 Test" })).status).toBe(200);
+    vi.restoreAllMocks();
+    const page = await get<Page<AdminNewFormItem>>(`/admin/activity/forms?window=1h&owner=${encodeURIComponent(email)}`);
+    expect(page.body.data[0]!.first).toMatchObject({ userAgent: "Mozilla/5.0 Test" });
+    expect(page.body.data[0]!.first).not.toHaveProperty("test");
   });
 });

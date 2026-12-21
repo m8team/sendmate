@@ -442,6 +442,7 @@ export const pt: Messages = {
     blocked: "Este envio foi bloqueado.",
     site_blocked: "Os envios a partir deste site foram bloqueados.",
     new_endpoints_paused: "Os novos endpoints de email estão em pausa por agora, por isso esta mensagem não foi enviada. Tente novamente mais tarde.",
+    domain_bouncing: "Nossos emails para o domínio deste endereço estão voltando hoje, por isso os novos endpoints de email nele estão em pausa até a meia-noite UTC e esta mensagem não foi enviada. Confira se o endereço está certo ou tente de novo amanhã.",
     quota_exceeded: "Este formulário atingiu o limite mensal de envios.",
     captcha_unavailable: "Não conseguimos verificar o captcha agora. Tente de novo.",
     captcha_failed: "Complete o captcha e tente de novo.",
@@ -472,6 +473,7 @@ export const pt: Messages = {
     site_blocked: "As inscrições a partir deste site foram bloqueadas.",
     tor_not_allowed: "Esta lista não aceita inscrições feitas pelo Tor. Tente de novo sem o Tor.",
     new_endpoints_paused: "As novas listas estão em pausa por agora, por isso sua inscrição não foi feita. Tente de novo mais tarde.",
+    domain_bouncing: "Nossos emails para o domínio do dono desta lista estão voltando hoje, por isso as novas listas nele estão em pausa até a meia-noite UTC e sua inscrição não foi feita. Tente de novo amanhã.",
     too_many_new_forms:
       "Há formulários e listas novos demais no momento, então esta lista nova ainda não pode começar e sua inscrição não foi feita. Tente de novo amanhã.",
     new_forms_paused:

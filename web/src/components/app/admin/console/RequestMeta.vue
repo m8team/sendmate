@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * What a request told us, in full: country, IP hash (short, tap to filter, copy button), site and
- * referrer, user agent and spam reasons. Values link to the live page filtered by them. With `list`, it's
+ * referrer, user agent and spam reasons, of a stored message or of the test post that opened an endpoint
+ * (tagged "test post"). Values link to the live page filtered by them. With `list`, it's
  * a list's first sign-up, which keeps only its page and IP hash: no country or browser rows, and a line saying so.
  */
 import type { AdminRequestMeta } from '@sendm8/shared';
@@ -64,9 +65,10 @@ async function copy(value: string) {
         <span v-if="meta.userAgent" class="rm-full mono">{{ meta.userAgent }}</span>
       </dd>
     </div>
-    <div v-if="meta.spamReasons.length || meta.via" class="rm-row">
+    <div v-if="meta.spamReasons.length || meta.via || meta.test" class="rm-row">
       <dt>Notes</dt>
       <dd class="rm-tags">
+        <span v-if="meta.test" class="tag tag-plain">test post</span>
         <span v-for="r in meta.spamReasons" :key="r" class="tag tag-warn">{{ r.replaceAll('_', ' ') }}</span>
         <span v-if="meta.via" class="tag tag-plain">via {{ meta.via }}</span>
       </dd>

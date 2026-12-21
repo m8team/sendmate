@@ -1,5 +1,5 @@
 /** Pure rules for the admin console pages: filters in the URL, spike detection, labels. */
-import { ACTIVITY_WINDOWS, bigMailProvider, type ActivityFilters, type ActivityWindow, type AdminNowDto, type FormKind, type NowMetric } from '@sendm8/shared';
+import { ACTIVITY_WINDOWS, bigMailProvider, DECLINED_REASON, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminNowDto, type FormKind, type MadeVia, type NowMetric } from '@sendm8/shared';
 import { ago, countryName } from '../pulse';
 
 export const FILTER_KEYS = ['window', 'status', 'country', 'ip', 'site', 'owner', 'account', 'form', 'kind'] as const;
@@ -205,8 +205,46 @@ export function browserHint(ua: string | null | undefined) {
   return os ? `${app} · ${os}` : app;
 }
 
+/**
+ * Why a new form or list has no request to show (no first message or sign-up, and no test post's request
+ * kept), from what the row says about it. Only a form made in the dashboard is said to be one: an endpoint
+ * opened at its address with no account was opened by someone posting to it, whatever came of it since.
+ */
+export function noRequestNote(madeVia: MadeVia, form: Pick<AdminFormRef, 'kind' | 'userId' | 'status' | 'flaggedReason'>): string {
+  const list = form.kind === 'list';
+  const things = list ? 'sign-ups' : 'messages';
+  if (madeVia === 'dashboard') return `Made in the dashboard. No ${things} ${list ? 'on it' : 'stored'}, so no request to show.`;
+  if (form.flaggedReason === DECLINED_REASON) return `Opened at its address with no account. Its owner said “Not me”, which deleted its ${things}, so no request to show.`;
+  if (form.userId) return `Opened at its address, then claimed into an account. No ${things} ${list ? 'on it now' : 'stored'}, so no request to show.`;
+  if (list) return 'Opened at its address with no account. Its sign-ups were deleted, so no request to show.';
+  if (form.status === 'active') return 'Opened at its address with no account and confirmed by its owner. No messages stored, so no request to show.';
+  return 'Opened at its address with no account, and no message stored: a test post opened it before those kept their request, or its messages were deleted. No request to show.';
+}
+
 /** Big mail providers (the list is shared with the Worker, which refuses them as one-tap domain blocks). */
 export const bigProvider = bigMailProvider;
+
+/** One thing the Block sheet can block (blocks.ts has the same shape). */
+export type RowBlockTarget = { type: 'ip_hash' | 'email' | 'email_domain' | 'site'; value: string; label?: string };
+
+/**
+ * What can be blocked from a row: its request's IP hash and site, and for a no-account form the whole
+ * inbox (covers every +tag, and Gmail's dots), the exact address and the domain. The request is a stored
+ * message's, or for an endpoint a test post opened, that post's.
+ */
+export function rowBlockTargets(form: Pick<AdminFormRef, 'owner' | 'inbox' | 'userId'>, meta: { ipHash: string | null; site: string | null } | null): (RowBlockTarget | null)[] {
+  const owner = form.owner;
+  const noAccount = Boolean(owner) && !form.userId;
+  const inbox = noAccount ? form.inbox : null;
+  const domain = noAccount ? domainOf(owner) : '';
+  return [
+    meta?.ipHash ? { type: 'ip_hash', value: meta.ipHash } : null,
+    inbox ? { type: 'email', value: inbox, label: 'Whole inbox (every +tag)' } : null,
+    noAccount && exactAddressBlockable(owner, inbox) ? { type: 'email', value: owner, label: 'This exact address' } : null,
+    domain && !bigProvider(domain) ? { type: 'email_domain', value: domain } : null,
+    meta?.site ? { type: 'site', value: meta.site } : null,
+  ];
+}
 
 /** "just now" under a minute, otherwise "4m ago", "3h ago". */
 export const since = (at: number, now = Date.now()) => (now - at < 60_000 ? 'just now' : ago(at, now));

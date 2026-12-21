@@ -1,13 +1,16 @@
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { emailAddresses, emailSuppressions } from "../src/db/schema";
+import { messagesFor } from "@sendm8/shared/i18n";
+import { emailAddresses, emailSuppressions, forms, usageDaily } from "../src/db/schema";
 import { sendSystemEmail } from "../src/email/sender";
 import { suppress } from "../src/email/suppression";
 import worker from "../src/index";
 import { verifyWebhookSignature } from "../src/lib/webhook-signature";
-import { sendConfirmationReminders } from "../src/pipeline/zero-signup";
+import { dayKey } from "../src/lib/time";
+import { BOUNCE_DOMAIN_SCOPE, bounceDomain, domainBouncing } from "../src/pipeline/bounce-breaker";
+import { confirmZeroSignup, sendConfirmationReminders } from "../src/pipeline/zero-signup";
 import { addAddress, api, createUser, db, mockFetch, postForm, postJson, signIn, waitFor } from "./helpers";
 
 afterEach(() => {
@@ -16,7 +19,8 @@ afterEach(() => {
 
 const SECRET = env.RESEND_WEBHOOK_SECRET!;
 let counter = 0;
-const address = () => `bounce${Date.now()}${counter++}@bounce-test.dev`;
+// Each on a domain of its own, so these bounces never add up to a domain's bounce breaker.
+const address = () => `bounce${Date.now()}${counter}@d${counter++}.bounce-test.dev`;
 
 /** Signs a body the way Svix does, so the tests exercise the real verification. */
 async function sign(body: string, { id = `msg_${counter++}`, at = Date.now(), secret = SECRET } = {}) {
@@ -185,5 +189,106 @@ describe("what a suppressed address changes", () => {
     const list = await api<{ data: { email: string; bounced?: boolean }[] }>("/emails", { headers: session.headers });
     expect(list.body.data.find((a) => a.email === gone)?.bounced).toBe(true);
     expect(list.body.data.find((a) => a.email === fine)?.bounced).toBe(false);
+  });
+});
+
+describe("the bounce breaker on new endpoints", () => {
+  type Failure = { ok: false; error: { code: string; message: string } };
+  const bounceCount = (domain: string, day = dayKey(Date.now())) =>
+    db()
+      .select({ n: usageDaily.emails })
+      .from(usageDaily)
+      .where(and(eq(usageDaily.scope, BOUNCE_DOMAIN_SCOPE), eq(usageDaily.scopeId, domain), eq(usageDaily.day, day)))
+      .get();
+  const formFor = (email: string) => db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
+  const signUp = (owner: string, headers: Record<string, string> = {}) =>
+    SELF.fetch(`https://sendm8.test/l/${owner}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": "198.51.100.40", ...headers },
+      body: JSON.stringify({ email: `fan${counter++}@elsewhere.dev` }),
+    });
+  const breakerAlerts = (http: ReturnType<typeof mockFetch>, domain: string) => http.to("alerts.example.com").filter((r) => r.rawBody?.includes(`New email endpoints paused for ${domain}`));
+
+  it("trips on the second hard bounce at a domain in a day, refuses new endpoints there, and alerts once", async () => {
+    const http = mockFetch();
+    const domain = `burst${Date.now()}.dev`;
+
+    // A form at the domain its owner confirmed before any of this.
+    const owner = `owner@${domain}`;
+    expect((await postJson(owner, { message: "first" })).status).toBe(200);
+    const sent = await waitFor(async () => http.emails().find((e) => e.to[0] === owner));
+    expect(await confirmZeroSignup(env, sent.text.match(/\/confirm\/([\w-]+)/)![1]!)).not.toBeNull();
+
+    // A script's confirmations bounce. Resend repeating the first event counts it once.
+    await deliverEvent(bounced([`sales+x-attachment-1-y@${domain}`]));
+    await deliverEvent(bounced([`sales+x-attachment-1-y@${domain}`]));
+    expect(await bounceCount(domain)).toEqual({ n: 1 });
+    expect(await domainBouncing(env, `hr@${domain}`)).toBe(false);
+    // Matched as a blocklist domain is: any case, trailing dots.
+    await deliverEvent(bounced([`INFO+x-attachment-1-y@${domain.toUpperCase()}.`]));
+    expect(await bounceCount(domain)).toEqual({ n: 2 });
+    await waitFor(async () => breakerAlerts(http, domain).length > 0);
+
+    // The third request for a new endpoint there is refused: a test post, a real one, a list, in any spelling.
+    for (const res of [
+      await postJson(`hr+x-attachment-1-y@${domain}`, { name: "x", message: "y", _test: true }),
+      await postJson(`HR@${domain.toUpperCase()}.`, { message: "hello" }),
+      await signUp(`news@${domain}`),
+    ]) {
+      expect(res.status).toBe(429);
+      expect((await res.json<Failure>()).error.code).toBe("domain_bouncing");
+      expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+      expect(Number(res.headers.get("retry-after"))).toBeLessThanOrEqual(86_400);
+    }
+    expect(await formFor(`hr+x-attachment-1-y@${domain}`)).toBeUndefined();
+    expect(await formFor(`hr@${domain}`)).toBeUndefined();
+    expect(await formFor(`news@${domain}`)).toBeUndefined();
+    // In the visitor's language, as every refusal is.
+    const french = await postForm(`ventes@${domain}`, { message: "bonjour" }, { "accept-language": "fr" });
+    expect(french.status).toBe(429);
+    expect(await french.text()).toContain(messagesFor("fr").visitor.domain_bouncing.slice(0, 40));
+
+    // The form already confirmed there still delivers.
+    const before = http.emails().length;
+    expect((await postJson(owner, { message: "a real enquiry" }, { "user-agent": "Mozilla/5.0 Test", referer: `https://www.${domain}/contact` })).status).toBe(200);
+    await waitFor(async () => http.emails().slice(before).find((e) => e.to[0] === owner));
+    // Other domains open as usual.
+    expect((await postJson(`hr@other-${domain}`, { message: "hello" })).status).toBe(200);
+
+    // A third bounce counts no further and sends no second alert.
+    const third = `ops+x@${domain}`;
+    await deliverEvent(bounced([third]));
+    // The count stops at the limit, so only the address's own "An address bounced" alert goes.
+    await waitFor(async () => http.to("alerts.example.com").some((r) => r.rawBody?.includes(`op•••@${domain}`)) || undefined);
+    expect(await bounceCount(domain)).toEqual({ n: 2 });
+    expect(breakerAlerts(http, domain)).toHaveLength(1);
+  });
+
+  it("never trips for a big mail provider", async () => {
+    mockFetch();
+    for (let i = 0; i < 3; i++) await deliverEvent(bounced([`made.up.${Date.now()}${i}@gmail.com`]));
+    await deliverEvent(bounced([`made.up.${Date.now()}@GMail.com.`]));
+    expect(await bounceCount("gmail.com")).toBeUndefined();
+    expect(bounceDomain("kim@gmail.com")).toBeNull();
+    expect(await domainBouncing(env, "someone.new@gmail.com")).toBe(false);
+    expect((await postJson(`someone.new${Date.now()}@gmail.com`, { message: "hello" })).status).toBe(200);
+  });
+
+  it("opens again the next UTC day", async () => {
+    mockFetch();
+    const domain = `yesterday${Date.now()}.dev`;
+    const yesterday = dayKey(Date.now() - 86_400_000);
+    await db().insert(usageDaily).values({ scope: BOUNCE_DOMAIN_SCOPE, scopeId: domain, day: yesterday, submissions: 0, emails: 5 });
+    expect(await domainBouncing(env, `hr@${domain}`, Date.now() - 86_400_000)).toBe(true);
+    expect(await domainBouncing(env, `hr@${domain}`)).toBe(false);
+    expect((await postJson(`hr@${domain}`, { message: "hello", _test: true })).status).toBe(200);
+    expect(await formFor(`hr@${domain}`)).toMatchObject({ status: "pending_confirmation" });
+  });
+
+  it("is off at 0", async () => {
+    const domain = `off${Date.now()}.dev`;
+    await db().insert(usageDaily).values({ scope: BOUNCE_DOMAIN_SCOPE, scopeId: domain, day: dayKey(Date.now()), submissions: 0, emails: 9 });
+    expect(await domainBouncing(env, `hr@${domain}`)).toBe(true);
+    expect(await domainBouncing({ ...env, LIMITS_JSON: '{"bouncesPerDomainPerDay": 0}' } as Env, `hr@${domain}`)).toBe(false);
   });
 });

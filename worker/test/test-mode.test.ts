@@ -1,13 +1,17 @@
 import type { SubmitTestReport } from "@sendm8/shared";
 import { messagesFor } from "@sendm8/shared/i18n";
+import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLimits } from "../src/config";
+import { cleanup } from "../src/cron";
+import { hashIp } from "../src/lib/crypto";
+import { claimFormsForAddresses, confirmZeroSignup, declineZeroSignup } from "../src/pipeline/zero-signup";
 import { blocklist, forms, usageDaily } from "../src/db/schema";
 import { encryptSecret } from "../src/lib/secrets";
 import { dayKey } from "../src/lib/time";
-import { addChannel, createForm, db, DISCORD_URL, listSubmissions, mockFetch, postForm, postJson, randomIp, waitFor } from "./helpers";
+import { addChannel, api, createForm, createUser, db, DISCORD_URL, listSubmissions, mockFetch, postForm, postJson, randomIp, signIn, waitFor } from "./helpers";
 
 type Failure = { ok: false; error: { code: string; message: string } };
 
@@ -195,5 +199,89 @@ describe("a test submission to an existing form", () => {
     // A real message afterwards is the first one waiting.
     const real = await postJson(email, { message: "A real question" });
     expect(await real.json()).toMatchObject({ ok: true, pending: "confirmation", message: expect.stringMatching(/^Stored\./) });
+  });
+});
+
+describe("the request a test post opens an endpoint with", () => {
+  const BOT_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+  /** A test post as a script sends one, from a known IP and country, naming a page and a site. */
+  const testPost = (endpoint: string, ip: string, body: Record<string, string> = {}) =>
+    SELF.fetch(`https://sendm8.test/f/${endpoint}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": ip, "user-agent": BOT_UA, referer: "https://shopfront.dev/contact" },
+      body: JSON.stringify({ name: "x", message: "y", _test: "1", ...body }),
+      cf: { country: "ID" },
+    });
+
+  it("is kept on the form, as much as a first message's meta would keep, and never shown to the owner", async () => {
+    mockFetch();
+    const email = uniqueEmail();
+    const ip = randomIp();
+    expect((await testPost(email, ip, { _site: "shopfront.dev", _via: "llms", _replyto: "visitor@elsewhere.dev", _cc: "cc@elsewhere.dev" })).status).toBe(200);
+
+    const form = await formFor(email);
+    expect(form?.settings.opener).toEqual({
+      ipHash: await hashIp(env.IP_HASH_SECRET, ip),
+      country: "ID",
+      userAgent: BOT_UA,
+      referrer: "https://shopfront.dev/contact",
+      // Someone's addresses belong to a message nobody kept, so they aren't kept here either.
+      special: { _via: "llms", _site: "shopfront.dev" },
+      spamReasons: [],
+      test: true,
+      at: expect.any(Number),
+    });
+    // Still no message.
+    expect(await listSubmissions(form!.id)).toEqual([]);
+
+    // A second test post to the same endpoint opens nothing, so it changes nothing.
+    await testPost(email, randomIp());
+    expect((await formFor(email))?.settings.opener?.ipHash).toBe(await hashIp(env.IP_HASH_SECRET, ip));
+  });
+
+  it("isn't in the owner's view of the form, even before it's cleared", async () => {
+    const owner = await signIn();
+    const form = await createForm({ userId: owner.userId, settings: { opener: { ipHash: "a".repeat(32), country: "ID", userAgent: null, referrer: null, special: {}, spamReasons: [], test: true, at: 1 } } });
+    const { body } = await api<{ data: { settings: Record<string, unknown> } }>(`/forms/${form.id}`, { headers: owner.headers });
+    expect(body.data.settings).not.toHaveProperty("opener");
+  });
+
+  it("goes when the owner confirms the endpoint, says Not me, or claims it", async () => {
+    const http = mockFetch();
+    const token = async (email: string) => (await waitFor(async () => http.emails().find((e) => e.to[0] === email))).text.match(/\/confirm\/([\w-]+)/)![1]!;
+
+    const confirmed = uniqueEmail();
+    await testPost(confirmed, randomIp());
+    expect((await formFor(confirmed))?.settings.opener).toBeDefined();
+    expect(await confirmZeroSignup(env, await token(confirmed))).not.toBeNull();
+    expect(await formFor(confirmed)).toMatchObject({ status: "active", settings: { locale: "en" } });
+    expect((await formFor(confirmed))?.settings).not.toHaveProperty("opener");
+
+    const declined = uniqueEmail();
+    await testPost(declined, randomIp());
+    expect(await declineZeroSignup(env, await token(declined))).not.toBeNull();
+    expect((await formFor(declined))?.settings).not.toHaveProperty("opener");
+
+    const claimed = uniqueEmail();
+    await testPost(claimed, randomIp());
+    const user = await createUser({ email: claimed });
+    expect((await claimFormsForAddresses(env, user.id, [claimed])).formIds).toHaveLength(1);
+    expect(await formFor(claimed)).toMatchObject({ userId: user.id, status: "active" });
+    expect((await formFor(claimed))?.settings).not.toHaveProperty("opener");
+  });
+
+  it("goes after submissionRetentionDays, when a first message would", async () => {
+    const opener = { ipHash: "b".repeat(32), country: null, userAgent: null, referrer: null, special: {}, spamReasons: [], test: true as const, at: 1 };
+    const old = await createForm({ userId: null, ownerEmail: uniqueEmail(), status: "disabled", createdAt: Date.now() - 400 * 86_400_000, settings: { opener, locale: "en" } });
+    const recent = await createForm({ userId: null, ownerEmail: uniqueEmail(), status: "disabled", settings: { opener } });
+    const settingsOf = async (id: string) => (await db().select().from(forms).where(eq(forms.id, id)).get())!.settings;
+
+    // Kept for good by default, as messages are.
+    await cleanup(env, Date.now());
+    expect((await settingsOf(old.id)).opener).toBeDefined();
+
+    await cleanup({ ...env, LIMITS_JSON: '{"submissionRetentionDays": 365}' } as Env, Date.now());
+    expect(await settingsOf(old.id)).toEqual({ locale: "en" });
+    expect((await settingsOf(recent.id)).opener).toBeDefined();
   });
 });
