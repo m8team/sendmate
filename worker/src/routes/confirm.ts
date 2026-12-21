@@ -193,23 +193,30 @@ ${HEARD_FROM_CHOICES.map((value) => `<button type="submit" class="chip" name="so
 </form>`;
 }
 
-/** The optional name or few words under an answer, on the page after it: names are buttons, words a box with Save. */
+/**
+ * The optional name or few words under an answer, on the page after it. The names and the box are two
+ * forms carrying the same single-use ticket: one form would send the empty box along with a tapped name,
+ * and Enter in the box would press the first name. Whichever is used first spends the ticket.
+ */
 function heardFromExtra(locale: Locale, ticket: string, source: HeardFrom, dashboard: string | null): string {
   const q = messagesFor(locale).page.heardFrom;
   const ai = source === "ai_tool";
+  const hidden = `<input type="hidden" name="hf" value="${ticket}">
+<input type="hidden" name="lang" value="${locale}">
+${dashboard ? `<input type="hidden" name="dash" value="${escapeHtml(dashboard)}">\n` : ""}`;
   const names = ai
-    ? `<fieldset>
+    ? `<form method="POST" action="${HEARD_FROM_PATH}" class="ask ask-first">
+${hidden}<fieldset>
 <legend>${escapeHtml(q.whichOne)} <span class="muted">${escapeHtml(q.optional)}</span></legend>
 <div class="chips">
 ${HEARD_FROM_AI_NAMES.map((name) => `<button type="submit" class="chip" name="detail" value="${escapeHtml(name)}" dir="ltr">${escapeHtml(name)}</button>`).join("\n")}
 </div>
-</fieldset>\n`
+</fieldset>
+</form>\n`
     : "";
   const placeholder = ai ? q.placeholderAi : source === "friend" ? q.placeholderFriend : q.placeholderOther;
-  return `<form method="POST" action="${HEARD_FROM_PATH}" class="ask">
-<input type="hidden" name="hf" value="${ticket}">
-<input type="hidden" name="lang" value="${locale}">
-${dashboard ? `<input type="hidden" name="dash" value="${escapeHtml(dashboard)}">\n` : ""}${names}<label for="hf-detail">${escapeHtml(ai ? q.orTypeAnother : q.anythingToAdd)} <span class="muted">${escapeHtml(q.optional)}</span></label>
+  return `${names}<form method="POST" action="${HEARD_FROM_PATH}" class="ask${ai ? "" : " ask-first"}">
+${hidden}<label for="hf-detail">${escapeHtml(ai ? q.orTypeAnother : q.anythingToAdd)} <span class="muted">${escapeHtml(q.optional)}</span></label>
 <div class="ask-row">
 <input id="hf-detail" class="input" name="detail" maxlength="${HEARD_FROM_DETAIL_MAX}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">
 <button type="submit" class="btn">${escapeHtml(q.save)}</button>

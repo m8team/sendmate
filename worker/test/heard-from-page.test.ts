@@ -98,6 +98,12 @@ describe("the confirmed page's question", () => {
     expect(after.html).toContain("Thanks, that helps.");
     for (const name of HEARD_FROM_AI_NAMES) expect(after.html).toContain(`name="detail" value="${name}"`);
     expect(after.html).toContain('maxlength="200"');
+    // The box is a form of its own: Enter in it saves what was typed, never the first name, and a tapped
+    // name isn't sent with the empty box.
+    const box = after.html.indexOf('id="hf-detail"');
+    const boxForm = after.html.slice(after.html.lastIndexOf("<form", box), after.html.indexOf("</form>", box));
+    expect(boxForm.match(/type="submit"/g)).toHaveLength(1);
+    expect(boxForm).not.toContain('value="ChatGPT"');
     expect(after.hf).toMatch(/^[0-9a-z]{52}$/);
     expect(after.hf).not.toBe(hf);
     expect(after.dash).toBe(dash);

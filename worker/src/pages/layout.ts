@@ -68,6 +68,9 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
   .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   /* The confirmed page's optional question: below the main action, quieter than it. */
   .ask { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+  /* On the page after an answer the extra comes straight under the thanks, and its two forms read as one. */
+  .ask-first { margin-top: 4px; padding-top: 0; border-top: 0; }
+  .ask-first + .ask { margin-top: 0; padding-top: 0; border-top: 0; }
   .ask fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
   .ask legend, .ask label { display: block; margin-bottom: 10px; padding: 0; font-size: 15px; font-weight: 600; }
   .ask legend .muted, .ask label .muted { font-weight: 400; }
