@@ -202,6 +202,13 @@ export const fr: Messages = {
       button: "Voir son dossier spam",
       footer: "Nous envoyons ce message au plus une fois par mois.",
     },
+    needMore: {
+      ask: "Besoin de plus\u{202f}?",
+      tell: "Dites-nous ce qu’il vous faut et combien vous paieriez pour cela",
+      subject: "Besoin de plus avec sendm8",
+      need: "De quoi avez-vous besoin\u{202f}?",
+      pay: "Combien paieriez-vous pour cela\u{202f}?",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `Votre stockage de fichiers sendm8\u{202f}: ${v.used} sur ${v.limit} utilisés`,
       tag: "Stockage",

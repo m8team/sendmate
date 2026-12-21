@@ -188,6 +188,13 @@ export const ru: Messages = {
       button: "Проверить папку «Спам»",
       footer: "Мы присылаем это не чаще раза в месяц.",
     },
+    needMore: {
+      ask: "Нужно больше?",
+      tell: "Расскажите, что вам нужно и сколько вы бы за это платили",
+      subject: "Нужно больше от sendm8",
+      need: "Что вам нужно?",
+      pay: "Сколько вы бы за это платили?",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `Хранилище файлов sendm8: занято ${v.used} из ${v.limit}`,
       tag: "Хранилище",

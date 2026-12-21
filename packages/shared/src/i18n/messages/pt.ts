@@ -179,6 +179,13 @@ export const pt: Messages = {
       button: "Ver a pasta de spam",
       footer: "Enviamos isto no máximo uma vez por mês.",
     },
+    needMore: {
+      ask: "Precisa de mais?",
+      tell: "Conte do que você precisa e quanto pagaria por isso",
+      subject: "Preciso de mais do sendm8",
+      need: "Do que você precisa?",
+      pay: "Quanto você pagaria por isso?",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `Seu armazenamento de arquivos no sendm8: ${v.used} de ${v.limit} usados`,
       tag: "Armazenamento",

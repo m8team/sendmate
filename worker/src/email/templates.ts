@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE, intlTag, messagesFor, textDirection, type Locale, type 
 import { formatBytes } from "../channels/types";
 import { escapeHtml } from "../lib/http";
 import { rich, strong } from "../lib/i18n";
+import { needMoreLink } from "../lib/need-more";
 
 export interface RenderedEmail {
   subject: string;
@@ -395,6 +396,13 @@ ${note(escapeHtml(t.noEmail), "0")}`,
   };
 }
 
+/** "Need more?", the last line of the monthly-limit emails. Empty with no address to write to (lib/need-more.ts). */
+function needMore(locale: Locale, address: string | null | undefined): { html: string; text: string } {
+  if (!address) return { html: "", text: "" };
+  const t = messagesFor(locale).email.needMore;
+  return { html: `\n${note(`${escapeHtml(t.ask)} ${link(needMoreLink(address, t), t.tell)}`, "16px 0 0")}`, text: `\n\n${t.ask} ${t.tell}: ${address}` };
+}
+
 /** Tells a no-account form's owner they're near, or at, the monthly cap, and how signing in lifts it. */
 export function limitWarningEmail(opts: {
   email: string;
@@ -409,9 +417,12 @@ export function limitWarningEmail(opts: {
   locale?: Locale;
   /** Where an owner without an account picks the language of their emails. */
   languageUrl?: string;
+  /** Who "Need more?" writes to (lib/need-more.ts). Left out, so is the line. */
+  needMoreAddress?: string | null;
 }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.limit;
+  const more = needMore(locale, opts.needMoreAddress);
   const full = opts.level === 100;
   const v = { site: opts.site, used: opts.used, limit: opts.limit, full };
   const fix = { email: opts.email, accountLimit: opts.accountLimit.toLocaleString(intlTag(locale)) };
@@ -427,18 +438,19 @@ export function limitWarningEmail(opts: {
 <p style="margin:0 0 16px;">${rich(t.fix, fix, { email: strong(opts.email) })}</p>
 ${note(escapeHtml(instant), "0 0 24px")}
 <p style="margin:0 0 24px;">${button(opts.signInUrl, t.button)}</p>
-${note(escapeHtml(t.otherAddress), "0")}`,
+${note(escapeHtml(t.otherAddress), "0")}${more.html}`,
       footer: escapeHtml(t.footer),
       english: ENGLISH.limit,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ full })}\n\n${t.lead(v)}\n\n${t.fix(fix)}\n${t.button}: ${opts.signInUrl}\n\n${instant}\n\n${t.otherAddress}\n${locale === "en" ? "" : `\n${ENGLISH.limit}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${t.heading({ full })}\n\n${t.lead(v)}\n\n${t.fix(fix)}\n${t.button}: ${opts.signInUrl}\n\n${instant}\n\n${t.otherAddress}${more.text}\n${locale === "en" ? "" : `\n${ENGLISH.limit}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
 /** Tells an account that one or more of its forms passed 80% of the monthly cap, what happens at it, and what to do. */
-export function accountLimitWarningEmail(opts: { forms: { name: string; used: number }[]; limit: number; spamUrl: string; locale?: Locale }): RenderedEmail {
+export function accountLimitWarningEmail(opts: { forms: { name: string; used: number }[]; limit: number; spamUrl: string; locale?: Locale; needMoreAddress?: string | null }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
+  const more = needMore(locale, opts.needMoreAddress);
   const t = messagesFor(locale).email.accountLimit;
   const n = (value: number) => value.toLocaleString(intlTag(locale));
   const lead = t.lead({ limit: n(opts.limit) });
@@ -454,11 +466,11 @@ export function accountLimitWarningEmail(opts: { forms: { name: string; used: nu
 ${rows.map((row) => `<p style="margin:0 0 4px;"><b>${escapeHtml(row)}</b></p>`).join("\n")}
 <p style="margin:16px 0 16px;">${escapeHtml(t.atCap)}</p>
 ${note(escapeHtml(t.fix), "0 0 24px")}
-<p style="margin:0;">${button(opts.spamUrl, t.button)}</p>`,
+<p style="margin:0;">${button(opts.spamUrl, t.button)}</p>${more.html}`,
       footer: escapeHtml(t.footer),
       english: ENGLISH.accountLimit,
     }),
-    text: `${t.heading}\n\n${lead}\n${rows.map((row) => `- ${row}`).join("\n")}\n\n${t.atCap}\n\n${t.fix}\n\n${t.button}: ${opts.spamUrl}\n${locale === "en" ? "" : `\n${ENGLISH.accountLimit}\n`}`,
+    text: `${t.heading}\n\n${lead}\n${rows.map((row) => `- ${row}`).join("\n")}\n\n${t.atCap}\n\n${t.fix}\n\n${t.button}: ${opts.spamUrl}${more.text}\n${locale === "en" ? "" : `\n${ENGLISH.accountLimit}\n`}`,
   };
 }
 

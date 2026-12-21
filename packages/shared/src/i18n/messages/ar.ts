@@ -260,6 +260,13 @@ export const ar: Messages = {
       button: "راجع مجلد البريد العشوائي",
       footer: "نرسل هذا مرة واحدة في الشهر على الأكثر.",
     },
+    needMore: {
+      ask: "تحتاج إلى المزيد؟",
+      tell: "أخبرنا بما تحتاج إليه وكم ستدفع مقابله",
+      subject: "أحتاج إلى المزيد من sendm8",
+      need: "ما الذي تحتاج إليه؟",
+      pay: "كم ستدفع مقابل ذلك؟",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `مساحة ملفاتك في sendm8: مستخدم ${v.used} من ${v.limit}`,
       tag: "المساحة",

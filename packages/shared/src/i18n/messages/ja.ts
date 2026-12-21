@@ -162,6 +162,13 @@ export const ja: Messages = {
       button: "スパムフォルダを確認",
       footer: "このメールは月に1回までお送りします。",
     },
+    needMore: {
+      ask: "もっと必要ですか？",
+      tell: "必要なものと、それにいくら払えるかを教えてください",
+      subject: "sendm8の上限について",
+      need: "何が必要ですか？",
+      pay: "それにいくら払えますか？",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `sendm8のファイル保存容量：${v.limit}中${v.used}を使用`,
       tag: "保存容量",

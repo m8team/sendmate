@@ -186,6 +186,13 @@ export const he: Messages = {
       button: "לבדוק את תיקיית הספאם",
       footer: "המייל הזה נשלח לכל היותר פעם בחודש.",
     },
+    needMore: {
+      ask: "צריך יותר?",
+      tell: "נשמח לדעת מה נחוץ לך וכמה זה שווה לך",
+      subject: "צריך יותר מ־sendm8",
+      need: "מה נחוץ לך?",
+      pay: "כמה זה שווה לך בחודש?",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `אחסון הקבצים שלך ב־sendm8: ${v.used} מתוך ${v.limit} בשימוש`,
       tag: "אחסון",

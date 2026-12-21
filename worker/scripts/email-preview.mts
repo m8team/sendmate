@@ -9,7 +9,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOCALES, isLocale, messagesFor, type Locale } from "@sendm8/shared/i18n";
-import { digestEmail, limitWarningEmail, notificationEmail, spamSummaryEmail, zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../src/email/templates.ts";
+import { accountLimitWarningEmail, digestEmail, limitWarningEmail, notificationEmail, spamSummaryEmail, zeroSignupConfirmEmail, zeroSignupReminderEmail } from "../src/email/templates.ts";
 
 const [out, ...asked] = process.argv.slice(2);
 if (!out) throw new Error("Usage: email-preview.mts <out-dir> [locale ...]");
@@ -35,8 +35,9 @@ function samples(locale: Locale) {
       locale,
       languageUrl,
     }),
-    "limit-80": limitWarningEmail({ email: "owner@example.com", site: "shop.example.com", used: 40, limit: 50, level: 80, accountLimit: 1000, instantPerDay: 10, digestHourUtc: 17, signInUrl: `${app}/login`, locale, languageUrl }),
-    "limit-100": limitWarningEmail({ email: "owner@example.com", site: null, used: 50, limit: 50, level: 100, accountLimit: 1000, instantPerDay: 10, digestHourUtc: 17, signInUrl: `${app}/login`, locale, languageUrl }),
+    "limit-80": limitWarningEmail({ email: "owner@example.com", site: "shop.example.com", used: 40, limit: 50, level: 80, accountLimit: 1000, instantPerDay: 10, digestHourUtc: 17, signInUrl: `${app}/login`, locale, languageUrl, needMoreAddress: "hello@sendm8.com" }),
+    "limit-100": limitWarningEmail({ email: "owner@example.com", site: null, used: 50, limit: 50, level: 100, accountLimit: 1000, instantPerDay: 10, digestHourUtc: 17, signInUrl: `${app}/login`, locale, languageUrl, needMoreAddress: "hello@sendm8.com" }),
+    "limit-account": accountLimitWarningEmail({ forms: [{ name: "Contact", used: 912 }, { name: "Raffle", used: 840 }], limit: 1000, spamUrl: `${app}/app/forms/x?folder=spam`, locale, needMoreAddress: "hello@sendm8.com" }),
     spam: spamSummaryEmail({ forms: [{ name: "Contact", spam: 7, borderline: 2, url: `${app}/app/forms/x` }], claimed: false, signInUrl: `${app}/login`, retentionDays: 30, locale, languageUrl }),
     "spam-one": spamSummaryEmail({ forms: [{ name: "Contact", spam: 1, borderline: 0, url: `${app}/app/forms/x` }], claimed: false, signInUrl: `${app}/login`, retentionDays: 30, locale, languageUrl }),
     digest: digestEmail({

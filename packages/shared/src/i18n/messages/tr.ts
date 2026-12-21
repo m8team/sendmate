@@ -172,6 +172,13 @@ export const tr: Messages = {
       button: "Spam klasörünü kontrol et",
       footer: "Bunu ayda en fazla bir kez gönderiyoruz.",
     },
+    needMore: {
+      ask: "Daha fazlası mı gerekiyor?",
+      tell: "Neye ihtiyacınız olduğunu ve bunun için ne kadar ödeyeceğinizi bize yazın",
+      subject: "sendm8'den daha fazlası gerekiyor",
+      need: "Neye ihtiyacınız var?",
+      pay: "Bunun için ne kadar öderdiniz?",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `sendm8 dosya alanınız: ${v.limit} alanın ${v.used} kadarı dolu`,
       tag: "Depolama",

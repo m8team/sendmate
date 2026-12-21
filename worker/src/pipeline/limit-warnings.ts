@@ -5,6 +5,7 @@ import { claimCounter, claimSystemEmail, release } from "../email/budget";
 import { sendSystemEmail } from "../email/sender";
 import { accountLimitWarningEmail, limitWarningEmail, listCapWarningEmail, storageWarningEmail } from "../email/templates";
 import { parseHttpUrl } from "../lib/http";
+import { needMoreAddress } from "../lib/need-more";
 import { monthStartKey } from "../lib/time";
 import { urls } from "../lib/urls";
 import { withQueryBudget, type QueryBudget } from "../lib/query-budget";
@@ -80,6 +81,7 @@ export async function sendLimitWarnings(outerEnv: Env, now = Date.now(), budget:
         signInUrl: urls.signIn(env.APP_URL),
         locale: isLocale(row.locale) ? row.locale : undefined,
         languageUrl: await languageUrl(env, row.ownerEmail),
+        needMoreAddress: needMoreAddress(env.APP_URL),
       }),
       idempotencyKey: `limit-warning:${row.id}:${level}:${month}`,
     });
@@ -153,6 +155,7 @@ export async function sendAccountLimitWarnings(outerEnv: Env, now = Date.now(), 
         limit: cap,
         spamUrl: urls.spamFolder(env.APP_URL, rows[0]!.id),
         locale: isLocale(rows[0]!.locale) ? rows[0]!.locale : undefined,
+        needMoreAddress: needMoreAddress(env.APP_URL),
       }),
       idempotencyKey: `limit-warning-account:${email}:${month}`,
     });

@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LOCALES, messagesFor } from "@sendm8/shared/i18n";
 import { getLimits } from "../src/config";
 import { storageUsage, submissions, usageDaily } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
+import { needMoreAddress, needMoreLink } from "../src/lib/need-more";
 import { dayKey, monthStartKey } from "../src/lib/time";
 import { sendDueDigests } from "../src/pipeline/digest";
 import { sendAccountLimitWarnings, sendLimitWarnings, sendStorageWarnings } from "../src/pipeline/limit-warnings";
@@ -129,6 +131,77 @@ describe("warning accounts before a form hits the monthly cap", () => {
     const { user } = await accountForm(Math.ceil(accountCap * 0.8) - 1);
     await sendAccountLimitWarnings(env);
     expect(http.emails().filter((e) => e.to[0] === user.email)).toHaveLength(0);
+  });
+});
+
+describe('"Need more?" in the monthly-limit emails', () => {
+  const hosted = { ...env, APP_URL: "https://sendm8.com" } as Env;
+  const QUESTIONS = ["What do you need?", "What would you pay for it?"];
+  /** The operator's alerts go out after the emails: let them reach the mock before it's restored. */
+  const alerted = (http: ReturnType<typeof mockFetch>, n: number) => waitFor(async () => (http.to("alerts.example.com").length >= n ? true : undefined));
+  /** The one mailto: in an email's HTML, as a mail app reads it. */
+  const mailto = (html: string) => {
+    const links = [...html.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => new URL(m[1]!.replaceAll("&amp;", "&")));
+    expect(links).toHaveLength(1);
+    return links[0]!;
+  };
+
+  it("asks an owner without an account, at 80% and at the cap, with a link that needs no sign-in", async () => {
+    const http = mockFetch();
+    const { form, ownerEmail } = await noAccountForm(Math.ceil(cap * 0.8));
+    await sendLimitWarnings(hosted);
+    await db().update(usageDaily).set({ submissions: cap }).where(eqForm(form.id));
+    await sendLimitWarnings(hosted);
+    await alerted(http, 2);
+
+    const sent = http.emails().filter((e) => e.to[0] === ownerEmail);
+    expect(sent).toHaveLength(2);
+    for (const email of sent) {
+      const url = mailto(email.html);
+      expect(url.pathname).toBe("hello@sendm8.com");
+      expect(url.searchParams.get("subject")).toBe("Need more from sendm8");
+      expect(url.searchParams.get("body")!.split(/\r\n/).filter(Boolean)).toEqual(QUESTIONS);
+      expect(email.text).toContain("Need more? Tell us what you need, and what you'd pay for it: hello@sendm8.com");
+    }
+  });
+
+  it("asks an account the same", async () => {
+    const http = mockFetch();
+    const user = await createUser();
+    const form = await createForm({ userId: user.id, status: "active" });
+    await db().insert(usageDaily).values({ scope: "form", scopeId: form.id, day: month, submissions: getLimits(env).submissionsPerFormPerMonth });
+    await sendAccountLimitWarnings(hosted);
+    const [email] = http.emails().filter((e) => e.to[0] === user.email);
+    expect(mailto(email.html).pathname).toBe("hello@sendm8.com");
+    expect(email.text).toContain("Need more? ");
+  });
+
+  it("isn't in a self-hosted copy's emails, so its users never write to sendm8.com", async () => {
+    const http = mockFetch();
+    const { ownerEmail } = await noAccountForm(cap);
+    const user = await createUser();
+    const form = await createForm({ userId: user.id, status: "active" });
+    await db().insert(usageDaily).values({ scope: "form", scopeId: form.id, day: month, submissions: getLimits(env).submissionsPerFormPerMonth });
+    await sendLimitWarnings(env);
+    await sendAccountLimitWarnings(env);
+    await alerted(http, 1);
+    const sent = http.emails().filter((e) => [ownerEmail, user.email].includes(e.to[0]));
+    expect(sent).toHaveLength(2);
+    for (const email of sent) expect(`${email.html}${email.text}`).not.toMatch(/mailto:|hello@sendm8\.com|Need more\?/);
+
+    for (const url of ["https://forms.example.com", "https://sendm8.com.evil.test", "http://localhost:8787", ""]) expect(needMoreAddress(url), url).toBeNull();
+  });
+
+  it("fits a mailto: link in every language", () => {
+    for (const locale of LOCALES) {
+      const t = messagesFor(locale).email.needMore;
+      const url = new URL(needMoreLink("hello@sendm8.com", t));
+      expect(url.searchParams.get("subject"), locale).toBe(t.subject);
+      expect(url.searchParams.get("body"), locale).toContain(t.need);
+      expect(url.searchParams.get("body"), locale).toContain(t.pay);
+      // Outlook on Windows cuts a longer link short.
+      expect(url.href.length, locale).toBeLessThan(2000);
+    }
   });
 });
 

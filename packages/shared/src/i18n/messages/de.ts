@@ -197,6 +197,13 @@ export const de: Messages = {
       button: "Spam-Ordner prüfen",
       footer: "Wir schicken das höchstens einmal im Monat.",
     },
+    needMore: {
+      ask: "Brauchen Sie mehr?",
+      tell: "Sagen Sie uns, was Sie brauchen und was Sie dafür bezahlen würden",
+      subject: "Mehr von sendm8",
+      need: "Was brauchen Sie?",
+      pay: "Was würden Sie dafür bezahlen?",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `Ihr sendm8-Dateispeicher: ${v.used} von ${v.limit} belegt`,
       tag: "Speicher",

@@ -162,6 +162,13 @@ export const zhHans: Messages = {
       button: "查看它的垃圾信息",
       footer: "这封邮件每月最多发送一次。",
     },
+    needMore: {
+      ask: "需要更多？",
+      tell: "告诉我们您需要什么，以及愿意为此付多少钱",
+      subject: "需要更多 sendm8 额度",
+      need: "您需要什么？",
+      pay: "您愿意为此付多少钱？",
+    },
     storage: {
       subject: (v: { used: string; limit: string }) => `您的 sendm8 文件存储：已用 ${v.used}，共 ${v.limit}`,
       tag: "存储",

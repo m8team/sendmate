@@ -179,6 +179,17 @@ export const en = {
       button: "Check its spam folder",
       footer: "We send this at most once a month.",
     },
+    /**
+     * The last line of the monthly-limit emails: `ask`, then `tell` as a link that starts an email to the people
+     * who run sendm8, with this subject and the two questions. In plain text, their address follows `tell`.
+     */
+    needMore: {
+      ask: "Need more?",
+      tell: "Tell us what you need, and what you'd pay for it",
+      subject: "Need more from sendm8",
+      need: "What do you need?",
+      pay: "What would you pay for it?",
+    },
     /** When file storage (an account's, or a no-account form's) passes 80% of its cap. */
     storage: {
       subject: (v: { used: string; limit: string }) => `Your sendm8 file storage: ${v.used} of ${v.limit} used`,
