@@ -6,7 +6,7 @@ import { getLimits } from "../config";
 import { getDb, type Db, type FormRow, type SubmissionRow } from "../db/client";
 import { channels, emailAddresses, forms, submissions, userSettings } from "../db/schema";
 import { drivers, isExternalChannel, toNotification } from "../channels";
-import type { NotificationFile } from "../channels/types";
+import { shownFields, type NotificationFile } from "../channels/types";
 import { signedFileLinks } from "../files/storage";
 import type { ChannelResult } from "../channels/http";
 import { claimSystemEmail } from "../email/budget";
@@ -82,7 +82,7 @@ export function buildNotification(
   const rendered = notificationEmail({
     formName: form.name,
     subject: submission.meta.special._subject,
-    data: submission.data,
+    data: shownFields(submission.data, isEmail(replyTo) ? replyTo : null),
     submittedAt: submission.createdAt,
     referrer: submission.meta.referrer,
     submissionUrl: urls.submission(env.APP_URL, form.id, submission.id),

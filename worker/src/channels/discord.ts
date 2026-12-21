@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { postJson, truncate, USER_AGENT } from "./http";
-import { formatBytes, notificationTitle, valueText, type ChannelDriver, type Notification } from "./types";
+import { formatBytes, notificationTitle, shownFields, valueText, type ChannelDriver, type Notification } from "./types";
 
 export interface DiscordConfig {
   webhookUrl: string;
@@ -21,7 +21,7 @@ export function discordBody(n: Notification) {
   const title = truncate(notificationTitle(n), 256);
   let total = title.length;
   const fields: { name: string; value: string; inline: boolean }[] = [];
-  for (const [name, value] of Object.entries(n.data).slice(0, MAX_FIELDS)) {
+  for (const [name, value] of Object.entries(shownFields(n.data, n.replyTo)).slice(0, MAX_FIELDS)) {
     const field = { name: truncate(name, 256) || "(unnamed)", value: truncate(valueText(value) || "(empty)", 1024), inline: false };
     if (total + field.name.length + field.value.length > MAX_EMBED_CHARS) break;
     total += field.name.length + field.value.length;
