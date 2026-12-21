@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { AdminGrowthDto } from "@sendm8/shared";
-import { submissions, user, userSettings } from "../src/db/schema";
+import { emailAddresses, submissions, user, userSettings } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
 import { dayKey } from "../src/lib/time";
 import { clientLabel, eventLabel, isBotAgent, MCP_BOT_SCOPE, MCP_SCOPE, recordMcpCall, reportedClient } from "../src/mcp/usage";
@@ -139,6 +139,9 @@ describe("_via", () => {
     await db().insert(userSettings).values({ userId: named.id, heardFrom: "ai_builder", heardFromDetail: "WorkBuddy", heardFromAt: Date.now() });
     const muse = await createUser({ email: `muse-${crypto.randomUUID()}@growth.test` });
     await db().insert(userSettings).values({ userId: muse.id, heardFrom: "ai_tool", heardFromDetail: "Muse", heardFromAt: Date.now() });
+    // And one given on the confirmed page by an owner with no account yet.
+    const before = (await api<{ data: AdminGrowthDto }>("/admin/growth", { headers })).body.data.sources.find((x) => x.source === "ai_tool")?.count ?? 0;
+    await db().insert(emailAddresses).values({ id: newId(), userId: null, email: `loose-${crypto.randomUUID()}@growth.test`, verifiedAt: Date.now(), createdAt: Date.now(), heardFrom: "ai_tool", heardFromDetail: "Freebuff", heardFromAt: Date.now() });
     await recordMcpCall(env.DB, { method: "tools/call", params: { name: "get_docs", _meta: { "io.modelcontextprotocol/clientInfo": { name: "growth-test" } } }, userAgent: "node" });
     await recordMcpCall(env.DB, { method: "tools/list", params: {}, userAgent: "SentinelOracle/0.1 (liveness-only)" });
 
@@ -146,7 +149,8 @@ describe("_via", () => {
     expect(res.status).toBe(200);
     const data = res.body.data;
     expect(data.via).toEqual(expect.arrayContaining([{ via, forms: 1, submissions: 1 }]));
-    expect(data.aiNamed).toEqual(expect.arrayContaining([expect.objectContaining({ name: "workbuddy" }), expect.objectContaining({ name: "muse" })]));
+    expect(data.aiNamed).toEqual(expect.arrayContaining([expect.objectContaining({ name: "workbuddy" }), expect.objectContaining({ name: "muse" }), expect.objectContaining({ name: "freebuff" })]));
+    expect(data.sources.find((x) => x.source === "ai_tool")?.count).toBe(before + 1);
     expect(data.mcp.calls).toBeGreaterThanOrEqual(1);
     expect(data.mcp.botCalls).toBeGreaterThanOrEqual(1);
     expect(data.mcp.clients).toEqual(expect.arrayContaining([expect.objectContaining({ client: "growth-test", event: "tools/call:get_docs" })]));
