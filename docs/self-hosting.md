@@ -10,7 +10,7 @@ Cloudflare forks the repo into your GitHub account, creates the D1 database, ask
 
 **What you'll be asked for:**
 - **Required:** `BETTER_AUTH_SECRET`, `IP_HASH_SECRET` and `ENCRYPTION_KEY`. Generate each with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
-- **For sign-in:** a GitHub OAuth app (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`). Its callback is `{your URL}/api/auth/callback/github`.
+- **For sign-in:** a GitHub OAuth app (`GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`). Its callback is `{your URL}/api/auth/callback/github`. Addresses that already have a confirmed form can also [sign in with a code by email](#sign-in-with-a-code-by-email).
 - **For emails:** `RESEND_API_KEY` and `EMAIL_FROM`, with the sending domain verified in Resend. Without a key, emails are only logged.
 - **Everything else is optional:** `APP_URL`, `ADMIN_EMAILS`, Google sign-in, Turnstile, `ALERT_WEBHOOK_URL`, and `RESEND_WEBHOOK_SECRET` (bounce handling).
 
@@ -72,7 +72,7 @@ docker build -t sendm8 .
 docker run -d --name sendm8 -p 127.0.0.1:8787:8787 -v sendm8-data:/data --env-file docker/sendm8.env sendm8
 ```
 
-**Settings.** Use the same names as [Settings and secrets](#settings-and-secrets), as environment variables. `APP_URL`, `BETTER_AUTH_SECRET`, `IP_HASH_SECRET` and `ENCRYPTION_KEY` are required: the container won't start without them. Set `APP_URL` to the public address, such as `https://forms.example.com`. For email you still need Resend (`RESEND_API_KEY` and an `EMAIL_FROM` on a domain you've verified there), and for sign-in a GitHub or Google OAuth app with the callback `{APP_URL}/api/auth/callback/github` (or `/google`). `docker/*.env` is git-ignored and kept out of the image.
+**Settings.** Use the same names as [Settings and secrets](#settings-and-secrets), as environment variables. `APP_URL`, `BETTER_AUTH_SECRET`, `IP_HASH_SECRET` and `ENCRYPTION_KEY` are required: the container won't start without them. Set `APP_URL` to the public address, such as `https://forms.example.com`. For email you still need Resend (`RESEND_API_KEY` and an `EMAIL_FROM` on a domain you've verified there), and for sign-in a GitHub or Google OAuth app with the callback `{APP_URL}/api/auth/callback/github` (or `/google`), unless a [code by email](#sign-in-with-a-code-by-email) is enough for you. `docker/*.env` is git-ignored and kept out of the image.
 
 **Put HTTPS in front.** The container speaks plain HTTP on port 8787. Run it behind a reverse proxy such as Caddy, Traefik or nginx, and set `TRUST_PROXY=1` so sendm8 reads the visitor's address from `X-Forwarded-For`. Rate limits and spam checks are per visitor, so without it every visitor looks like your proxy. Only set it when the container can't be reached except through that proxy.
 
@@ -99,6 +99,39 @@ docker compose -f docker/compose.yml start
 ```
 
 (Compose prefixes the volume with the project name, `sendm8_` here. Check with `docker volume ls`.)
+
+## Sign in with a code by email
+
+The sign-in page also offers a six-digit code by email. A code goes only to an address sendm8 already knows and has confirmed: one with a confirmed form or list, or the address an account signs in with. Every other address gets the same answer on the page and no email, so nobody can use the form to find out which addresses use your instance.
+
+**What it needs.** Resend, the same as every other email (`RESEND_API_KEY` and `EMAIL_FROM`). Without a key, the code is written to the Worker's log instead.
+
+**It works without an OAuth app.** If you don't set up GitHub or Google, you can still sign in with a code:
+
+1. Point a form at your address, such as `https://forms.example.com/f/you@yourbusiness.com`, and send it one submission.
+2. Click the link in the confirmation email.
+3. On the sign-in page, enter the same address under **Email me a code**, then type the code from the email.
+
+The GitHub and Google buttons still show. They fail until their OAuth apps are set.
+
+**Limits.** These are in `packages/shared/src/limits.ts`, and you can change them with [`LIMITS_JSON`](#tuning-limits):
+
+| Limit | Default | What it does |
+|---|---|---|
+| `signInCodesPerInboxPerDay` | 5 | Code emails one inbox gets a day. Past it, nothing is sent and the last code stops working. |
+| `signInCodeRequestsPerIpPerDay` | 20 | Requests one IP can make a day, whatever the address. Counted in D1. |
+| `signInCodeMinutes` | 10 | How long a code works. |
+| `signInCodeAttempts` | 3 | Wrong tries before a code stops working. |
+
+Code emails also count against `systemEmailsPerDay`. On top of the daily limits, the `RL_PUBLIC_ACTIONS` rate limiter allows each IP 10 requests a minute for codes, and another 10 for trying them. The Docker build counts that limiter in memory, and the daily counts in its database, so both apply there too. Behind a proxy, set `TRUST_PROXY=1`, or every visitor shares your proxy's limits.
+
+**Turn it off.** Set `signInCodesPerInboxPerDay` to `0`:
+
+```jsonc
+"vars": { "LIMITS_JSON": "{\"signInCodesPerInboxPerDay\": 0}" }
+```
+
+The page then says that signing in with a code is off here, whichever address is typed in.
 
 ## File uploads (R2)
 
@@ -143,7 +176,7 @@ The platform ceilings live there too, set for the free plan. If you move to Work
 | 100k D1 writes/day | ~3 writes per submission. The hourly check alerts at 70% and 90%, and above 90% it stops storing spam and pauses new zero-signup endpoints. |
 | 500 MB per D1 database | Roughly 150–250k stored submissions. Same 70%/90% alerts and load shedding. Spam is purged after 30 days; set `submissionRetentionDays` to purge everything older than that too. |
 | 50 D1 queries per invocation | Cron jobs and bulk actions stop before the cap and pick up the rest on the next run. |
-| 10 ms CPU/request | OAuth-only login, capped body sizes, small cron batches |
+| 10 ms CPU/request | Sign-in by OAuth or a one-time code, so no password hashing; capped body sizes, small cron batches |
 | 100 Resend emails/day | 10 instant emails per account per day, then a daily digest. BYOK Resend keys bypass it entirely. |
 | 10 GB R2 | Per-account and platform-wide byte caps (9 GB hard stop) |
 
