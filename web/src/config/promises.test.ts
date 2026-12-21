@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { vsContent } from './vs';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-const STAYS_FREE = 'verything here stays free. If we ever add a paid plan, it’ll be for higher volumes.';
+const STAYS_FREE = 'verything here stays free. If we ever add a paid plan, it’ll be for extras on top.';
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
