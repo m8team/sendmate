@@ -47,7 +47,7 @@ const code = `
       <ul class="rl-facts mono" role="list">
         <li>Each sign-up gets a place: “You’re number 1,204”</li>
         <li>{fmt.n(limits.subscribersPerList)} people a list, free</li>
-        <li>A consent record for every sign-up</li>
+        <li>Add a <a href="/docs/list-fields/#list-fields-consent"><code>_consent</code> checkbox</a> to keep what each person agreed to</li>
       </ul>
     </div>
   </div>
@@ -123,6 +123,9 @@ const code = `
     margin-top: var(--s-4);
     font-size: var(--fs-xs);
     color: var(--fg-muted);
+  }
+  .rl-facts a {
+    color: inherit;
   }
   .rl-facts li::before {
     content: '→ ';
