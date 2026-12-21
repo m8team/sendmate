@@ -54,7 +54,7 @@ export const rack: AppMessages['rack'] = {
     thanks: 'תודה, זה עוזר.',
     choices: {
       search: 'מנוע חיפוש',
-      ai_tool: 'כלי AI (ChatGPT, Claude, Lovable…)',
+      ai_tool: 'כלי AI (ChatGPT, Claude, Lovable ועוד)',
       github: 'GitHub',
       social: 'רשתות חברתיות',
       friend: 'חברים או עמיתים לעבודה',

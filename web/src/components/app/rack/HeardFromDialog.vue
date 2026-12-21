@@ -177,6 +177,11 @@ function onBackdrop(e: MouseEvent) {
 .hf-names legend {
   width: 100%;
   margin-bottom: var(--s-2);
+  padding: 0;
+}
+/* Outlined, so they read as things to tap rather than words. */
+.hf-name {
+  border-color: var(--line);
 }
 .hf-name[aria-pressed='true'] {
   border-color: var(--fg);

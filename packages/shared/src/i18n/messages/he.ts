@@ -422,7 +422,7 @@ export const he: Messages = {
       oneTap: "לא חובה, נגיעה אחת.",
       choices: {
         search: "מנוע חיפוש",
-        ai_tool: "כלי AI (ChatGPT, Claude, Lovable…)",
+        ai_tool: "כלי AI (ChatGPT, Claude, Lovable ועוד)",
         github: "GitHub",
         social: "רשתות חברתיות",
         friend: "חברים או עמיתים לעבודה",
