@@ -45,25 +45,45 @@ function otherSpellings(email: string): string[] {
 }
 
 /**
+ * Ranges on an email index that hold every spelling of a Gmail inbox (none for other addresses), as SQL and
+ * its values from `?first` on. Gmail ignores dots, so a spelling of `kimsmith` starts with k, an optional dot,
+ * i, an optional dot, m...: the first four letters with each choice of dots between them are 8 short prefixes,
+ * each a narrow range on the index (a few rows, however many accounts there are). Which rows really are the
+ * same inbox is decided in code (sameMailbox, ownsAddress). Spellings with two dots in a row aren't covered.
+ */
+function gmailSpellingRanges(email: string, first: number): { sql: string; values: string[] } {
+  const inbox = ownedInbox(email);
+  if (!inbox?.endsWith("@gmail.com")) return { sql: "", values: [] };
+  const letters = inbox.slice(0, inbox.indexOf("@")).slice(0, 4);
+  const prefixes: string[] = [];
+  for (let dots = 0; dots < 1 << Math.max(0, letters.length - 1); dots++) {
+    prefixes.push([...letters].map((c, i) => (i > 0 && dots & (1 << (i - 1)) ? `.${c}` : c)).join(""));
+  }
+  const after = (prefix: string) => prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1);
+  return {
+    sql: prefixes.map((_, i) => ` OR (email >= ?${first + 2 * i} AND email < ?${first + 2 * i + 1})`).join(""),
+    values: prefixes.flatMap((p) => [p, after(p)]),
+  };
+}
+
+/**
  * The account a mailbox signs in to: a user whose own email is this address, or another spelling of the same
  * Gmail inbox (dots, googlemail.com, a +tag), so a code can't make a second account for one Gmail inbox. Only
  * spellings that sameMailbox() accepts, so owning `kim@` never reaches the account of `kim+shop@` on a host
- * where that's a mailbox of its own. The exact address wins over another spelling.
- *
- * Another spelling is found when it's the inbox's plain form (no dots, no tag) or googlemail.com's, or when
- * the account holds forms sent to this inbox. Not otherwise: user emails aren't indexed by inbox, and
- * reading every Gmail account per request is more than a request for a code should cost.
+ * where that's a mailbox of its own. The exact address wins over another spelling. Other spellings are found
+ * through gmailSpellingRanges, and through the forms an account holds for this inbox.
  */
 export async function accountUser(env: Env, email: string): Promise<{ id: string; email: string; emailVerified: boolean } | null> {
   const typed = email.trim().toLowerCase();
   const inbox = ownedInbox(typed);
   const spellings = [typed, ...otherSpellings(typed)];
   const marks = spellings.map((_, i) => `?${i + 2}`).join(",");
+  const ranges = gmailSpellingRanges(typed, spellings.length + 2);
   const { results } = await env.DB.prepare(
     `SELECT id, email, email_verified AS verified FROM user
-     WHERE email IN (${marks}) OR id IN (SELECT user_id FROM forms WHERE owner_inbox = ?1 AND user_id IS NOT NULL)`,
+     WHERE email IN (${marks}) OR id IN (SELECT user_id FROM forms WHERE owner_inbox = ?1 AND user_id IS NOT NULL)${ranges.sql}`,
   )
-    .bind(inbox, ...spellings)
+    .bind(inbox, ...spellings, ...ranges.values)
     .all<{ id: string; email: string; verified: number }>();
   const match = results.find((u) => u.email === typed) ?? results.find((u) => sameMailbox(u.email, typed));
   return match ? { id: match.id, email: match.email, emailVerified: Boolean(match.verified) } : null;
@@ -71,8 +91,8 @@ export async function accountUser(env: Env, email: string): Promise<{ id: string
 
 /**
  * The verified addresses owning `email` proves, on accounts or not: the address itself, its +tags when it
- * has none, and for Gmail its plain spelling and every spelling with a form under its inbox. Decided by
- * ownsAddress(), as claiming is.
+ * has none, and for Gmail every spelling of its inbox (gmailSpellingRanges, and those with a form under it).
+ * Decided by ownsAddress(), as claiming is.
  */
 async function provenVerifiedAddresses(env: Env, email: string): Promise<{ email: string; userId: string | null }[]> {
   const proven = provenAddresses([email]);
@@ -80,12 +100,13 @@ async function provenVerifiedAddresses(env: Env, email: string): Promise<{ email
   const untagged = plusBase(email) === email;
   const local = email.slice(0, email.lastIndexOf("@"));
   // `kim+…@` sorts between "kim+" and "kim," ("," follows "+"), so the +tags are a range on the email index.
+  const ranges = gmailSpellingRanges(email, 7);
   const { results } = await env.DB.prepare(
     `SELECT email, user_id AS userId FROM email_addresses
      WHERE verified_at IS NOT NULL
-       AND (email IN (?1, ?5, ?6) OR (email >= ?2 AND email < ?3) OR email IN (SELECT owner_email FROM forms WHERE owner_inbox = ?4))`,
+       AND (email IN (?1, ?5, ?6) OR (email >= ?2 AND email < ?3) OR email IN (SELECT owner_email FROM forms WHERE owner_inbox = ?4)${ranges.sql})`,
   )
-    .bind(email, untagged ? `${local}+` : "", untagged ? `${local},` : "", proven.inboxes[0] ?? null, ...[...otherSpellings(email), null, null].slice(0, 2))
+    .bind(email, untagged ? `${local}+` : "", untagged ? `${local},` : "", proven.inboxes[0] ?? null, ...[...otherSpellings(email), null, null].slice(0, 2), ...ranges.values)
     .all<{ email: string; userId: string | null }>();
   return results.filter((row) => ownsAddress(proven, row.email, inboxKey(row.email)));
 }

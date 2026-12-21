@@ -210,6 +210,31 @@ describe("asking for a sign-in code", () => {
     expect(await codeAccount(env, `${name.replace(".", "")}@gmail.com`)).toMatchObject({ kind: "user", userId: owner.id, email: owner.email });
   });
 
+  it("finds an account whose own email is any dotted spelling of the Gmail inbox, with no forms to go by", async () => {
+    for (const dots of ["k.imsmith", "k.i.m.s.mith", "kims.mith", "kimsmit.h"]) {
+      const tail = `${Date.now()}${counter++}`;
+      const owner = await createUser({ email: `${dots}${tail}@gmail.com`, emailVerified: true });
+      expect(await codeAccount(env, `kimsmith${tail}+x@googlemail.com`), dots).toMatchObject({ kind: "user", userId: owner.id, email: owner.email });
+    }
+    // A short name too.
+    const short = await createUser({ email: `a.b${counter++}@gmail.com`, emailVerified: false });
+    expect(await codeAccount(env, short.email.replace(".", ""))).toMatchObject({ kind: "none", email: short.email });
+  });
+
+  it("calls a Gmail inbox attached when an account has it under a spelling no form uses", async () => {
+    // From the security review: an account's dotted extra address was missed, so a confirmed +tag of the
+    // same inbox made the plain spelling `new`, and a code would have made a second account for the inbox.
+    const http = mockFetch();
+    const base = `kimsmith${Date.now()}${counter++}`;
+    const other = await createUser({ email: unique("corp-x.dev"), emailVerified: true });
+    await addAddress(other.id, `${base.slice(0, 1)}.${base.slice(1)}@gmail.com`, true);
+    await knownAddress(`${base}+shop@gmail.com`);
+    expect(await codeAccount(env, `${base}@gmail.com`)).toEqual({ kind: "attached", email: `${base}@gmail.com` });
+    expect(await sendSignInCode(env, `${base}@gmail.com`, null)).toBe("attached");
+    expect(emailsTo(http, `${base}@gmail.com`)[0]!.subject).toBe("Signing in to sendm8");
+    expect(await usersWithEmail(`${base}@gmail.com`)).toHaveLength(0);
+  });
+
   it("doesn't let a non-Gmail +tag stand for the base address's account", async () => {
     const owner = await createUser({ email: unique("tags-co.dev"), emailVerified: true });
     const tagged = owner.email.replace("@", "+x@");
