@@ -6,7 +6,7 @@ import { getDb } from "../db/client";
 import { userSettings, verification } from "../db/schema";
 import { claimSignInCodeEmail } from "../email/budget";
 import { sendSystemEmail } from "../email/sender";
-import { isSuppressed } from "../email/suppression";
+import { suppressedAmong } from "../email/suppression";
 import { signInAttachedEmail, signInCodeEmail } from "../email/templates";
 import { inboxKey, ownedInbox } from "../lib/email-address";
 import { newId } from "../lib/ids";
@@ -100,6 +100,17 @@ async function newCode(env: Env, email: string): Promise<string> {
   return getAuth(env).api.createVerificationOTP({ body: { email, type: "sign-in" } });
 }
 
+/**
+ * Whether a sign-in email to `email` would go to an inbox that bounced or complained. Suppressions are kept
+ * by exact address, so this also asks about the spelling typed and the inbox's plain spelling (a Gmail
+ * inbox that complained at kimsmith@ mustn't get codes at k.imsmith@). Only for sign-in emails: confirmations
+ * go by the exact address, as before.
+ */
+async function inboxSuppressed(env: Env, email: string, typed: string): Promise<boolean> {
+  const spellings = [email, typed.trim().toLowerCase(), ownedInbox(email)].filter((s): s is string => Boolean(s));
+  return (await suppressedAmong(env.DB, [...new Set(spellings)])).size > 0;
+}
+
 /** The language to write in: the account's, else the one stored on the address's forms, else the page's. */
 async function emailLocale(env: Env, account: CodeAccount, pageLocale: Locale | null): Promise<Locale> {
   if (account.kind === "user") {
@@ -119,7 +130,7 @@ async function emailLocale(env: Env, account: CodeAccount, pageLocale: Locale | 
 export async function sendSignInCode(env: Env, typed: string, pageLocale: Locale | null, now = Date.now()): Promise<"code" | "attached" | "none"> {
   const account = await codeAccount(env, typed);
   const limits = getLimits(env);
-  const claimed = account.kind !== "none" && !(await isSuppressed(env.DB, account.email)) ? await claimSignInCodeEmail(env.DB, limits, inboxKey(account.email), now) : null;
+  const claimed = account.kind !== "none" && !(await inboxSuppressed(env, account.email, typed)) ? await claimSignInCodeEmail(env.DB, limits, inboxKey(account.email), now) : null;
   if (claimed === "codes") alertSignInCodesCapped(env, limits.signInCodeEmailsPerDay, dayKey(now));
   const sendable = claimed === "ok";
   if (!sendable || account.kind === "attached") {

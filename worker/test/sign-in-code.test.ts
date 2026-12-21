@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLOSED_PLUGIN_PATHS, getAuth } from "../src/auth";
 import { getLimits } from "../src/config";
 import { emailAddresses, forms, usageDaily, user, userSettings } from "../src/db/schema";
-import { suppress } from "../src/email/suppression";
+import { isSuppressed, suppress } from "../src/email/suppression";
 import { hashIp } from "../src/lib/crypto";
 import { inboxKey, ownedInbox } from "../src/lib/email-address";
 import { ipNetwork } from "../src/lib/http";
@@ -277,6 +277,28 @@ describe("asking for a sign-in code", () => {
       await settled(address);
       expect(emailsTo(http, address), address).toHaveLength(0);
     }
+  });
+
+  it("sends nothing to a Gmail inbox suppressed under its plain spelling, asked for at another (codes and notes)", async () => {
+    const http = mockFetch();
+    const name = `bounced${Date.now()}${counter++}`;
+    const plain = `${name}@gmail.com`;
+    const dotted = `${name.slice(0, 3)}.${name.slice(3)}@gmail.com`;
+    await knownAddress(dotted);
+    await suppress(db(), plain, "complaint", null);
+    await askAndSettle(dotted);
+    expect(emailsTo(http, dotted)).toHaveLength(0);
+
+    // The note to an address on someone's account, likewise; and an inbox suppressed at the typed spelling.
+    const attached = `${name}x@gmail.com`;
+    await addAddress((await createUser({ email: unique("someone.dev"), emailVerified: true })).id, attached, true);
+    await suppress(db(), attached, "bounce", null);
+    await askAndSettle(`${name.slice(0, 2)}.${name.slice(2)}x@gmail.com`);
+    expect(emailsTo(http, attached)).toHaveLength(0);
+    expect(http.emails().filter((e) => e.to[0]!.includes(name))).toHaveLength(0);
+
+    // A confirmation to the dotted spelling still goes by its exact address, as before.
+    expect(await isSuppressed(env.DB, dotted)).toBe(false);
   });
 
   it("writes in the language stored for the address", async () => {
