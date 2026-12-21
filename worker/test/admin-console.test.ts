@@ -34,7 +34,7 @@ import { getLimits } from "../src/config";
 import { claimSystemEmail } from "../src/email/budget";
 import { dayKey, hourKey } from "../src/lib/time";
 import { REFUSED_FIELD_SCOPE } from "../src/pipeline/list-watch";
-import { addChannel, api, createForm, createUser, db, DISCORD_URL, mockFetch, postJson, signIn } from "./helpers";
+import { addChannel, api, createForm, createUser, db, DISCORD_URL, mockFetch, postJson, signIn, waitFor } from "./helpers";
 import { ulid } from "ulidx";
 
 type Page<T> = { data: T[]; nextCursor: string | null };
@@ -582,9 +582,12 @@ describe("site blocks on shared hosting suffixes", () => {
 
 describe("the hourly cap", () => {
   it("reads the hourly cap on new no-account forms from the submit path's own counter", async () => {
-    mockFetch();
+    const http = mockFetch();
     const cap = getLimits(env).zeroSignupFormsPerHour;
     expect((await postJson("cap-reader@now.dev", { message: "hi" })).status).toBe(200);
+    // The confirmation goes from work the post hands to waitUntil, so it can still be under way when the
+    // answer arrives. Its count is taken before it's sent: once it's sent, the count is there to read.
+    await waitFor(async () => http.emails().some((e) => e.to[0] === "cap-reader@now.dev"));
     const one = (await get<Data<AdminNowDto>>("/admin/now")).body.data;
     expect(one.hourlyCap).toMatchObject({ opened: 1, cap, warnAt: Math.floor(cap / 2), pausedUntil: null });
     // The confirmation email it sent counts against its inbox for today.
