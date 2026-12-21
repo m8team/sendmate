@@ -5,6 +5,7 @@ import { getDb } from "../src/db/client";
 import { D1_RETRY, inD1Invocation, isReadOnly, retryingD1, retryWait, transientD1Error, withD1Retry, withoutD1Retry } from "../src/db/retry";
 import { forms, submissions, usageDaily } from "../src/db/schema";
 import { claimCount } from "../src/email/budget";
+import { withQueryBudget } from "../src/lib/query-budget";
 import { newId } from "../src/lib/ids";
 import { createForm, db } from "./helpers";
 
@@ -247,6 +248,50 @@ describe("a retrying binding", () => {
     // A new invocation has its own allowance.
     t.failNext(d1Error(OVERLOADED));
     await expect(inD1Invocation(() => t.DB.prepare("SELECT 4").first())).resolves.toBeTruthy();
+  });
+});
+
+describe("retries under a query budget", () => {
+  it("counts every try", async () => {
+    const t = setup();
+    const budget = withQueryBudget({ ...env, DB: t.DB }, 50);
+    t.failNext(d1Error(OVERLOADED));
+    await budget.env.DB.prepare("SELECT 1").first();
+    expect(budget.used()).toBe(2);
+    expect(t.sent).toHaveLength(2);
+    // The budget's binding still retries with the same waits.
+    expect(t.waits).toHaveLength(1);
+  });
+
+  it("doesn't retry into the safety margin kept for bookkeeping", async () => {
+    const t = setup();
+    // 50 queries, 5 in reserve, 44 used: room for one more.
+    const budget = withQueryBudget({ ...env, DB: t.DB }, 50, 44);
+    t.failNext(d1Error(OVERLOADED));
+    await expect(budget.env.DB.prepare("SELECT 1").first()).rejects.toThrow(OVERLOADED);
+    expect(budget.used()).toBe(45);
+    expect(budget.has(1)).toBe(false);
+    expect(warned("D1 query failed and wasn't retried")).toEqual([expect.objectContaining({ why: "query budget spent" })]);
+  });
+
+  it("counts a batch's statements on each try, and retries it only if they all fit again", async () => {
+    const t = setup();
+    const budget = withQueryBudget({ ...env, DB: t.DB }, 50, 36);
+    const run = () => budget.env.DB.batch([budget.env.DB.prepare("SELECT 1"), budget.env.DB.prepare("SELECT 2"), budget.env.DB.prepare("SELECT 3")]);
+    t.failNext(d1Error(OVERLOADED));
+    await run();
+    expect(budget.used()).toBe(42);
+    t.failNext(d1Error(OVERLOADED));
+    await expect(run()).rejects.toThrow(OVERLOADED);
+    expect(budget.used()).toBe(45);
+  });
+
+  it("doesn't retry at all on a binding that wasn't made to", async () => {
+    const flaky = flakyD1();
+    const budget = withQueryBudget({ ...env, DB: flaky.DB }, 50);
+    flaky.failNext(d1Error(OVERLOADED));
+    await expect(budget.env.DB.prepare("SELECT 1").first()).rejects.toThrow(OVERLOADED);
+    expect(budget.used()).toBe(1);
   });
 });
 
