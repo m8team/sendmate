@@ -1,14 +1,15 @@
 <script setup lang="ts">
 /** /app/admin/users: find an account by email, name or id, newest first. */
 import { onMounted, ref } from 'vue';
-import type { AdminUserListItem } from '@sendm8/shared';
+import type { AdminSourcesDto, AdminUserListItem } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
-import { HEARD_FROM_LABELS } from '../../../../lib/heardFrom';
 import { ago } from '../pulse';
 import AdminFrame from './AdminFrame.vue';
 import { peopleCount, userLink } from './consoleRules';
+import { loadSources } from './sources';
+import SourceLine from './SourceLine.vue';
 
 const q = ref('');
 const rows = ref<AdminUserListItem[]>([]);
@@ -16,7 +17,8 @@ const cursor = ref<string | null>(null);
 const loading = ref(true);
 const error = ref('');
 const clock = ref(Date.now());
-const heard = (s: string | null) => (s ? (HEARD_FROM_LABELS[s as keyof typeof HEARD_FROM_LABELS] ?? s) : '');
+/** What they said about finding sendm8 and what their forms were built with, loaded after the rows. */
+const sources = ref<AdminSourcesDto | null>(null);
 
 async function load(more = false) {
   loading.value = true;
@@ -26,6 +28,7 @@ async function load(more = false) {
     rows.value = more ? [...rows.value, ...page.data] : page.data;
     cursor.value = page.nextCursor;
     clock.value = Date.now();
+    void loadSources(rows.value.map((u) => ({ userId: u.id, owner: u.email }))).then((s) => (sources.value = s));
     history.replaceState(history.state, '', `${location.pathname}${q.value.trim() ? `?q=${encodeURIComponent(q.value.trim())}` : ''}`);
   } catch (err) {
     error.value = friendlyError(err);
@@ -58,8 +61,8 @@ onMounted(() => {
             <span>{{ u.name }}</span>
             <span v-if="u.suspended" class="tag tag-signal">Suspended</span>
             <span class="muted">{{ u.forms }} form{{ u.forms === 1 ? '' : 's' }}<template v-if="u.lists"> · {{ u.lists }} list{{ u.lists === 1 ? '' : 's' }} with {{ peopleCount(u.people) }}</template></span>
-            <span v-if="u.heardFrom" class="muted">· {{ heard(u.heardFrom) }}</span>
           </span>
+          <SourceLine class="us-source" :info="sources?.users[u.id] ?? (u.heardFrom ? { heardFrom: u.heardFrom, heardFromDetail: null, builtWith: [] } : undefined)" />
           <span class="us-stats muted">joined {{ ago(u.createdAt, clock) }}<template v-if="u.lastSeenAt"> · last seen {{ ago(u.lastSeenAt, clock) }}</template></span>
         </a>
       </li>
@@ -105,6 +108,7 @@ onMounted(() => {
   gap: 0.25rem var(--s-2);
   font-size: var(--fs-xs);
 }
+.us-source,
 .us-stats {
   font-size: var(--fs-2xs);
 }

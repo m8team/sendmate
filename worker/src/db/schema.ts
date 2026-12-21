@@ -124,6 +124,14 @@ export const emailAddresses = sqliteTable(
     tokenSentAt: integer("token_sent_at"),
     /** When the one reminder about an unconfirmed email endpoint went out. Never more than one. */
     remindedAt: integer("reminded_at"),
+    /**
+     * "How did you hear about sendm8?", answered on the page after confirming a no-account form, for an
+     * owner with no account to keep it in. Copied to user_settings when the address comes into one that
+     * hasn't answered (claimFormsForAddresses), so nobody is asked twice. Null when not answered here.
+     */
+    heardFrom: text("heard_from"),
+    heardFromDetail: text("heard_from_detail"),
+    heardFromAt: integer("heard_from_at"),
     createdAt: integer("created_at").notNull(),
   },
   (t) => [

@@ -54,8 +54,7 @@ export const rack: AppMessages['rack'] = {
     thanks: 'Grazie, ci è utile.',
     choices: {
       search: 'Motore di ricerca',
-      ai_assistant: 'Assistente AI (ChatGPT, Claude…)',
-      ai_builder: 'Builder di siti o app con AI (Lovable, Bolt…)',
+      ai_tool: 'Uno strumento di AI (ChatGPT, Claude, Lovable…)',
       github: 'GitHub',
       social: 'Social media',
       friend: 'Un amico o un collega',
@@ -71,6 +70,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: 'Quale?',
     placeholderOther: 'Quale sito, post o persona?',
     skip: 'Salta',
-    send: 'Invia',
   },
 };

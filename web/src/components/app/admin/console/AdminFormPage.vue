@@ -9,7 +9,7 @@
  * IP hash and field names), in place of submissions and channels it never has. Never who signed up.
  */
 import { computed, onMounted, ref } from 'vue';
-import type { AdminFormDetailDto, AdminSignUpItem, AdminSubmissionItem } from '@sendm8/shared';
+import type { AdminFormDetailDto, AdminSignUpItem, AdminSourcesDto, AdminSubmissionItem } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
@@ -25,6 +25,8 @@ import RequestMeta from './RequestMeta.vue';
 import SubmissionContents from './SubmissionContents.vue';
 import { singleFlight } from './singleFlight';
 import { loadBlocks } from './blocks';
+import { loadSources, sourceFor } from './sources';
+import SourceLine from './SourceLine.vue';
 import {
   bigProvider,
   domainOf,
@@ -46,6 +48,8 @@ import {
 
 const id = ref('');
 const detail = ref<AdminFormDetailDto | null>(null);
+/** What the owner said about finding sendm8, and what their forms were built with. */
+const sources = ref<AdminSourcesDto | null>(null);
 const subs = ref<AdminSubmissionItem[]>([]);
 /** A list's newest sign-ups: when, its place, site, IP hash and field names. Never who. */
 const signUps = ref<AdminSignUpItem[]>([]);
@@ -96,6 +100,7 @@ async function load() {
     moreError.value = friendlyError(err);
   }
   detail.value = d;
+  void loadSources([{ userId: d.user?.id ?? null, owner: d.form.owner }]).then((s) => (sources.value = s));
   setTitle(`${d.form.owner ?? d.form.name} · Admin`);
   const [section, here] = kindCrumbs(d.form.kind);
   setCrumb(1, section.label, section.href);
@@ -183,6 +188,7 @@ onMounted(() => {
               <span v-if="detail.blocked.domain" class="tag tag-signal">Domain blocked</span>
             </template>
             <span v-else class="muted">None</span>
+            <SourceLine class="fd-source" :info="sourceFor(sources, { userId: detail.user?.id ?? null, owner: form.owner })" />
           </dd>
           <template v-if="detail.address">
             <dt>Confirmation</dt>
@@ -426,6 +432,11 @@ onMounted(() => {
 }
 .fd .office-title {
   margin-bottom: var(--s-3);
+}
+.fd-source {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: var(--fs-xs);
 }
 .fd-flag {
   display: inline-flex;

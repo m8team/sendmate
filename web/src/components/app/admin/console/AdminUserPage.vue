@@ -5,17 +5,18 @@
  * each list's cap and the account's, apart, and suspend / lift.
  */
 import { computed, onMounted, ref } from 'vue';
-import type { AdminUserDetailDto } from '@sendm8/shared';
+import type { AdminSourcesDto, AdminUserDetailDto } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
-import { HEARD_FROM_LABELS } from '../../../../lib/heardFrom';
+import { heardFromLabel } from '../../../../lib/heardFrom';
 import { setTitle } from '../../../../lib/page';
 import { ago, languageName } from '../pulse';
 import { formStatusTag } from '../adminRules';
 import { useAdminAction } from '../useAdminAction';
 import AdminFrame from './AdminFrame.vue';
 import { browserHint, fillLevel, formLink, FORM_STATUS_LABELS, ofCap } from './consoleRules';
+import { builtText, loadSources } from './sources';
 
 const id = ref('');
 const detail = ref<AdminUserDetailDto | null>(null);
@@ -27,13 +28,16 @@ const { busy, run } = useAdminAction();
 const when = (at: number | null) => (at ? `${new Date(at).toISOString().replace('T', ' ').slice(0, 16)} UTC` : '—');
 const formRows = computed(() => (detail.value?.forms ?? []).filter((f) => f.kind !== 'list'));
 const listRows = computed(() => (detail.value?.forms ?? []).filter((f) => f.kind === 'list'));
-const heard = (s: string | null) => (s ? (HEARD_FROM_LABELS[s as keyof typeof HEARD_FROM_LABELS] ?? s) : 'Not asked yet');
+const heard = (s: string | null) => (s ? heardFromLabel(s) : 'Not asked yet');
+const sources = ref<AdminSourcesDto | null>(null);
+const built = computed(() => builtText(sources.value?.users[id.value]));
 
 async function load() {
   error.value = '';
   clock.value = Date.now();
   try {
     detail.value = await api.adminUser(id.value);
+    void loadSources([{ userId: id.value, owner: null }]).then((s) => (sources.value = s));
     setTitle(`${detail.value.user.email} · Admin`);
   } catch (err) {
     error.value = friendlyError(err);
@@ -79,6 +83,8 @@ onMounted(() => {
           <dd>{{ detail.providers.join(', ') || '—' }}</dd>
           <dt>Heard about us</dt>
           <dd>{{ heard(detail.heardFrom) }}<template v-if="detail.heardFromDetail">: {{ detail.heardFromDetail }}</template></dd>
+          <dt>Built with</dt>
+          <dd :title="built ? 'From the page hosts of their newest submissions and sign-ups' : undefined">{{ built || (sources ? 'Nothing we recognise' : '…') }}</dd>
           <dt>Language</dt>
           <dd>{{ detail.locale ? languageName(detail.locale) : 'Not set' }}</dd>
           <dt>Other addresses</dt>

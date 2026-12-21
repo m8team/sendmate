@@ -21,6 +21,7 @@ import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter, requireAdmin } from "../../app";
 import { adminConsoleRoutes } from "./admin-console";
+import { adminSourcesRoutes } from "./admin-sources";
 import { getDb } from "../../db/client";
 import { abuseReports, blocklist, errorGroups, forms, session, submissions, user } from "../../db/schema";
 import { ApiError, notFound, readJson } from "../../lib/api-error";
@@ -42,6 +43,8 @@ export const adminRoutes = createRouter();
 adminRoutes.use("*", requireAdmin);
 // The console's pages: what's happening now, activity, form and user lookups, the switch and bulk action.
 adminRoutes.route("/", adminConsoleRoutes);
+// What owners said about finding sendm8 next to what their forms were built with, for the pages listing them.
+adminRoutes.route("/", adminSourcesRoutes);
 
 // ── Growth ─────────────────────────────────────────────────────────────────
 
@@ -63,7 +66,15 @@ adminRoutes.get("/growth", async (c) => {
               (SELECT count(*) FROM forms WHERE kind = 'form') AS forms, (SELECT count(*) FROM forms WHERE kind = 'form' AND created_at >= ?1) AS formsLast7d,
               (SELECT count(*) FROM forms WHERE kind = 'list') AS lists, (SELECT count(*) FROM forms WHERE kind = 'list' AND created_at >= ?1) AS listsLast7d`,
     ).bind(week),
-    c.env.DB.prepare(`SELECT heard_from AS source, count(*) AS count FROM user_settings WHERE heard_from IS NOT NULL GROUP BY heard_from ORDER BY count DESC`),
+    // Answers as stored; the panel counts the legacy AI answers with ai_tool and shows the split. Accounts'
+    // answers, and those given on the confirmed page by owners still without an account (a copy goes to
+    // the account when the address joins one, and the address row goes with it, so nothing counts twice).
+    c.env.DB.prepare(
+      `SELECT source, count(*) AS count FROM (
+         SELECT heard_from AS source FROM user_settings WHERE heard_from IS NOT NULL
+         UNION ALL SELECT heard_from FROM email_addresses WHERE user_id IS NULL AND heard_from IS NOT NULL
+       ) GROUP BY source ORDER BY count DESC`,
+    ),
     c.env.DB.prepare(
       `SELECT s.form_id AS formId, s.created_at AS createdAt, json_extract(s.meta, '$.referrer') AS referrer,
               lower(coalesce(json_extract(s.data, '$.email'), json_extract(s.meta, '$.special._replyto'))) AS email,
@@ -73,8 +84,11 @@ adminRoutes.get("/growth", async (c) => {
        ORDER BY s.created_at DESC LIMIT 5000`,
     ).bind(month),
     c.env.DB.prepare(
-      `SELECT lower(trim(heard_from_detail)) AS name, count(*) AS count FROM user_settings
-       WHERE heard_from IN ('ai_assistant', 'ai_builder') AND trim(coalesce(heard_from_detail, '')) != ''
+      `SELECT lower(trim(heard_from_detail)) AS name, count(*) AS count FROM (
+         SELECT heard_from, heard_from_detail FROM user_settings
+         UNION ALL SELECT heard_from, heard_from_detail FROM email_addresses WHERE user_id IS NULL
+       )
+       WHERE heard_from IN ('ai_tool', 'ai_assistant', 'ai_builder') AND trim(coalesce(heard_from_detail, '')) != ''
        GROUP BY 1 ORDER BY count DESC LIMIT 20`,
     ),
     // ULIDs sort by time, so an id range reads the primary key instead of scanning every submission.

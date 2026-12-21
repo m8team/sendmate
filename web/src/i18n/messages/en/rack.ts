@@ -90,8 +90,8 @@ export const rack = {
     /** The answers. Product names stay as they are. */
     choices: {
       search: 'Search engine',
-      ai_assistant: 'AI assistant (ChatGPT, Claude…)',
-      ai_builder: 'AI site or app builder (Lovable, Bolt…)',
+      /** One choice for every AI tool, assistant or builder: people split the same tool across two. */
+      ai_tool: 'An AI tool (ChatGPT, Claude, Lovable…)',
       github: 'GitHub',
       social: 'Social media',
       friend: 'A friend or colleague',
@@ -114,6 +114,5 @@ export const rack = {
     placeholderOther: 'Which site, post or person?',
     /** Buttons. */
     skip: 'Skip',
-    send: 'Send',
   },
 };

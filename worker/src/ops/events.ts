@@ -34,6 +34,7 @@ export async function signupAlert(env: AlertEnv, created: { name: string; email:
 
 const HEARD_FROM_LABELS: Record<HeardFrom, string> = {
   search: "Search engine",
+  ai_tool: "An AI tool",
   ai_assistant: "AI assistant",
   ai_builder: "AI site or app builder",
   github: "GitHub",

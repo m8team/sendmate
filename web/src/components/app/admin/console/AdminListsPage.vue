@@ -5,7 +5,7 @@
  * shouldn't. Counts, sites and field names only: who signed up is the owner's.
  */
 import { onMounted, ref } from 'vue';
-import type { AdminListListItem } from '@sendm8/shared';
+import type { AdminListListItem, AdminSourcesDto } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
@@ -13,6 +13,8 @@ import { ago } from '../pulse';
 import { formStatusTag } from '../adminRules';
 import AdminFrame from './AdminFrame.vue';
 import { fillLevel, formLink, FORM_STATUS_LABELS, ofCap, userLink } from './consoleRules';
+import { loadSources, sourceFor } from './sources';
+import SourceLine from './SourceLine.vue';
 
 const SORTS = { new: 'Newest', people: 'Most people', week: 'Most sign-ups this week' } as const;
 type Sort = keyof typeof SORTS;
@@ -26,6 +28,7 @@ const cursor = ref<string | null>(null);
 const loading = ref(true);
 const error = ref('');
 const clock = ref(Date.now());
+const sources = ref<AdminSourcesDto | null>(null);
 const n = (v: number) => v.toLocaleString('en-GB');
 
 async function load(more = false) {
@@ -36,6 +39,7 @@ async function load(more = false) {
     rows.value = more ? [...rows.value, ...page.data] : page.data;
     cursor.value = page.nextCursor;
     clock.value = Date.now();
+    void loadSources(rows.value).then((s) => (sources.value = s));
     const params = new URLSearchParams();
     if (q.value.trim()) params.set('q', q.value.trim());
     if (status.value) params.set('status', status.value);
@@ -116,6 +120,7 @@ onMounted(() => {
               </span>
               <span class="muted ls-name">{{ l.name }} · <span class="mono">{{ l.id }}</span></span>
               <span v-if="l.flaggedReason" class="ls-flag"><Icon name="flag" :size="12" /> {{ l.flaggedReason }}</span>
+              <SourceLine class="ls-name" :info="sourceFor(sources, l)" />
               </div>
             </td>
             <td class="num tabular" data-label="People">

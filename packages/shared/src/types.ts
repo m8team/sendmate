@@ -303,9 +303,39 @@ export interface DailyStat {
   submissions: number;
 }
 
-/** Answers to "How did you hear about sendm8?", asked once in the dashboard. */
-export const HEARD_FROM_SOURCES = ["search", "ai_assistant", "ai_builder", "github", "social", "friend", "article", "other"] as const;
+/**
+ * "How did you hear about sendm8?": the choices offered, in order, in the dashboard and on the page after
+ * confirming a no-account form. One AI answer: people split the same tool across "assistant" and
+ * "builder" (Freebuff was both), so the line between them told us nothing.
+ */
+export const HEARD_FROM_CHOICES = ["search", "ai_tool", "github", "social", "friend", "article", "other"] as const;
+/** The two AI answers offered before ai_tool. Stored answers keep them; they read as ai_tool (heardFromGroup). */
+export const HEARD_FROM_LEGACY = ["ai_assistant", "ai_builder"] as const;
+/** Every answer that can be stored or sent: an old cached dashboard may still send a legacy one. */
+export const HEARD_FROM_SOURCES = [...HEARD_FROM_CHOICES, ...HEARD_FROM_LEGACY] as const;
 export type HeardFrom = (typeof HEARD_FROM_SOURCES)[number];
+export type HeardFromChoice = (typeof HEARD_FROM_CHOICES)[number];
+
+/** The answer as it's counted: the legacy AI answers are ai_tool. Anything else is returned as it is. */
+export function heardFromGroup<T extends string>(source: T): T | "ai_tool" {
+  return source === "ai_assistant" || source === "ai_builder" ? "ai_tool" : source;
+}
+
+/**
+ * Names to tap under the AI answer, because almost nobody types one. Assistants first, then the builders
+ * people have named or whose pages post to sendm8 (see built-with.ts). Product names, never translated.
+ * Twelve short names: three rows at 390 px.
+ */
+export const HEARD_FROM_AI_NAMES = ["ChatGPT", "Claude", "Gemini", "Grok", "Muse", "Freebuff", "Lovable", "Bolt", "v0", "Replit", "Cursor", "WorkBuddy"] as const;
+
+/** The free-text detail is optional and capped, here and in the API. */
+export const HEARD_FROM_DETAIL_MAX = 200;
+/**
+ * How long after answering the detail (a name, who to thank) can still be filled in or changed. The
+ * answer itself is written once and never switched: it's what gets counted, and a stale tab or a replayed
+ * request mustn't rewrite it. The detail only refines it, so it stays open while the question is on screen.
+ */
+export const HEARD_FROM_DETAIL_MINUTES = 10;
 
 export interface MeDto {
   user: { id: string; name: string; email: string; image: string | null };
@@ -433,7 +463,7 @@ export interface AdminGrowthDto {
   sources: { source: HeardFrom | "skipped"; count: number }[];
   /** Public sites sending real submissions in the last 30 days. */
   topSites: { host: string; forms: number; submissions: number }[];
-  /** Which assistant or builder, for people who answered ai_assistant or ai_builder and named one. */
+  /** Which AI tool, for people who gave the AI answer (ai_tool, or ai_assistant / ai_builder before it) and named one. */
   aiNamed: { name: string; count: number }[];
   /** Forms by the `_via` field in the snippet they were built from (llms, mcp, guide-…), last 90 days. */
   via: { via: string; forms: number; submissions: number }[];
@@ -939,6 +969,24 @@ export interface AdminUserListItem {
   lastSeenAt: number | null;
   suspended: boolean;
   heardFrom: string | null;
+}
+
+/**
+ * What an owner said about how they found sendm8, next to what their forms say ("built with", by the
+ * page hosts their submissions and sign-ups came from: built-with.ts). For an account, the answer from
+ * user_settings; for a no-account owner, the one given on the confirmed page.
+ */
+export interface AdminSourceInfo {
+  heardFrom: string | null;
+  heardFromDetail: string | null;
+  /** Most forms first. `forms` counts their forms and lists with a page from that tool among their newest submissions. */
+  builtWith: { tool: string; likely: boolean; forms: number }[];
+}
+
+/** GET /api/admin/sources: keyed by user id and by no-account owner address (lowercased). */
+export interface AdminSourcesDto {
+  users: Record<string, AdminSourceInfo>;
+  owners: Record<string, AdminSourceInfo>;
 }
 
 export interface AdminUserDetailDto {

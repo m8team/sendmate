@@ -1,3 +1,4 @@
+import { HEARD_FROM_AI_NAMES, HEARD_FROM_CHOICES, HEARD_FROM_DETAIL_MAX, type HeardFrom } from "@sendm8/shared";
 import { DEFAULT_LOCALE, messagesFor, type Locale, type Messages } from "@sendm8/shared/i18n";
 import type { Context } from "hono";
 import { createRouter, type AppEnv } from "../app";
@@ -29,6 +30,20 @@ import { captureError } from "../ops/errors";
 import { codeAccount } from "../pipeline/code-account";
 import { issueTicket, OPEN_DASHBOARD_PATH, spendTicket, ticketCookie, ticketCookieFrom } from "../pipeline/open-dashboard";
 import { signInAsKnownAddress } from "../pipeline/sign-in-code";
+import {
+  HEARD_FROM_DETAIL_MINUTES,
+  HEARD_FROM_PATH,
+  HEARD_FROM_TICKET_MINUTES,
+  issueHeardFromTicket,
+  postedDetail,
+  postedSource,
+  recordAddressAnswer,
+  recordAddressDetail,
+  shouldAskHeardFrom,
+  spendHeardFromTicket,
+} from "../pipeline/heard-from-page";
+import { maskEmail } from "../ops/alerts";
+import { alertHeardFrom } from "../ops/events";
 
 export const confirmRoutes = createRouter();
 
@@ -108,7 +123,7 @@ const openDashboardOn = (env: Env) => getLimits(env).signInCodesPerInboxPerDay >
  * usual way. The button never switches accounts either: someone already signed in as another account is
  * told how to bring the address into that one.
  */
-async function nextStep(c: Context<AppEnv>, email: string, locale: Locale, list: boolean): Promise<{ html: string; cookie?: string }> {
+async function nextStep(c: Context<AppEnv>, email: string, locale: Locale, list: boolean): Promise<{ html: string; cookie?: string; ticket?: string }> {
   const t = messagesFor(locale).page;
   const done = list ? t.confirmedList : t.confirmed;
   const o = t.openDashboard;
@@ -142,7 +157,71 @@ ${pageButton(o.button, "", true)}
 </form>
 <p class="muted">${rich(o.note, { email: account.email, minutes }, { email: strong(account.email) })}</p>`,
     cookie: ticketCookie(c.req.url, browser, minutes * 60),
+    ticket,
   };
+}
+
+/** The "Open your dashboard" button again, on the page after the question, for the ticket the confirmed page held. */
+function dashboardButton(ticket: string, locale: Locale): string {
+  const o = messagesFor(locale).page.openDashboard;
+  return `<form method="POST" action="${OPEN_DASHBOARD_PATH}" class="actions">
+<input type="hidden" name="ticket" value="${escapeHtml(ticket)}">
+<input type="hidden" name="lang" value="${locale}">
+${pageButton(o.button, "", true)}
+</form>`;
+}
+
+/**
+ * The optional "How did you hear about sendm8?" under the confirmed page's next step (pipeline/heard-from-page.ts),
+ * or "" when this address or its account has answered. A form of plain buttons, one tap, below the main
+ * action and quieter than it. It carries the dashboard button's ticket, if there is one, so the page after
+ * can offer the button again: the ticket still needs this browser's cookie, as on the confirmed page.
+ */
+async function heardFromAsk(c: Context<AppEnv>, address: { id: string; email: string }, locale: Locale, dashboard?: string): Promise<string> {
+  if (!(await shouldAskHeardFrom(c.env, address))) return "";
+  const q = messagesFor(locale).page.heardFrom;
+  const ticket = await issueHeardFromTicket(c.env, { step: "answer", addressId: address.id, email: address.email }, HEARD_FROM_TICKET_MINUTES);
+  return `<form method="POST" action="${HEARD_FROM_PATH}" class="ask">
+<input type="hidden" name="hf" value="${ticket}">
+<input type="hidden" name="lang" value="${locale}">
+${dashboard ? `<input type="hidden" name="dash" value="${escapeHtml(dashboard)}">\n` : ""}<fieldset>
+<legend>${escapeHtml(q.title)} <span class="muted">${escapeHtml(q.oneTap)}</span></legend>
+<div class="chips">
+${HEARD_FROM_CHOICES.map((value) => `<button type="submit" class="chip" name="source" value="${value}">${escapeHtml(q.choices[value])}</button>`).join("\n")}
+</div>
+</fieldset>
+</form>`;
+}
+
+/**
+ * The optional name or few words under an answer, on the page after it. The names and the box are two
+ * forms carrying the same single-use ticket: one form would send the empty box along with a tapped name,
+ * and Enter in the box would press the first name. Whichever is used first spends the ticket.
+ */
+function heardFromExtra(locale: Locale, ticket: string, source: HeardFrom, dashboard: string | null): string {
+  const q = messagesFor(locale).page.heardFrom;
+  const ai = source === "ai_tool";
+  const hidden = `<input type="hidden" name="hf" value="${ticket}">
+<input type="hidden" name="lang" value="${locale}">
+${dashboard ? `<input type="hidden" name="dash" value="${escapeHtml(dashboard)}">\n` : ""}`;
+  const names = ai
+    ? `<form method="POST" action="${HEARD_FROM_PATH}" class="ask ask-first">
+${hidden}<fieldset>
+<legend>${escapeHtml(q.whichOne)} <span class="muted">${escapeHtml(q.optional)}</span></legend>
+<div class="chips">
+${HEARD_FROM_AI_NAMES.map((name) => `<button type="submit" class="chip" name="detail" value="${escapeHtml(name)}" dir="ltr">${escapeHtml(name)}</button>`).join("\n")}
+</div>
+</fieldset>
+</form>\n`
+    : "";
+  const placeholder = ai ? q.placeholderAi : source === "friend" ? q.placeholderFriend : q.placeholderOther;
+  return `${names}<form method="POST" action="${HEARD_FROM_PATH}" class="ask${ai ? "" : " ask-first"}">
+${hidden}<label for="hf-detail">${escapeHtml(ai ? q.orTypeAnother : q.anythingToAdd)} <span class="muted">${escapeHtml(q.optional)}</span></label>
+<div class="ask-row">
+<input id="hf-detail" class="input" name="detail" maxlength="${HEARD_FROM_DETAIL_MAX}" placeholder="${escapeHtml(placeholder)}" autocomplete="off">
+<button type="submit" class="btn">${escapeHtml(q.save)}</button>
+</div>
+</form>`;
 }
 
 /**
@@ -190,6 +269,47 @@ confirmRoutes.post("/sign-in", async (c) => {
   return syncHint(c.req.raw, res);
 });
 
+/**
+ * The answer to the confirmed page's question, and then its optional name or few words
+ * (pipeline/heard-from-page.ts). Registered before /:token so it isn't taken for a confirm link. Only from
+ * this site's own page, and only with the ticket that page carried, which works once. The page after shows
+ * the dashboard button again when the confirmed page had one, else a way to sign in.
+ */
+confirmRoutes.post("/heard-from", async (c) => {
+  const body = await c.req.parseBody();
+  const locale = askedLocale(body.lang) ?? requestLocale(c.req.raw) ?? DEFAULT_LOCALE;
+  const t = messagesFor(locale).page;
+  const q = t.heardFrom;
+  // The dashboard button's ticket, passed through untouched: random letters and digits, or nothing.
+  const dashboard = typeof body.dash === "string" && /^[a-z0-9]{1,100}$/i.test(body.dash) ? body.dash : null;
+  const next = dashboard
+    ? dashboardButton(dashboard, locale)
+    : `<div class="actions">${hasSessionCookie(c.req.header("cookie")) ? pageLink(t.openDashboard.button, urls.dashboard(c.env.APP_URL), true) : pageLink(t.openDashboard.signIn, urls.signIn(c.env.APP_URL), true)}</div>`;
+  const page = (status: number, heading: string, html: string) => renderPage({ status, locale, title: q.title, heading, body: `${html}\n${next}` });
+  const closed = () => page(400, q.expiredHeading, `<p>${escapeHtml(q.expiredBody)}</p>`);
+
+  if (c.req.header("origin") !== new URL(c.env.APP_URL).origin) return closed();
+  // Its own field name, so it's never taken for the dashboard button's ticket.
+  const ticket = await spendHeardFromTicket(c.env, typeof body.hf === "string" ? body.hf : "");
+  if (!ticket) return closed();
+
+  if (ticket.step === "detail") {
+    const detail = postedDetail(body.detail);
+    await recordAddressDetail(c.env, ticket, detail);
+    if (detail) alertHeardFrom(c.env, { name: `${maskEmail(ticket.email)} (no account)` }, ticket.source, detail);
+    return page(200, q.thanks, detail ? `<p class="muted">${escapeHtml(q.saved)}: <strong>${escapeHtml(detail)}</strong></p>` : "");
+  }
+
+  const source = postedSource(body.source);
+  if (!source) return closed();
+  const at = await recordAddressAnswer(c.env, ticket.addressId, source);
+  // Answered before (another tab of the same page): thanks, and nothing to add to it from here.
+  if (at === null) return page(200, q.thanks, "");
+  alertHeardFrom(c.env, { name: `${maskEmail(ticket.email)} (no account)` }, source, null);
+  const detailTicket = await issueHeardFromTicket(c.env, { step: "detail", addressId: ticket.addressId, email: ticket.email, source, at }, HEARD_FROM_DETAIL_MINUTES);
+  return page(200, q.thanks, heardFromExtra(locale, detailTicket, source, dashboard));
+});
+
 confirmRoutes.post("/:token", async (c) => {
   const token = c.req.param("token");
   const body = await c.req.parseBody();
@@ -215,12 +335,13 @@ confirmRoutes.post("/:token", async (c) => {
   const list = confirmed.lists > 0 && confirmed.lists === confirmed.formIds.length;
   const done = list ? { ...t.confirmed, ...t.confirmedList } : t.confirmed;
   const next = await nextStep(c, confirmed.email, locale, list);
+  const ask = await heardFromAsk(c, { id: confirmed.addressId, email: confirmed.email }, locale, next.ticket);
   const res = renderPage({
     locale,
     title: done.title,
     heading: done.heading,
     body: `<p>${rich(done.body, { email: confirmed.email }, { email: strong(confirmed.email) })}</p>
-${next.html}`,
+${next.html}${ask ? `\n${ask}` : ""}`,
   });
   if (next.cookie) res.headers.append("set-cookie", next.cookie);
   return res;

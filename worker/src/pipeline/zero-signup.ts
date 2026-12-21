@@ -25,6 +25,7 @@ import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
 import { disposableDomain, fromBrowser } from "./spam";
 import { DELIVERY_LEASE_MS, deliverSubmission, type EmailChannelConfig } from "./deliver";
 import { deliverMany, QUERIES_PER_DELIVERY } from "./deliver-many";
+import { copyHeardFromStatement } from "./heard-from-page";
 
 /**
  * Zero-signup forms: `<form action="https://sendm8.com/f/you@example.com">`.
@@ -841,7 +842,7 @@ export async function confirmZeroSignup(env: Env, token: string, now = Date.now(
     // Lists deliver nothing, so they get no email channel: their daily summary goes to the owner address itself.
     ...(await emailChannelStatements(env, db, pending.filter((f) => f.kind === "form").map((f) => f.id), address)),
   ]);
-  return { email: address.email, formIds, lists: pending.filter((f) => f.kind === "list").length };
+  return { addressId: address.id, email: address.email, formIds, lists: pending.filter((f) => f.kind === "list").length };
 }
 
 export async function declineZeroSignup(env: Env, token: string, now = Date.now()) {
@@ -1000,6 +1001,8 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
   const byAddress = new Map<string, FormRow[]>();
   for (const form of unclaimed) byAddress.set(form.ownerEmail!, [...(byAddress.get(form.ownerEmail!) ?? []), form]);
 
+  // Answers to "How did you hear about sendm8?" given on the confirmed page, by the addresses coming in.
+  const answers: (typeof emailAddresses.$inferSelect | undefined)[] = [];
   for (const [address, group] of byAddress) {
     const [nullAddress, userAddress] = await Promise.all([
       unclaimedAddress(db, address),
@@ -1010,6 +1013,7 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
         .get(),
     ]);
 
+    answers.push(nullAddress);
     let addressId: string;
     if (userAddress) {
       addressId = userAddress.id;
@@ -1047,6 +1051,9 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
   }
 
   if (reopened.length) statements.push(queueBacklog(db, reopened, now));
+  // So an owner who answered on the confirmed page isn't asked again in the dashboard.
+  const heardFrom = copyHeardFromStatement(db, userId, answers);
+  if (heardFrom) statements.push(heardFrom);
   await runBatch(db, statements);
   return { formIds: unclaimed.map((f) => f.id), reopened };
 }

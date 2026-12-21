@@ -419,6 +419,39 @@ export const en = {
       signedInHeading: "You're signed in to another account.",
       signIn: "Sign in",
     },
+    /** The optional question under the confirmed page's next step, for owners with no account. Plain buttons, one tap. */
+    heardFrom: {
+      title: "How did you hear about sendm8?",
+      /** Under the question, in grey. */
+      oneTap: "Optional, one tap.",
+      /** The answers, the same as the dashboard's. Product names stay as they are. */
+      choices: {
+        search: "Search engine",
+        ai_tool: "An AI tool (ChatGPT, Claude, Lovable…)",
+        github: "GitHub",
+        social: "Social media",
+        friend: "A friend or colleague",
+        article: "A blog post or article",
+        other: "Something else",
+      },
+      /** The heading after an answer. */
+      thanks: "Thanks, that helps.",
+      /** Over a row of AI product names to tap. */
+      whichOne: "Which one?",
+      optional: "(optional)",
+      /** Label of the text box when names are shown above it, and for the other answers. */
+      orTypeAnother: "Or type another",
+      anythingToAdd: "Anything to add?",
+      placeholderFriend: "Who should we thank?",
+      placeholderAi: "Which one?",
+      placeholderOther: "Which site, post or person?",
+      save: "Save",
+      /** After the name or words are saved, before them: "Saved: Muse". */
+      saved: "Saved",
+      /** A ticket that's used or too old. */
+      expiredHeading: "This question has closed.",
+      expiredBody: "It stays open for a few minutes after you confirm, and takes one answer. What you confirmed is live either way.",
+    },
     challenge: {
       title: "One quick check",
       heading: "One quick check.",

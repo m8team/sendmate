@@ -66,6 +66,22 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
          font: 600 15px/1 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
   .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
   .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* The confirmed page's optional question: below the main action, quieter than it. */
+  .ask { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+  /* On the page after an answer the extra comes straight under the thanks, and its two forms read as one. */
+  .ask-first { margin-top: 4px; padding-top: 0; border-top: 0; }
+  .ask-first + .ask { margin-top: 0; padding-top: 0; border-top: 0; }
+  .ask fieldset { margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+  .ask legend, .ask label { display: block; margin-bottom: 10px; padding: 0; font-size: 15px; font-weight: 600; }
+  .ask legend .muted, .ask label .muted { font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink);
+          font: 500 14px/1.3 inherit; font-family: inherit; text-align: start; cursor: pointer; }
+  .chip:hover { background: var(--sunk); }
+  .chip:focus-visible, .input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ask-row { display: flex; gap: 8px; }
+  .input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; }
+  .ask .btn { padding: 10px 14px; }
   footer { margin: 16px 4px 0; font-size: 12px; color: var(--muted); }
   .langs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 16px 4px 0; font-size: 13px; color: var(--muted); }
   .langs span { color: var(--ink); font-weight: 600; }

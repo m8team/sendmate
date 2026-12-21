@@ -53,8 +53,7 @@ export const rack: AppMessages['rack'] = {
     thanks: '谢谢，这很有帮助。',
     choices: {
       search: '搜索引擎',
-      ai_assistant: 'AI 助手（ChatGPT、Claude…）',
-      ai_builder: 'AI 建站或应用构建工具（Lovable、Bolt…）',
+      ai_tool: 'AI 工具（ChatGPT、Claude、Lovable…）',
       github: 'GitHub',
       social: '社交媒体',
       friend: '朋友或同事',
@@ -70,6 +69,5 @@ export const rack: AppMessages['rack'] = {
     placeholderAi: '哪一个？',
     placeholderOther: '哪个网站、哪篇文章或哪位朋友？',
     skip: '跳过',
-    send: '发送',
   },
 };

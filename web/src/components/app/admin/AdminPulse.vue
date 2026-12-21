@@ -11,7 +11,7 @@ import { PULSE_RANGES, type AdminPulseDto, type PulseRange } from '@sendm8/share
 import Icon from '../../ui/Icon.vue';
 import { api } from '../../../lib/api/endpoints';
 import { friendlyError } from '../../../lib/api/errors';
-import { HEARD_FROM_LABELS } from '../../../lib/heardFrom';
+import { heardFromLabel } from '../../../lib/heardFrom';
 import Columns from './charts/Columns.vue';
 import Sparkline from './charts/Sparkline.vue';
 import BarList from './charts/BarList.vue';
@@ -55,7 +55,7 @@ const languages = computed(() => (pulse.value?.languages ?? []).slice(0, 8).map(
 
 const heard = (source: string | null, detail: string | null) => {
   if (!source) return '';
-  const label = HEARD_FROM_LABELS[source as keyof typeof HEARD_FROM_LABELS] ?? source;
+  const label = heardFromLabel(source);
   return detail ? `${label}: ${detail}` : label;
 };
 const STATUS: Record<string, string> = { active: 'Live', pending_confirmation: 'Unconfirmed', paused: 'Paused', disabled: 'Disabled' };
