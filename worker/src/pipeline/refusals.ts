@@ -13,14 +13,17 @@ import { fromScript } from "./zero-signup";
  * - only requests that got past the per-IP and per-form rate limiters are counted (the submit route's job);
  * - codes a flood produces, and that other counters already track, aren't counted at all;
  * - each count stops at REFUSED_DAILY_CAP a day. Codes are fixed strings in the source, so at most
- *   (codes × 2 × cap) rows are written a day: about 4,600 with today's 23 counted codes, under 5% of the
+ *   (codes × 2 × cap) rows are written a day: about 4,800 with today's 24 counted codes, under 5% of the
  *   free plan's 100,000;
  * - once a count is full, this isolate stops asking D1 about it until the next day.
  */
 export const REFUSED_SCOPE = "refused";
 export const REFUSED_DAILY_CAP = 100;
 
-/** Floods, and limits whose own counters already record them. */
+/**
+ * Floods, and limits whose own counters already record them. `domain_bouncing` is counted: its counter
+ * records the bounces, not the requests it turned away, and those are what the Refused page should show.
+ */
 const UNCOUNTED = new Set(["rate_limited", "tor_not_allowed", "blocked", "site_blocked", "too_many_new_forms", "new_forms_paused", "new_endpoints_paused"]);
 
 /** `<day>|<code>:<kind>` keys this isolate has seen reach the cap. */

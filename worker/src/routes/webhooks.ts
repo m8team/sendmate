@@ -4,6 +4,7 @@ import { suppress } from "../email/suppression";
 import { verifyWebhookSignature } from "../lib/webhook-signature";
 import { captureError } from "../ops/errors";
 import { alertEmailSuppressed } from "../ops/events";
+import { countDomainBounce } from "../pipeline/bounce-breaker";
 
 export const webhookRoutes = createRouter();
 
@@ -17,7 +18,8 @@ interface ResendEvent {
 /**
  * Resend's delivery webhook (https://resend.com/docs/dashboard/webhooks/introduction). A hard bounce or a
  * spam complaint means the address is unusable or unwelcome, so we record it and stop sending. Soft
- * bounces (a full mailbox, a server hiccup) are ignored: those can recover. Off until
+ * bounces (a full mailbox, a server hiccup) are ignored: those can recover. Each one also counts towards
+ * its domain's bounce breaker (pipeline/bounce-breaker.ts). Off until
  * RESEND_WEBHOOK_SECRET is set, and nothing is trusted without a valid signature.
  */
 webhookRoutes.post("/resend", async (c) => {
@@ -50,7 +52,11 @@ webhookRoutes.post("/resend", async (c) => {
   const db = getDb(c.env);
   try {
     for (const address of recipients) {
-      if (await suppress(db, address, reason, detail)) alertEmailSuppressed(c.env, address, reason, detail);
+      if (!(await suppress(db, address, reason, detail))) continue;
+      alertEmailSuppressed(c.env, address, reason, detail);
+      // Only an address newly suppressed counts, so Resend repeating an event counts it once. A count that
+      // fails is lost rather than failing the event, which a retry wouldn't count again anyway.
+      await countDomainBounce(c.env, address).catch((error) => c.executionCtx.waitUntil(captureError(c.env, error, { where: "bounce breaker" })));
     }
   } catch (error) {
     // Resend retries on a non-2xx, so a database hiccup isn't lost.

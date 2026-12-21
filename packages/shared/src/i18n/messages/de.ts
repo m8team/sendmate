@@ -461,6 +461,7 @@ export const de: Messages = {
     blocked: "Diese Einsendung wurde blockiert.",
     site_blocked: "Einsendungen von dieser Website wurden blockiert.",
     new_endpoints_paused: "Neue E-Mail-Endpunkte sind vorübergehend pausiert, daher wurde diese Nachricht nicht gesendet. Bitte versuchen Sie es später erneut.",
+    domain_bouncing: "Unsere E-Mails an die Domain dieser Adresse kommen heute als unzustellbar zurück, daher sind neue E-Mail-Endpunkte dort bis Mitternacht UTC pausiert, und diese Nachricht wurde nicht gesendet. Prüfen Sie die Adresse oder versuchen Sie es morgen erneut.",
     quota_exceeded: "Dieses Formular hat sein monatliches Limit an Einsendungen erreicht.",
     captcha_unavailable: "Das Captcha konnte gerade nicht geprüft werden. Bitte versuchen Sie es erneut.",
     captcha_failed: "Bitte lösen Sie das Captcha und versuchen Sie es erneut.",
@@ -491,6 +492,7 @@ export const de: Messages = {
     site_blocked: "Einträge von dieser Website wurden blockiert.",
     tor_not_allowed: "Diese Liste nimmt keine Einträge über Tor an. Bitte versuchen Sie es ohne Tor erneut.",
     new_endpoints_paused: "Neue Listen sind vorübergehend pausiert, daher wurden Sie nicht eingetragen. Bitte versuchen Sie es später erneut.",
+    domain_bouncing: "Unsere E-Mails an die Domain des Listeninhabers kommen heute als unzustellbar zurück, daher sind neue Listen dort bis Mitternacht UTC pausiert, und Sie wurden nicht eingetragen. Bitte versuchen Sie es morgen erneut.",
     too_many_new_forms:
       "Gerade werden zu viele neue Formulare und Listen angelegt, daher kann diese neue Liste noch nicht starten, und Sie wurden nicht eingetragen. Versuchen Sie es morgen erneut.",
     new_forms_paused:

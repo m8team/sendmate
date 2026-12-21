@@ -26,6 +26,7 @@ import { isEmail } from "../pipeline/deliver";
 import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
 import { countRefusal, refusalKind } from "../pipeline/refusals";
+import { domainBouncing, domainBouncingError } from "../pipeline/bounce-breaker";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
 import { isTestFlag, TEST_HEADER, testReport, wouldDeliver, type CaptchaCheck, type TestFacts } from "../pipeline/test-submission";
@@ -316,6 +317,8 @@ submitRoutes.post("/:formId", async (c) => {
       if (newZeroSignup && (await newEndpointsPause(env))) {
         throw new SubmitError(503, "new_endpoints_paused", "New email endpoints are paused for now, so this message wasn't sent. Please try again later.");
       }
+      // Then the owner address's domain, if our emails to it keep bouncing today (pipeline/bounce-breaker.ts).
+      if (newZeroSignup && (await domainBouncing(env, newZeroSignup.ownerEmail!, now))) throw domainBouncingError(messagesFor("en").visitor.domain_bouncing, now);
       // First the inbox the endpoint lands in, across all its aliases (+tags, dots in Gmail). The Dec 2026
       // subscription bombing opened ~310 aliases per inbox, each with its own confirmation email. Two
       // requests at once can both pass this count and make one form too many; the per-inbox email cap is

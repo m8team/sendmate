@@ -14,6 +14,7 @@ export type Limits = {
   zeroSignupFormsPerHour: number;
   unconfirmedFormsPerInbox: number;
   confirmationEmailsPerInboxPerDay: number;
+  bouncesPerDomainPerDay: number;
   signInCodesPerInboxPerDay: number;
   signInCodeRequestsPerIpPerDay: number;
   signInCodeEmailsPerDay: number;
@@ -96,6 +97,15 @@ export const LIMITS: Limits = {
    * aliases of one inbox from each getting their own.
    */
   confirmationEmailsPerInboxPerDay: 3,
+  /**
+   * Hard bounces and spam complaints from one email domain in a UTC day after which no new no-account
+   * endpoint (form or list, test posts included) opens for an address there until the next day. Any email
+   * sendm8 sent to the domain counts, and big mail providers (gmail.com…) never do. Existing endpoints and
+   * confirmed forms there carry on. A script on residential proxies opened 20 endpoints on two company
+   * domains in 7 minutes (Dec 2026); 19 confirmations hard-bounced, and every per-IP limit let it through.
+   * 0 turns it off.
+   */
+  bouncesPerDomainPerDay: 2,
   /**
    * Sign-in code emails one inbox gets per day (UTC), across all its aliases, counting the note sent instead
    * of a code to an address that belongs to an account. A count of its own, not the confirmations': asking

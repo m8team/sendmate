@@ -174,6 +174,7 @@ The platform ceilings live there too, set for the free plan. If you move to Work
 | `databaseMaxBytes` | 500 MB | The D1 size cap that usage alerts and load shedding measure against. 10 GB on Workers Paid. |
 | `queriesPerInvocation` | 50 | D1 queries one cron run or bulk action may use before leaving the rest for later. 1,000 on Workers Paid. |
 | `submissionRetentionDays` | 0 (keep forever) | Delete submissions and their files older than this, nightly at 03:00 UTC. Update your privacy policy if you turn it on. |
+| `bouncesPerDomainPerDay` | 2 | Hard bounces and spam complaints from one email domain in a UTC day before no new no-account form or list (test posts included) opens for an address there until midnight UTC. Refused requests get 429 `domain_bouncing`, and `ALERT_WEBHOOK_URL` gets one alert per domain that day. Endpoints already open there, and forms already confirmed, are unaffected. Big mail providers such as `gmail.com` never count. Needs the Resend webhook (see [Bounces and complaints](#bounces-and-complaints)). 0 turns it off. |
 | `pendingFormRetentionDays` | 30 | Delete no-account forms still waiting for their owner to confirm after this many days, with their submissions and files, nightly at 03:00 UTC. A form whose confirmation link still works is kept until it expires. 0 keeps them. |
 
 ## Staying on the free tier
@@ -195,6 +196,8 @@ When an email to an address hard-bounces (the mailbox doesn't exist) or the reci
 2. Copy the endpoint's signing secret (it starts `whsec_`) and set it: `npx wrangler secret put RESEND_WEBHOOK_SECRET`.
 
 Only hard bounces count. Soft ones (a full mailbox, a server outage) can recover, so they're ignored. Without the secret the endpoint answers 404, and requests with a missing, wrong or stale signature are refused.
+
+Bounces also feed a breaker on new email endpoints. Someone can open no-account endpoints for made-up addresses at a company's domain, and every confirmation email to one bounces. Once `bouncesPerDomainPerDay` (2) addresses at one domain hard-bounce or complain in a UTC day, no new no-account form or list opens for an address at that domain until midnight UTC: the request gets 429 `domain_bouncing`. It counts every email sendm8 sent there, not only confirmations, since the webhook doesn't say which email bounced. Endpoints already open at that domain keep taking messages, and confirmed forms there keep delivering. Big mail providers, such as `gmail.com` and `outlook.com`, never count. When it trips, `ALERT_WEBHOOK_URL` gets one alert for that domain that day.
 
 ## Admin
 
