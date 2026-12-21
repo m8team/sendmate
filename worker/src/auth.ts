@@ -25,7 +25,10 @@ function createAuth(env: Env) {
     // OAuth only: no password hashing (10ms CPU budget) and no magic links (email budget).
     socialProviders,
     account: {
-      accountLinking: { enabled: true, trustedProviders: ["github", "google"] },
+      // A GitHub or Google sign-in joins an existing account with the same email only when that provider
+      // says it has verified the email (Better Auth's default). Listing a provider as trusted would skip
+      // that check, and an email the provider hasn't verified says nothing about who owns the mailbox.
+      accountLinking: { enabled: true, trustedProviders: [] },
     },
     session: {
       // Signed cookie cache avoids a D1 read on most dashboard requests.
