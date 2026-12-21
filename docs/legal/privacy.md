@@ -2,7 +2,7 @@
 
 # Privacy policy
 
-_Last updated: 20 December 2026_
+_Last updated: 21 December 2026_
 
 sendm8 ("we") is a free form backend operated by m8team, a small group of people based in the United Kingdom (hello@sendm8.com). m8team isn't a registered company. This policy covers two groups of people:
 
@@ -32,7 +32,7 @@ The list belongs to the list owner, and we process it for them: they can see it,
 
 ### When you use the dashboard
 
-- **Your account:** name, email address and profile picture from GitHub or Google, and which provider you used.
+- **Your account:** your email address. If you sign in with GitHub or Google, also your name and profile picture from them, and which one you used. An account made by signing in with a one-time code we email you holds only the email address.
 - **Sessions:** a session token, plus the IP address and user agent it was created from, so you can stay signed in securely.
 - **Settings you give us:** notification email addresses, Discord/Slack/Telegram/webhook details, and your own Resend API key or Turnstile secret. Third-party secrets are encrypted at rest (AES-256-GCM).
 - **Usage counters:** daily counts of submissions and emails, used to enforce fair-use limits.
@@ -59,8 +59,8 @@ If something breaks, in our servers or in your browser while you're on sendm8.co
 | Provider | What for |
 |---|---|
 | Cloudflare | Hosting, database (D1), file storage (R2), bot checks (Turnstile), AI spam checks (Workers AI), and visit counts on sendm8.com (Web Analytics) |
-| Resend | Sending notification, digest, verification, weekly spam-summary and daily list-summary emails, only ever to form and list owners |
-| GitHub / Google | Signing in |
+| Resend | Sending notification, digest, verification, sign-in code (or, for an address that's part of an account, a note on how to sign in), weekly spam-summary and daily list-summary emails, only ever to form and list owners |
+| GitHub / Google | Signing in, if you choose GitHub or Google |
 | Discord, Slack, Telegram, or any webhook URL | Only where a form owner connected them. Submissions are sent there on the owner's instruction. |
 | Discord | Private alerts to m8team about the service: new accounts, forms and lists (names, with email addresses partly hidden), forms flagged for abuse, and errors. Never the contents of submissions or who signed up to a list. |
 
@@ -76,6 +76,7 @@ If a form owner uses their own Resend key, emails for their forms are sent throu
 - **Usage counters:** about 100 days.
 - **Error reports:** deleted 30 days after the error was last seen.
 - **Links in notification emails and webhooks** to download files expire after 7 days.
+- **Sign-in codes, and the "Open your dashboard" button after you confirm a form:** they stop working after 10 minutes and are deleted within a day.
 
 ## Your rights
 
@@ -83,7 +84,7 @@ You can export your submissions (CSV or JSON) and delete submissions, forms and 
 
 ## Cookies
 
-The dashboard uses a single essential session cookie to keep you signed in. There are no analytics or advertising cookies. Turnstile may set cookies needed for bot checks on the challenge and report pages.
+We only set cookies needed to sign you in and keep you signed in: a session cookie, a copy of your session that lasts 5 minutes so pages load faster, and a marker that only says you're signed in, so our pages can show a link to the dashboard. Signing in with GitHub or Google sets a cookie for 5 minutes to protect that sign-in. After you confirm a form, the page sets a cookie for 10 minutes that ties its "Open your dashboard" button to your browser. There are no analytics or advertising cookies. Turnstile may set cookies needed for bot checks on the challenge and report pages.
 
 ## Changes
 
