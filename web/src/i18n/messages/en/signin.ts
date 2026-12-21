@@ -37,7 +37,7 @@ export const signin = {
     collect: 'To collect, sign in with',
     github: 'Continue with GitHub',
     google: 'Continue with Google',
-    firstTime: 'First time? Same buttons. We’ll make your account on the way in.',
+    firstTime: 'First time? GitHub or Google makes your account on the way in. So does a code, for an address whose form you’ve confirmed.',
     /** HTML. */
     legal: 'By signing in you agree to the <a href="/terms/">Terms of service</a> and <a href="/privacy/">Privacy policy</a>.',
     stamp: 'Attempted',

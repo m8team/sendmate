@@ -31,7 +31,7 @@ export const signin: AppMessages['signin'] = {
     collect: '찾아가려면 로그인하세요',
     github: 'GitHub 계정으로 계속하기',
     google: 'Google 계정으로 계속하기',
-    firstTime: '처음이세요? 버튼은 같아요. 들어오는 길에 계정을 만들어 드려요.',
+    firstTime: '처음이세요? GitHub나 Google로 들어오면 그 자리에서 계정을 만들어 드려요. 폼을 확인한 주소라면 코드로도 돼요.',
     legal: '로그인하면 <a href="/terms/">서비스 약관</a> 및 <a href="/privacy/">개인정보처리방침</a>에 동의하게 돼요.',
     stamp: '배달 시도',
   },

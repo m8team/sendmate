@@ -31,7 +31,7 @@ export const signin: AppMessages['signin'] = {
     collect: 'お受け取りは、こちらでサインイン',
     github: 'GitHubで続ける',
     google: 'Googleで続ける',
-    firstTime: '初めての方も同じボタンからどうぞ。その場でアカウントをお作りします。',
+    firstTime: '初めての方は、GitHubかGoogleならその場でアカウントをお作りします。フォームを確認済みのアドレスなら、コードでも作れます。',
     legal: 'サインインすると、<a href="/terms/">利用規約</a>と<a href="/privacy/">プライバシーポリシー</a>に同意したものとみなされます。',
     stamp: 'ご不在',
   },

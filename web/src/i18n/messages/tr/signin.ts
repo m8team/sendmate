@@ -31,7 +31,7 @@ export const signin: AppMessages['signin'] = {
     collect: 'Teslim almak için giriş yapın:',
     github: 'GitHub ile devam et',
     google: 'Google ile devam et',
-    firstTime: 'İlk kez mi geliyorsunuz? Aynı düğmeler. Hesabınızı girişte açarız.',
+    firstTime: 'İlk kez mi geliyorsunuz? GitHub ya da Google ile hesabınızı girişte açarız. Formunu onayladığınız bir adres içinse kodla da olur.',
     legal: 'Giriş yaparak <a href="/terms/">Hizmet koşullarını</a> ve <a href="/privacy/">Gizlilik politikasını</a> kabul etmiş olursunuz.',
     stamp: 'Denendi',
   },

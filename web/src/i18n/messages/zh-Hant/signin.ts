@@ -31,7 +31,7 @@ export const signin: AppMessages['signin'] = {
     collect: '請選擇登入方式領取',
     github: '使用 GitHub 繼續',
     google: '使用 Google 繼續',
-    firstTime: '第一次來？按同樣的按鈕就好，我們會順便幫您建立帳號。',
+    firstTime: '第一次來？用 GitHub 或 Google 登入，我們會順便幫您建立帳號。已確認過表單的地址，用驗證碼也可以。',
     legal: '登入即表示您同意<a href="/terms/">服務條款</a>及<a href="/privacy/">隱私權政策</a>。',
     stamp: '投遞未遇',
   },

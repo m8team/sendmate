@@ -31,7 +31,7 @@ export const signin: AppMessages['signin'] = {
     collect: 'Zur Abholung anmelden mit',
     github: 'Weiter mit GitHub',
     google: 'Weiter mit Google',
-    firstTime: 'Zum ersten Mal hier? Dieselben Knöpfe. Ihr Konto legen wir gleich beim Reinkommen an.',
+    firstTime: 'Zum ersten Mal hier? Mit GitHub oder Google legen wir Ihr Konto gleich beim Reinkommen an. Mit einem Code auch, für eine Adresse, deren Formular Sie bestätigt haben.',
     legal: 'Mit der Anmeldung stimmen Sie den <a href="/terms/">Nutzungsbedingungen</a> und der <a href="/privacy/">Datenschutzerklärung</a> zu.',
     stamp: 'Zustellversuch',
   },

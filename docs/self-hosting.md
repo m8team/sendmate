@@ -104,7 +104,7 @@ docker compose -f docker/compose.yml start
 
 The sign-in page also offers a six-digit code by email. A code goes only to an address sendm8 already knows and has confirmed: one with a confirmed form or list, or the address an account signs in with. Every other address gets the same answer on the page and no email, so nobody can use the form to find out which addresses use your instance.
 
-**What it needs.** Resend, the same as every other email (`RESEND_API_KEY` and `EMAIL_FROM`). Without a key, the code is written to the Worker's log instead.
+**What it needs.** Resend, the same as every other email (`RESEND_API_KEY` and `EMAIL_FROM`). If `RESEND_API_KEY` is blank, the code email is written to the Worker's log instead of sent, code included.
 
 **After confirming a form.** If the form's address has no account yet, the page that follows has an **Open your dashboard** button. It makes the account for that address and signs the owner in, without a second email. It works once, in the browser that confirmed, for `signInCodeMinutes`. An address that already has an account gets the usual sign-in link instead: anyone can set off a confirmation email, so the button never opens an existing account.
 
@@ -117,6 +117,8 @@ The sign-in page also offers a six-digit code by email. A code goes only to an a
 After that, sign in from the sign-in page: enter the same address under **Email me a code**, then type the code from the email.
 
 The GitHub and Google buttons still show. They fail until their OAuth apps are set.
+
+**If your instance had no sign-in set up.** Before this, an instance without an OAuth app let nobody sign in. Now anyone who has confirmed a form or list on it can: by code, and with the button after confirming. To keep it closed, set `signInCodesPerInboxPerDay` to `0` (see **Turn it off** below).
 
 **Limits.** These are in `packages/shared/src/limits.ts`, and you can change them with [`LIMITS_JSON`](#tuning-limits):
 

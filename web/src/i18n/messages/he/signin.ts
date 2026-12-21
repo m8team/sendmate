@@ -34,7 +34,7 @@ export const signin: AppMessages['signin'] = {
     collect: 'לאיסוף, יש להתחבר עם',
     github: 'להמשיך עם GitHub',
     google: 'להמשיך עם Google',
-    firstTime: 'פעם ראשונה? אותם כפתורים. ניצור לך חשבון בדרך פנימה.',
+    firstTime: 'פעם ראשונה? עם GitHub או Google ניצור לך חשבון בדרך פנימה. גם עם קוד, לכתובת שאישרת את הטופס שלה.',
     legal: 'ההתחברות מהווה הסכמה ל<a href="/terms/">תנאי השימוש</a> ול<a href="/privacy/">מדיניות הפרטיות</a>.',
     stamp: 'ניסיון מסירה',
   },

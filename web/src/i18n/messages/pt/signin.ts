@@ -31,7 +31,7 @@ export const signin: AppMessages['signin'] = {
     collect: 'Para retirar, entre com',
     github: 'Continuar com GitHub',
     google: 'Continuar com Google',
-    firstTime: 'Primeira vez? Os mesmos botões. Criamos sua conta no caminho.',
+    firstTime: 'Primeira vez? Com GitHub ou Google criamos sua conta no caminho. Com um código também, para um endereço cujo formulário você confirmou.',
     legal: 'Ao entrar, você concorda com os <a href="/terms/">Termos de serviço</a> e a <a href="/privacy/">Política de privacidade</a>.',
     stamp: 'Tentativa',
   },
