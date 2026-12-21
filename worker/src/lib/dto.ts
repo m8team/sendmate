@@ -7,6 +7,8 @@ export function toFormDto(
   extra: Pick<FormDto, "submissionsThisMonth" | "monthlyLimit" | "lastSubmissionAt">,
 ): FormDto {
   const path = form.kind === "list" ? "l" : "f";
+  // The request that opened a no-account endpoint is for the admin console, never its owner.
+  const { opener: _opener, ...settings } = form.settings;
   return {
     id: form.id,
     name: form.name,
@@ -15,7 +17,7 @@ export function toFormDto(
     endpoint: `${appUrl}/${path}/${form.id}`,
     allowedOrigins: form.allowedOrigins,
     redirectUrl: form.redirectUrl,
-    settings: form.settings,
+    settings,
     flaggedReason: form.flaggedReason,
     turnstileConfigured: form.turnstileSecretEnc !== null,
     emailEndpoint: form.ownerEmail ? `${appUrl}/${path}/${form.ownerEmail}` : null,

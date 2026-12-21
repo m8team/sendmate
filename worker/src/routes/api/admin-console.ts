@@ -598,12 +598,13 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
     ucreated: number | null;
     suspended: number;
     people: number;
+    opener: string | null;
   };
   const [formRows, channelRows, countRows, monthRows, reportRows] = await db.batch([
     db
       .prepare(
         `SELECT f.id, f.name, f.kind, f.status, f.user_id, f.flagged_reason, f.created_at, f.owner_inbox AS inbox, f.allowed_origins, f.redirect_url, f.reviewed_at, f.owner_email, f.subscriber_count AS people,
-                json_extract(f.settings, '$.locale') AS locale, lower(coalesce(u.email, f.owner_email)) AS owner,
+                json_extract(f.settings, '$.locale') AS locale, json_extract(f.settings, '$.opener') AS opener, lower(coalesce(u.email, f.owner_email)) AS owner,
                 u.id AS uid, u.email AS uemail, u.name AS uname, u.created_at AS ucreated,
                 EXISTS (SELECT 1 FROM blocklist b WHERE b.type = 'user' AND b.value = u.id) AS suspended
          FROM forms f LEFT JOIN user u ON u.id = f.user_id WHERE f.id = ?1`,
@@ -673,6 +674,7 @@ adminConsoleRoutes.get("/forms/:id", async (c) => {
       reviewedAt: form.reviewed_at,
       locale: form.locale,
     },
+    opener: requestMeta(form.opener),
     user: form.uid ? { id: form.uid, email: form.uemail!, name: form.uname!, createdAt: form.ucreated!, suspended: Boolean(form.suspended) } : null,
     address: (addressRows!.results[0] as AdminFormDetailDto["address"]) ?? null,
     channels: (channelRows!.results as (Omit<Channel, "enabled"> & { enabled: number })[]).map((ch) => ({ ...ch, enabled: Boolean(ch.enabled) })),

@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
-import type { SubmissionMeta, SubmissionStatus, SubmitFailure, SubmitSuccess } from "@sendm8/shared";
+import type { EndpointOpener, SubmissionMeta, SubmissionStatus, SubmitFailure, SubmitSuccess } from "@sendm8/shared";
 import { DEFAULT_LOCALE, detectLocale, messagesFor } from "@sendm8/shared/i18n";
 import { createRouter, type AppEnv } from "../app";
 import { getLimits } from "../config";
@@ -362,7 +362,7 @@ submitRoutes.post("/:formId", async (c) => {
         // An early warning at half the hour's allowance, from the one request that reached it.
         if (opened === Math.floor(limits.zeroSignupFormsPerHour / 2)) alertNewFormsSurge(env, opened, limits.zeroSignupFormsPerHour, hourKey(now));
       }
-      if (testFacts) return await setUpFromTest(c, testFacts, { form, newZeroSignup, networkHash, stated, now });
+      if (testFacts) return await setUpFromTest(c, testFacts, { form, newZeroSignup, ipHash, networkHash, stated, now });
 
       // Files are only kept for submissions that might be delivered; spam and held ones don't get storage.
       const droppedFiles = [...parsed.droppedFiles];
@@ -404,10 +404,7 @@ submitRoutes.post("/:formId", async (c) => {
             formId,
             data: parsed.fields,
             meta: {
-              ipHash,
-              country: (c.req.raw.cf?.country as string | undefined) ?? null,
-              userAgent: c.req.header("user-agent")?.slice(0, 300) ?? null,
-              referrer: c.req.header("referer")?.slice(0, 500) ?? null,
+              ...requestDetails(c, ipHash),
               special: { ...pickSpecial(parsed.special), ...(stated ? { _site: stated } : {}) },
               spamReasons: reasons,
               ...(droppedFiles.length ? { droppedFiles } : {}),
@@ -489,6 +486,32 @@ submitRoutes.post("/:formId", async (c) => {
   }
 });
 
+/** What a stored message keeps about the request it came in: the IP only as its hash, and each header cut short. */
+function requestDetails(c: Ctx, ipHash: string | null): Pick<SubmissionMeta, "ipHash" | "country" | "userAgent" | "referrer"> {
+  return {
+    ipHash,
+    country: (c.req.raw.cf?.country as string | undefined) ?? null,
+    userAgent: c.req.header("user-agent")?.slice(0, 300) ?? null,
+    referrer: c.req.header("referer")?.slice(0, 500) ?? null,
+  };
+}
+
+/**
+ * The request that opened a no-account endpoint with a test post, which stores no message: what that
+ * message's meta would have kept, so the admin console can show it and block by it. Only `_site` and `_via`
+ * of its special fields: a `_replyto` or `_cc` is someone's address, and belongs to a message nobody kept.
+ */
+export function endpointOpener(c: Ctx, facts: TestFacts, ipHash: string | null, stated: string | null, now: number): EndpointOpener {
+  const via = viaLabel(facts.parsed.special._via);
+  return {
+    ...requestDetails(c, ipHash),
+    special: { ...(via ? { _via: via } : {}), ...(stated ? { _site: stated } : {}) },
+    spamReasons: facts.reasons,
+    test: true,
+    at: now,
+  };
+}
+
 /**
  * Special fields worth keeping: those used in delivery (subject line, reply-to, cc), and `_via`, the label
  * our published snippets carry (llms, mcp, guide-lovable…) so we can tell which docs people build from.
@@ -545,7 +568,7 @@ export function thanksUrl(appUrl: string, referer: string | undefined): string {
 async function setUpFromTest(
   c: Ctx,
   facts: TestFacts,
-  opts: { form: FormRow; newZeroSignup?: FormRow; networkHash: string | null; stated: string | null; now: number },
+  opts: { form: FormRow; newZeroSignup?: FormRow; ipHash: string | null; networkHash: string | null; stated: string | null; now: number },
 ): Promise<Response> {
   const env = c.env;
   const db = getDb(env);
@@ -559,7 +582,9 @@ async function setUpFromTest(
       referrer: c.req.header("referer"),
       acceptLanguage: c.req.header("accept-language"),
     });
-    form.settings = { ...form.settings, locale: locale ?? DEFAULT_LOCALE };
+    // With no message stored, the form keeps its opening request for the admin console instead (Dec 2026: a
+    // script opened 20 endpoints this way, and the console had no IP hash to show or block for any of them).
+    form.settings = { ...form.settings, locale: locale ?? DEFAULT_LOCALE, opener: endpointOpener(c, facts, opts.ipHash, opts.stated, opts.now) };
     try {
       await db.batch((await zeroSignupInserts(db, form)) as BatchList);
       created = true;

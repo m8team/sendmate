@@ -20,6 +20,7 @@ import {
   narrowed,
   ofCap,
   peopleCount,
+  rowBlockTargets,
   usual,
   utcClock,
 } from './consoleRules';
@@ -164,5 +165,27 @@ describe('lists apart from forms', () => {
     const quiet = { key: 'lists' as const, label: 'New lists', hour: 1, day: 3, hourNormal: 0.5, dayNormal: 3 };
     expect(metricLevels(quiet)).toEqual({ hour: 'normal', day: 'normal' });
     expect(metricLevels({ ...quiet, key: 'listsNoAccount', hour: 40, hourNormal: 1 }).hour).toBe('spike');
+  });
+});
+
+describe('what a row can block', () => {
+  const noAccount = { owner: 'sales+x-attachment-1-y@burst-target.dev', inbox: 'sales@burst-target.dev', userId: null };
+
+  it('offers the IP hash of the test post that opened an endpoint, as of a first message', () => {
+    const opener = { ipHash: 'a'.repeat(32), site: null };
+    expect(rowBlockTargets(noAccount, opener).filter(Boolean)).toEqual([
+      { type: 'ip_hash', value: 'a'.repeat(32) },
+      { type: 'email', value: 'sales@burst-target.dev', label: 'Whole inbox (every +tag)' },
+      { type: 'email', value: 'sales+x-attachment-1-y@burst-target.dev', label: 'This exact address' },
+      { type: 'email_domain', value: 'burst-target.dev' },
+    ]);
+    // With no request kept, only the owner's address and domain.
+    expect(rowBlockTargets(noAccount, null).filter(Boolean).map((t) => t!.type)).toEqual(['email', 'email', 'email_domain']);
+  });
+
+  it("never offers a big mail provider's domain, nor an account's address", () => {
+    const gmail = rowBlockTargets({ owner: 'kim+1@gmail.com', inbox: 'kim@gmail.com', userId: null }, { ipHash: null, site: 'shop.dev' }).filter(Boolean);
+    expect(gmail.map((t) => t!.type)).toEqual(['email', 'email', 'site']);
+    expect(rowBlockTargets({ owner: 'me@agency.dev', inbox: 'me@agency.dev', userId: 'u1' }, { ipHash: 'b'.repeat(32), site: null }).filter(Boolean)).toEqual([{ type: 'ip_hash', value: 'b'.repeat(32) }]);
   });
 });

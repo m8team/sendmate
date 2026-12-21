@@ -1,4 +1,4 @@
-import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminRequestMeta, type FormKind, type FormStatus, type OffenderGroup, type SubmissionMeta } from "@sendm8/shared";
+import { ACTIVITY_WINDOWS, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminRequestMeta, type EndpointOpener, type FormKind, type FormStatus, type OffenderGroup, type SubmissionMeta } from "@sendm8/shared";
 import { z } from "zod";
 import { ApiError } from "../lib/api-error";
 import { FORM_ID_PATTERN, ulidFloor } from "../lib/ids";
@@ -153,11 +153,12 @@ export const formRef = (r: FormRowRaw): AdminFormRef => ({
   createdAt: r.created_at,
 });
 
+/** A stored message's request details, or a test post's that opened an endpoint (EndpointOpener), as the console shows them. */
 export function requestMeta(json: string | null): AdminRequestMeta | null {
   if (!json) return null;
-  let meta: Partial<SubmissionMeta>;
+  let meta: Partial<SubmissionMeta & EndpointOpener>;
   try {
-    meta = JSON.parse(json) as Partial<SubmissionMeta>;
+    meta = JSON.parse(json) as Partial<SubmissionMeta & EndpointOpener>;
   } catch {
     return null;
   }
@@ -169,6 +170,7 @@ export function requestMeta(json: string | null): AdminRequestMeta | null {
     site: siteOf(meta.referrer),
     spamReasons: meta.spamReasons ?? [],
     via: meta.special?._via ?? null,
+    ...(meta.test === true ? { test: true as const } : {}),
   };
 }
 
@@ -263,7 +265,8 @@ export const FORM_COUNT_CAP = 100;
 
 /**
  * Forms and lists created in the window, newest first, each with the request that created it (its first
- * submission, read through the form's index). A list has no submissions: its first sign-up stands in, with
+ * submission, read through the form's index, or with none, the test post that opened it, kept on the form
+ * as FormSettings.opener). A list has no submissions: its first sign-up stands in, with
  * the page it came from and its IP hash only (never the address), so site and IP filters and the offender
  * groups cover new lists too. `cursor` is `createdAt.id` of the last row.
  * `guard` restricts to what the bulk action may touch: no-account forms and lists still waiting for confirmation.
@@ -295,7 +298,7 @@ export function formsQuery(db: D1Database, f: ActivityFilters, opts: { cursor?: 
          SELECT ${FORM_COLUMNS}, f.subscriber_count AS people,
                 CASE WHEN f.kind = 'list'
                   THEN (SELECT json_object('referrer', p.source, 'ipHash', p.ip_hash) FROM subscribers p WHERE p.list_id = f.id ORDER BY p.position LIMIT 1)
-                  ELSE (SELECT s.meta FROM submissions s WHERE s.form_id = f.id ORDER BY s.id LIMIT 1) END AS first
+                  ELSE coalesce((SELECT s.meta FROM submissions s WHERE s.form_id = f.id ORDER BY s.id LIMIT 1), json_extract(f.settings, '$.opener')) END AS first
          FROM forms f LEFT JOIN user u ON u.id = f.user_id WHERE ${inner}
        )
        SELECT ${columns} FROM c WHERE ${outer} ORDER BY created_at DESC, id DESC LIMIT ?`,

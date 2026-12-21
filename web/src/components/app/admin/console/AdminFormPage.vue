@@ -365,7 +365,16 @@ onMounted(() => {
 
       <section v-else class="office-section" aria-labelledby="fd-subs">
         <h2 id="fd-subs" class="office-title">Recent submissions</h2>
-        <p v-if="!subs.length" class="office-empty">None stored.</p>
+        <template v-if="!subs.length && detail.opener">
+          <p class="office-empty">None stored. A test post opened this endpoint, which stores no message. The request that opened it:</p>
+          <div class="fd-sub">
+            <RequestMeta :meta="detail.opener" />
+            <div>
+              <BlockButton :targets="[detail.opener.ipHash && { type: 'ip_hash', value: detail.opener.ipHash }, detail.opener.site && { type: 'site', value: detail.opener.site }]" />
+            </div>
+          </div>
+        </template>
+        <p v-else-if="!subs.length" class="office-empty">None stored.</p>
         <ul v-else role="list" class="fd-subs">
           <li v-for="s in subs" :key="s.id" class="fd-sub">
             <p class="fd-sub-top">

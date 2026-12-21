@@ -1,5 +1,5 @@
 /** Pure rules for the admin console pages: filters in the URL, spike detection, labels. */
-import { ACTIVITY_WINDOWS, bigMailProvider, type ActivityFilters, type ActivityWindow, type AdminNowDto, type FormKind, type NowMetric } from '@sendm8/shared';
+import { ACTIVITY_WINDOWS, bigMailProvider, type ActivityFilters, type ActivityWindow, type AdminFormRef, type AdminNowDto, type FormKind, type NowMetric } from '@sendm8/shared';
 import { ago, countryName } from '../pulse';
 
 export const FILTER_KEYS = ['window', 'status', 'country', 'ip', 'site', 'owner', 'account', 'form', 'kind'] as const;
@@ -207,6 +207,28 @@ export function browserHint(ua: string | null | undefined) {
 
 /** Big mail providers (the list is shared with the Worker, which refuses them as one-tap domain blocks). */
 export const bigProvider = bigMailProvider;
+
+/** One thing the Block sheet can block (blocks.ts has the same shape). */
+export type RowBlockTarget = { type: 'ip_hash' | 'email' | 'email_domain' | 'site'; value: string; label?: string };
+
+/**
+ * What can be blocked from a row: its request's IP hash and site, and for a no-account form the whole
+ * inbox (covers every +tag, and Gmail's dots), the exact address and the domain. The request is a stored
+ * message's, or for an endpoint a test post opened, that post's.
+ */
+export function rowBlockTargets(form: Pick<AdminFormRef, 'owner' | 'inbox' | 'userId'>, meta: { ipHash: string | null; site: string | null } | null): (RowBlockTarget | null)[] {
+  const owner = form.owner;
+  const noAccount = Boolean(owner) && !form.userId;
+  const inbox = noAccount ? form.inbox : null;
+  const domain = noAccount ? domainOf(owner) : '';
+  return [
+    meta?.ipHash ? { type: 'ip_hash', value: meta.ipHash } : null,
+    inbox ? { type: 'email', value: inbox, label: 'Whole inbox (every +tag)' } : null,
+    noAccount && exactAddressBlockable(owner, inbox) ? { type: 'email', value: owner, label: 'This exact address' } : null,
+    domain && !bigProvider(domain) ? { type: 'email_domain', value: domain } : null,
+    meta?.site ? { type: 'site', value: meta.site } : null,
+  ];
+}
 
 /** "just now" under a minute, otherwise "4m ago", "3h ago". */
 export const since = (at: number, now = Date.now()) => (now - at < 60_000 ? 'just now' : ago(at, now));

@@ -1,8 +1,8 @@
-import { and, asc, eq, inArray, lt, lte, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, lte, ne, sql } from "drizzle-orm";
 import type { SubmissionStatus } from "@sendm8/shared";
 import { getLimits } from "./config";
 import { getDb } from "./db/client";
-import { submissions, usageDaily, verification } from "./db/schema";
+import { forms, submissions, usageDaily, verification } from "./db/schema";
 import { deleteSubmissionFiles } from "./files/storage";
 import { ulidFloor } from "./lib/ids";
 import { withQueryBudget, type QueryBudget } from "./lib/query-budget";
@@ -79,6 +79,13 @@ export async function cleanup(env: Env, now: number, budget: QueryBudget = budge
     // ULIDs sort by time, so an id range uses the primary key instead of scanning created_at.
     const cutoff = ulidFloor(now - limits.submissionRetentionDays * 86_400_000);
     await purge(and(lt(submissions.id, cutoff), ne(submissions.status, "pending_challenge")));
+    // The request a test post opened an endpoint with stands in for a first message, so it goes when that would.
+    if (budget.has(1)) {
+      await db
+        .update(forms)
+        .set({ settings: sql`json_remove(${forms.settings}, '$.opener')` })
+        .where(and(lt(forms.createdAt, now - limits.submissionRetentionDays * 86_400_000), sql`json_extract(${forms.settings}, '$.opener') IS NOT NULL`));
+    }
   }
 
   if (budget.has(1)) await db.delete(usageDaily).where(lt(usageDaily.day, dayKey(now - USAGE_RETENTION_DAYS * 86_400_000)));

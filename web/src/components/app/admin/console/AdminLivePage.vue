@@ -10,7 +10,6 @@ import {
   ACTIVITY_WINDOWS,
   type ActivityFilters,
   type ActivityWindow,
-  type AdminFormRef,
   type AdminNewFormItem,
   type AdminOffendersDto,
   type AdminSignUpItem,
@@ -32,10 +31,7 @@ import RequestMeta from './RequestMeta.vue';
 import SubmissionContents from './SubmissionContents.vue';
 import { loadBlocks } from './blocks';
 import {
-  bigProvider,
   countryLabel,
-  domainOf,
-  exactAddressBlockable,
   FILTER_LABELS,
   filtersForView,
   filtersFromQuery,
@@ -47,6 +43,7 @@ import {
   kindWord,
   liveViewFrom,
   narrowed,
+  rowBlockTargets,
   SUBMISSION_STATUS_LABELS,
   submissionStatusTag,
   userLink,
@@ -215,24 +212,6 @@ const pickList = (g: OffenderGroup) => {
   setFilter('form', g.key);
 };
 
-/**
- * What can be blocked from a row: its IP hash and site, and for a no-account form the whole inbox
- * (covers every +tag, and Gmail's dots), the exact address and the domain.
- */
-function targets(form: AdminFormRef, meta: { ipHash: string | null; site: string | null } | null) {
-  const owner = form.owner;
-  const noAccount = Boolean(owner) && !form.userId;
-  const inbox = noAccount ? form.inbox : null;
-  const domain = noAccount ? domainOf(owner) : '';
-  return [
-    meta?.ipHash ? { type: 'ip_hash' as const, value: meta.ipHash } : null,
-    inbox ? { type: 'email' as const, value: inbox, label: 'Whole inbox (every +tag)' } : null,
-    noAccount && exactAddressBlockable(owner, inbox) ? { type: 'email' as const, value: owner, label: 'This exact address' } : null,
-    domain && !bigProvider(domain) ? { type: 'email_domain' as const, value: domain } : null,
-    meta?.site ? { type: 'site' as const, value: meta.site } : null,
-  ];
-}
-
 onMounted(() => {
   Object.assign(filters, filtersFromQuery(location.search));
   view.value = liveViewFrom(location.search);
@@ -252,7 +231,8 @@ onMounted(() => {
       Newest first. Tap a value to filter by it.
       Only what was stored: submissions kept (including spam and held ones), forms and lists created, and sign-ups to lists. A sign-up shows
       when it came, its place on the list, the site and IP hash it came from and the names of its fields: who signed up is the owner’s, and
-      isn’t shown here. Sign-ups keep no country. A request that was refused, such as one through
+      isn’t shown here. Sign-ups keep no country. A new form shows the request its first message came in, or, when a test post opened it
+      and stored no message, that post’s request. A request that was refused, such as one through
       Tor, from a blocked IP, inbox or site, over a limit or while new forms were paused, stores nothing, so it never appears here; nor does
       honeypot spam, or spam while load shedding is on. Country, IP hash, site and domain filters look back 7 days at most.
     </p>
@@ -418,7 +398,7 @@ onMounted(() => {
             <RequestMeta :meta="s.meta" view="submissions" />
             <SubmissionContents :id="s.id" :contents="s.contents" />
             <div class="lv-actions">
-              <BlockButton :targets="targets(s.form, s.meta)" />
+              <BlockButton :targets="rowBlockTargets(s.form, s.meta)" />
               <a class="btn btn-ghost btn-xs" :href="formLink(s.form.id)">Open form <Icon name="external" :size="12" /></a>
             </div>
           </li>
@@ -465,7 +445,7 @@ onMounted(() => {
               </div>
             </dl>
             <div class="lv-actions">
-              <BlockButton :targets="targets(p.list, { ipHash: p.ipHash, site: p.site })" />
+              <BlockButton :targets="rowBlockTargets(p.list, { ipHash: p.ipHash, site: p.site })" />
               <a class="btn btn-ghost btn-xs" :href="formLink(p.list.id)">Open list <Icon name="external" :size="12" /></a>
             </div>
           </li>
@@ -492,11 +472,12 @@ onMounted(() => {
               <span class="tag tag-plain">{{ f.form.userId ? 'Account' : 'No account' }}</span>
             </p>
             <p v-if="f.form.flaggedReason" class="lv-flag"><Icon name="flag" :size="14" /> {{ f.form.flaggedReason }}</p>
+            <p v-if="f.first?.test" class="muted lv-fields">Opened by a test post, which stores no message. The request that opened it:</p>
             <RequestMeta v-if="f.first" :meta="f.first" view="forms" :list="f.form.kind === 'list'" />
             <p v-else-if="f.form.kind === 'list'" class="muted lv-fields">{{ f.form.userId ? 'Made in the dashboard. No sign-ups yet.' : 'No sign-ups kept.' }}</p>
             <p v-else class="muted lv-fields">Made in the dashboard: no request details.</p>
             <div class="lv-actions">
-              <BlockButton :targets="targets(f.form, f.first)" />
+              <BlockButton :targets="rowBlockTargets(f.form, f.first)" />
               <a class="btn btn-ghost btn-xs" :href="formLink(f.form.id)">Open {{ kindWord(f.form.kind) }} <Icon name="external" :size="12" /></a>
             </div>
           </li>
