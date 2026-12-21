@@ -1,7 +1,7 @@
 import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { and, eq, like } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getAuth } from "../src/auth";
 import { cleanup } from "../src/cron";
 import { abuseReports, errorGroups, usageDaily, user } from "../src/db/schema";
@@ -18,8 +18,10 @@ import {
   scrub,
   scrubPath,
   stackFrames,
+  UNRECORDED_ALERT_GAP_MS,
 } from "../src/ops/errors";
 import { alertReportsWaiting, signupAlert } from "../src/ops/events";
+import { dayKey } from "../src/lib/time";
 import { api, createForm, createUser, db, mockFetch, postJson, randomIp, signIn, waitFor } from "./helpers";
 
 afterEach(() => {
@@ -219,17 +221,6 @@ describe("error tracking", () => {
     expect(await recordError({ ...env, LIMITS_JSON: JSON.stringify({ errorEventsPerDay: 0 }) }, report("capped"), freshDay())).toBeNull();
   });
 
-  it("still alerts (once per 10 minutes) when the database is what's failing", async () => {
-    const http = mockFetch();
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const broken = brokenEnv("D1 is down");
-    const message = `unsaved ${crypto.randomUUID()}`;
-    expect(await recordError(broken, report(message), 1_000)).toBeNull();
-    expect(await recordError(broken, report(message), 2_000)).toBeNull();
-    expect(alerts(http)).toHaveLength(1);
-    expect(alerts(http)[0]!.embeds[0]!.title).toContain("couldn't be saved");
-  });
-
   it("captures and logs worker errors", async () => {
     mockFetch();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -243,23 +234,28 @@ describe("error tracking", () => {
   it("captures unhandled route errors and failed scheduled jobs", async () => {
     const http = mockFetch();
     vi.spyOn(console, "error").mockImplementation(() => {});
+    // Each failure here can't be recorded either, and that alert goes at most once per UNRECORDED_ALERT_GAP_MS.
+    let clock = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
 
     const ctx = createExecutionContext();
     const res = await worker.fetch(new Request("https://sendm8.test/c/01jz0000000000000000000000"), brokenEnv("route broke"), ctx);
     await waitOnExecutionContext(ctx);
     expect(res.status).toBe(500);
-    const routeAlert = alerts(http).find((a) => a.embeds[0]!.description?.includes("route broke"));
+    const routeAlert = await waitFor(async () => alerts(http).find((a) => a.embeds[0]!.description?.includes("route broke")));
     expect(routeAlert?.embeds[0]!.fields).toEqual(expect.arrayContaining([{ name: "where", value: "request", inline: true }, { name: "route", value: "/c/:id", inline: true }]));
 
+    clock += UNRECORDED_ALERT_GAP_MS;
     const outside = createExecutionContext();
     const noUrl = { ...brokenEnv("outside routes"), APP_URL: "" } as Env;
     expect((await worker.fetch(new Request("https://sendm8.test/"), noUrl, outside)).status).toBe(500);
     await waitOnExecutionContext(outside);
-    expect(alerts(http).some((a) => a.embeds[0]!.description?.includes("outside routes"))).toBe(true);
+    await waitFor(async () => alerts(http).some((a) => a.embeds[0]!.description?.includes("outside routes")));
 
+    clock += UNRECORDED_ALERT_GAP_MS;
     const controller = { cron: "* * * * *", scheduledTime: Date.now(), noRetry() {} } as ScheduledController;
     await expect(worker.scheduled(controller, brokenEnv("cron broke"))).rejects.toThrow("cron broke");
-    const cronAlert = alerts(http).find((a) => a.embeds[0]!.description?.includes("cron broke"));
+    const cronAlert = await waitFor(async () => alerts(http).find((a) => a.embeds[0]!.description?.includes("cron broke")));
     expect(cronAlert?.embeds[0]!.fields).toEqual(expect.arrayContaining([{ name: "cron", value: "\\* \\* \\* \\* \\*", inline: true }]));
   });
 
@@ -268,6 +264,106 @@ describe("error tracking", () => {
     await db().insert(errorGroups).values({ id: `old-${crypto.randomUUID()}`, source: "worker", name: "Error", message: "ancient", stack: null, context: {}, firstSeenAt: 0, lastSeenAt: now - 40 * 86_400_000 });
     await cleanup(env, now);
     expect(await db().select().from(errorGroups).where(eq(errorGroups.message, "ancient")).all()).toHaveLength(0);
+  });
+});
+
+describe("an error that can't be recorded", () => {
+  const report = (message: string) => ({ source: "worker" as const, name: "TypeError", message, stack: `TypeError: ${message}\n    at handler (index.js:1:1)`, context: { where: "submit", formId: "frm_short" } });
+  /** An env whose database throws `error`, as D1 did when it refused requests. */
+  function failingEnv(error: Error, overrides: Partial<Env> = {}): Env {
+    const DB = new Proxy(env.DB, {
+      get(target, prop) {
+        if (prop === "prepare" || prop === "batch" || prop === "exec") {
+          return () => {
+            throw error;
+          };
+        }
+        return Reflect.get(target, prop);
+      },
+    });
+    return { ...env, ...overrides, DB };
+  }
+  // Each test runs on its own hours, later than the last, so the once-per-gap limit of one doesn't touch the next.
+  let hour = 0;
+  const clock = () => Date.UTC(2091, 0, 1) + ++hour * 3_600_000;
+  const unsaved = (http: ReturnType<typeof mockFetch>) => alerts(http).filter((a) => a.embeds[0]!.title.includes("couldn't be saved"));
+  const field = (alert: ReturnType<typeof alerts>[number], name: string) => alert.embeds[0]!.fields.find((f) => f.name === name)?.value;
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("alerts without the database, saying what failed, where and why it wasn't saved, with nothing personal in it", async () => {
+    const http = mockFetch();
+    const d1 = new Error("Failed query: insert into usage_daily ... params: error_events,all", { cause: new Error("D1_ERROR: Network connection lost for owner@shop.dev") });
+    const now = clock();
+    expect(await recordError(failingEnv(d1), report("Failed for ada@example.com with token 9f8e7d6c5b4a39281706f5e4d3c2b1a0"), now)).toBeNull();
+    const [alert] = await waitFor(async () => unsaved(http).length > 0 && unsaved(http));
+    const embed = alert!.embeds[0]!;
+    expect(embed.title).toBe("💥 Worker error (couldn't be saved to the database)");
+    expect(embed.description).toContain("**TypeError**: Failed for [email] with token [token]");
+    expect(field(alert!, "where")).toBe("submit");
+    expect(field(alert!, "Not saved because")).toBe("Caused by Error: D1\\_ERROR: Network connection lost for [email]");
+    expect(JSON.stringify(alert)).not.toMatch(/ada@|owner@|9f8e7d6c|params/);
+    // Nothing was counted toward the usual alerts' caps: those counts are in the database that's failing.
+    expect(await db().select().from(usageDaily).where(and(eq(usageDaily.scope, "ops_alert"), eq(usageDaily.day, dayKey(now)))).all()).toHaveLength(0);
+  });
+
+  it("names a failure's first line when it has no cause, and never a query's parameters", async () => {
+    const http = mockFetch();
+    await recordError(failingEnv(new Error("Failed query: select 1 params: what a visitor typed")), report("x"), clock());
+    const [alert] = await waitFor(async () => unsaved(http).length > 0 && unsaved(http));
+    expect(field(alert!, "Not saved because")).toBe("Failed query: select 1");
+  });
+
+  it("sends at most one every five minutes, whatever the error, and counts the rest", async () => {
+    const http = mockFetch();
+    const broken = failingEnv(new Error("D1_ERROR: overloaded"));
+    const now = clock();
+    await recordError(broken, report("first"), now);
+    await recordError(broken, report("second, another error"), now + 1_000);
+    await recordError(broken, report("third"), now + UNRECORDED_ALERT_GAP_MS - 1);
+    await waitFor(async () => unsaved(http).length === 1);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(unsaved(http)).toHaveLength(1);
+    expect(unsaved(http)[0]!.embeds[0]!.description).toContain("first");
+
+    await recordError(broken, report("fourth"), now + UNRECORDED_ALERT_GAP_MS);
+    const [, next] = await waitFor(async () => unsaved(http).length === 2 && unsaved(http));
+    expect(next!.embeds[0]!.description).toContain("fourth");
+    expect(field(next!, "Also not saved")).toBe("2 more in this Worker instance since its last alert like this (at most one every 5 minutes)");
+  });
+
+  it("does nothing without a webhook, and doesn't use up the next alert's turn", async () => {
+    const http = mockFetch();
+    const now = clock();
+    expect(await recordError(failingEnv(new Error("D1_ERROR: down"), { ALERT_WEBHOOK_URL: undefined }), report("quiet"), now)).toBeNull();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(http.requests).toHaveLength(0);
+    await recordError(failingEnv(new Error("D1_ERROR: down")), report("loud"), now + 1);
+    await waitFor(async () => unsaved(http).length === 1);
+  });
+
+  it("never throws or holds up its caller, even when the webhook fails or is slow", async () => {
+    const failing = mockFetch(() => {
+      throw new Error("network down");
+    });
+    await expect(recordError(failingEnv(new Error("D1_ERROR: down")), report("webhook down"), clock())).resolves.toBeNull();
+    await waitFor(async () => failing.to("alerts.example.com").length === 1);
+    vi.restoreAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    let answered = false;
+    const slow = mockFetch(async () => {
+      await new Promise((r) => setTimeout(r, 400));
+      answered = true;
+      return new Response(null, { status: 204 });
+    });
+    const started = Date.now();
+    await expect(captureError(failingEnv(new Error("D1_ERROR: down")), new Error("slow webhook"))).resolves.toBeUndefined();
+    expect(Date.now() - started).toBeLessThan(300);
+    expect(answered).toBe(false);
+    await waitFor(async () => answered && slow.to("alerts.example.com").length === 1);
   });
 });
 
