@@ -937,6 +937,24 @@ export interface AdminUserListItem {
   heardFrom: string | null;
 }
 
+/**
+ * What an owner said about how they found sendm8, next to what their forms say ("built with", by the
+ * page hosts their submissions and sign-ups came from: built-with.ts). For an account, the answer from
+ * user_settings; for a no-account owner, the one given on the confirmed page.
+ */
+export interface AdminSourceInfo {
+  heardFrom: string | null;
+  heardFromDetail: string | null;
+  /** Most forms first. `forms` counts their forms and lists with a page from that tool among their newest submissions. */
+  builtWith: { tool: string; likely: boolean; forms: number }[];
+}
+
+/** GET /api/admin/sources: keyed by user id and by no-account owner address (lowercased). */
+export interface AdminSourcesDto {
+  users: Record<string, AdminSourceInfo>;
+  owners: Record<string, AdminSourceInfo>;
+}
+
 export interface AdminUserDetailDto {
   user: { id: string; name: string; email: string; emailVerified: boolean; createdAt: number };
   heardFrom: string | null;

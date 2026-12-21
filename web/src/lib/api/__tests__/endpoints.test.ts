@@ -75,6 +75,8 @@ const cases: Case[] = [
   ['heardFrom without detail', () => api.heardFrom('github', '   '), 'PUT', '/api/settings/heard-from', { source: 'github' }],
   ['heardFrom skipped', () => api.heardFrom('skipped', 'ignored'), 'PUT', '/api/settings/heard-from', { source: 'skipped' }],
   ['heardFromDetail', () => api.heardFromDetail('  Muse  '), 'PATCH', '/api/settings/heard-from', { detail: 'Muse' }],
+  ['adminSources', () => api.adminSources(['u1', 'u2'], ['a@b.com']), 'GET', '/api/admin/sources?users=u1%2Cu2&owners=a%40b.com'],
+  ['adminSources users only', () => api.adminSources(['u1'], []), 'GET', '/api/admin/sources?users=u1'],
   ['heardFromDetail cleared', () => api.heardFromDetail('   '), 'PATCH', '/api/settings/heard-from', { detail: '' }],
   ['adminErrors', () => api.adminErrors(), 'GET', '/api/admin/errors'],
   ['adminErrors resolved', () => api.adminErrors('resolved'), 'GET', '/api/admin/errors?status=resolved'],

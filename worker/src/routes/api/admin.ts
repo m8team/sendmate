@@ -21,6 +21,7 @@ import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter, requireAdmin } from "../../app";
 import { adminConsoleRoutes } from "./admin-console";
+import { adminSourcesRoutes } from "./admin-sources";
 import { getDb } from "../../db/client";
 import { abuseReports, blocklist, errorGroups, forms, session, submissions, user } from "../../db/schema";
 import { ApiError, notFound, readJson } from "../../lib/api-error";
@@ -42,6 +43,8 @@ export const adminRoutes = createRouter();
 adminRoutes.use("*", requireAdmin);
 // The console's pages: what's happening now, activity, form and user lookups, the switch and bulk action.
 adminRoutes.route("/", adminConsoleRoutes);
+// What owners said about finding sendm8 next to what their forms were built with, for the pages listing them.
+adminRoutes.route("/", adminSourcesRoutes);
 
 // ── Growth ─────────────────────────────────────────────────────────────────
 

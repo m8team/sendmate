@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** /app/admin/forms: find a form by owner email, id, name or site, newest first. Lists have their own tab. */
 import { onMounted, ref } from 'vue';
-import type { AdminFormListItem } from '@sendm8/shared';
+import type { AdminFormListItem, AdminSourcesDto } from '@sendm8/shared';
 import Icon from '../../../ui/Icon.vue';
 import { api } from '../../../../lib/api/endpoints';
 import { friendlyError } from '../../../../lib/api/errors';
@@ -9,6 +9,8 @@ import { ago } from '../pulse';
 import { formStatusTag } from '../adminRules';
 import AdminFrame from './AdminFrame.vue';
 import { formLink, FORM_STATUS_LABELS, listsRedirect } from './consoleRules';
+import { loadSources, sourceFor } from './sources';
+import SourceLine from './SourceLine.vue';
 
 const q = ref('');
 const status = ref('');
@@ -18,6 +20,7 @@ const cursor = ref<string | null>(null);
 const loading = ref(true);
 const error = ref('');
 const clock = ref(Date.now());
+const sources = ref<AdminSourcesDto | null>(null);
 
 async function load(more = false) {
   loading.value = true;
@@ -27,6 +30,7 @@ async function load(more = false) {
     rows.value = more ? [...rows.value, ...page.data] : page.data;
     cursor.value = page.nextCursor;
     clock.value = Date.now();
+    void loadSources(rows.value).then((s) => (sources.value = s));
     const params = new URLSearchParams();
     if (q.value.trim()) params.set('q', q.value.trim());
     if (status.value) params.set('status', status.value);
@@ -91,6 +95,7 @@ onMounted(() => {
             made {{ ago(f.createdAt, clock) }} · {{ f.submissionsMonth.toLocaleString('en-GB') }} this month<template v-if="f.lastSubmissionAt"> · last {{ ago(f.lastSubmissionAt, clock) }}</template>
           </span>
           <span v-if="f.flaggedReason" class="fs-flag"><Icon name="flag" :size="12" /> {{ f.flaggedReason }}</span>
+          <SourceLine class="fs-stats" :info="sourceFor(sources, f)" />
         </a>
       </li>
     </ul>

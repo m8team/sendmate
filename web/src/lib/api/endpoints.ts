@@ -14,6 +14,7 @@ import type {
   AdminOffendersDto,
   AdminSubmissionContents,
   AdminSubmissionItem,
+  AdminSourcesDto,
   AdminUserDetailDto,
   AdminUserListItem,
   BulkDisablePreviewDto,
@@ -259,6 +260,9 @@ export const api = {
   deleteUnclaimedForm: (id: string) => request<void>(`/api/admin/forms/${enc(id)}`, { method: 'DELETE' }),
   adminUsers: (q: string, cursor?: string | null) => requestPage<AdminUserListItem>('/api/admin/users', { query: { q, cursor, limit: 30 } }),
   adminUser: (id: string) => request<AdminUserDetailDto>(`/api/admin/users/${enc(id)}`),
+  /** What these accounts and no-account owners said about finding sendm8, and what their forms were built with. */
+  adminSources: (users: string[], owners: string[]) =>
+    request<AdminSourcesDto>('/api/admin/sources', { query: { users: users.join(',') || undefined, owners: owners.join(',') || undefined } }),
 };
 
 /** Runs a bulk action over any number of ids, 100 at a time. Resolves with the total affected. */
