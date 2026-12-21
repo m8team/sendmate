@@ -48,4 +48,17 @@ export interface ChannelDriver<Schema extends z.ZodType, Config> {
 
 export const valueText = (value: FieldValue) => (Array.isArray(value) ? value.join(", ") : value);
 
+/**
+ * The fields a message shows: the submission's own, then `_replyto` when the address to reply to isn't already
+ * one of them, as the dashboard lists it. Underscore fields aren't stored as fields, so a form that names its email input
+ * `_replyto` (Formspree's way) would otherwise show nobody's address, only set Reply-To, which a forwarded
+ * or printed email loses. Only what's shown changes: the stored submission, exports and webhooks don't.
+ */
+export function shownFields(data: Record<string, FieldValue>, replyTo: string | null | undefined): Record<string, FieldValue> {
+  const address = replyTo?.trim();
+  if (!address) return data;
+  const same = (value: string) => value.trim().toLowerCase() === address.toLowerCase();
+  return Object.values(data).some((value) => [value].flat().some(same)) ? data : { ...data, _replyto: address };
+}
+
 export const notificationTitle = (n: Notification) => `${n.isTest ? "[Test] " : ""}${n.subject || `New submission: ${n.formName}`}`.replace(/[\r\n]+/g, " ");

@@ -56,6 +56,23 @@ describe("instant email notifications", () => {
     expect(resend.requests[0]!.headers.get("authorization")).toBe("Bearer re_system_test");
   });
 
+  it("shows a _replyto address in the email itself, not only in Reply-To, so a forwarded or printed copy keeps it", async () => {
+    const resend = mockResend();
+    const { form } = await setup();
+
+    // Formspree's way: the visitor's address in an input named _replyto, which isn't stored as a field.
+    const row = await submitAndSettle(form.id, { name: "Jo", message: "Hello", _replyto: "jo@customer.co" });
+    expect(row.data).toEqual({ name: "Jo", message: "Hello" });
+    const [email] = resend.emails();
+    expect(email.reply_to).toBe("jo@customer.co");
+    expect(email.text).toContain("message:\nHello\n\n_replyto:\njo@customer.co");
+    expect(email.html).toContain(">_replyto</div>");
+
+    // An email field already shows it: no second copy.
+    await submitAndSettle(form.id, { email: "sam@customer.co", message: "Hi", _replyto: "sam@customer.co" });
+    expect(resend.emails()[1].text).not.toContain("_replyto");
+  });
+
   it("skips unverified recipients without sending", async () => {
     const resend = mockResend();
     const { form } = await setup({ verified: false });

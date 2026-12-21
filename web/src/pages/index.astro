@@ -44,20 +44,38 @@ const softwareLd = {
 </Marketing>
 
 <script>
-  import { addressFor, endpointFor, isEmail, replyToFor, snippetFor, webhookBody, type Fields } from '../components/home/previewLogic';
+  import {
+    PLACEHOLDER_EMAIL,
+    addressFor,
+    endpointFor,
+    isEmail,
+    markPlaceholders,
+    replyToFor,
+    snippetFor,
+    webhookBody,
+    type Fields,
+  } from '../components/home/previewLogic';
   import { site } from '../config/site';
 
   const base = site.endpointBase;
   const $all = <T extends Element>(sel: string) => Array.from(document.querySelectorAll<T>(sel));
 
   // ---- The endpoint line: what they type flows into the snippet, every copy button and the email's To. ----
-  const input = document.querySelector<HTMLInputElement>('#rd-email');
+  const input = document.querySelector<HTMLInputElement>('#endpoint');
+  // The placeholder address in the page's other code (the setup tabs, the waitlist, the footer), so the
+  // bigger snippets someone copies post to them too, not to you@example.com.
+  const addresses = markPlaceholders(document.querySelectorAll('main pre, footer code'), PLACEHOLDER_EMAIL);
+  const copies = $all<HTMLElement>('[data-copy]')
+    .filter((b) => !b.hasAttribute('data-rd-copy') && b.dataset.copy?.includes(PLACEHOLDER_EMAIL))
+    .map((b) => ({ b, template: b.dataset.copy! }));
   function syncEndpoint() {
     const value = input?.value ?? '';
     const snippet = snippetFor(base, value);
     for (const b of $all<HTMLElement>('[data-rd-copy]')) b.dataset.copy = snippet;
     for (const el of $all<HTMLElement>('[data-rd-endpoint-text]')) el.textContent = snippet;
     for (const el of $all<HTMLElement>('[data-rd-to]')) el.textContent = addressFor(value);
+    for (const el of addresses) el.textContent = addressFor(value);
+    for (const { b, template } of copies) b.dataset.copy = template.replaceAll(PLACEHOLDER_EMAIL, addressFor(value));
     if (input) {
       input.style.width = `calc(${Math.max(8, addressFor(value).length)}ch + 2px)`;
       input.setAttribute('aria-invalid', value.trim() !== '' && !isEmail(value) ? 'true' : 'false');
@@ -66,6 +84,19 @@ const softwareLd = {
   }
   input?.addEventListener('input', syncEndpoint);
   syncEndpoint();
+
+  // "Get an endpoint" in the header links to the input (/#endpoint). Chrome focuses a focusable fragment
+  // target itself; this does it where a browser doesn't, and when the hash was already #endpoint.
+  const focusLine = () => {
+    if (location.hash === '#endpoint') input?.focus({ preventScroll: true });
+  };
+  window.addEventListener('hashchange', focusLine);
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a[href="/#endpoint"]');
+    // Already at #endpoint, a click scrolls back to it without a hashchange.
+    if (link && location.hash === '#endpoint') requestAnimationFrame(focusLine);
+  });
+  focusLine();
 
   // ---- The try-it form: every channel preview follows the fields. ----
   const form = document.querySelector<HTMLFormElement>('[data-rd-form]');

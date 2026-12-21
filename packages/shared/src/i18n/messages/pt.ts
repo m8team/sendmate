@@ -457,8 +457,9 @@ export const pt: Messages = {
     heading: "Sua mensagem está a caminho.",
     body: "Ela foi encaminhada para quem cuida do site. Se precisarem falar com você, vão usar os dados que você informou.",
     bodyNamed: "Ela foi encaminhada para {name}. Se precisarem falar com você, vão usar os dados que você informou.",
+    pendingHeading: "Sua mensagem está guardada.",
     pending:
-      "Ela está guardada em segurança. Este formulário é novo, então ela será encaminhada assim que quem cuida do site confirmar o endereço de e-mail.",
+      "Este formulário é novo, então sua mensagem será encaminhada assim que quem cuida do site confirmar o endereço de e-mail.",
     listSent: "Inscrição feita",
     listHeading: "Você está na lista.",
     listBody: "Obrigado por se inscrever.",

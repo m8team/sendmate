@@ -122,7 +122,15 @@ export function maskEmail(email: string): string {
   return at > 0 ? `${email[0]}…${email.slice(at)}` : "…";
 }
 
-const utcTime = (ms: number) => `${new Date(ms).toISOString().slice(11, 16)} UTC`;
+/**
+ * `09:51 UTC on 22 December`: a time with its day, since the next link is usually tomorrow, and a bare
+ * "after 09:51 UTC" read as minutes away. Always UTC, so whoever reads it converts the same moment.
+ */
+export const utcMoment = (ms: number) =>
+  `${new Date(ms).toISOString().slice(11, 16)} UTC on ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(ms)}`;
+
+/** The next UTC midnight after `now`, when the daily confirmation-email counts start again. */
+const nextUtcDay = (now: number) => Math.floor(now / 86_400_000 + 1) * 86_400_000;
 
 /**
  * What to tell whoever just posted to a form that's waiting for its owner to confirm. Without this,
@@ -158,17 +166,17 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
     if (blocked === "inbox") {
       return (
         `${starts}, but ${to} has already had today's confirmation emails, so no new link was sent. ` +
-        `Ask the owner to use a link we sent earlier (check spam), or post again after 00:00 UTC to send a new one.`
+        `Ask the owner to use a link we sent earlier (check spam), or post again after ${utcMoment(nextUtcDay(now))} to send a new one.`
       );
     }
     if (blocked === "system") {
-      return `${starts}, but we can't send confirmation emails right now, so no link went to ${to}. Post again after 00:00 UTC to send one.`;
+      return `${starts}, but we can't send confirmation emails right now, so no link went to ${to}. Post again after ${utcMoment(nextUtcDay(now))} to send one.`;
     }
     return `${starts}: we're emailing a confirmation link to ${to} now. If it doesn't arrive, check spam.`;
   }
   return (
-    `${stored} ${then} once the owner clicks the confirmation link we emailed ${to} at ${utcTime(sentAt)}. ` +
-    `Check spam. We send one link per 24 hours, so the next can go after ${utcTime(sentAt + CONFIRM_COOLDOWN_MS)}.`
+    `${stored} ${then} once the owner clicks the confirmation link we emailed ${to} at ${utcMoment(sentAt)}. ` +
+    `Check spam. We send one link per 24 hours, so the next can go after ${utcMoment(sentAt + CONFIRM_COOLDOWN_MS)}.`
   );
 }
 

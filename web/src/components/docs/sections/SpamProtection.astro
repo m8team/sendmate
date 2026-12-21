@@ -32,20 +32,22 @@ const turnstileCode = `
 <DocsSection id="spam" kicker="Five layers, cheapest first">
   <div class="prose">
     <p>
-      Spam protection is on for every form. Spam is still stored, in its own folder, so you can check nothing real was caught. It’s never delivered, and
-      it’s deleted after {limits.spamRetentionDays} days.
+      Spam protection is on for every form. Spam the filters catch is still stored, in its own folder, so you can check nothing real was caught. It’s
+      never delivered, and it’s deleted after {limits.spamRetentionDays} days. The one exception is a filled-in <a href="/docs/spam/#spam-honeypot">honeypot</a>:
+      that submission is thrown away and never stored.
     </p>
     <p>
-      Nothing goes to spam silently. When our filters catch something, your inbox shows how much went to spam that week, and you get one email about
-      it, at most once a week, that flags any close calls worth a second look.
+      Nothing the filters catch goes to spam silently. Your inbox shows how much went to spam that week, and you get one email about it, at most once
+      a week, that flags any close calls worth a second look.
     </p>
   </div>
 
   <h3 class="ds-h3" id="spam-honeypot"><span class="mono ds-h3-no">{n}.1</span> Honeypot</h3>
   <div class="prose">
     <p>
-      A field that’s hidden from people but visible to bots, which tend to fill in everything. Anything in it marks the submission as spam. Call it{' '}
-      <code>_gotcha</code>, or pick your own name in <strong>Form settings → Spam</strong>.
+      A field that’s hidden from people but visible to bots, which tend to fill in everything. If it has anything in it, the submission is dropped: it
+      isn’t stored, so it isn’t in your spam folder, isn’t delivered and doesn’t count towards the form’s monthly limit. The sender gets the usual
+      success answer, so a bot can’t tell it was caught. Call it <code>_gotcha</code>, or pick your own name in <strong>Form settings → Spam</strong>.
     </p>
   </div>
   <CodeBlock code={honeypotCode} lang="html" filename="honeypot" compact class="wide" />

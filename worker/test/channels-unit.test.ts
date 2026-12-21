@@ -3,7 +3,7 @@ import { discordBody } from "../src/channels/discord";
 import { appsScriptRan, classify, truncate } from "../src/channels/http";
 import { escapeSlack, slackBody } from "../src/channels/slack";
 import { telegramText } from "../src/channels/telegram";
-import type { Notification } from "../src/channels/types";
+import { shownFields, type Notification } from "../src/channels/types";
 import { signWebhook, webhookPayload } from "../src/channels/webhook";
 import { hmacHex } from "../src/lib/crypto";
 import { checkOutboundUrl } from "../src/lib/ssrf";
@@ -110,7 +110,7 @@ describe("classify", () => {
 
 describe("discord", () => {
   it("renders an embed and never allows mentions", () => {
-    const body = discordBody(notification({ data: { message: "@everyone free nitro", tags: ["a", "b"], empty: "" } }));
+    const body = discordBody(notification({ data: { message: "@everyone free nitro", tags: ["a", "b"], empty: "" }, replyTo: null }));
     expect(body.allowed_mentions).toEqual({ parse: [] });
     const [embed] = body.embeds;
     expect(embed!.title).toBe("New submission: Contact");
@@ -137,7 +137,7 @@ describe("discord", () => {
 describe("slack", () => {
   it("escapes mrkdwn control characters so mentions can't be injected", () => {
     expect(escapeSlack("<!channel> & <@U123>")).toBe("&lt;!channel&gt; &amp; &lt;@U123&gt;");
-    const body = slackBody(notification({ data: { message: "<!here> hi", "*bold*": "" } }));
+    const body = slackBody(notification({ data: { message: "<!here> hi", "*bold*": "" }, replyTo: null }));
     const texts = body.blocks.map((b: any) => b.text?.text ?? b.elements?.[0]?.text);
     expect(texts[1]).toBe("*message*\n&lt;!here&gt; hi");
     expect(texts[2]).toBe("**bold**\n_(empty)_");
@@ -164,6 +164,26 @@ describe("telegram", () => {
     expect(text.length).toBeLessThanOrEqual(4096);
     expect(text).toContain("…");
     expect(text).toMatch(/Open in sendm8<\/a>$/);
+  });
+});
+
+describe("the reply-to address in a chat message", () => {
+  it("shows a _replyto address after the fields when none already holds it", () => {
+    // A form whose email input is named _replyto: the address isn't a stored field.
+    const n = notification({ data: { name: "Ada", message: "Hello" }, replyTo: "ada@example.com" });
+    expect(discordBody(n).embeds[0]!.fields.at(-1)).toEqual({ name: "_replyto", value: "ada@example.com", inline: false });
+    expect((slackBody(n).blocks[3] as any).text.text).toBe("*_replyto*\nada@example.com");
+    expect(telegramText(n)).toContain("Hello\n\n<b>_replyto</b>\nada@example.com");
+    // Webhooks carry it as replyTo, with data as it was stored.
+    expect(webhookPayload(n).submission.data).toEqual({ name: "Ada", message: "Hello" });
+  });
+
+  it("adds nothing when a field already shows the address, or there's none", () => {
+    const data = { email: "Ada@Example.com ", message: "Hello" };
+    expect(shownFields(data, "ada@example.com")).toBe(data);
+    expect(shownFields({ emails: ["x@y.dev", "ada@example.com"] }, "ada@example.com")).toEqual({ emails: ["x@y.dev", "ada@example.com"] });
+    expect(shownFields(data, null)).toBe(data);
+    expect(shownFields({ message: "Hi" }, "ada@example.com")).toEqual({ message: "Hi", _replyto: "ada@example.com" });
   });
 });
 

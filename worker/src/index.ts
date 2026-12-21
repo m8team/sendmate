@@ -55,8 +55,9 @@ app.route("/api/webhooks", webhookRoutes);
 app.route("/api", apiRoutes);
 // Public MCP server for coding agents: no auth, no cookies, open CORS (routes/mcp.ts).
 app.route("/mcp", mcpRoutes);
-// A form's private status link (routes/status.ts). Two path segments, so it never meets a form endpoint.
+// A form's or list's private status link (routes/status.ts). Two path segments, so it never meets an endpoint.
 app.route("/f/status", statusRoutes);
+app.route("/l/status", statusRoutes);
 app.route("/f", submitRoutes);
 // Sign-up lists (routes/lists.ts): sendm8 stores who signed up and never emails them.
 app.route("/l", listRoutes);

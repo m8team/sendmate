@@ -10,7 +10,7 @@ import Icon from '../../components/ui/Icon.astro';
 import { guides, guideFor } from '../../config/guides';
 import { competitors } from '../../config/compare';
 import { docsSections } from '../../components/docs/sections/docsSections';
-import { site } from '../../config/site';
+import { site, endpointHref } from '../../config/site';
 
 export function getStaticPaths() {
   return guides.map((g) => ({ params: { slug: g.slug } }));
@@ -143,7 +143,9 @@ const faqLd = {
       </nav>
 
       <div class="guide-cta">
-        <a class="btn btn-signal btn-lg" href="/app/onboarding">Get your endpoint <Icon name="arrow-right" /></a>
+        <!-- Signed out, the endpoint needs no account, so it goes to the home page's line; signed in, to a new form (base.css, .auth-in / .auth-out). -->
+        <a class="btn btn-signal btn-lg auth-out" href={endpointHref}>Get your endpoint <Icon name="arrow-right" /></a>
+        <a class="btn btn-signal btn-lg auth-in" href="/app/onboarding">Get your endpoint <Icon name="arrow-right" /></a>
         <a class="btn btn-ghost btn-lg" href="/form-to-email/">Just want form to email?</a>
       </div>
     </div>

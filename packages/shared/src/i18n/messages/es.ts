@@ -458,8 +458,9 @@ export const es: Messages = {
     heading: "Tu mensaje va en camino.",
     body: "Se lo hemos hecho llegar a quien gestiona el sitio. Si necesita responderte, usará los datos que has dejado.",
     bodyNamed: "Se lo hemos hecho llegar a {name}. Si necesita responderte, usará los datos que has dejado.",
+    pendingHeading: "Tu mensaje está guardado.",
     pending:
-      "Está guardado y a salvo. Este formulario es nuevo, así que se entregará en cuanto quien gestiona el sitio confirme su dirección de correo.",
+      "Este formulario es nuevo, así que tu mensaje se entregará en cuanto quien gestiona el sitio confirme su dirección de correo.",
     listSent: "Inscripción hecha",
     listHeading: "Ya estás en la lista.",
     listBody: "Gracias por inscribirte.",

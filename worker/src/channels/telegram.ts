@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { escapeHtml } from "../lib/http";
 import { truncate, type ChannelResult } from "./http";
-import { formatBytes, notificationTitle, valueText, type ChannelDriver, type Notification } from "./types";
+import { formatBytes, notificationTitle, shownFields, valueText, type ChannelDriver, type Notification } from "./types";
 
 export interface TelegramConfig {
   botToken: string;
@@ -55,7 +55,7 @@ export function telegramText(n: Notification): string {
 
   const parts: string[] = [];
   let used = 0;
-  for (const [name, value] of Object.entries(n.data)) {
+  for (const [name, value] of Object.entries(shownFields(n.data, n.replyTo))) {
     // Truncate raw text before escaping so we never cut an entity or tag in half.
     const part = `<b>${escapeHtml(truncate(name, 100))}</b>\n${escapeHtml(truncate(valueText(value) || "(empty)", 1000))}`;
     if (used + part.length + 2 > budget) {

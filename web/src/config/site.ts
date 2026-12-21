@@ -124,5 +124,11 @@ export const nav = {
   ],
 } as const;
 
+/**
+ * Where "Get an endpoint" goes for someone who isn't signed in: the home page's line, where typing an email
+ * makes an endpoint with no account. The dashboard's onboarding would only send them to sign-in.
+ */
+export const endpointHref = '/#endpoint';
+
 /** Frameworks offered in the setup code tabs. */
 export const frameworks = ['HTML', 'React', 'Vue', 'Astro', 'Next.js'] as const;

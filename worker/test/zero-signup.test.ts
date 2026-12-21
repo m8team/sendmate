@@ -9,7 +9,7 @@ import { channels, emailAddresses, forms, storageUsage, submissions, usageDaily 
 import { newId } from "../src/lib/ids";
 import { dayKey, hourKey } from "../src/lib/time";
 import { cleanup } from "../src/cron";
-import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation, statedSite } from "../src/pipeline/zero-signup";
+import { DECLINED_REASON, realWebsite, sendConfirmationReminders, sendOwnerConfirmation, statedSite, utcMoment } from "../src/pipeline/zero-signup";
 import { suppress } from "../src/email/suppression";
 import { statusUrl } from "../src/lib/status-link";
 import { addAddress, api, createForm, createUser, db, getSubmission, listSubmissions, mockFetch, postForm, postJson, randomIp, signIn, waitFor } from "./helpers";
@@ -226,6 +226,12 @@ describe("first submission to an email endpoint", () => {
     }
   });
 
+  it("states a time with its day, in UTC", () => {
+    // 23:30 on the 21st plus a day: the next link is on the 22nd, not in half an hour.
+    expect(utcMoment(Date.UTC(2026, 11, 21, 23, 30) + 24 * 3600_000)).toBe("23:30 UTC on 22 December");
+    expect(utcMoment(Date.UTC(2027, 0, 1, 0, 0))).toBe("00:00 UTC on 1 January");
+  });
+
   it("tells whoever posts that delivery waits on the owner's confirmation, without revealing the address", async () => {
     type Pending = { ok: true; id: string; pending?: string; message?: string };
     const http = mockFetch();
@@ -239,14 +245,14 @@ describe("first submission to an email endpoint", () => {
     await confirmationToken(http, email);
     const form = (await formFor(email))!;
     const sentAt = (await db().select().from(emailAddresses).where(eq(emailAddresses.email, email)).get())!.tokenSentAt!;
-    const hhmm = (ms: number) => new Date(ms).toISOString().slice(11, 16);
 
     // Later posts, by address or by form id, say when the link went and when the next one can.
     for (const endpoint of [email, form.id]) {
       const later = await (await postJson(endpoint, { message: "again" })).json<Pending>();
       expect(later.pending).toBe("confirmation");
-      expect(later.message).toContain(`we emailed ${masked} at ${hhmm(sentAt)} UTC`);
-      expect(later.message).toContain(`next can go after ${hhmm(sentAt + 24 * 3600_000)} UTC`);
+      // With the day: the next link is usually tomorrow, which a bare time read as minutes away.
+      expect(later.message).toContain(`we emailed ${masked} at ${utcMoment(sentAt)}.`);
+      expect(later.message).toContain(`next can go after ${utcMoment(sentAt + 24 * 3600_000)}.`);
       expect(later.message).not.toContain(email);
     }
 
@@ -1229,6 +1235,8 @@ describe("confirmation emails per inbox", () => {
     expect(first.pending).toBe("confirmation");
     expect(first.message).not.toContain("now");
     expect(first.message).toContain("already had today's confirmation emails");
+    // The next UTC midnight, with its day.
+    expect(first.message).toContain(`post again after ${utcMoment(Math.floor(Date.now() / day + 1) * day)} to send a new one`);
     await new Promise((r) => setTimeout(r, 100));
     expect(http.emails().filter((e) => e.to[0] === email)).toHaveLength(0);
 

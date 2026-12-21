@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { postJson, truncate } from "./http";
-import { formatBytes, notificationTitle, valueText, type ChannelDriver, type Notification } from "./types";
+import { formatBytes, notificationTitle, shownFields, valueText, type ChannelDriver, type Notification } from "./types";
 
 export interface SlackConfig {
   webhookUrl: string;
@@ -21,7 +21,7 @@ const MAX_FIELD_BLOCKS = 45;
 
 export function slackBody(n: Notification) {
   const title = notificationTitle(n);
-  const fieldBlocks = Object.entries(n.data)
+  const fieldBlocks = Object.entries(shownFields(n.data, n.replyTo))
     .slice(0, MAX_FIELD_BLOCKS)
     .map(([name, value]) => ({
       type: "section",
