@@ -80,7 +80,7 @@ export const vsContent: VsContent[] = [
     },
     related: [{ label: 'Weighing up other Formspree alternatives too? See the overview', href: '/formspree-alternative/' }],
     faq: [
-      { q: 'Is sendm8 free forever, or is there a paid plan I’ll eventually need?', a: `There’s no paid plan. Every account gets ${perForm} submissions a month per form on up to ${forms} forms. If you outgrow that, the code is open source and you can run your own copy.` },
+      { q: 'Is sendm8 free forever, or is there a paid plan I’ll eventually need?', a: `There’s no paid plan today, and everything here stays free. If we ever add a paid plan, it’ll be for higher volumes. Every account gets ${perForm} submissions a month per form on up to ${forms} forms. If you outgrow that, the code is open source and you can run your own copy.` },
       { q: 'Will switching from Formspree break my existing form fields?', a: 'Usually not. Your own field names are kept as they are, and email and _gotcha work the same way. Rename a subject field to _subject, and add _next if you used a thank-you redirect.' },
       { q: 'Can I keep using React?', a: 'Yes. @sendm8/react has useForm and ValidationError with the same API as @formspree/react, so most components only need the import and form id changed.' },
     ],
