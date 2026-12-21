@@ -126,6 +126,10 @@ async function nextStep(c: Context<AppEnv>, email: string, locale: Locale, list:
     return { html: `<p>${rich(o.attached, { email }, { email: strong(email) })}</p>\n<div class="actions">${pageLink(o.signIn, urls.signIn(c.env.APP_URL), true)}</div>` };
   }
   if (account.kind !== "new") return signIn;
+  // Only when this site's own confirm page sent the POST. Another site could otherwise post someone's own
+  // confirm link from a victim's browser and leave that browser holding a button to sign in to the
+  // attacker's new account (login CSRF). The confirmation itself works either way.
+  if (c.req.header("origin") !== new URL(c.env.APP_URL).origin) return signIn;
 
   const { ticket, browser } = await issueTicket(c.env, account.email);
   const minutes = getLimits(c.env).signInCodeMinutes;

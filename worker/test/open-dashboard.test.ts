@@ -32,10 +32,15 @@ async function waitingFor(http: Http, email: string, kind: "form" | "list" = "fo
   return sent.text.match(/\/confirm\/([\w-]+)/)![1]!;
 }
 
-function confirm(token: string, opts: { action?: "confirm" | "decline"; cookie?: string; lang?: string } = {}) {
+/** As the confirm page's buttons post: from this site, so with its Origin (or another, or none, to test that). */
+function confirm(token: string, opts: { action?: "confirm" | "decline"; cookie?: string; lang?: string; origin?: string | null } = {}) {
   return SELF.fetch(`${ORIGIN}/confirm/${token}`, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", ...(opts.cookie && { cookie: opts.cookie }) },
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      ...(opts.origin !== null && { origin: opts.origin ?? ORIGIN }),
+      ...(opts.cookie && { cookie: opts.cookie }),
+    },
     body: new URLSearchParams({ action: opts.action ?? "confirm", ...(opts.lang && { lang: opts.lang }) }),
   });
 }
@@ -180,6 +185,25 @@ describe("the confirmed page's dashboard button", () => {
     expect(await usersWithEmail(email)).toHaveLength(0);
   });
 
+  it("isn't offered when another site posted the confirmation, which still goes through", async () => {
+    // From the security review: another site auto-submitting the attacker's own confirm link in a victim's
+    // browser used to leave that browser with a ticket and cookie for the attacker's account (login CSRF).
+    const http = mockFetch();
+    for (const origin of ["https://evil.example", null]) {
+      const email = unique("attacker-co.dev");
+      const token = await waitingFor(http, email);
+      const res = await confirm(token, { origin });
+      expect(res.status).toBe(200);
+      const { html, ticket, set } = await offerFrom(res);
+      expect(html).toContain("Mail&#39;s on its way");
+      expect(html).toContain("Sign in to see your messages");
+      expect(ticket).toBeNull();
+      expect(set).toBeNull();
+      await backlogDelivered(http, email);
+      expect((await db().select().from(forms).where(eq(forms.ownerEmail, email)).get())!.status).toBe("active");
+    }
+  });
+
   it("refuses a made-up ticket, and one that has expired", async () => {
     const http = mockFetch();
     const { email, ticket, cookie } = await confirmedOffer(http);
@@ -308,7 +332,7 @@ describe("the confirmed page's dashboard button", () => {
     const res = await worker.fetch(
       new Request(`${ORIGIN}/confirm/${token}`, {
         method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
+        headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN },
         body: new URLSearchParams({ action: "confirm" }),
       }),
       { ...env, LIMITS_JSON: JSON.stringify({ signInCodesPerInboxPerDay: 0 }) } as Env,

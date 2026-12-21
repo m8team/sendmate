@@ -28,10 +28,11 @@ async function confirmationToken(http: ReturnType<typeof mockFetch>, email: stri
   return { email: sent, token: sent.text.match(/\/confirm\/([\w-]+)/)![1]! };
 }
 
+/** As the confirm page's buttons post it: from this site, with its Origin. */
 function postConfirm(token: string, action: "confirm" | "decline") {
   return SELF.fetch(`https://sendm8.test/confirm/${token}`, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://sendm8.test" },
     body: new URLSearchParams({ action }),
   });
 }
