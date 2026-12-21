@@ -45,6 +45,8 @@ async function confirmedForm(http: Http, owner: string) {
   await postJson(owner, { email: "sam@visitor.dev", message: "A question about the launch" }, { referer: "https://launch.dev/contact" });
   const first = await waitFor(async () => emailsTo(http, owner).find((e) => /\/confirm\//.test(e.text)));
   expect((await answer(tokenIn(first.text), "confirm")).status).toBe(200);
+  // Confirming hands the waiting message's delivery to waitUntil: wait for it, so it isn't counted as a later email.
+  await waitFor(async () => emailsTo(http, owner).find((e) => !/\/confirm\//.test(e.text) && e.text.includes("A question about the launch")));
   const form = (await endpoint(owner, "form"))!;
   expect(form.status).toBe("active");
   return form;
