@@ -20,6 +20,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'נקודת קצה',
     emptyTitle: 'עדיין אין טפסים',
     emptyBody: 'אפשר ליצור טופס כדי לקבל נקודת קצה, ואז לכוון אליה את הטופס שבאתר שלך.',
+    monthlyLimit: (v: { limit: string }) => `כל טופס מקבל עד ${v.limit} הודעות בחודש.`,
     listsElsewhere: 'הרשימות שלך נמצאות בקטע רשימות',
   },
 

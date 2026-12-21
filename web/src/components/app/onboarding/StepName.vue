@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import Icon from '../../ui/Icon.vue';
+import NeedMore from '../shell/NeedMore.vue';
 import OnboardingStep from './OnboardingStep.vue';
 import { NAME_MAX } from './onboardingLogic';
 import { useOnboarding } from './useOnboarding';
 import { t } from '../../../i18n';
 
-const { step, summary, go, name, nameError, creating, submitName } = useOnboarding();
+const { step, summary, go, name, nameError, atFormLimit, creating, submitName } = useOnboarding();
 
 const edit = computed(() => (step.value !== 1 ? { label: t.common.edit, srLabel: t.onboarding.step.editName } : undefined));
 </script>
@@ -28,6 +29,7 @@ const edit = computed(() => (step.value !== 1 ? { label: t.common.edit, srLabel:
         />
         <p id="ob-name-hint" class="field-hint">{{ t.onboarding.name.hint }}</p>
         <p v-if="nameError" id="ob-name-err" class="field-error"><Icon name="alert" :size="14" /> {{ nameError }}</p>
+        <p v-if="atFormLimit" class="field-hint"><NeedMore /></p>
       </div>
       <div class="step-actions">
         <button type="submit" class="btn btn-signal" :aria-disabled="creating ? 'true' : undefined">

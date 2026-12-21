@@ -32,6 +32,8 @@ export const rack = {
     colEndpoint: 'Endpoint',
     emptyTitle: 'No forms yet',
     emptyBody: 'Create a form to get an endpoint, then point your site’s form at it.',
+    /** Under the table, before "Need more?". The number comes formatted. */
+    monthlyLimit: (v: { limit: string }) => `Each form keeps ${v.limit} submissions a month.`,
     /** Link under the empty forms table, for someone who has lists but no forms. "Lists" is the name of that section. */
     listsElsewhere: 'Your lists are under Lists',
   },

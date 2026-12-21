@@ -19,6 +19,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: '端点',
     emptyTitle: '还没有表单',
     emptyBody: '新建一个表单获取端点，再把网站上的表单指向它。',
+    monthlyLimit: (v: { limit: string }) => `每个表单每月最多接收 ${v.limit} 条提交。`,
     listsElsewhere: '您的名单在“名单”栏目下',
   },
 

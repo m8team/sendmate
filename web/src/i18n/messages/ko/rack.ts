@@ -19,6 +19,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: '엔드포인트',
     emptyTitle: '아직 폼이 없어요',
     emptyBody: '폼을 만들어 엔드포인트를 받은 다음, 사이트의 폼을 그 주소로 연결하세요.',
+    monthlyLimit: (v: { limit: string }) => `폼마다 한 달에 ${v.limit}건의 제출을 받을 수 있어요.`,
     listsElsewhere: '리스트는 ‘리스트’ 메뉴에 있어요',
   },
 

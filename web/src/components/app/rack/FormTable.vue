@@ -4,8 +4,9 @@
  * `hasLists`: the owner has sign-up lists, so the empty state points to them.
  */
 import Icon from '../../ui/Icon.vue';
+import NeedMore from '../shell/NeedMore.vue';
 import FormRow from './FormRow.vue';
-import type { RackRow } from './rackRows';
+import { fmtN, type RackRow } from './rackRows';
 import { t } from '../../../i18n';
 
 defineProps<{ loading: boolean; rows: RackRow[]; now: number; hasLists?: boolean }>();
@@ -21,25 +22,28 @@ defineProps<{ loading: boolean; rows: RackRow[]; now: number; hasLists?: boolean
     </p>
   </div>
 
-  <div v-else class="ft" role="table" :aria-label="t.rack.table.label">
-    <div class="ft-row ft-head" role="row">
-      <span role="columnheader">{{ t.rack.table.colForm }}</span>
-      <span role="columnheader" class="num">{{ t.rack.table.colUnread }}</span>
-      <span role="columnheader" class="num">{{ t.rack.table.colMonth }}</span>
-      <span role="columnheader">{{ t.rack.table.colLast }}</span>
-      <span role="columnheader"><span class="sr-only">{{ t.rack.table.colEndpoint }}</span></span>
-    </div>
-    <template v-if="loading">
-      <div v-for="n in 3" :key="n" class="ft-row ft-skel" role="row" aria-hidden="true">
-        <span class="skel" :style="{ width: `${30 + n * 8}%`, height: '0.9rem' }"></span>
-        <span class="skel num-skel"></span>
-        <span class="skel num-skel"></span>
-        <span class="skel" style="width: 4rem; height: 0.8rem"></span>
-        <span></span>
+  <template v-else>
+    <div class="ft" role="table" :aria-label="t.rack.table.label">
+      <div class="ft-row ft-head" role="row">
+        <span role="columnheader">{{ t.rack.table.colForm }}</span>
+        <span role="columnheader" class="num">{{ t.rack.table.colUnread }}</span>
+        <span role="columnheader" class="num">{{ t.rack.table.colMonth }}</span>
+        <span role="columnheader">{{ t.rack.table.colLast }}</span>
+        <span role="columnheader"><span class="sr-only">{{ t.rack.table.colEndpoint }}</span></span>
       </div>
-    </template>
-    <FormRow v-for="r in rows" v-else :key="r.f.id" :row="r" :now="now" />
-  </div>
+      <template v-if="loading">
+        <div v-for="n in 3" :key="n" class="ft-row ft-skel" role="row" aria-hidden="true">
+          <span class="skel" :style="{ width: `${30 + n * 8}%`, height: '0.9rem' }"></span>
+          <span class="skel num-skel"></span>
+          <span class="skel num-skel"></span>
+          <span class="skel" style="width: 4rem; height: 0.8rem"></span>
+          <span></span>
+        </div>
+      </template>
+      <FormRow v-for="r in rows" v-else :key="r.f.id" :row="r" :now="now" />
+    </div>
+    <p v-if="!loading" class="ft-limit">{{ t.rack.table.monthlyLimit({ limit: fmtN(rows[0].f.monthlyLimit) }) }} <NeedMore /></p>
+  </template>
 </template>
 
 <style scoped>
@@ -78,6 +82,12 @@ defineProps<{ loading: boolean; rows: RackRow[]; now: number; hasLists?: boolean
   justify-self: end;
   width: 2.5rem;
   height: 0.8rem;
+}
+
+.ft-limit {
+  margin-top: var(--s-3);
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
 }
 
 .ft-empty {

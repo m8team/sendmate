@@ -64,6 +64,22 @@ export const shell = {
     /** After any failure: nothing typed is lost. */
     kept: 'Your message is still here.',
   },
+  /**
+   * "Need more?" beside a limit, and the two questions it opens in the feedback dialog. It asks; it sells
+   * nothing, and there's no paid plan to announce. The other labels in the dialog are feedback's.
+   */
+  needMore: {
+    /** The link. */
+    open: 'Need more?',
+    title: 'Need more?',
+    sub: 'There’s no paid plan, and nothing to buy. We’d like to know whether the free limits are enough.',
+    needLabel: 'What do you need?',
+    needHint: 'For example, more submissions a month, or more instant emails a day.',
+    payLabel: 'What would you pay for it?',
+    payHint: 'A rough amount a month is fine. So is nothing.',
+    /** Under "What's sent": the label beside their answer to payLabel. */
+    wouldPay: 'Would pay',
+  },
   breadcrumb: 'Breadcrumb',
   language: 'Language',
   languageSaveFailed: 'Couldn’t save your language. It’s changed in this browser only.',

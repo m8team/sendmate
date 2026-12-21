@@ -2,8 +2,9 @@
 /** "New list": a name, then the new list's page. Closing it (Cancel, ×, Escape or clicking outside) makes nothing. */
 import { onMounted, ref } from 'vue';
 import Icon from '../../ui/Icon.vue';
+import NeedMore from '../shell/NeedMore.vue';
 import { api } from '../../../lib/api/endpoints';
-import { friendlyError } from '../../../lib/api/errors';
+import { errorCode, friendlyError } from '../../../lib/api/errors';
 import { formPath } from '../../../lib/api/session';
 import { announceFormsChanged } from '../../../lib/api/store';
 import { t } from '../../../i18n';
@@ -14,6 +15,7 @@ const dialog = ref<HTMLDialogElement | null>(null);
 const name = ref('');
 const busy = ref(false);
 const error = ref('');
+const atLimit = ref(false);
 
 onMounted(() => dialog.value?.showModal());
 
@@ -21,12 +23,14 @@ async function create() {
   if (busy.value || !name.value.trim()) return;
   busy.value = true;
   error.value = '';
+  atLimit.value = false;
   try {
     const list = await api.createList(name.value);
     announceFormsChanged();
     window.location.href = formPath(list);
   } catch (err) {
     error.value = friendlyError(err);
+    atLimit.value = errorCode(err) === 'form_limit_reached';
     busy.value = false;
   }
 }
@@ -60,6 +64,7 @@ function onBackdrop(e: MouseEvent) {
           :aria-describedby="error ? 'nl-err' : undefined"
         />
         <p v-if="error" id="nl-err" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
+        <p v-if="atLimit" class="field-hint"><NeedMore /></p>
       </div>
 
       <footer class="nl-actions">

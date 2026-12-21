@@ -4,6 +4,9 @@
  * a sendm8 form (site.feedbackEndpoint). Mounted client-side only, because whether it's offered depends on
  * the address the dashboard is served from (feedback.ts).
  *
+ * "Need more?" beside a limit (NeedMore.vue) opens the same dialog with two questions of its own instead:
+ * what they need, and what they'd pay for it. What's typed there is kept apart from the feedback message.
+ *
  * Everything posted is listed under "What's sent", built from the payload itself. Closing the dialog
  * keeps what was typed; only sending it clears the message.
  */
@@ -13,6 +16,7 @@ import { loadMe } from '../../../lib/api/store';
 import { intlLocale, locale, t } from '../../../i18n';
 import {
   FEEDBACK_MESSAGE_MAX,
+  NEED_MORE,
   feedbackEndpoint,
   feedbackPage,
   feedbackPayload,
@@ -20,6 +24,7 @@ import {
   type FeedbackFailure,
   type FeedbackKind,
   type FeedbackPayload,
+  type NeedMoreDetail,
 } from './feedback';
 
 // It renders a fragment (the entry and its dialog), so Astro's scoping attribute has nowhere to go.
@@ -27,13 +32,20 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps<{ configured: string }>();
 
 const f = t.shell.feedback;
+const more = t.shell.needMore;
 const endpoint = feedbackEndpoint(props.configured, location.origin);
 
 const dialog = ref<HTMLDialogElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
 const thanks = ref<HTMLElement | null>(null);
-const kind = ref<FeedbackKind>('bug');
-const message = ref('');
+/** Opened by "Need more?", not the rail's own entry. */
+const needMore = ref(false);
+const kind = ref<Exclude<FeedbackKind, 'more'>>('bug');
+const feedback = ref('');
+const need = ref('');
+const wouldPay = ref('');
+/** Where focus goes back to: the entry in the rail, or the "Need more?" that opened it. */
+let opener: HTMLElement | null = null;
 const email = ref<string | null>(null);
 const includeEmail = ref(true);
 const page = ref('');
@@ -42,7 +54,7 @@ const failure = ref<FeedbackFailure | null>(null);
 /** The address the last one went with, for the thank-you. */
 const sentTo = ref<string | null>(null);
 
-const KINDS: { value: FeedbackKind; label: string }[] = [
+const KINDS: { value: Exclude<FeedbackKind, 'more'>; label: string }[] = [
   { value: 'bug', label: f.bug },
   { value: 'feature', label: f.feature },
 ];
@@ -51,6 +63,7 @@ const KINDS: { value: FeedbackKind; label: string }[] = [
 const LABELS: Record<keyof FeedbackPayload, string> = {
   kind: f.fields.kind,
   message: f.fields.message,
+  would_pay: more.wouldPay,
   _subject: f.fields.subject,
   _replyto: f.fields.replyTo,
   page: f.fields.page,
@@ -65,10 +78,23 @@ const LABELS: Record<keyof FeedbackPayload, string> = {
 const isolate = (text: string) => `\u2068${text}\u2069`;
 
 const replyTo = computed(() => (includeEmail.value && email.value ? email.value : null));
+/** The box on screen: their need, or the bug or feature. */
+const message = computed({
+  get: () => (needMore.value ? need.value : feedback.value),
+  set: (text: string) => {
+    (needMore.value ? need : feedback).value = text;
+  },
+});
+const copy = computed(() => {
+  if (needMore.value) return { title: more.title, sub: more.sub, label: more.needLabel, hint: more.needHint };
+  const bug = kind.value === 'bug';
+  return { title: f.title, sub: f.sub, label: bug ? f.bugLabel : f.featureLabel, hint: bug ? f.bugHint : f.featureHint };
+});
 const payload = computed(() =>
   feedbackPayload({
-    kind: kind.value,
+    kind: needMore.value ? 'more' : kind.value,
     message: message.value,
+    wouldPay: wouldPay.value,
     replyTo: replyTo.value,
     context: { page: page.value, language: locale, browser: navigator.userAgent },
   }),
@@ -84,7 +110,9 @@ const count = computed(() => {
   return `${num.format(n)} / ${num.format(FEEDBACK_MESSAGE_MAX)}`;
 });
 
-async function open() {
+async function open(forMore = false, from: HTMLElement | null = trigger.value) {
+  needMore.value = forMore;
+  opener = from;
   page.value = feedbackPage(location.pathname);
   failure.value = null;
   if (state.value === 'sent') state.value = 'idle';
@@ -95,8 +123,12 @@ async function open() {
   );
   dialog.value?.showModal();
   await nextTick();
-  dialog.value?.querySelector<HTMLInputElement>('input[name="fb-kind"]:checked')?.focus();
+  dialog.value?.querySelector<HTMLElement>(forMore ? '#fb-message' : 'input[name="fb-kind"]:checked')?.focus();
 }
+
+const onNeedMore = (e: Event) => {
+  if (!dialog.value?.open) open(true, (e as CustomEvent<NeedMoreDetail>).detail.opener);
+};
 
 async function send() {
   if (state.value === 'sending' || empty.value || !endpoint) return;
@@ -111,6 +143,7 @@ async function send() {
   }
   sentTo.value = posted._replyto ?? null;
   message.value = '';
+  if (needMore.value) wouldPay.value = '';
   state.value = 'sent';
   // Focus the thank-you itself, so a screen reader reads it out; Close and Send another follow it.
   await nextTick();
@@ -127,9 +160,9 @@ function close() {
   dialog.value?.close();
 }
 
-/** Escape, the ×, Cancel, Close and the backdrop all end here: focus goes back to the rail entry. */
+/** Escape, the ×, Cancel, Close and the backdrop all end here: focus goes back to what opened it. */
 function onClose() {
-  trigger.value?.focus();
+  (opener?.isConnected ? opener : trigger.value)?.focus();
 }
 
 /** A click on the backdrop lands on the dialog element itself. */
@@ -143,12 +176,16 @@ function onBackdrop(e: MouseEvent) {
  */
 const beforeSwap = () => dialog.value?.open && close();
 document.addEventListener('astro:before-swap', beforeSwap);
-onBeforeUnmount(() => document.removeEventListener('astro:before-swap', beforeSwap));
+window.addEventListener(NEED_MORE, onNeedMore);
+onBeforeUnmount(() => {
+  document.removeEventListener('astro:before-swap', beforeSwap);
+  window.removeEventListener(NEED_MORE, onNeedMore);
+});
 </script>
 
 <template>
   <template v-if="endpoint">
-    <button ref="trigger" type="button" class="fb-open" aria-haspopup="dialog" @click="open">
+    <button ref="trigger" type="button" class="fb-open" aria-haspopup="dialog" @click="open()">
       <Icon name="flag" :size="16" /> <span>{{ f.open }}</span>
     </button>
 
@@ -156,7 +193,7 @@ onBeforeUnmount(() => document.removeEventListener('astro:before-swap', beforeSw
     <dialog ref="dialog" class="fb" aria-labelledby="fb-title" @close="onClose" @click="onBackdrop" @keydown.esc.stop>
       <div v-if="state === 'sent'" class="fb-inner">
         <header class="fb-head">
-          <h2 id="fb-title" class="fb-title">{{ f.title }}</h2>
+          <h2 id="fb-title" class="fb-title">{{ copy.title }}</h2>
           <button type="button" class="icon-btn" :aria-label="t.common.close" @click="close"><Icon name="x" :size="16" /></button>
         </header>
         <div ref="thanks" role="status" class="fb-done" tabindex="-1">
@@ -171,12 +208,12 @@ onBeforeUnmount(() => document.removeEventListener('astro:before-swap', beforeSw
 
       <form v-else class="fb-inner" novalidate @submit.prevent="send">
         <header class="fb-head">
-          <h2 id="fb-title" class="fb-title">{{ f.title }}</h2>
+          <h2 id="fb-title" class="fb-title">{{ copy.title }}</h2>
           <button type="button" class="icon-btn" :aria-label="t.common.close" @click="close"><Icon name="x" :size="16" /></button>
         </header>
-        <p class="fb-sub">{{ f.sub }}</p>
+        <p class="fb-sub">{{ copy.sub }}</p>
 
-        <fieldset class="fb-kinds">
+        <fieldset v-if="!needMore" class="fb-kinds">
           <legend class="sr-only">{{ f.kindLabel }}</legend>
           <label v-for="k in KINDS" :key="k.value" class="fb-kind">
             <input v-model="kind" type="radio" name="fb-kind" class="check" :value="k.value" />
@@ -185,13 +222,13 @@ onBeforeUnmount(() => document.removeEventListener('astro:before-swap', beforeSw
         </fieldset>
 
         <div class="field fb-field">
-          <label class="field-label" for="fb-message">{{ kind === 'bug' ? f.bugLabel : f.featureLabel }}</label>
-          <p id="fb-hint" class="field-hint">{{ kind === 'bug' ? f.bugHint : f.featureHint }}</p>
+          <label class="field-label" for="fb-message">{{ copy.label }}</label>
+          <p id="fb-hint" class="field-hint">{{ copy.hint }}</p>
           <textarea
             id="fb-message"
             v-model="message"
             class="textarea"
-            rows="5"
+            :rows="needMore ? 3 : 5"
             required
             dir="auto"
             :maxlength="FEEDBACK_MESSAGE_MAX"
@@ -199,6 +236,12 @@ onBeforeUnmount(() => document.removeEventListener('astro:before-swap', beforeSw
             :readonly="state === 'sending'"
           ></textarea>
           <p v-if="count" class="fb-count tabular">{{ count }}</p>
+        </div>
+
+        <div v-if="needMore" class="field fb-field">
+          <label class="field-label" for="fb-pay">{{ more.payLabel }}</label>
+          <p id="fb-pay-hint" class="field-hint">{{ more.payHint }}</p>
+          <input id="fb-pay" v-model="wouldPay" class="input" dir="auto" maxlength="200" autocomplete="off" aria-describedby="fb-pay-hint" :readonly="state === 'sending'" />
         </div>
 
         <div v-if="email" class="fb-reply">
@@ -335,8 +378,11 @@ onBeforeUnmount(() => document.removeEventListener('astro:before-swap', beforeSw
   margin-top: var(--s-4);
   gap: var(--s-1);
 }
-.fb-field .textarea {
+.fb-field .textarea,
+.fb-field .input {
   margin-top: var(--s-1);
+}
+.fb-field .textarea {
   resize: vertical;
 }
 .fb-count {

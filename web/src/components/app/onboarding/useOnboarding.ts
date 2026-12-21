@@ -37,6 +37,8 @@ function createOnboarding() {
   /* ---- Step 1 ---- */
   const name = ref('');
   const nameError = ref('');
+  /** The account has as many forms and lists as it can hold, so "Need more?" goes under the error. */
+  const atFormLimit = ref(false);
   const formId = ref('');
   const formEndpoint = ref('');
   const savedName = ref('');
@@ -144,6 +146,7 @@ function createOnboarding() {
     if (creating.value) return;
     const v = name.value.trim();
     nameError.value = validateName(v);
+    atFormLimit.value = false;
     if (nameError.value) return focusFirstInvalid();
 
     creating.value = true;
@@ -161,6 +164,7 @@ function createOnboarding() {
       savedName.value = v;
     } catch (err) {
       nameError.value = fieldError(err).message;
+      atFormLimit.value = errorCode(err) === 'form_limit_reached';
       return focusFirstInvalid();
     } finally {
       creating.value = false;
@@ -335,6 +339,7 @@ function createOnboarding() {
     // step 1
     name,
     nameError,
+    atFormLimit,
     formId,
     tracking,
     creating,

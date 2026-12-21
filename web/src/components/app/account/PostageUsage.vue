@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { t } from '../../../i18n';
+import NeedMore from '../shell/NeedMore.vue';
 import { useEmailAccount } from './useEmailAccount';
 
 /** Today's email count against the daily limit, or "no limit" with a healthy key of your own. */
@@ -37,7 +38,7 @@ const [noLimitBefore, noLimitAfter = ''] = t.account.usage.noLimit({ from: '\u00
         :aria-valuemax="limit"
         :aria-valuetext="t.account.usage.meterValue({ used, limit })"
       ></div>
-      <p class="usage-note">{{ t.account.usage.note({ limit, digestAt }) }}</p>
+      <p class="usage-note">{{ t.account.usage.note({ limit, digestAt }) }} <NeedMore /></p>
     </div>
   </section>
 </template>

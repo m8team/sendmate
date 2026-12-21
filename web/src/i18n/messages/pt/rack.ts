@@ -22,6 +22,7 @@ export const rack: AppMessages['rack'] = {
     colEndpoint: 'Endpoint',
     emptyTitle: 'Nenhum formulário ainda',
     emptyBody: 'Crie um formulário para ganhar um endpoint e aponte para ele o formulário do seu site.',
+    monthlyLimit: (v: { limit: string }) => `Cada formulário aceita ${v.limit} envios por mês.`,
     listsElsewhere: 'Suas listas ficam em Listas',
   },
 
