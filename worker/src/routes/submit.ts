@@ -22,6 +22,7 @@ import { captureError } from "../ops/errors";
 import { alertFormCreated, alertNewFormsPaused, alertNewFormsSurge, alertSubmissionHeld } from "../ops/events";
 import { pageLink, renderPage, stamp } from "../pages/layout";
 import { requestLocale, visitorMessage } from "../lib/i18n";
+import { isNewEndpoint } from "../pipeline/ai-spam";
 import { isEmail } from "../pipeline/deliver";
 import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
@@ -283,6 +284,7 @@ submitRoutes.post("/:formId", async (c) => {
       userAgent: c.req.header("user-agent") ?? null,
       // An owner's word, so only a form in an account can give it.
       serverPosts: Boolean(form.userId && form.settings.serverPosts),
+      newEndpoint: isNewEndpoint(form, now),
     });
     // After the spam check, so a honeypot hit still gets its silent fake success instead of a hint.
     const fieldErrors = verdict.drop ? [] : validateFields(parsed);

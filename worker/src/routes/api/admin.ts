@@ -17,7 +17,7 @@ import {
   type BlocklistEntryDto,
   type ErrorGroupDto,
 } from "@sendm8/shared";
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { createRouter, requireAdmin } from "../../app";
 import { adminConsoleRoutes } from "./admin-console";
@@ -36,7 +36,9 @@ import { listCapSql, NEAR_CAP } from "../../lib/list-cap";
 import { dayKey } from "../../lib/time";
 import { computeUsage } from "../../lib/usage";
 import { MCP_BOT_SCOPE, MCP_SCOPE } from "../../mcp/usage";
-import { toErrorGroupDto } from "../../ops/errors";
+import { captureError, toErrorGroupDto } from "../../ops/errors";
+import { PHISHING_LURE } from "../../pipeline/phishing-lure";
+import { resendConfirmation } from "../../pipeline/zero-signup";
 
 export const adminRoutes = createRouter();
 
@@ -662,7 +664,9 @@ adminRoutes.post("/forms/:id/disable", async (c) => {
 /**
  * Clears a flag after review: the form goes back to active, it's marked reviewed (so the
  * sensitive-field hold no longer applies), held submissions are released to the inbox,
- * and open reports are resolved. Released submissions aren't re-notified.
+ * and open reports are resolved. Released submissions aren't re-notified, except those held as a phishing
+ * lure: they were new messages to an owner who has no inbox here, so they're sent like any other. On a form
+ * still waiting for confirmation that means asking the owner, which a held first message never did.
  */
 adminRoutes.post("/forms/:id/restore", async (c) => {
   const db = getDb(c.env);
@@ -678,13 +682,22 @@ adminRoutes.post("/forms/:id/restore", async (c) => {
       .where(eq(forms.id, formId)),
     db
       .update(submissions)
-      .set({ status: "ok" })
+      .set({
+        status: "ok",
+        // Due now: the retry cron delivers it within a minute.
+        ...(form.status === "active" && {
+          retryAt: sql`CASE WHEN EXISTS (SELECT 1 FROM json_each(${submissions.meta}, '$.spamReasons') WHERE value = ${PHISHING_LURE}) THEN ${now} ELSE ${submissions.retryAt} END`,
+        }),
+      })
       .where(and(eq(submissions.formId, formId), eq(submissions.status, "held"))),
     db
       .update(abuseReports)
       .set({ resolvedAt: now })
       .where(and(eq(abuseReports.formId, formId), isNull(abuseReports.resolvedAt))),
   ]);
+  if (form.status === "pending_confirmation" && form.ownerEmail && !form.userId) {
+    c.executionCtx.waitUntil(resendConfirmation(c.env, form, now).catch((error) => captureError(c.env, error, { where: "restore confirmation", formId })));
+  }
   return c.json({ data: { ok: true } });
 });
 

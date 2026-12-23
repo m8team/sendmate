@@ -1,6 +1,6 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { getLimits } from "../config";
-import { getDb, type SubmissionRow } from "../db/client";
+import { getDb, type FormRow, type SubmissionRow } from "../db/client";
 import { submissions } from "../db/schema";
 import { claimCounter } from "../email/budget";
 import { plusBase } from "../lib/email-address";
@@ -219,6 +219,14 @@ export type CheckedForm = { ownerEmail: string | null; createdAt: number };
 /** Whether a submission reached its form inside the form's first day (see NEW_FORM_GRACE_MS). */
 export function arrivedOnNewForm(submission: Pick<SubmissionRow, "createdAt">, form: Pick<CheckedForm, "createdAt"> | null | undefined): boolean {
   return Boolean(form) && submission.createdAt - form!.createdAt < NEW_FORM_GRACE_MS;
+}
+
+/**
+ * A no-account endpoint nobody has answered for yet, or one still in its first day. Anyone can open one for
+ * any address, and until the day is over the model bins nothing sent to it.
+ */
+export function isNewEndpoint(form: Pick<FormRow, "userId" | "ownerEmail" | "status" | "createdAt">, now: number): boolean {
+  return !form.userId && Boolean(form.ownerEmail) && (form.status === "pending_confirmation" || now - form.createdAt < NEW_FORM_GRACE_MS);
 }
 
 /**

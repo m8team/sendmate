@@ -1,6 +1,7 @@
 import { DISPOSABLE_LIST } from "./disposable-domains";
 import type { FormSettings, SubmissionStatus } from "@sendm8/shared";
 import type { ParsedSubmission } from "./parse";
+import { PHISHING_LURE, phishingLure } from "./phishing-lure";
 
 export interface SpamVerdict {
   status: SubmissionStatus;
@@ -311,7 +312,7 @@ export interface RequestSignals {
   serverPosts?: boolean;
 }
 
-export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opts: { reviewed?: boolean } & RequestSignals = {}): SpamVerdict {
+export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opts: { reviewed?: boolean; /** A no-account endpoint that is new or unconfirmed (isNewEndpoint). */ newEndpoint?: boolean } & RequestSignals = {}): SpamVerdict {
   const { fields, special } = parsed;
 
   // 1. Honeypots: the standard names plus the form's custom field.
@@ -330,6 +331,12 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
   const phishingField = opts.reviewed ? undefined : Object.keys(fields).find((name) => PHISHING_FIELDS.has(normalise(name)));
   if (phishingField) {
     return { status: "held", score: 0, reasons: [`sensitive_field:${phishingField}`], drop: false };
+  }
+
+  // The other way round: a message that is itself the phishing, sent to whoever the address belongs to.
+  // Only on a new no-account endpoint, which anyone can open for anyone, and where the AI check never bins.
+  if (opts.newEndpoint && !opts.reviewed && phishingLure(parsed)) {
+    return { status: "held", score: 0, reasons: [PHISHING_LURE], drop: false };
   }
 
   // 3. Heuristics. Deliberately conservative: spam is stored and reviewable, false positives are not lost.
