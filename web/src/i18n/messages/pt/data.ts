@@ -22,6 +22,7 @@ export const data: AppMessages['data'] = {
     honeypot: 'O campo honeypot oculto foi preenchido',
     sensitive: 'Tem um campo que parece pedir senhas ou dados de cartão',
     sensitiveField: (v: { field: string }) => `Tem um campo que parece pedir senhas ou dados de cartão (“${v.field}”)`,
+    phishingLure: 'Parece phishing: um problema com uma conta e um link para a verificar',
     formFlagged: 'O formulário está marcado para análise',
   },
   deliveryError: {

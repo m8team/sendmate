@@ -20,6 +20,7 @@ export const data: AppMessages['data'] = {
     honeypot: '隱藏的蜜罐欄位被填寫了',
     sensitive: '有欄位看起來在收集密碼或信用卡資料',
     sensitiveField: (v: { field: string }) => `有欄位看起來在收集密碼或信用卡資料（「${v.field}」）`,
+    phishingLure: '內容像釣魚訊息：聲稱帳戶有問題並附上驗證連結',
     formFlagged: '這個表單已被標記待審查',
   },
   deliveryError: {

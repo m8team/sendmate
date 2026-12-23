@@ -20,6 +20,7 @@ export const data: AppMessages['data'] = {
     honeypot: '隐藏的蜜罐字段被填写了',
     sensitive: '有字段看起来在收集密码或银行卡信息',
     sensitiveField: (v: { field: string }) => `有字段看起来在收集密码或银行卡信息（“${v.field}”）`,
+    phishingLure: '内容像钓鱼信息：声称账户有问题并附上验证链接',
     formFlagged: '该表单已被标记待审核',
   },
   deliveryError: {

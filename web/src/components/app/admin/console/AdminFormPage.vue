@@ -138,8 +138,10 @@ async function disable() {
     await load();
   }
 }
+/** Nothing wrong with the form itself, only messages held for review: the same action, named for what it does. */
+const heldOnly = computed(() => Boolean(detail.value && !list.value && detail.value.form.status !== 'disabled' && !detail.value.form.flaggedReason && detail.value.counts.held > 0));
 async function restore() {
-  const done = list.value ? 'List restored. It takes sign-ups again and its reports were resolved.' : 'Form restored. Held submissions went to its inbox and its reports were resolved.';
+  const done = heldOnly.value ? 'Held messages let through. An owner who hasn’t confirmed is asked to first.' : list.value ? 'List restored. It takes sign-ups again and its reports were resolved.' : 'Form restored. Held submissions went to its inbox and its reports were resolved.';
   if (await run('restore', () => api.restoreForm(id.value), done)) await load();
 }
 async function remove() {
@@ -253,8 +255,8 @@ onMounted(() => {
 
         <div class="fd-actions">
           <button v-if="form.status !== 'disabled' && !disabling" type="button" class="btn btn-danger btn-sm" @click="disabling = true"><Icon name="lock" :size="16" /> Disable</button>
-          <button v-if="form.status === 'disabled' || form.flaggedReason" type="button" class="btn btn-outline btn-sm" :aria-disabled="busy.restore ? 'true' : undefined" @click="restore">
-            <Icon name="refresh" :size="16" /> Restore
+          <button v-if="form.status === 'disabled' || form.flaggedReason || heldOnly" type="button" class="btn btn-outline btn-sm" :aria-disabled="busy.restore ? 'true' : undefined" @click="restore">
+            <Icon name="refresh" :size="16" /> {{ heldOnly ? 'Let held messages through' : 'Restore' }}
           </button>
           <BlockButton
             v-if="noAccount && form.owner"

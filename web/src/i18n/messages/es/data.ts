@@ -20,6 +20,7 @@ export const data: AppMessages['data'] = {
     honeypot: 'Se rellenó el campo trampa oculto',
     sensitive: 'Tiene un campo que parece pedir contraseñas o datos de tarjeta',
     sensitiveField: (v: { field: string }) => `Tiene un campo que parece pedir contraseñas o datos de tarjeta («${v.field}»)`,
+    phishingLure: 'Parece phishing: un problema con una cuenta y un enlace para verificarla',
     formFlagged: 'El formulario está marcado para revisión',
   },
   deliveryError: {

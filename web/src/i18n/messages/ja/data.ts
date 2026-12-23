@@ -20,6 +20,7 @@ export const data: AppMessages['data'] = {
     honeypot: '隠しハニーポット欄が入力されていた',
     sensitive: 'パスワードやカード情報を集めているような項目がある',
     sensitiveField: (v: { field: string }) => `パスワードやカード情報を集めているような項目がある（「${v.field}」）`,
+    phishingLure: 'フィッシングのような内容（アカウントの問題と確認用リンク）',
     formFlagged: 'フォームが審査対象になっています',
   },
   deliveryError: {

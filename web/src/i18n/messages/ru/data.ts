@@ -32,6 +32,7 @@ export const data: AppMessages['data'] = {
     honeypot: 'Заполнено скрытое поле-ловушка',
     sensitive: 'Есть поле, похожее на сбор паролей или данных карты',
     sensitiveField: (v: { field: string }) => `Есть поле, похожее на сбор паролей или данных карты («${v.field}»)`,
+    phishingLure: 'Похоже на фишинг: проблема с аккаунтом и ссылка для его подтверждения',
     formFlagged: 'Форма отмечена для проверки',
   },
   deliveryError: {

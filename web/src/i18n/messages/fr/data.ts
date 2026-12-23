@@ -22,6 +22,7 @@ export const data: AppMessages['data'] = {
     sensitive: 'Contient un champ qui semble demander des mots de passe ou des numéros de carte',
     sensitiveField: (v: { field: string }) =>
       `Contient un champ qui semble demander des mots de passe ou des numéros de carte (« ${v.field} »)`,
+    phishingLure: 'Ressemble à du phishing : un problème de compte et un lien pour le vérifier',
     formFlagged: 'Le formulaire est signalé pour vérification',
   },
   deliveryError: {

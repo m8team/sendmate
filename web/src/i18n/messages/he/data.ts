@@ -22,6 +22,7 @@ export const data: AppMessages['data'] = {
     honeypot: 'שדה המלכודת הנסתר מולא',
     sensitive: 'יש בה שדה שנראה כאילו הוא אוסף סיסמאות או פרטי כרטיס אשראי',
     sensitiveField: (v: { field: string }) => `יש בה שדה שנראה כאילו הוא אוסף סיסמאות או פרטי כרטיס אשראי ("${v.field}")`,
+    phishingLure: 'נראה כמו פישינג: בעיה בחשבון וקישור לאימות שלו',
     formFlagged: 'הטופס סומן לבדיקה',
   },
   deliveryError: {

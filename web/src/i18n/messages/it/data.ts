@@ -20,6 +20,7 @@ export const data: AppMessages['data'] = {
     honeypot: 'Il campo nascosto honeypot è stato compilato',
     sensitive: 'Ha un campo che sembra raccogliere password o dati di carte',
     sensitiveField: (v: { field: string }) => `Ha un campo che sembra raccogliere password o dati di carte («${v.field}»)`,
+    phishingLure: 'Sembra phishing: un problema con un account e un link per verificarlo',
     formFlagged: 'Il modulo è segnalato per una verifica',
   },
   deliveryError: {

@@ -20,6 +20,7 @@ export const data: AppMessages['data'] = {
     honeypot: '숨겨진 허니팟 필드가 채워져 있음',
     sensitive: '비밀번호나 카드 정보를 수집하는 것 같은 항목이 있음',
     sensitiveField: (v: { field: string }) => `비밀번호나 카드 정보를 수집하는 것 같은 항목이 있음('${v.field}')`,
+    phishingLure: '피싱으로 보이는 내용: 계정 문제와 확인 링크',
     formFlagged: '폼이 검토 대상으로 지정됨',
   },
   deliveryError: {

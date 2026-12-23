@@ -36,6 +36,7 @@ export const data: AppMessages['data'] = {
     honeypot: 'مُلئ حقل المصيدة المخفي',
     sensitive: 'فيها حقل يبدو أنه يجمع كلمات مرور أو بيانات بطاقات',
     sensitiveField: (v: { field: string }) => `فيها حقل يبدو أنه يجمع كلمات مرور أو بيانات بطاقات («${v.field}»)`,
+    phishingLure: 'تبدو كرسالة تصيّد: مشكلة في حساب ورابط للتحقق منه',
     formFlagged: 'النموذج مُحال إلى المراجعة',
   },
   deliveryError: {

@@ -20,6 +20,7 @@ export const data: AppMessages['data'] = {
     honeypot: 'Gizli bal küpü (honeypot) alanı doldurulmuş',
     sensitive: 'Şifre ya da kart bilgisi topluyor gibi görünen bir alan var',
     sensitiveField: (v: { field: string }) => `Şifre ya da kart bilgisi topluyor gibi görünen bir alan var (“${v.field}”)`,
+    phishingLure: 'Oltalama gibi görünüyor: bir hesap sorunu ve doğrulama bağlantısı',
     formFlagged: 'Form, inceleme için işaretlenmiş',
   },
   deliveryError: {

@@ -20,6 +20,7 @@ export const data: AppMessages['data'] = {
     honeypot: 'Das versteckte Honeypot-Feld wurde ausgefüllt',
     sensitive: 'Enthält ein Feld, das nach Passwörtern oder Kartendaten zu fragen scheint',
     sensitiveField: (v: { field: string }) => `Enthält ein Feld, das nach Passwörtern oder Kartendaten zu fragen scheint („${v.field}“)`,
+    phishingLure: 'Klingt nach Phishing: ein Kontoproblem und ein Link zur Bestätigung',
     formFlagged: 'Das Formular ist zur Prüfung markiert',
   },
   deliveryError: {
