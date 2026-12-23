@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { channels } from "../src/db/schema";
 import { hmacHex } from "../src/lib/crypto";
-import { api, createForm, db, DISCORD_URL, mockFetch, signIn, SLACK_URL, TELEGRAM_TOKEN } from "./helpers";
+import { api, burstStatuses, createForm, db, DISCORD_URL, mockFetch, signIn, SLACK_URL, TELEGRAM_TOKEN } from "./helpers";
 
 type Data<T> = { data: T };
 type Err = { error: { code: string; message: string } };
@@ -172,10 +172,13 @@ describe("testing channels", () => {
     mockFetch();
     const { create, session } = await setup();
     const channel = await create({ type: "slack", webhookUrl: SLACK_URL });
-    const statuses: number[] = [];
-    for (let i = 0; i < 22; i++) {
-      statuses.push((await api(`/channels/${channel.body.data.id}/test`, { method: "POST", headers: session.headers })).status);
-    }
-    expect(statuses).toContain(429);
+    const burst = async () => {
+      const statuses: number[] = [];
+      for (let i = 0; i < 22; i++) {
+        statuses.push((await api(`/channels/${channel.body.data.id}/test`, { method: "POST", headers: session.headers })).status);
+      }
+      return statuses;
+    };
+    expect(await burstStatuses(burst)).toContain(429);
   });
 });

@@ -1,6 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { randomIp } from "./helpers";
+import { burstStatuses, randomIp } from "./helpers";
 
 const URL_ = "https://sendm8.test/mcp";
 
@@ -176,13 +176,16 @@ describe("MCP: JSON-RPC errors", () => {
   });
 
   it("rate limits per IP", async () => {
-    const ip = randomIp();
     let last: Response | undefined;
-    for (let i = 0; i < 125; i++) {
-      last = await post({ jsonrpc: "2.0", id: i, method: "ping" }, {}, ip);
-      if (last.status === 429) break;
-    }
-    expect(last!.status).toBe(429);
+    const burst = async () => {
+      const ip = randomIp();
+      for (let i = 0; i < 125; i++) {
+        last = await post({ jsonrpc: "2.0", id: i, method: "ping" }, {}, ip);
+        if (last.status === 429) break;
+      }
+      return [last!.status];
+    };
+    expect(await burstStatuses(burst)).toEqual([429]);
     expect(last!.headers.get("retry-after")).toBe("60");
   });
 });

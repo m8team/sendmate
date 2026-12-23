@@ -205,6 +205,16 @@ export async function waitFor<T>(check: () => Promise<T | undefined | null | fal
 }
 
 /**
+ * The statuses of a burst of requests that should pass a per-minute limit. The rate limiter counts by the
+ * clock's minute, so a burst running across :00 is split over two counts and may pass neither: if nothing
+ * was refused, it's sent once more, now at the start of a minute.
+ */
+export async function burstStatuses(burst: () => Promise<number[]>): Promise<number[]> {
+  const statuses = await burst();
+  return statuses.includes(429) ? statuses : burst();
+}
+
+/**
  * Signs in through the GitHub OAuth flow end to end, with GitHub's side faked: `emails` is what GitHub's
  * /user/emails answers. Returns the callback's response (a redirect, with the session cookie on success).
  * Leaves fetch mocked, so the sign-up alert it may send stays inside the test: restore it in afterEach.

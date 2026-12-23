@@ -14,7 +14,7 @@ import { dayKey } from "../src/lib/time";
 import worker from "../src/index";
 import { codeAccount } from "../src/pipeline/code-account";
 import { codeIdentifier, sendSignInCode } from "../src/pipeline/sign-in-code";
-import { addAddress, api, createUser, db, mockFetch, randomIp, sessionCookieFrom, waitFor } from "./helpers";
+import { addAddress, api, burstStatuses, createUser, db, mockFetch, randomIp, sessionCookieFrom, waitFor } from "./helpers";
 
 type Http = ReturnType<typeof mockFetch>;
 
@@ -742,23 +742,26 @@ describe("sign-in code limits", () => {
     expect((await askForCode(unique("stranger.dev"), { ip: `${net()}::1` })).status).toBe(200);
 
     // The per-minute limits too: twelve tries from twelve addresses in one /64.
-    const other = net();
-    const tries = [];
-    for (let i = 1; i <= 12; i++) tries.push((await useCode(unique("stranger.dev"), "123456", { ip: `${other}::${i.toString(16)}` })).status);
-    expect(tries).toContain(429);
+    const tries = async () => {
+      const other = net();
+      const statuses: number[] = [];
+      for (let i = 1; i <= 12; i++) statuses.push((await useCode(unique("stranger.dev"), "123456", { ip: `${other}::${i.toString(16)}` })).status);
+      return statuses;
+    };
+    expect(await burstStatuses(tries)).toContain(429);
   });
 
   it("limits requests and tries per IP per minute where the rate limiter is bound", async () => {
     mockFetch();
-    const ip = randomIp();
-    const statuses = [];
-    for (let i = 0; i < 12; i++) statuses.push((await askForCode(unique("stranger.dev"), { ip })).status);
-    expect(statuses).toContain(429);
-
-    const other = randomIp();
-    const tries = [];
-    for (let i = 0; i < 12; i++) tries.push((await useCode(unique("stranger.dev"), "123456", { ip: other })).status);
-    expect(tries).toContain(429);
+    // Twelve from one IP: past the ten a minute, and short of the daily cap on asking.
+    const burst = (send: (ip: string) => Promise<Response>) => async () => {
+      const ip = randomIp();
+      const statuses: number[] = [];
+      for (let i = 0; i < 12; i++) statuses.push((await send(ip)).status);
+      return statuses;
+    };
+    expect(await burstStatuses(burst((ip) => askForCode(unique("stranger.dev"), { ip })))).toContain(429);
+    expect(await burstStatuses(burst((ip) => useCode(unique("stranger.dev"), "123456", { ip })))).toContain(429);
   });
 
   it("refuses requests from other sites", async () => {
