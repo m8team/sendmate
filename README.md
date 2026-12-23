@@ -6,7 +6,7 @@
 </a>
 
 <p align="center">
-  <b>A form backend in one line of HTML.</b><br>
+  <b>Form to email in one line of HTML.</b><br>
   Point any HTML form at sendm8 and submissions land in your inbox, Discord, Slack, Telegram or your own webhook.<br>
   Or point a waitlist at it, and it keeps the sign-ups for you to export.<br>
   Open source, and yours to self-host.
