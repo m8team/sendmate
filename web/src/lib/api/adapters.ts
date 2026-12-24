@@ -85,6 +85,8 @@ export function spamReasonLabel(reason: string) {
       return r.honeypot;
     case 'sensitive_field':
       return arg ? r.sensitiveField({ field: arg }) : r.sensitive;
+    case 'card_details':
+      return r.sensitive;
     case 'phishing_lure':
       return r.phishingLure;
     case 'form_flagged':

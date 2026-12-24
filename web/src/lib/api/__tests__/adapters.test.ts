@@ -132,6 +132,7 @@ describe('formatters', () => {
     expect(spamReasonLabel('honeypot')).toMatch(/honeypot/);
     expect(spamReasonLabel('sensitive_field:card_number')).toMatch(/“card_number”/);
     expect(spamReasonLabel('sensitive_field')).toMatch(/card details$/);
+    expect(spamReasonLabel('card_details')).toMatch(/card details$/);
     expect(spamReasonLabel('phishing_lure')).toMatch(/phishing/);
     expect(spamReasonLabel('form_flagged')).toMatch(/flagged/);
   });
