@@ -205,7 +205,7 @@ Admins (`ADMIN_EMAILS`, signed in with a verified email) get the admin console a
 
 | Page | What it's for |
 |---|---|
-| **Overview** (`/app/admin`) | This clock hour's new no-account forms against the hourly cap (`zeroSignupFormsPerHour`), today's busiest inboxes by confirmation emails, then new forms, submissions, spam and emails in the last hour and day against their usual level, the emergency switch, growth and usage. |
+| **Overview** (`/app/admin`) | This clock hour's new no-account forms against the hourly cap (`zeroSignupFormsPerHour`), today's busiest inboxes by confirmation emails, then new forms, submissions, spam and emails in the last hour and day against their usual level, the emergency switch, growth and usage. **Refused form submissions** counts what forms turned away in the last 14 days by error code, then by form, so you can see whose messages are being lost. |
 | **Live** (`/app/admin/live`) | Newest submissions or new forms with every request detail: owner address, country, IP hash, site, user agent, spam reasons, and what the visitor wrote. Filter by any of them, see the biggest groups in the window (identical messages included), and disable matching unconfirmed forms in bulk. Live shows only what was stored: a refused request, such as one through Tor or from a blocked IP, never appears. Country, IP hash, site and domain filters look back 7 days at most. |
 | **Forms**, **Users** | Search, then open a form or an account to disable, restore, block, suspend or (for a form without an account) delete. |
 | **Blocks** | Everything blocked, and suspending a user by id. |
