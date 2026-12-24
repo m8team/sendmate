@@ -211,7 +211,7 @@ Admins (`ADMIN_EMAILS`, signed in with a verified email) get the admin console a
 | **Blocks** | Everything blocked, and suspending a user by id. |
 | **Reports**, **Errors** | Abuse reports and grouped errors. |
 
-Submission contents show as plain text. Uploaded files show by name and size only, with no download link. A field that asks for a password, card number or seed phrase (the names in `PHISHING_FIELDS`, `worker/src/pipeline/spam.ts`) stays hidden until you select **Show**, and never appears in a row's one-line preview or in the message groups.
+Submission contents show as plain text. Uploaded files show by name and size only, with no download link. A field that asks for a password, card number or seed phrase (the names in `PHISHING_FIELDS`, `worker/src/pipeline/spam.ts`) stays hidden until you select **Show**, as do the card details in a message held for having them, and never appears in a row's one-line preview or in the message groups.
 
 ### Block a website
 

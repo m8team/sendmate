@@ -1,10 +1,11 @@
 import type { AdminFieldValue, AdminSubmissionContents, SubmissionMeta } from "@sendm8/shared";
+import { CARD_DETAILS, showsCardDetails } from "../pipeline/card-details";
 import { sensitiveFieldName } from "../pipeline/spam";
 
 /**
  * What a visitor wrote, for the admin console: each field's value as plain text (arrays joined), the
  * special `_fields`, and uploaded files by name and size only. Values of fields that ask for a password,
- * card number or the like are withheld until the admin asks for them, and never appear in the preview.
+ * card number or the like, and card details held for being in the text, are withheld until the admin asks for them, and never appear in the preview.
  *
  * In a list every value and every row is cut to a budget, so one 64 KB submission can't swell a page of
  * 50; the full submission comes one at a time from GET /admin/submissions/:id/contents.
@@ -36,6 +37,8 @@ export function submissionContents(dataJson: string | null, meta: Partial<Submis
     data = {};
   }
   const flagged = flaggedNames(meta?.spamReasons);
+  const cards = Boolean(meta?.spamReasons?.includes(CARD_DETAILS));
+  const hasCard = (name: string, raw: unknown) => cards && showsCardDetails(name, asText(raw));
   const take = (name: string, raw: unknown, sensitive: boolean): AdminFieldValue => {
     const text = asText(raw);
     if (sensitive && !opts.reveal) return { name, value: null, truncated: false, sensitive, length: text.length };
@@ -46,10 +49,10 @@ export function submissionContents(dataJson: string | null, meta: Partial<Submis
   };
 
   const entries = Object.entries(data).filter(([name]) => !name.startsWith("_"));
-  const fields = entries.slice(0, budget.fields).map(([name, raw]) => take(name, raw, sensitiveFieldName(name) || flagged.has(name)));
+  const fields = entries.slice(0, budget.fields).map(([name, raw]) => take(name, raw, sensitiveFieldName(name) || flagged.has(name) || hasCard(name, raw)));
   const special = Object.entries(meta?.special ?? {})
     .filter(([name, raw]) => name !== "_via" && asText(raw).trim())
-    .map(([name, raw]) => take(name, raw, false));
+    .map(([name, raw]) => take(name, raw, hasCard(name, raw)));
   const preview = fields
     .filter((f) => !f.sensitive && f.value?.trim())
     .map((f) => f.value!.replace(/\s+/g, " ").trim())

@@ -4,6 +4,7 @@ import { ADMIN_NEW_FORMS_LAST_HOUR, ADMIN_PAGES, adminFormPath, type HeardFrom }
 import type { FormRow } from "../db/client";
 import { getDb } from "../db/client";
 import { abuseReports, user } from "../db/schema";
+import { CARD_DETAILS } from "../pipeline/card-details";
 import { PHISHING_LURE } from "../pipeline/phishing-lure";
 import { maskEmail, notifyOps, notifyOpsLater, plain, type AlertEnv } from "./alerts";
 
@@ -177,7 +178,9 @@ export function alertSubmissionHeld(env: AlertEnv, form: Pick<FormRow, "id" | "n
       ? `It asks for \`${plain(why.slice("sensitive_field:".length), 60)}\`, which phishing forms collect. Nothing was delivered.`
       : reasons.includes(PHISHING_LURE)
         ? "It reads like phishing: trouble with an account, and a link to verify it. Nothing was delivered. If it's genuine, let it through on the form's page."
-        : "The form is flagged, so nothing was delivered.",
+        : reasons.includes(CARD_DETAILS)
+          ? "It has a full card number and its security code in it, which phishing pages collect. Nothing was delivered."
+          : "The form is flagged, so nothing was delivered.",
     fields: [{ name: "Form", value: form.userId ? `${plain(form.name, 100)} (${form.id})` : form.id }],
     path: adminFormPath(form.id),
     dedupeKey: form.id,

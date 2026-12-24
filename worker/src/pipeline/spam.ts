@@ -1,6 +1,7 @@
 import { DISPOSABLE_LIST } from "./disposable-domains";
 import type { FormSettings, SubmissionStatus } from "@sendm8/shared";
 import type { ParsedSubmission } from "./parse";
+import { CARD_DETAILS, cardDetails } from "./card-details";
 import { PHISHING_LURE, phishingLure } from "./phishing-lure";
 
 export interface SpamVerdict {
@@ -331,6 +332,11 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
   const phishingField = opts.reviewed ? undefined : Object.keys(fields).find((name) => PHISHING_FIELDS.has(normalise(name)));
   if (phishingField) {
     return { status: "held", score: 0, reasons: [`sensitive_field:${phishingField}`], drop: false };
+  }
+
+  // The same details written into the message itself, which a kit's server does to get past the names above.
+  if (!opts.reviewed && cardDetails(parsed)) {
+    return { status: "held", score: 0, reasons: [CARD_DETAILS], drop: false };
   }
 
   // The other way round: a message that is itself the phishing, sent to whoever the address belongs to.
