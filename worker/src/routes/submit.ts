@@ -26,7 +26,7 @@ import { isNewEndpoint } from "../pipeline/ai-spam";
 import { isEmail } from "../pipeline/deliver";
 import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
-import { countRefusal, refusalKind } from "../pipeline/refusals";
+import { countFormRefusal, countRefusal, refusalKind } from "../pipeline/refusals";
 import { domainBouncing, domainBouncingError } from "../pipeline/bounce-breaker";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
@@ -108,6 +108,8 @@ submitRoutes.post("/:formId", async (c) => {
   let json = testHeader || wantsJson(c.req.raw);
   let form: FormRow | undefined;
   let admitted = false;
+  /** What was posted to, once cleaned up: a form ID or an email endpoint. */
+  let postedTo = "";
 
   try {
     // No submissions through Tor, which Cloudflare reports as the country "T1". The Dec 2026 subscription
@@ -125,6 +127,7 @@ submitRoutes.post("/:formId", async (c) => {
       .trim()
       .toLowerCase()
       .replace(/^([^@]*@.*?)\.+$/, "$1");
+    postedTo = endpoint;
 
     const db = getDb(env);
     const ip = clientIp(c.req.raw);
@@ -486,7 +489,11 @@ submitRoutes.post("/:formId", async (c) => {
   } catch (caught) {
     if (!(caught instanceof SubmitError)) c.executionCtx.waitUntil(captureError(c.env, caught, { where: "submit", formId: form?.id }));
     const error = caught instanceof SubmitError ? caught : new SubmitError(500, "internal_error", "Something went wrong on our end. Please try again.");
-    if (admitted) c.executionCtx.waitUntil(countRefusal(c.env, error.code, refusalKind(c.req.raw.headers)));
+    if (admitted) {
+      const kind = refusalKind(c.req.raw.headers);
+      c.executionCtx.waitUntil(countRefusal(c.env, error.code, kind));
+      c.executionCtx.waitUntil(countFormRefusal(c.env, postedTo, error.code, kind));
+    }
     return failure(c, json, form, error);
   }
 });

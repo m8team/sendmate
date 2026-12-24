@@ -644,6 +644,20 @@ export interface AdminRefusedDto {
   cap: number;
   /** Most refused first. `counts` lines up with `days`. */
   rows: { code: string; kind: "browser" | "script"; counts: number[]; total: number }[];
+  /** The most one form's count can reach in a day, per code and kind. */
+  formCap: number;
+  /** The same refusals by the form they were sent to, most refused first. `today` and `lastDay` are UTC days. */
+  forms: {
+    formId: string;
+    name: string;
+    owner: string | null;
+    hasAccount: boolean;
+    code: string;
+    kind: "browser" | "script";
+    today: number;
+    total: number;
+    lastDay: string;
+  }[];
 }
 
 export type ErrorSource = "worker" | "browser";
