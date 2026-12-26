@@ -13,6 +13,8 @@ export type Limits = {
   zeroSignupFormsPerIpPerDay: number;
   zeroSignupFormsPerHour: number;
   unconfirmedFormsPerInbox: number;
+  sameTextForms: number;
+  sameTextMinutes: number;
   confirmationEmailsPerInboxPerDay: number;
   bouncesPerDomainPerDay: number;
   signInCodesPerInboxPerDay: number;
@@ -91,6 +93,14 @@ export const LIMITS: Limits = {
    * signs in, so nobody can be sent a pile of confirmation emails (as three people were in Dec 2026).
    */
   unconfirmedFormsPerInbox: 3,
+  /**
+   * When this many new `/f/you@example.com` endpoints, for different people, open with the same text within
+   * sameTextMinutes, the message is held for the operator and its address isn't emailed; the ones before it go
+   * out as usual (pipeline/same-text.ts). Keep the window short: AI builders write the same test message for
+   * unrelated people, so a long one would hold theirs as sendm8 grows. 0 turns it off.
+   */
+  sameTextForms: 3,
+  sameTextMinutes: 10,
   /**
    * Confirmation emails (first ones, daily re-sends and reminders) one inbox gets per day (UTC), across
    * all its aliases. Each address already waits 24 hours between confirmations; this stops several

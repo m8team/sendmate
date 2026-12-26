@@ -31,6 +31,7 @@ import { countFormRefusal, countRefusal, refusalKind } from "../pipeline/refusal
 import { domainBouncing, domainBouncingError } from "../pipeline/bounce-breaker";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
+import { SAME_TEXT, sameTextOpeners } from "../pipeline/same-text";
 import { isTestFlag, TEST_HEADER, testReport, wouldDeliver, type CaptchaCheck, type TestFacts } from "../pipeline/test-submission";
 import { claimZeroSignupHour, claimZeroSignupSlot, dispatchRetryAt, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, sendOwnerConfirmation, statedSite, zeroSignupInserts } from "../pipeline/zero-signup";
 
@@ -378,6 +379,21 @@ submitRoutes.post("/:formId", async (c) => {
       }
       if (testFacts) return await setUpFromTest(c, testFacts, { form, newZeroSignup, ipHash, networkHash, stated, now });
 
+      // One text opening forms for one address after another (pipeline/same-text.ts): held, so this address isn't
+      // emailed. After every limit and after tests, so only a message about to be stored counts. A count that
+      // fails lets the message through.
+      const sameText =
+        newZeroSignup && status === "ok"
+          ? await sameTextOpeners(env, parsed, newZeroSignup.ownerEmail!, networkHash, now).catch((error) => {
+              c.executionCtx.waitUntil(captureError(env, error, { where: "same text", formId }));
+              return null;
+            })
+          : null;
+      if (sameText) {
+        status = "held";
+        reasons.push(SAME_TEXT);
+      }
+
       // Files are only kept for submissions that might be delivered; spam and held ones don't get storage.
       const droppedFiles = [...parsed.droppedFiles];
       let uploads: StoreResult = { files: [], dropped: [] };
@@ -484,7 +500,7 @@ submitRoutes.post("/:formId", async (c) => {
       }
       pending = await stored;
       if (newZeroSignup) alertFormCreated(env, newZeroSignup, { ownerEmail: newZeroSignup.ownerEmail, endpoint: "email", site: submittingHost });
-      if (status === "held") alertSubmissionHeld(env, form, reasons);
+      if (status === "held") alertSubmissionHeld(env, form, reasons, sameText);
       if (botSender && provesBotSender(reasons)) c.executionCtx.waitUntil(recordBotSender(env, botSender, formId, now));
     }
 

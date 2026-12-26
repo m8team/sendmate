@@ -19,7 +19,8 @@ const unique = (domain = "heard-from.dev") => `owner${Date.now()}${counter++}@${
 const ORIGIN = "https://sendm8.test";
 
 async function confirmLink(http: Http, email: string) {
-  const res = await postJson(email, { message: "Hello" });
+  // A longer word each time: numbers alone don't make a text different (src/pipeline/same-text.ts).
+  const res = await postJson(email, { message: `Hell${"o".repeat(counter)}` });
   expect(res.status).toBeLessThan(300);
   const sent = await waitFor(async () => http.emails().find((e) => e.to[0] === email && /\/confirm\//.test(e.text)));
   return sent.text.match(/\/confirm\/([\w-]+)/)![1]!;

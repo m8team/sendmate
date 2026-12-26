@@ -6,6 +6,7 @@ import { getDb } from "../db/client";
 import { abuseReports, user } from "../db/schema";
 import { CARD_DETAILS } from "../pipeline/card-details";
 import { PHISHING_LURE } from "../pipeline/phishing-lure";
+import { SAME_TEXT } from "../pipeline/same-text";
 import { maskEmail, notifyOps, notifyOpsLater, plain, type AlertEnv } from "./alerts";
 
 /** The alerts sendm8 posts about what's happening on the instance. Each sends after the response. */
@@ -168,8 +169,11 @@ export async function alertReportsWaiting(env: AlertEnv, now = Date.now()): Prom
   );
 }
 
-/** Once per form per day: a phishing form can hold hundreds of submissions. */
-export function alertSubmissionHeld(env: AlertEnv, form: Pick<FormRow, "id" | "name" | "userId">, reasons: string[]) {
+/**
+ * Once per form per day: a phishing form can hold hundreds of submissions. A text that opens many forms
+ * (`sameText`, its hash) is one alert an hour instead, however many forms it opens.
+ */
+export function alertSubmissionHeld(env: AlertEnv, form: Pick<FormRow, "id" | "name" | "userId">, reasons: string[], sameText: string | null = null) {
   const why = reasons.find((r) => r.startsWith("sensitive_field:"));
   notifyOpsLater(env, {
     kind: "submission_held",
@@ -180,10 +184,12 @@ export function alertSubmissionHeld(env: AlertEnv, form: Pick<FormRow, "id" | "n
         ? "It reads like phishing: trouble with an account, and a link to verify it. Nothing was delivered. If it's genuine, let it through on the form's page."
         : reasons.includes(CARD_DETAILS)
           ? "It has a full card number and its security code in it, which phishing pages collect. Nothing was delivered."
-          : "The form is flagged, so nothing was delivered.",
+          : reasons.includes(SAME_TEXT)
+            ? "Several new no-account forms, for different addresses, opened with this text within minutes, so this address wasn't emailed. More like it are held without another alert this hour: the Live page lists new forms. If it's genuine, let it through on the form's page."
+            : "The form is flagged, so nothing was delivered.",
     fields: [{ name: "Form", value: form.userId ? `${plain(form.name, 100)} (${form.id})` : form.id }],
     path: adminFormPath(form.id),
-    dedupeKey: form.id,
+    ...(sameText ? { dedupeKey: `${SAME_TEXT}:${sameText}`, dedupeWindow: "hour" as const } : { dedupeKey: form.id }),
   });
 }
 

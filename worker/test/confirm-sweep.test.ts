@@ -276,10 +276,11 @@ describe("the minute job", () => {
 
 describe("a request that hangs up during its write", () => {
   /**
-   * An env whose second batch (the write that stores the message or sign-up; the first is the request's reads)
-   * waits until `release()`, so the test can look at the request while the write is under way.
+   * An env whose `nth` batch (the write that stores the message or sign-up, after the request's reads and, for
+   * a new form, the count of others with its text) waits until `release()`, so the test can look at the
+   * request while the write is under way.
    */
-  function heldWrite(fail = false) {
+  function heldWrite(fail = false, nth = 2) {
     let batches = 0;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
@@ -287,7 +288,7 @@ describe("a request that hangs up during its write", () => {
       get(target, prop) {
         if (prop === "batch") {
           return async (statements: D1PreparedStatement[]) => {
-            if (++batches === 2) {
+            if (++batches === nth) {
               await gate;
               if (fail) throw new Error("D1_ERROR: the write failed");
             }
@@ -298,11 +299,11 @@ describe("a request that hangs up during its write", () => {
         return typeof value === "function" ? value.bind(target) : value;
       },
     });
-    return { env: { ...env, DB } as Env, writing: () => batches >= 2, release };
+    return { env: { ...env, DB } as Env, writing: () => batches >= nth, release };
   }
 
   async function post(path: string, body: unknown, opts: { fail?: boolean } = {}) {
-    const held = heldWrite(opts.fail);
+    const held = heldWrite(opts.fail, path.startsWith("/f/") ? 3 : 2);
     const ctx = createExecutionContext();
     const handed = vi.spyOn(ctx, "waitUntil");
     const response = worker.fetch(

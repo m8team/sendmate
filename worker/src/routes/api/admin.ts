@@ -38,6 +38,7 @@ import { computeUsage } from "../../lib/usage";
 import { MCP_BOT_SCOPE, MCP_SCOPE } from "../../mcp/usage";
 import { captureError, toErrorGroupDto } from "../../ops/errors";
 import { PHISHING_LURE } from "../../pipeline/phishing-lure";
+import { SAME_TEXT } from "../../pipeline/same-text";
 import { resendConfirmation } from "../../pipeline/zero-signup";
 
 export const adminRoutes = createRouter();
@@ -665,8 +666,9 @@ adminRoutes.post("/forms/:id/disable", async (c) => {
  * Clears a flag after review: the form goes back to active, it's marked reviewed (so the
  * sensitive-field hold no longer applies), held submissions are released to the inbox,
  * and open reports are resolved. Released submissions aren't re-notified, except those held as a phishing
- * lure: they were new messages to an owner who has no inbox here, so they're sent like any other. On a form
- * still waiting for confirmation that means asking the owner, which a held first message never did.
+ * lure or for repeating other forms' text: they were new messages to an owner who has no inbox here, so
+ * they're sent like any other. On a form still waiting for confirmation that means asking the owner, which a
+ * held first message never did.
  */
 adminRoutes.post("/forms/:id/restore", async (c) => {
   const db = getDb(c.env);
@@ -686,7 +688,7 @@ adminRoutes.post("/forms/:id/restore", async (c) => {
         status: "ok",
         // Due now: the retry cron delivers it within a minute.
         ...(form.status === "active" && {
-          retryAt: sql`CASE WHEN EXISTS (SELECT 1 FROM json_each(${submissions.meta}, '$.spamReasons') WHERE value = ${PHISHING_LURE}) THEN ${now} ELSE ${submissions.retryAt} END`,
+          retryAt: sql`CASE WHEN EXISTS (SELECT 1 FROM json_each(${submissions.meta}, '$.spamReasons') WHERE value IN (${PHISHING_LURE}, ${SAME_TEXT})) THEN ${now} ELSE ${submissions.retryAt} END`,
         }),
       })
       .where(and(eq(submissions.formId, formId), eq(submissions.status, "held"))),

@@ -159,7 +159,7 @@ describe("first submission to an email endpoint", () => {
       { email: uniqueEmail(), headers: { "user-agent": "node", referer: "https://adas-site.dev/" }, site: "adas-site.dev" },
     ];
     for (const { email, headers, site } of scripts) {
-      await postJson(email, { message: "Setup test" }, headers);
+      await postJson(email, { message: `Setup test ${site ?? ""}` }, headers);
       const { email: sent } = await confirmationToken(http, email);
       expect(sent.text).toContain("A form was set up for you.");
       expect(sent.text).toContain(`An AI assistant or a setup script has set up a form${site ? ` on ${site}` : ""} for you and sent a test message.`);
@@ -208,7 +208,7 @@ describe("first submission to an email endpoint", () => {
 
     for (const site of ["Ada's bakery", "localhost:4321", "192.168.1.20", "https://example.com/", "shop.test", "sendm8.test", "javascript:alert(1)"]) {
       const email = uniqueEmail();
-      await postJson(email, { message: "hi", _site: site });
+      await postJson(email, { message: `hi from ${site}`, _site: site });
       const { email: mail } = await confirmationToken(http, email);
       expect(mail.text, site).not.toContain("Whoever set it up says");
       const [stored] = await listSubmissions((await formFor(email))!.id);
@@ -286,19 +286,19 @@ describe("first submission to an email endpoint", () => {
 
     // Too recent, too old, declined, or only spam waiting: none of these.
     const recent = uniqueEmail();
-    await postJson(recent, { message: "hi" });
+    await postJson(recent, { message: "hi, recent" });
     await confirmationToken(http, recent);
     await ageConfirmation(recent, 1 * day);
     const stale = uniqueEmail();
-    await postJson(stale, { message: "hi" });
+    await postJson(stale, { message: "hi, stale" });
     await confirmationToken(http, stale);
     await ageConfirmation(stale, 40 * day);
     const declined = uniqueEmail();
-    await postJson(declined, { message: "hi" });
+    await postJson(declined, { message: "hi, declined" });
     await postConfirm((await confirmationToken(http, declined)).token, "decline");
     await ageConfirmation(declined, 4 * day);
     const onlySpam = uniqueEmail();
-    await postJson(onlySpam, { message: "hi" });
+    await postJson(onlySpam, { message: "hi, onlySpam" });
     await confirmationToken(http, onlySpam);
     await db().update(submissions).set({ status: "spam" }).where(eq(submissions.formId, (await formFor(onlySpam))!.id));
     await ageConfirmation(onlySpam, 4 * day);
