@@ -2,7 +2,7 @@
 
 # Terms of service
 
-_Last updated: 15 September 2026_
+_Last updated: 26 December 2026_
 
 These terms cover your use of sendm8 at sendm8.com, operated by m8team, a small group of people based in the United Kingdom (hello@sendm8.com). m8team isn't a registered company. By using sendm8 you agree to them. The sendm8 source code is separately licensed under the [GNU AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html). These terms cover the hosted service, not the code.
 
@@ -23,6 +23,7 @@ Don't use sendm8 to:
 - **Collect passwords, payment card details, security codes, recovery phrases, or other credentials** (phishing). Forms that look like they do this are held automatically.
 - Send spam, or put sendm8 addresses or endpoints in unsolicited messages.
 - Collect data about children without the required consent, or special category data without a lawful basis.
+- Collect or share sexually explicit content.
 - Distribute malware, or host or collect illegal content.
 - Impersonate people or organisations, or mislead visitors about who is collecting their data.
 - Circumvent limits, rate limits or abuse protections, or overload the service.
