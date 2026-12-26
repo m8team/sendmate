@@ -37,6 +37,7 @@ export const data: AppMessages['data'] = {
     sensitive: 'فيها حقل يبدو أنه يجمع كلمات مرور أو بيانات بطاقات',
     sensitiveField: (v: { field: string }) => `فيها حقل يبدو أنه يجمع كلمات مرور أو بيانات بطاقات («${v.field}»)`,
     phishingLure: 'تبدو كرسالة تصيّد: مشكلة في حساب ورابط للتحقق منه',
+    botSender: 'أُرسلت من عنوان ضبطه فحص الروبوتات لدينا في نموذج آخر',
     formFlagged: 'النموذج مُحال إلى المراجعة',
   },
   deliveryError: {

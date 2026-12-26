@@ -68,6 +68,11 @@ const turnstileCode = `
       enough on its own to be spam: plenty of honest server-to-server posts look exactly like that.
     </p>
     <p>
+      One bot fills in forms with details it makes up: a company, a name, a phone number and an email address. Once we’ve caught it using one of its
+      made-up addresses on any form, messages from that address go to spam on every other form for 30 days, including forms that only ask for an
+      email. If you move one back to your inbox, later ones from that address aren’t caught by this check on your form.
+    </p>
+    <p>
       Each check adds to a score out of 1. At <strong>0.8</strong> the submission goes to the spam folder instead of being delivered; below that it
       arrives as normal, with the score and the reasons shown next to it.
     </p>

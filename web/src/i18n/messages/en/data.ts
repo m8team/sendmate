@@ -22,6 +22,7 @@ export const data = {
     sensitive: 'Has a field that looks like it collects passwords or card details',
     sensitiveField: (v: { field: string }) => `Has a field that looks like it collects passwords or card details (“${v.field}”)`,
     phishingLure: 'Reads like phishing: an account problem and a link to verify it',
+    botSender: 'Sent from an address our bot check caught on another form',
     formFlagged: 'The form is flagged for review',
   },
   /** Why a delivery didn't happen. Lower case: it follows "Not sent: " or similar in the delivery list. */

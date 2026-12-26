@@ -21,6 +21,7 @@ export const data: AppMessages['data'] = {
     sensitive: '有欄位看起來在收集密碼或信用卡資料',
     sensitiveField: (v: { field: string }) => `有欄位看起來在收集密碼或信用卡資料（「${v.field}」）`,
     phishingLure: '內容像釣魚訊息：聲稱帳戶有問題並附上驗證連結',
+    botSender: '寄件地址曾在其他表單中被我們的機器人偵測識別',
     formFlagged: '這個表單已被標記待審查',
   },
   deliveryError: {
