@@ -49,6 +49,21 @@ describe("disposable addresses", () => {
     expect(disposableDomain("a@dynv6.net")).toBeNull();
   });
 
+  it("knows the temp-mail domains a script opened forms with, and leaves their neighbours alone", () => {
+    for (const domain of ["autonknowme.com", "disposable.dhc.house", "gtemp.biz.id", "jmaie.com", "nesiamail.my.id", "smail.pw", "tetono.com", "yaoi.web.id"]) {
+      expect(disposableDomain(`x@${domain}`), domain).toBe(domain);
+      expect(disposableDomain(`x@inbox.${domain}`), domain).toBe(domain);
+    }
+    // The throwaway inboxes are on one host of a personal domain, whose own mail is ordinary.
+    expect(disposableDomain("a@dhc.house")).toBeNull();
+    // Permanent mailboxes on a subdomain of a service whose main domain hands out 24-hour ones.
+    expect(disposableDomain("a@amail.autonknowme.com")).toBeNull();
+    // biz.id, my.id and web.id are where Indonesian businesses and people register, so only the names above count.
+    for (const fine of ["a@toko.biz.id", "a@nama.my.id", "a@sekolah.web.id", "a@gmail.my.id", "a@smail.com", "a@notjmaie.com"]) {
+      expect(disposableDomain(fine), fine).toBeNull();
+    }
+  });
+
   it("finds the submitter's address from _replyto or an email field", () => {
     expect(submitterEmail(parsed({ email: " Alex@Moreno.dev " }))).toBe("alex@moreno.dev");
     expect(submitterEmail(parsed({ email: "x@y.dev" }, { _replyto: "reply@moreno.dev" }))).toBe("reply@moreno.dev");

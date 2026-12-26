@@ -208,6 +208,16 @@ const DISPOSABLE_DOMAINS = new Set([
   "trashmail.de",
   "yopmail.com",
   "yopmail.fr",
+  // A script opened forms with these on 26 Dec 2026. Each is a temp-mail service, or a domain one hands out.
+  "autonknowme.com",
+  // Only this host: dhc.house itself is somebody's own site, with ordinary mail.
+  "disposable.dhc.house",
+  "gtemp.biz.id",
+  "jmaie.com",
+  "nesiamail.my.id",
+  "smail.pw",
+  "tetono.com",
+  "yaoi.web.id",
 ]);
 
 /**
@@ -218,10 +228,12 @@ const DISPOSABLE_DOMAINS = new Set([
 const DISPOSABLE_BRANDS = ["guerrillamail", "sharklasers", "mailinator", "yopmail", "10minutemail", "tempmail", "temp-mail", "trashmail", "throwawaymail", "fakeinbox", "getnada", "dispostable"];
 
 /**
- * Domains the maintained list includes that we treat as real owners. agent.qq.com is Tencent's inbox for
- * a person's own AI agent: private to them, like mail.grokbot.com, and owners use it for live sites.
+ * Domains the lists would catch, by name or through their parent, that we treat as real owners.
+ * agent.qq.com is Tencent's inbox for a person's own AI agent: private to them, like mail.grokbot.com,
+ * and owners use it for live sites. amail.autonknowme.com holds permanent mailboxes behind a password;
+ * the same company's 24-hour inboxes are on autonknowme.com itself.
  */
-const NOT_DISPOSABLE = new Set(["agent.qq.com"]);
+const NOT_DISPOSABLE = new Set(["agent.qq.com", "amail.autonknowme.com"]);
 
 /** The maintained list, as a set, built on first use so cold starts that never check an address don't pay for it. */
 let maintained: Set<string> | undefined;
