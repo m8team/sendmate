@@ -103,8 +103,8 @@ export const NAME_FIELD = /^(full[ _-]?)?name$|^(first|last)[ _-]?name$|^(your[ 
  * - address: a pronounceable consonant-vowel string and three digits at Gmail, "axiyozoloci051".
  *
  * In 2,832 stored submissions the company, name and phone signs matched nothing genuine. The address shape
- * also matched a real applicant, so it never counts on its own, which leaves the tool's three leads on a
- * form with only a topic, an email and a message undetected.
+ * also matched a real applicant, so it never counts on its own. On a form with only a topic, an email and a
+ * message that leaves nothing to go by, except that the same address was caught elsewhere (bot-senders.ts).
  */
 const BRAND_COMPANIES = new Set(["google", "apple", "aliexpress", "amazon", "microsoft", "facebook", "walmart", "wallmart"]);
 const BOT_FIRST_NAMES =
@@ -122,6 +122,9 @@ const NAME_ENDINGS = new Set(
 const TEMPLATE_PHONE = /^(54|11)(54|11)37(54|11)1$/;
 const GENERATED_GMAIL = /^[aeiou]?(?:[bcdfghjklmnpqrstvwxyz][aeiou]){4,6}[bcdfghjklmnpqrstvwxyz]?\d{3}@gmail\.com$/;
 
+/** Whether an address has the shape the tool makes up. A few real ones do too, so it's never proof on its own. */
+export const generatedAddress = (email: string) => GENERATED_GMAIL.test(email.toLowerCase());
+
 /** Which of the tool's fingerprints a submission carries, in a fixed order: company, name, phone, address. */
 export function botLeadSigns(fields: ParsedSubmission["fields"]): string[] {
   const entries = Object.entries(fields).flatMap(([key, value]) => [value].flat().map((v) => [key.trim(), v.trim()] as const));
@@ -133,7 +136,7 @@ export function botLeadSigns(fields: ParsedSubmission["fields"]): string[] {
     entries.some(([key, value]) => COMPANY_FIELD.test(key) && BRAND_COMPANIES.has(value.toLowerCase())) && "company",
     entries.some(([key, value]) => NAME_FIELD.test(key) && runTogether(value)) && "name",
     entries.some(([, value]) => TEMPLATE_PHONE.test(value)) && "phone",
-    entries.some(([, value]) => GENERATED_GMAIL.test(value.toLowerCase())) && "address",
+    entries.some(([, value]) => generatedAddress(value)) && "address",
   ].filter((sign): sign is string => Boolean(sign));
 }
 
@@ -323,6 +326,8 @@ export interface RequestSignals {
   userAgent?: string | null;
   /** The form's owner says their server or app posts to it (FormSettings.serverPosts), so no browser is expected. */
   serverPosts?: boolean;
+  /** The form-filling bot wrote from this address on another form (pipeline/bot-senders.ts). */
+  botSender?: boolean;
 }
 
 export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opts: { reviewed?: boolean; /** A no-account endpoint that is new or unconfirmed (isNewEndpoint). */ newEndpoint?: boolean } & RequestSignals = {}): SpamVerdict {
@@ -416,6 +421,12 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
   } else if (botSigns[0] === "company" || botSigns[0] === "name") {
     score += 0.2;
     reasons.push(`bot_sign:${botSigns[0]}`);
+  }
+
+  // The same tool on a form with too few fields to show itself: its address gave it away on another one.
+  if (opts.botSender) {
+    score += 0.8;
+    reasons.push("bot_sender");
   }
 
   // Next to a short message the page's own address is the longest value, so it isn't treated as the message.

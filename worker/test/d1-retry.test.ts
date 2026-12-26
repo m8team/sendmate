@@ -376,7 +376,7 @@ describe("a visitor's post while D1 stalls", () => {
     const response = await post(`/f/${newFormId()}`, { message: "hello" }, flaky.DB);
     expect(response.status).toBe(500);
     expect(await response.json()).toMatchObject({ ok: false, error: { code: "internal_error" } });
-    expect(flaky.sent.filter((s) => s.sql === "batch of 4")).toHaveLength(3);
+    expect(flaky.sent.filter((s) => s.sql === "batch of 5")).toHaveLength(3);
     // The recorder's first query, its daily cap, was sent once.
     expect(flaky.sent.filter((s) => s.values[0] === "error_events")).toHaveLength(1);
     await waitFor(async () => http.to("alerts.example.com").length > 0);

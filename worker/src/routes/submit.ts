@@ -23,6 +23,7 @@ import { alertFormCreated, alertNewFormsPaused, alertNewFormsSurge, alertSubmiss
 import { pageLink, renderPage, stamp } from "../pages/layout";
 import { requestLocale, visitorMessage } from "../lib/i18n";
 import { isNewEndpoint } from "../pipeline/ai-spam";
+import { botSenderKey, botSenderQuery, provesBotSender, recordBotSender } from "../pipeline/bot-senders";
 import { isEmail } from "../pipeline/deliver";
 import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
@@ -196,8 +197,11 @@ submitRoutes.post("/:formId", async (c) => {
     const stated = statedSite(parsed.special._site, new URL(env.APP_URL).hostname);
     const sites = [...new Set([...siteBlockKeys(c.req.raw), ...(stated ? hostAndParents(stated) : [])])];
 
-    // One round trip: the form, this month's usage, any blocklist hit for this IP or email, and load shedding.
-    const [formRows, usageRows, blockedRows, shedRows] = await db.batch([
+    const botSender = await botSenderKey(env, email);
+
+    // One round trip: the form, this month's usage, any blocklist hit for this IP or email, load shedding, and
+    // whether a bot was caught writing from this address on another form.
+    const [formRows, usageRows, blockedRows, shedRows, botSenderRows] = await db.batch([
       db.select().from(forms).where(eq(forms.id, formId)).limit(1),
       db
         .select({ total: sql<number>`coalesce(sum(${usageDaily.submissions}), 0)` })
@@ -226,6 +230,7 @@ submitRoutes.post("/:formId", async (c) => {
         .select({ level: usageDaily.emails })
         .from(usageDaily)
         .where(and(eq(usageDaily.scope, LOAD_SHED_SCOPE), eq(usageDaily.scopeId, "all"), eq(usageDaily.day, dayKey(now)))),
+      botSenderQuery(db, botSender, email, formId, now),
     ]);
     // Set hourly by the cron when today's D1 writes near the free-tier limit.
     const shedding = (shedRows[0]?.level ?? 0) > 0;
@@ -288,6 +293,7 @@ submitRoutes.post("/:formId", async (c) => {
       // An owner's word, so only a form in an account can give it.
       serverPosts: Boolean(form.userId && form.settings.serverPosts),
       newEndpoint: isNewEndpoint(form, now),
+      botSender: botSenderRows.length > 0,
     });
     // After the spam check, so a honeypot hit still gets its silent fake success instead of a hint.
     const fieldErrors = verdict.drop ? [] : validateFields(parsed);
@@ -479,6 +485,7 @@ submitRoutes.post("/:formId", async (c) => {
       pending = await stored;
       if (newZeroSignup) alertFormCreated(env, newZeroSignup, { ownerEmail: newZeroSignup.ownerEmail, endpoint: "email", site: submittingHost });
       if (status === "held") alertSubmissionHeld(env, form, reasons);
+      if (botSender && provesBotSender(reasons)) c.executionCtx.waitUntil(recordBotSender(env, botSender, formId, now));
     }
 
     if (testFacts) return c.json(testReport(testFacts, null), 200, corsHeaders(c, form));
