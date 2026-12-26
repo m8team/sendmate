@@ -24,6 +24,7 @@ export const data: AppMessages['data'] = {
     sensitiveField: (v: { field: string }) => `יש בה שדה שנראה כאילו הוא אוסף סיסמאות או פרטי כרטיס אשראי ("${v.field}")`,
     phishingLure: 'נראה כמו פישינג: בעיה בחשבון וקישור לאימות שלו',
     botSender: 'נשלח מכתובת שבדיקת הבוטים שלנו תפסה בטופס אחר',
+    sameText: 'אותו טקסט פתח כמה טפסים חדשים בתוך דקות',
     formFlagged: 'הטופס סומן לבדיקה',
   },
   deliveryError: {

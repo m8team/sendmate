@@ -260,7 +260,7 @@ Set `ALERT_WEBHOOK_URL` to a Discord or Slack incoming webhook and sendm8 posts 
 | Error that couldn't be saved | Recording an error fails, usually because the database itself is failing, so it won't be on the Errors page. Says what failed, where, and why it couldn't be saved. It needs nothing from the database, so instead of the daily cap each Worker instance sends at most one every 5 minutes, and the next one says how many more it couldn't save meanwhile. |
 | Resend key rejected | Resend refuses `RESEND_API_KEY` or the sending domain (at most hourly) |
 | Form flagged | Enough abuse reports flag a form and its submissions are held |
-| Submission held | The phishing guard holds a submission (once per form per day) |
+| Submission held | The phishing guard holds a submission (once per form per day), or one text opens `sameTextForms` (3) new `/f/you@example.com` forms for different people within `sameTextMinutes` (10). From the third on, those messages are held and their addresses aren't emailed (once per text an hour; set `sameTextForms` to 0 to turn it off). A genuine one can be let through on the form's admin page. |
 | New sign-up / new form | Someone creates an account or a form. Email addresses are partly hidden. |
 | New sign-up list | Someone creates a list, or a first sign-up opens a `/l/you@example.com` one |
 | List nearly full / full | A no-account list reaches 80% of its cap, or the cap (its owner is emailed too) |

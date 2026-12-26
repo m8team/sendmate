@@ -91,6 +91,8 @@ export function spamReasonLabel(reason: string) {
       return r.phishingLure;
     case 'bot_sender':
       return r.botSender;
+    case 'same_text':
+      return r.sameText;
     case 'form_flagged':
       return r.formFlagged;
     default:

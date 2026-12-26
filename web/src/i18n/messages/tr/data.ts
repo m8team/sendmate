@@ -22,6 +22,7 @@ export const data: AppMessages['data'] = {
     sensitiveField: (v: { field: string }) => `Şifre ya da kart bilgisi topluyor gibi görünen bir alan var (“${v.field}”)`,
     phishingLure: 'Oltalama gibi görünüyor: bir hesap sorunu ve doğrulama bağlantısı',
     botSender: 'Bot denetimimizin başka bir formda yakaladığı bir adresten gönderildi',
+    sameText: 'Aynı metin birkaç dakika içinde birden fazla yeni form açtı',
     formFlagged: 'Form, inceleme için işaretlenmiş',
   },
   deliveryError: {

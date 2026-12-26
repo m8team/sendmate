@@ -135,6 +135,7 @@ describe('formatters', () => {
     expect(spamReasonLabel('card_details')).toMatch(/card details$/);
     expect(spamReasonLabel('phishing_lure')).toMatch(/phishing/);
     expect(spamReasonLabel('bot_sender')).toMatch(/another form/);
+    expect(spamReasonLabel('same_text')).toMatch(/same text/);
     expect(spamReasonLabel('form_flagged')).toMatch(/flagged/);
   });
 
