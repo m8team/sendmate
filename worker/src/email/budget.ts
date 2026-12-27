@@ -78,6 +78,13 @@ export async function claimConfirmationEmail(db: D1Database, limits: Limits, inb
   return true;
 }
 
+/** The statement that gives back what claimConfirmationEmail claimed at `now`, for an email Resend refused. */
+export function releaseConfirmationEmail(db: D1Database, inbox: string, now: number): D1PreparedStatement {
+  return db
+    .prepare("UPDATE usage_daily SET emails = max(emails - 1, 0) WHERE day = ?1 AND ((scope = ?2 AND scope_id = ?3) OR (scope = ?4 AND scope_id = 'all'))")
+    .bind(dayKey(now), CONFIRM_INBOX_SCOPE, inbox, SYSTEM_SCOPE);
+}
+
 /**
  * A sign-in code email (or the note sent instead of one, to an address that belongs to an account): one of
  * the inbox's few a day across all its aliases, counted apart from its confirmation emails, one of the

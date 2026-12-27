@@ -23,6 +23,8 @@ export type SendResult =
       retryable: boolean;
       /** The key or sending domain is unusable (revoked, restricted, unverified domain). */
       keyRejected: boolean;
+      /** No answer came back (a timeout, a dropped connection), so Resend may have taken the email all the same. */
+      unsure?: true;
     };
 
 interface ResendErrorBody {
@@ -61,7 +63,7 @@ export async function sendWithResend(apiKey: string, message: EmailMessage): Pro
       signal: AbortSignal.timeout(8_000),
     });
   } catch (error) {
-    return { ok: false, error: `network: ${String(error).slice(0, 200)}`, retryable: true, keyRejected: false };
+    return { ok: false, error: `network: ${String(error).slice(0, 200)}`, retryable: true, keyRejected: false, unsure: true };
   }
 
   if (res.ok) {
