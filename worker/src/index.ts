@@ -118,13 +118,16 @@ export default {
   scheduled: (controller, platformEnv) =>
     inD1Invocation(async () => {
       const env = withD1Retry(platformEnv);
+      let failures: unknown[];
       try {
         await ensureAppUrl(env);
-        await handleScheduled(controller, env);
+        failures = await handleScheduled(controller, env);
       } catch (error) {
         await captureError(env, error, { where: "scheduled job", cron: controller.cron });
         // Rethrow so Cloudflare still marks the run as failed.
         throw error;
       }
+      // The same for a step that failed, now that the steps after it have run. It's recorded already.
+      if (failures.length) throw failures[0];
     }),
 } satisfies ExportedHandler<Env>;

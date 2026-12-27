@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLimits } from "../src/config";
 import { handleScheduled, HOURLY_CRON, RETRY_CRON } from "../src/cron";
+import worker from "../src/index";
 import { errorGroups, submissions, usageDaily, userSettings } from "../src/db/schema";
 import { newId } from "../src/lib/ids";
 import { encryptSecret } from "../src/lib/secrets";
@@ -208,5 +209,16 @@ describe("a scheduled step that fails", () => {
     mockFetch();
     await run(RETRY_CRON, failing(/update "submissions" set "retry_at"/i));
     expect(await steps()).toEqual(["delivery retries"]);
+  });
+
+  it("ends the run as failed for Cloudflare, once the other steps have run, and records it once", async () => {
+    const http = mockFetch();
+    const { address } = await message(1, { status: "digest" });
+    const controller = { cron: HOURLY_CRON, scheduledTime: NOW, noRetry() {} } as ScheduledController;
+    await expect(worker.scheduled(controller, failing(/from "storage_usage"/i))).rejects.toThrow("this step's query failed");
+    expect(http.emails().map((e) => e.to[0])).toEqual([address.email]);
+    const groups = await db().select().from(errorGroups).all();
+    expect(groups.map((e) => [e.context?.step, e.context?.cron, e.count])).toEqual([["usage check", HOURLY_CRON, 1]]);
+    await worker.scheduled(controller, env);
   });
 });

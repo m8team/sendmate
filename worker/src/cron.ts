@@ -38,12 +38,14 @@ const budgetFor = (env: Env) => withQueryBudget(env, getLimits(env).queriesPerIn
 /**
  * Runs one step of a scheduled job. A failure is recorded and the steps after it still run: when the usage
  * check threw on 24 Dec 2026, that hour's digests and everything else in the run were skipped with it.
+ * The error is kept in `failures` too, for the run to end as failed.
  */
-async function step(env: Env, name: string, run: () => Promise<unknown>) {
+async function step(env: Env, context: { step: string; cron?: string }, failures: unknown[], run: () => Promise<unknown>) {
   try {
     await run();
   } catch (error) {
-    await captureError(env, error, { where: "scheduled job", step: name });
+    await captureError(env, error, { where: "scheduled job", ...context });
+    failures.push(error);
   }
 }
 
@@ -71,7 +73,7 @@ export async function retryDueDeliveries(env: Env, now: number, budget: QueryBud
   return delivered;
 }
 
-export async function cleanup(env: Env, now: number, budget: QueryBudget = budgetFor(env)) {
+export async function cleanup(env: Env, now: number, budget: QueryBudget = budgetFor(env), failures: unknown[] = []) {
   const db = getDb(budget.env);
   const limits = getLimits(env);
 
@@ -85,7 +87,7 @@ export async function cleanup(env: Env, now: number, budget: QueryBudget = budge
 
   const byStatusBefore = (status: SubmissionStatus, before: number) => and(eq(submissions.status, status), lt(submissions.createdAt, before));
   // Once a day, so one part failing mustn't put the others off until tomorrow.
-  const part = (name: string, work: () => Promise<unknown>) => step(budget.env, `cleanup: ${name}`, work);
+  const part = (name: string, work: () => Promise<unknown>) => step(budget.env, { step: `cleanup: ${name}` }, failures, work);
   await part("spam", () => purge(byStatusBefore("spam", now - limits.spamRetentionDays * 86_400_000)));
   // Challenges nobody completed within a day are almost certainly bots.
   await part("challenges", () => purge(byStatusBefore("pending_challenge", now - 86_400_000)));
@@ -114,12 +116,14 @@ export async function cleanup(env: Env, now: number, budget: QueryBudget = budge
   await part("unconfirmed forms", () => deleteExpiredPendingForms(env, now, budget));
 }
 
+/** Runs every step that's due, and returns what failed: already recorded, so only for marking the run. */
 export async function handleScheduled(controller: ScheduledController, env: Env) {
   const now = controller.scheduledTime;
   const budget = budgetFor(env);
   const hour = new Date(now).getUTCHours();
+  const failures: unknown[] = [];
   // Recording a failure spends queries of the run's budget too, so the steps after it know what's left.
-  const run = (name: string, work: () => Promise<unknown>) => step(budget.env, name, work);
+  const run = (name: string, work: () => Promise<unknown>) => step(budget.env, { step: name, cron: controller.cron }, failures, work);
   if (controller.cron === RETRY_CRON) {
     await run("delivery retries", () => retryDueDeliveries(env, now, budget));
     // Then a first confirmation that a request stopped before sending: from the last hour, and once an hour
@@ -133,7 +137,7 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
     await run("digests", () => sendDueDigests(env, now, budget));
     // Each list owner's count of the day's sign-ups, from the digest hour on. Never to anyone on a list.
     await run("list summaries", () => sendListSummaries(env, now, budget));
-    if (hour === CLEANUP_HOUR_UTC) await run("cleanup", () => cleanup(env, now, budget));
+    if (hour === CLEANUP_HOUR_UTC) await run("cleanup", () => cleanup(env, now, budget, failures));
     if (hour === REPORTS_REMINDER_HOUR_UTC && budget.has(QUERIES_PER_REPORTS_REMINDER)) await run("reports reminder", () => alertReportsWaiting(budget.env, now));
     // Last: it's the least urgent, and whatever doesn't fit waits for the next hour.
     await run("spam summaries", () => sendSpamSummaries(env, now, budget));
@@ -145,4 +149,5 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
     await run("account limit warnings", () => sendAccountLimitWarnings(env, now, budget));
     await run("storage warnings", () => sendStorageWarnings(env, now, budget));
   }
+  return failures;
 }
