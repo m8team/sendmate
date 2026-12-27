@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getDb } from "../src/db/client";
 import { forms } from "../src/db/schema";
 import { newFormId } from "../src/lib/ids";
-import { inboxKey, ownDomain, ownedInbox, plusBase, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
+import { inboxKey, ownDomain, ownedInbox, plusBase, plusVariantsRange, reachesInboxOf, undeliverableDomain } from "../src/lib/email-address";
 
 describe("plus addressing", () => {
   it("strips the tag and lowercases", () => {
@@ -23,11 +23,10 @@ describe("plus addressing", () => {
     expect(reachesInboxOf("kim+x@gmail.co", "kim@gmail.com")).toBe(false);
   });
 
-  it("builds an escaped LIKE pattern, only for untagged addresses", () => {
-    expect(plusVariantsPattern("kim@gmail.com")).toBe("kim+%@gmail.com");
-    expect(plusVariantsPattern("k_m%!@x.com")).toBe("k!_m!%!!+%@x.com");
-    expect(plusVariantsPattern("kim+a@gmail.com")).toBeNull();
-    expect(plusVariantsPattern("nope")).toBeNull();
+  it("says where an address's +tags sort, only for untagged addresses", () => {
+    expect(plusVariantsRange("Kim@gmail.com")).toEqual(["kim+", "kim,"]);
+    expect(plusVariantsRange("kim+a@gmail.com")).toBeNull();
+    expect(plusVariantsRange("nope")).toBeNull();
   });
 });
 

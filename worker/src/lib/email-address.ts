@@ -60,13 +60,16 @@ export function reachesInboxOf(address: string, owner: string): boolean {
   return plusBase(o) === o && plusBase(a) === o;
 }
 
-/** Tagged variants of `email` as a LIKE pattern, `ESCAPE '!'`. Null for an address that's already tagged. */
-export function plusVariantsPattern(email: string): string | null {
+/**
+ * Where the tagged variants of `email` sort, from the first up to but not including the second ("," follows
+ * "+"). Other domains' `kim+…` sort there too, so the caller checks each. A range rather than LIKE, which D1
+ * refuses for a pattern over 50 bytes. Null for an address that's already tagged.
+ */
+export function plusVariantsRange(email: string): [string, string] | null {
   const lower = email.trim().toLowerCase();
   const at = lower.lastIndexOf("@");
   if (at <= 0 || plusBase(lower) !== lower) return null;
-  const escape = (s: string) => s.replace(/[!%_]/g, (c) => `!${c}`);
-  return `${escape(lower.slice(0, at))}+%${escape(lower.slice(at))}`;
+  return [`${lower.slice(0, at)}+`, `${lower.slice(0, at)},`];
 }
 
 /** Reserved for docs and testing (RFC 2606, 6761, 6762, 8375), so no mail can ever be delivered there. */

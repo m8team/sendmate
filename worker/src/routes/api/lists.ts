@@ -50,8 +50,8 @@ subscriberRoutes.get("/:listId/subscribers", async (c) => {
       and(
         eq(subscribers.listId, list.id),
         cursor ? lt(subscribers.position, cursor) : undefined,
-        // LIKE ignores case for ASCII, so "Ana" finds ana@… too.
-        q ? sql`${subscribers.email} LIKE ${`%${q.replace(/[\\%_]/g, "\\$&")}%`} ESCAPE '\\'` : undefined,
+        // Whatever its case, so "Ana" finds ana@… too. Not LIKE: D1 refuses a pattern over 50 bytes.
+        q ? sql`instr(lower(${subscribers.email}), lower(${q})) > 0` : undefined,
       ),
     )
     .orderBy(desc(subscribers.position))

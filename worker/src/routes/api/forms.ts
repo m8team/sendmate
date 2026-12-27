@@ -312,8 +312,8 @@ export function idFragment(q: string): string | null {
 function searchConditions(formId: string, opts: { filter: SubmissionFilter; q?: string }) {
   const conditions = [eq(submissions.formId, formId), filterCondition(opts.filter)];
   if (opts.q) {
-    const pattern = `%${opts.q.replace(/[\\%_]/g, "\\$&")}%`;
-    const matchesData = sql`${submissions.data} LIKE ${pattern} ESCAPE '\\'`;
+    // Not LIKE: D1 refuses a pattern over 50 bytes. lower() ignores case for ASCII, as LIKE did.
+    const matchesData = sql`instr(lower(${submissions.data}), lower(${opts.q})) > 0`;
     const fragment = idFragment(opts.q);
     conditions.push(fragment ? or(matchesData, like(submissions.id, `%${fragment}`)) : matchesData);
   }

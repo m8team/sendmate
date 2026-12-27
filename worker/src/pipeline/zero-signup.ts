@@ -1,7 +1,7 @@
 import { DECLINED_REASON, defaultFormName, type FormKind, type SubmissionMeta, type SubmissionStatus } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
-import { and, asc, count, eq, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
 import type { SessionUser } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type Db, type FormRow } from "../db/client";
@@ -15,7 +15,7 @@ import { findByToken, findTokenAddress, tokenExpired, VERIFICATION_TTL_MS } from
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
 import { captureError } from "../ops/errors";
 import { sha256Hex } from "../lib/crypto";
-import { inboxKey, ownDomain, ownedInbox, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
+import { inboxKey, ownDomain, ownedInbox, plusVariantsRange, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
 import { isLocalHost, parseHttpUrl } from "../lib/http";
 import { newFormId, newId } from "../lib/ids";
 import { decryptJson, encryptJson, randomToken } from "../lib/secrets";
@@ -1115,15 +1115,15 @@ async function unclaimedForms(db: Db, owned: string[]): Promise<FormRow[]> {
   // Every spelling of an inbox the user is sure to own, by the stored inbox key; and by address too, for
   // forms whose key isn't filled in.
   const matches = emails.flatMap((email) => {
-    const variants = plusVariantsPattern(email);
-    return [eq(forms.ownerEmail, email), ...(variants ? [sql`${forms.ownerEmail} LIKE ${variants} ESCAPE '!'`] : [])];
+    const tagged = plusVariantsRange(email);
+    return [eq(forms.ownerEmail, email), ...(tagged ? [and(gte(forms.ownerEmail, tagged[0]), lt(forms.ownerEmail, tagged[1]))] : [])];
   });
   const candidates = await db
     .select()
     .from(forms)
     .where(and(isNull(forms.userId), or(...matches, ...(inboxes.length ? [inArray(forms.ownerInbox, inboxes)] : []))))
     .all();
-  // The LIKE only narrows the query; this decides.
+  // The ranges only narrow the query; this decides.
   return candidates.filter((f) => f.ownerEmail && ownsAddress(proven, f.ownerEmail, f.ownerInbox));
 }
 

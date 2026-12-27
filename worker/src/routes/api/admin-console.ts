@@ -406,7 +406,6 @@ adminConsoleRoutes.post("/bulk/disable", async (c) => {
 /** How many recent submissions a forms search by site looks through. */
 const SITE_SEARCH_ROWS = 20_000;
 
-const likeEscape = (v: string) => v.replace(/[!%_]/g, (ch) => `!${ch}`);
 
 /** SQL: a list's newest sign-up (the highest place, through the list's position index); null for a form. */
 const LAST_SIGN_UP = `(CASE WHEN f.kind = 'list' THEN (SELECT p.created_at FROM subscribers p WHERE p.list_id = f.id ORDER BY p.position DESC LIMIT 1) END)`;
@@ -427,9 +426,9 @@ function addSearch(where: string[], params: unknown[], q: string, now: number, k
     params.push(q);
     return;
   }
-  const like = `%${likeEscape(q)}%`;
-  const parts = ["lower(coalesce(u.email, f.owner_email)) LIKE ? ESCAPE '!'", "lower(f.name) LIKE ? ESCAPE '!'", "lower(f.allowed_origins) LIKE ? ESCAPE '!'"];
-  params.push(like, like, like);
+  // Not LIKE: D1 refuses a pattern over 50 bytes, and an address can be longer.
+  const parts = ["instr(lower(coalesce(u.email, f.owner_email)), ?) > 0", "instr(lower(f.name), ?) > 0", "instr(lower(f.allowed_origins), ?) > 0"];
+  params.push(q, q, q);
   // An address also finds every other spelling of its inbox (+tags, Gmail dots).
   if (q.indexOf("@") > 0) {
     parts.push("f.owner_inbox = ?");
@@ -773,9 +772,8 @@ adminConsoleRoutes.get("/users", async (c) => {
   const where: string[] = [];
   const params: unknown[] = [];
   if (q) {
-    const like = `%${likeEscape(q)}%`;
-    where.push("(u.id = ? OR lower(u.email) LIKE ? ESCAPE '!' OR lower(u.name) LIKE ? ESCAPE '!')");
-    params.push(raw, like, like);
+    where.push("(u.id = ? OR instr(lower(u.email), ?) > 0 OR instr(lower(u.name), ?) > 0)");
+    params.push(raw, q, q);
   }
   if (cursor) {
     const [at, id] = cursor.split(".");
