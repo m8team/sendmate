@@ -1,3 +1,4 @@
+import type { SpamReason } from "@sendm8/shared";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb, type FormRow, type SubmissionRow } from "../db/client";
@@ -266,7 +267,7 @@ export async function applyAiSpamCheck(
     .set({
       ...(spam && { status: "spam", retryAt: null }),
       spamScore: Math.max(submission.spamScore, score / 100),
-      meta: { ...submission.meta, spamReasons: [...submission.meta.spamReasons, `ai:${score}`] },
+      meta: { ...submission.meta, spamReasons: [...submission.meta.spamReasons, `ai:${score}` satisfies SpamReason] },
     })
     .where(eq(submissions.id, submission.id));
   return spam;

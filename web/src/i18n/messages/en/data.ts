@@ -25,6 +25,16 @@ export const data = {
     botSender: 'Sent from an address our bot check caught on another form',
     sameText: 'The same text opened several new forms within minutes',
     formFlagged: 'The form is flagged for review',
+    marketplacePhish: 'Reads like a marketplace scam: “your item sold”, with a link to get paid',
+    leadgenSender: 'Sent from a domain used for lead-generation pitches',
+    placeholderPhone: 'Has a fake phone number that a known spam bot fills in',
+    generatedCompany: 'The company name looks made up by a bot',
+    botLead: 'Filled in with the made-up details a known form bot uses',
+    /** One hint of that bot, not enough to call it spam. */
+    botCompany: 'Gives a big brand as the company, as a known form bot does',
+    botName: 'First and last name run together, as a known form bot writes them',
+    /** A code this page has no wording for, such as one from a newer Worker. */
+    other: 'Flagged by one of our automatic checks',
   },
   /** Why a delivery didn't happen. Lower case: it follows "Not sent: " or similar in the delivery list. */
   deliveryError: {

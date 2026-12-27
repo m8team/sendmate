@@ -1,6 +1,6 @@
 /** Maps API DTOs to the view models in types.ts, and view drafts back to API payloads. */
-import type { ChannelDto, DailyStat, Delivery as DeliveryDto, EmailAddressDto, FieldValue, FormDto, SubmissionDto, SubscriberDto } from '@sendm8/shared';
-import { intlLocale, t } from '../../i18n';
+import type { ChannelDto, DailyStat, Delivery as DeliveryDto, EmailAddressDto, FieldValue, FormDto, SpamReasonCode, SubmissionDto, SubscriberDto } from '@sendm8/shared';
+import { intlLocale, t, type AppMessages } from '../../i18n';
 import type { UpdateFormInput } from './endpoints';
 import type { ChallengeMode, Channel, Delivery, DeliveryState, Form, NotifyMode, Submission, Subscriber, TurnstileMode } from './types';
 
@@ -59,11 +59,10 @@ export function referrerLabel(ref: string | null | undefined): string | null {
   }
 }
 
-/** The API reports spam reasons as short codes, e.g. `links:3`, `ai:97`. Unknown ones pass through. */
-export function spamReasonLabel(reason: string) {
-  const [code, arg] = reason.split(':', 2) as [string, string | undefined];
+/** The API reports spam reasons as short codes, e.g. `links:3`, `ai:97` (SPAM_REASON_CODES in packages/shared). */
+export function spamReasonLabel(reason: string, r: AppMessages['data']['spamReason'] = t.data.spamReason) {
+  const [code, arg] = reason.split(':', 2) as [SpamReasonCode, string | undefined];
   const n = Number(arg);
-  const r = t.data.spamReason;
   switch (code) {
     case 'ai':
       return Number.isFinite(n) && arg ? r.aiSure({ pct: Math.min(100, n) }) : r.ai;
@@ -95,8 +94,20 @@ export function spamReasonLabel(reason: string) {
       return r.sameText;
     case 'form_flagged':
       return r.formFlagged;
+    case 'marketplace_phish':
+      return r.marketplacePhish;
+    case 'leadgen_sender':
+      return r.leadgenSender;
+    case 'placeholder_phone':
+      return r.placeholderPhone;
+    case 'generated_company':
+      return r.generatedCompany;
+    case 'bot_lead':
+      return r.botLead;
+    case 'bot_sign':
+      return arg === 'name' ? r.botName : r.botCompany;
     default:
-      return reason;
+      return r.other;
   }
 }
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ChannelDto, FormDto, SubmissionDto } from '@sendm8/shared';
+import { SPAM_REASON_CODES, type ChannelDto, type FormDto, type SubmissionDto } from '@sendm8/shared';
+import { LOCALES } from '@sendm8/shared/i18n';
+import { t, type AppMessages } from '../../../i18n';
 import {
   buildFormPatch,
   challengeFor,
@@ -116,7 +118,6 @@ describe('formatters', () => {
   it('spamReasonLabel explains AI scores', () => {
     expect(spamReasonLabel('ai:97')).toBe('AI double-check: 97% sure it’s spam');
     expect(spamReasonLabel('ai')).toBe('AI double-check thought it looked like spam');
-    expect(spamReasonLabel('Honeypot filled')).toBe('Honeypot filled');
     expect(spamReasonLabel('disposable_email:mailinator.com')).toBe('Sent from a throwaway email provider (mailinator.com)');
     expect(spamReasonLabel('gibberish')).toBe('The message reads like keyboard mash');
     expect(spamReasonLabel('no_browser')).toBe('Posted by a script: no browser and no page it came from');
@@ -137,6 +138,28 @@ describe('formatters', () => {
     expect(spamReasonLabel('bot_sender')).toMatch(/another form/);
     expect(spamReasonLabel('same_text')).toMatch(/same text/);
     expect(spamReasonLabel('form_flagged')).toMatch(/flagged/);
+    expect(spamReasonLabel('bot_lead:company+name')).toMatch(/known form bot/);
+    expect(spamReasonLabel('bot_sign:company')).toMatch(/big brand/);
+    expect(spamReasonLabel('bot_sign:name')).toMatch(/run together/);
+  });
+
+  // The Worker's reasons are typed by SPAM_REASON_CODES, so one that isn't listed there doesn't compile.
+  it('spamReasonLabel words every reason the Worker gives, in every language', () => {
+    const catalogues = import.meta.glob<{ messages: AppMessages }>('../../../i18n/messages/*/index.ts', { eager: true });
+    for (const locale of LOCALES) {
+      const catalogue = locale === 'en' ? t : catalogues[`../../../i18n/messages/${locale}/index.ts`]!.messages;
+      const words = catalogue.data.spamReason;
+      for (const code of SPAM_REASON_CODES) {
+        const label = spamReasonLabel(code, words);
+        expect(label, `${locale}: ${code}`).toBeTruthy();
+        expect(label, `${locale}: ${code}`).not.toBe(words.other);
+        if (locale !== 'en') expect(label, `${locale}: ${code} is still in English`).not.toBe(spamReasonLabel(code));
+      }
+    }
+  });
+
+  it('spamReasonLabel never shows a raw code', () => {
+    expect(spamReasonLabel('brand_new_check:3')).toBe('Flagged by one of our automatic checks');
   });
 
   it('clipText flattens and shortens long destination errors', () => {

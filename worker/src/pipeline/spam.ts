@@ -1,5 +1,5 @@
 import { DISPOSABLE_LIST } from "./disposable-domains";
-import type { FormSettings, SubmissionStatus } from "@sendm8/shared";
+import type { FormSettings, SpamReason, SubmissionStatus } from "@sendm8/shared";
 import type { ParsedSubmission } from "./parse";
 import { CARD_DETAILS, cardDetails } from "./card-details";
 import { PHISHING_LURE, phishingLure } from "./phishing-lure";
@@ -7,7 +7,7 @@ import { PHISHING_LURE, phishingLure } from "./phishing-lure";
 export interface SpamVerdict {
   status: SubmissionStatus;
   score: number;
-  reasons: string[];
+  reasons: SpamReason[];
   /**
    * Honeypot hits are near-certain bots: pretend success and don't store them,
    * so they never cost a D1 write.
@@ -365,7 +365,7 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
   // 3. Heuristics. Deliberately conservative: spam is stored and reviewable, false positives are not lost.
   const values = Object.values(fields).flat();
   const text = values.join("\n");
-  const reasons: string[] = [];
+  const reasons: SpamReason[] = [];
   let score = 0;
 
   const urlCount = text.match(URL_PATTERN)?.length ?? 0;
