@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { defaultFormName } from '@sendm8/shared';
 import Icon from '../../ui/Icon.vue';
 import EmailBudget from './EmailBudget.vue';
 import { hasReplyToField, subjectSnippet } from './settingsHelpers';
@@ -7,11 +8,13 @@ import { useFormSettings } from './useFormSettings';
 import { intlLocale, t } from '../../../i18n';
 import { escapeHtml } from './settingsHelpers';
 
-const { draft, savedName, fieldNames, chans, budget, selectTab } = useFormSettings();
+const { draft, savedName, fieldNames, chans, budget, selectTab, zeroSignupAddress } = useFormSettings();
 const { digestAt } = budget;
 
 const hasReplyField = computed(() => hasReplyToField(fieldNames.value));
 const emailChannels = computed(() => chans.filter((c) => c.type === 'email'));
+// Still named after its address: notifications go by the website instead (worker/src/pipeline/message-site.ts).
+const unnamed = computed(() => zeroSignupAddress.value !== null && savedName.value === defaultFormName(zeroSignupAddress.value));
 const snippet = computed(() => subjectSnippet(savedName.value));
 const emailTo = computed(() => new Intl.ListFormat(intlLocale, { type: 'unit' }).format(emailChannels.value.map((c) => c.label)));
 </script>
@@ -87,7 +90,7 @@ const emailTo = computed(() => new Intl.ListFormat(intlLocale, { type: 'unit' })
     <div class="row">
       <div class="row-text">
         <p class="row-title">{{ t.settings.notifications.subjectTitle }}</p>
-        <p class="row-desc" v-html="t.settings.notifications.subjectDesc({ name: escapeHtml(savedName) })"></p>
+        <p class="row-desc" v-html="unnamed ? t.settings.notifications.subjectDescUnnamed : t.settings.notifications.subjectDesc({ name: escapeHtml(savedName) })"></p>
       </div>
       <div class="row-control">
         <div class="codeblock codeblock-compact">

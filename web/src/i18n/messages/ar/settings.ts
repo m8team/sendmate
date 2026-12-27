@@ -97,6 +97,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: 'يستخدم حقل <code>email</code> لديك.',
     noEmailField: 'لا حقل للبريد',
     subjectTitle: 'سطر الموضوع',
+    subjectDescUnnamed: 'الافتراضي: «رسالة جديدة من نموذج yoursite.com»، مع الموقع الذي جاءت منه كل رسالة. اختر موضوعك عبر حقل مخفي باسم <code>_subject</code>.',
     subjectDesc: (v: { name: string }) => `الافتراضي: «رسالة جديدة: ${v.name}». اختر موضوعك عبر حقل مخفي باسم <code>_subject</code>.`,
     snippetCopied: 'تم نسخ المقتطف',
   },

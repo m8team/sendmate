@@ -93,6 +93,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: 'נעשה שימוש בשדה <code>email</code> שלך.',
     noEmailField: 'אין שדה מייל',
     subjectTitle: 'שורת הנושא',
+    subjectDescUnnamed: 'ברירת מחדל: "הודעה חדשה מהטופס באתר yoursite.com", עם האתר שממנו הגיעה כל הודעה. אפשר לקבוע נושא משלך עם שדה נסתר בשם <code>_subject</code>.',
     subjectDesc: (v: { name: string }) =>
       `ברירת מחדל: "הודעה חדשה: ${v.name}". אפשר לקבוע נושא משלך עם שדה נסתר בשם <code>_subject</code>.`,
     snippetCopied: 'קטע הקוד הועתק',

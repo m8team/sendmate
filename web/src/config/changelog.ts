@@ -24,6 +24,17 @@ export interface ChangelogEntry {
 // Newest first. Entries sharing a date are ordered newest-first within that day too.
 export const changelog: ChangelogEntry[] = [
   {
+    slug: 'clearer-notification-emails',
+    date: '2026-12-27',
+    title: 'Notification emails say which website wrote to you',
+    tags: ['Feature'],
+    summary: 'A form you haven’t named now emails you as “New message from the yoursite.com form” instead of using your own address, and the email says when a reply goes to the visitor.',
+    body: [
+      'A form set up with just an email address was called “Form for you@example.com”, and that was the subject of every message from it. The subject and heading now name the website the message came from, or say “New message from your form” when the browser didn’t report one. Forms you’ve named keep their name, and a <code>_subject</code> field still sets the subject.',
+      'When the visitor left an email address, a line under the message says to reply to the email to answer them. Without an account, signing in is now a small link instead of the main button, since the whole message is already in the email. Each email also carries its own reference, so Gmail is less likely to group different visitors with the same subject into one conversation. Discord, Slack and Telegram titles name the website too, for forms you haven’t named; webhook payloads haven’t changed.',
+    ],
+  },
+  {
     slug: 'lists-docs',
     date: '2026-12-20',
     title: 'Sign-up lists get their own docs, page and setup file',

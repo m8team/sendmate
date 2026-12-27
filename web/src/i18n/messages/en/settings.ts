@@ -132,6 +132,8 @@ export const settings = {
     noEmailField: 'No email field',
     subjectTitle: 'Subject line',
     /** HTML. `name` is the form's name, already formatted. The quoted part is the default email subject. */
+    /** For a form that still has the name it was given. */
+    subjectDescUnnamed: 'Default: “New message from the yoursite.com form”, naming the website each message came from. Set your own with a hidden <code>_subject</code> field.',
     subjectDesc: (v: { name: string }) => `Default: “New submission: ${v.name}”. Set your own with a hidden <code>_subject</code> field.`,
     snippetCopied: 'Snippet copied',
   },

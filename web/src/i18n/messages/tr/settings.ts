@@ -94,6 +94,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: '<code>email</code> alanınız kullanılıyor.',
     noEmailField: 'E-posta alanı yok',
     subjectTitle: 'Konu satırı',
+    subjectDescUnnamed: 'Varsayılan: “yoursite.com sitesindeki formdan yeni mesaj”; her mesajın geldiği site yazılır. Gizli bir <code>_subject</code> alanıyla kendi konunuzu belirleyin.',
     subjectDesc: (v: { name: string }) =>
       `Varsayılan: “Yeni gönderim: ${v.name}”. Gizli bir <code>_subject</code> alanıyla kendi konunuzu belirleyin.`,
     snippetCopied: 'Kod parçası kopyalandı',

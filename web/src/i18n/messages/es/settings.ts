@@ -94,6 +94,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: 'Se usa tu campo <code>email</code>.',
     noEmailField: 'Sin campo de correo',
     subjectTitle: 'Asunto',
+    subjectDescUnnamed: 'Por defecto: «Nuevo mensaje del formulario de yoursite.com», con el sitio web del que llegó cada mensaje. Pon el tuyo con un campo oculto <code>_subject</code>.',
     subjectDesc: (v: { name: string }) =>
       `Por defecto: «Nuevo envío: ${v.name}». Pon el tuyo con un campo oculto <code>_subject</code>.`,
     snippetCopied: 'Fragmento copiado',

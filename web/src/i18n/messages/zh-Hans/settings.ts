@@ -92,6 +92,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: '正在使用您的 <code>email</code> 字段。',
     noEmailField: '无邮箱字段',
     subjectTitle: '邮件主题',
+    subjectDescUnnamed: '默认：“yoursite.com 的表单收到新留言”，显示每条留言来自的网站。可用隐藏的 <code>_subject</code> 字段自定义。',
     subjectDesc: (v: { name: string }) => `默认：“新提交：${v.name}”。可用隐藏的 <code>_subject</code> 字段自定义。`,
     snippetCopied: '代码片段已复制',
   },

@@ -93,6 +93,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: 'Usa il tuo campo <code>email</code>.',
     noEmailField: 'Nessun campo email',
     subjectTitle: 'Oggetto',
+    subjectDescUnnamed: 'Predefinito: «Nuovo messaggio dal modulo di yoursite.com», con il sito da cui arriva ogni messaggio. Impostane uno tuo con un campo nascosto <code>_subject</code>.',
     subjectDesc: (v: { name: string }) =>
       `Predefinito: «Nuovo messaggio: ${v.name}». Impostane uno tuo con un campo nascosto <code>_subject</code>.`,
     snippetCopied: 'Snippet copiato',

@@ -92,6 +92,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: '<code>email</code> 項目を使用しています。',
     noEmailField: 'メール項目なし',
     subjectTitle: '件名',
+    subjectDescUnnamed: '既定：「yoursite.comのフォームに新しいメッセージが届きました」。サイト名は各メッセージの送信元になります。隠しフィールド <code>_subject</code> で独自の件名を設定できます。',
     subjectDesc: (v: { name: string }) => `既定：「新しいフォーム送信：${v.name}」。隠しフィールド <code>_subject</code> で独自の件名を設定できます。`,
     snippetCopied: 'スニペットをコピーしました',
   },

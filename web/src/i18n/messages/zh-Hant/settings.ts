@@ -92,6 +92,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: '正在使用您的 <code>email</code> 欄位。',
     noEmailField: '沒有 email 欄位',
     subjectTitle: '郵件主旨',
+    subjectDescUnnamed: '預設為「yoursite.com 的表單收到新訊息」，顯示每則訊息來自的網站。可用隱藏的 <code>_subject</code> 欄位自訂。',
     subjectDesc: (v: { name: string }) => `預設為「新的表單回覆：${v.name}」。可用隱藏的 <code>_subject</code> 欄位自訂。`,
     snippetCopied: '已複製程式碼片段',
   },

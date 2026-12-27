@@ -93,6 +93,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: 'Verwendet Ihr Feld <code>email</code>.',
     noEmailField: 'Kein E-Mail-Feld',
     subjectTitle: 'Betreffzeile',
+    subjectDescUnnamed: 'Standard: „Neue Nachricht über das Formular auf yoursite.com“, mit der Website, von der die Nachricht kam. Mit einem versteckten Feld <code>_subject</code> legen Sie Ihren eigenen fest.',
     subjectDesc: (v: { name: string }) =>
       `Standard: „Neue Einsendung: ${v.name}“. Mit einem versteckten Feld <code>_subject</code> legen Sie Ihren eigenen fest.`,
     snippetCopied: 'Snippet kopiert',

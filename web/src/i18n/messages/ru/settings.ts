@@ -98,6 +98,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: 'Используется ваше поле <code>email</code>.',
     noEmailField: 'Нет поля email',
     subjectTitle: 'Тема письма',
+    subjectDescUnnamed: 'По умолчанию: «Новое сообщение из формы на сайте yoursite.com», с сайтом, откуда пришло сообщение. Свою тему можно задать скрытым полем <code>_subject</code>.',
     subjectDesc: (v: { name: string }) => `По умолчанию: «Новая заявка: ${v.name}». Свою тему можно задать скрытым полем <code>_subject</code>.`,
     snippetCopied: 'Код скопирован',
   },

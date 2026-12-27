@@ -94,6 +94,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: 'Utilise votre champ <code>email</code>.',
     noEmailField: 'Aucun champ e-mail',
     subjectTitle: 'Objet',
+    subjectDescUnnamed: 'Par défaut : « Nouveau message du formulaire de yoursite.com », avec le site d’où vient chaque message. Choisissez le vôtre avec un champ caché <code>_subject</code>.',
     subjectDesc: (v: { name: string }) =>
       `Par défaut : « Nouveau message : ${v.name} ». Choisissez le vôtre avec un champ caché <code>_subject</code>.`,
     snippetCopied: 'Extrait de code copié',

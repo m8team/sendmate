@@ -92,6 +92,7 @@ export const settings: AppMessages['settings'] = {
     replyUsing: '<code>email</code> 항목을 사용 중이에요.',
     noEmailField: '이메일 항목 없음',
     subjectTitle: '메일 제목',
+    subjectDescUnnamed: '기본값: “yoursite.com 폼에 새 메시지가 왔어요”. 메시지마다 보낸 사이트가 표시돼요. 숨겨진 <code>_subject</code> 항목으로 직접 정할 수 있어요.',
     subjectDesc: (v: { name: string }) => `기본값: “새 폼 제출: ${v.name}”. 숨겨진 <code>_subject</code> 항목으로 직접 정할 수 있어요.`,
     snippetCopied: '코드 조각을 복사했어요',
   },
