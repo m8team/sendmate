@@ -1,17 +1,19 @@
 import { DECLINED_REASON, type FormKind, type SubmissionMeta, type SubmissionStatus } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
-import { and, asc, count, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
 import type { SessionUser } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type Db, type FormRow } from "../db/client";
 import { channels, emailAddresses, forms, submissions, subscribers } from "../db/schema";
-import { claimConfirmationEmail, claimCount, claimCounter, confirmationEmailBlocked, release } from "../email/budget";
+import { claimConfirmationEmail, claimCount, claimCounter, confirmationEmailBlocked, release, releaseConfirmationEmail } from "../email/budget";
 import { isSuppressed } from "../email/suppression";
-import { sendSystemEmail } from "../email/sender";
+import type { SendResult } from "../email/resend";
+import { sendSystemEmail, type OutgoingEmail } from "../email/sender";
 import { zeroSignupConfirmEmail, zeroSignupListConfirmEmail, zeroSignupListReminderEmail, zeroSignupReminderEmail } from "../email/templates";
 import { findByToken, findTokenAddress, tokenExpired, VERIFICATION_TTL_MS } from "../email/verification";
 import { deleteSubmissionFiles, submissionsWithFiles } from "../files/storage";
+import { captureError } from "../ops/errors";
 import { sha256Hex } from "../lib/crypto";
 import { inboxKey, ownDomain, ownedInbox, plusVariantsPattern, reachesInboxOf, undeliverableDomain } from "../lib/email-address";
 import { isLocalHost, parseHttpUrl } from "../lib/http";
@@ -142,12 +144,14 @@ const nextUtcDay = (now: number) => Math.floor(now / 86_400_000 + 1) * 86_400_00
 export async function pendingConfirmationNote(env: Env, form: FormRow, now = Date.now(), opts: { test?: boolean } = {}): Promise<string | null> {
   if (form.status !== "pending_confirmation" || !form.ownerEmail) return null;
   const confirmation = await env.DB.prepare(
-    `SELECT a.token_sent_at AS sentAt, ${CONFIRMATION_BOUNCED} AS bounced
+    `SELECT a.token_sent_at AS sentAt, ${CONFIRMATION_BOUNCED} AS bounced,
+            (SELECT emails FROM usage_daily WHERE scope = '${REFUSED_SCOPE}' AND scope_id = f.id AND day = ?2) AS refused,
+            EXISTS (SELECT 1 FROM usage_daily WHERE scope = '${SWEEP_SCOPE}' AND scope_id = f.id AND day = ?3) AS triedToday
      FROM forms f JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
      WHERE f.id = ?1`,
   )
-    .bind(form.id)
-    .first<{ sentAt: number | null; bounced: number }>();
+    .bind(form.id, dayKey(form.createdAt), dayKey(now))
+    .first<{ sentAt: number | null; bounced: number; refused: number | null; triedToday: number }>();
   const to = maskEmail(form.ownerEmail);
   // A list delivers nothing: confirming it is what makes it live (its public count, the owner's daily summary).
   const list = form.kind === "list";
@@ -162,6 +166,14 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
   const starts = `${stored} ${then} once the owner confirms`;
   const sentAt = confirmation?.sentAt ?? null;
   if (sentAt === null || sentAt < now - CONFIRM_COOLDOWN_MS) {
+    // Refused by Resend: this post sends nothing (sendOwnerConfirmation), so don't say a link is on its way.
+    const refused = confirmation?.refused ?? 0;
+    if (refused > 0 && refused < MAX_REFUSALS) {
+      return `${starts}. The confirmation email to ${to} hasn't gone yet: our email provider isn't taking it right now. We'll keep trying, so there's no need to post again.`;
+    }
+    if (refused >= MAX_REFUSALS && confirmation?.triedToday) {
+      return `${starts}, but we couldn't send the confirmation email to ${to}. Post again after ${utcMoment(nextUtcDay(now))} to try once more.`;
+    }
     // Due another link, unless today's confirmation emails are used up: then say none went.
     const blocked = await confirmationEmailBlocked(env.DB, getLimits(env), formInbox(form)!, now);
     if (blocked === "inbox") {
@@ -267,8 +279,12 @@ const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 /** Older than this and the owner has clearly moved on; a reminder would just be noise. */
 export const REMIND_WITHIN_MS = 30 * 24 * 60 * 60 * 1000;
 const REMINDERS_PER_RUN = 5;
-/** Queries one reminder can spend: reserve, email budget (2 claims, and a release if the second fails), putting the reservation back, and the send's own bookkeeping. */
-const QUERIES_PER_REMINDER = 7;
+/**
+ * Queries one reminder can spend: the reservation, the email budget (2), the send's own suppression check, and
+ * when Resend refuses it, undoing it (4). A last refusal's error (5) and a rejected key's alert (2) are two
+ * more than the budget's safety margin.
+ */
+const QUERIES_PER_REMINDER = 10;
 
 interface ReminderRow {
   id: string;
@@ -405,13 +421,16 @@ async function sendReminder(env: Env, budget: QueryBudget, row: ReminderRow, kin
     locale: isLocale(row.locale) ? row.locale : undefined,
     languageUrl: await languageUrl(env, row.email),
   };
-  const result = await sendSystemEmail(env, {
+  const result = await sendConfirmationEmail(env, {
     // The owner address on the form's or list's own row: never anyone on a list.
     to: [row.email],
     ...(kind === "list" ? zeroSignupListReminderEmail({ ...values, cap: getLimits(env).subscribersPerUnconfirmedList }) : zeroSignupReminderEmail(values)),
     headers: await unsubscribeHeaders(env, "confirmation", row.id),
-    idempotencyKey: `remind:${row.id}`,
+    // The link differs each time, and Resend refuses a key it has seen with another body.
+    idempotencyKey: `remind:${tokenHash}`,
   });
+  // Refused: due again at the next hourly run, as often as a confirmation is tried and no more.
+  await settleConfirmation(env, result, { address: row, tokenHash, inbox: row.inbox ?? inboxKey(row.email), id: row.id, openedAt: row.sentAt, reminder: true }, now);
   return result.ok ? "sent" : "skipped";
 }
 
@@ -422,14 +441,24 @@ export const SWEEP_RECENT_MS = 60 * 60_000;
 /** The minute of each hour the sweep looks back over the whole month: away from :00, when the hourly job runs. */
 export const SWEEP_WIDE_MINUTE = 30;
 const SWEEPS_PER_RUN = 3;
-/** usage_daily scope of the sweep's one try per endpoint per day. */
+/** usage_daily scope of the sweep's one try per endpoint per day (per hour while Resend refuses it). */
 export const SWEEP_SCOPE = "confirm_sweep";
 /**
- * Queries one try can spend: its daily count, the first message or sign-up, and sendOwnerConfirmation (the
- * address, the endpoints waiting, suppression, "Not me", the reservation, the email budget with a release,
- * putting the reservation back, the waiting count and the send's own suppression check).
+ * usage_daily scope of an endpoint's confirmation emails that Resend refused, in one row: scope id the
+ * endpoint (or the address, for its reminder), day the one it opened. It's there only while one is owed.
  */
-const QUERIES_PER_SWEEP = 15;
+export const REFUSED_SCOPE = "confirm_refused";
+/** Refused this often, a confirmation is tried once a UTC day instead of once an hour. */
+const HOURLY_REFUSALS = 12;
+/** Refused this often, it's given up: half a day of hourly tries, then about five daily ones. */
+export const MAX_REFUSALS = 18;
+/**
+ * Queries one try can spend: its count, the first message or sign-up, and sendOwnerConfirmation (the address,
+ * the endpoints waiting, suppression, "Not me", the reservation, the email budget (2), the waiting count and
+ * the send's own suppression check), then undoing it when Resend refuses (4). A last refusal's error (5) and
+ * a rejected key's alert (2) are two more than the budget's safety margin.
+ */
+const QUERIES_PER_SWEEP = 17;
 
 /**
  * The first confirmation for a no-account form or list whose request stopped before sending it. The request
@@ -451,6 +480,11 @@ const QUERIES_PER_SWEEP = 15;
  * sends nothing (a suppressed address, "Not me", our own domain, or today's email budgets used up) is tried
  * again the next day, when the budgets are new, and after REMIND_WITHIN_MS no more: never every minute.
  *
+ * It also sends again what Resend refused in passing (a 429 or 5xx, counted under REFUSED_SCOPE), whatever
+ * asked for it and however old the endpoint, so the checks above on what it holds and its inbox don't apply.
+ * That's tried within a minute or so, then once per UTC hour, then once per UTC day from HOURLY_REFUSALS on
+ * (a used-up Resend quota can take days to come back), and never past MAX_REFUSALS.
+ *
  * `lookBack` is how far back to look: the minute job looks at the last hour, a small range on
  * forms_created_idx, and once an hour at the whole month. Returns how many confirmations went.
  */
@@ -467,7 +501,7 @@ export async function sendMissedConfirmations(
   const { results } = await env.DB.prepare(
     // CROSS JOIN keeps forms as the outer loop and the unary + keeps it off forms_user_idx, so the query reads
     // the range of forms_created_idx: without table statistics SQLite would rather read every no-account form.
-    `SELECT f.id FROM forms f
+    `SELECT f.id, f.created_at AS createdAt, NULL AS refused FROM forms f
      CROSS JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
      WHERE f.created_at BETWEEN ?1 AND ?2
        AND +f.user_id IS NULL AND f.status = 'pending_confirmation'
@@ -478,11 +512,21 @@ export async function sendMissedConfirmations(
        -- More than the inbox may have waiting: the OFFSET stops the count one row past the limit.
        AND NOT EXISTS (SELECT 1 FROM forms w WHERE w.owner_inbox = f.owner_inbox AND w.user_id IS NULL
                          AND w.status = 'pending_confirmation' AND w.created_at >= ?4 LIMIT 1 OFFSET ?5)
-     ORDER BY f.created_at
+       AND NOT EXISTS (SELECT 1 FROM usage_daily x WHERE x.scope = '${REFUSED_SCOPE}' AND x.scope_id = f.id)
+     UNION ALL
+     SELECT f.id, f.created_at, r.emails FROM usage_daily r
+     CROSS JOIN forms f ON f.id = r.scope_id
+     CROSS JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
+     WHERE r.scope = '${REFUSED_SCOPE}' AND r.emails < ${MAX_REFUSALS}
+       AND +f.user_id IS NULL AND f.status = 'pending_confirmation'
+       AND (a.token_sent_at IS NULL OR a.token_sent_at < ?8)
+       AND NOT EXISTS (SELECT 1 FROM usage_daily u WHERE u.scope = '${SWEEP_SCOPE}' AND u.scope_id = f.id
+                         AND u.day = CASE WHEN r.emails < ${HOURLY_REFUSALS} THEN ?7 ELSE ?3 END)
+     ORDER BY createdAt
      LIMIT ?6`,
   )
-    .bind(since, now - SWEEP_WAIT_MS, dayKey(now), now - REMIND_WITHIN_MS, limits.unconfirmedFormsPerInbox, SWEEPS_PER_RUN)
-    .all<{ id: string }>();
+    .bind(since, now - SWEEP_WAIT_MS, dayKey(now), now - REMIND_WITHIN_MS, limits.unconfirmedFormsPerInbox, SWEEPS_PER_RUN, hourKey(now), now - CONFIRM_COOLDOWN_MS)
+    .all<{ id: string; refused: number | null }>();
   if (results.length === 0) return 0;
 
   const rows = await getDb(env)
@@ -491,13 +535,15 @@ export async function sendMissedConfirmations(
     .where(and(inArray(forms.id, results.map((r) => r.id)), eq(forms.status, "pending_confirmation")))
     .orderBy(asc(forms.createdAt))
     .all();
+  const refusals = new Map(results.map((r) => [r.id, r.refused]));
   let sent = 0;
   for (const form of rows) {
     if (!budget.has(QUERIES_PER_SWEEP)) break;
     // Counted before trying, so a run that overlaps this one can't try it too.
-    if (!(await claimCounter(env.DB, SWEEP_SCOPE, form.id, dayKey(now), 1))) continue;
+    const period = (refusals.get(form.id) ?? HOURLY_REFUSALS) < HOURLY_REFUSALS ? hourKey(now) : dayKey(now);
+    if (!(await claimCounter(env.DB, SWEEP_SCOPE, form.id, period, 1))) continue;
     // Worded from the first message or sign-up, as a fresh link for an expired one is.
-    if (await resendConfirmation(env, form, now)) sent++;
+    if (await resendConfirmation(env, form, now, { sweep: true })) sent++;
   }
   return sent;
 }
@@ -587,8 +633,11 @@ export const fromScript = (origin: SubmissionOrigin | null) => !fromBrowser(orig
  * An address has one form and one list (`/f/you@…` and `/l/you@…`), and each is confirmed on its own: an
  * owner who confirmed their form is asked again when a list opens under the same address, and the other
  * way round. Whoever opened the second one may not be the owner, so it waits like any new endpoint.
+ *
+ * Once Resend has refused one, only the sweep (`sweep`) sends it again, at its own pace, so a busy form can't
+ * ask Resend on every post while it's down. After the sweep gives up, a post may try once per UTC day.
  */
-export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: SubmissionOrigin | null, now = Date.now()): Promise<boolean> {
+export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: SubmissionOrigin | null, now = Date.now(), opts: { sweep?: boolean } = {}): Promise<boolean> {
   const db = getDb(env);
   // Never email our own domain on a submitter's say-so (endpoints made before that was refused still exist).
   if (ownDomain(form.ownerEmail, env.APP_URL)) return false;
@@ -605,11 +654,14 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
 
   const token = randomToken();
   const tokenHash = await sha256Hex(token);
+  // What Resend refused is the sweep's to send, until it's given up and today's try isn't used.
+  const sweepsTurn = sql`EXISTS (SELECT 1 FROM usage_daily r WHERE r.scope = ${REFUSED_SCOPE} AND r.scope_id = ${form.id}
+    AND (r.emails < ${MAX_REFUSALS} OR EXISTS (SELECT 1 FROM usage_daily u WHERE u.scope = ${SWEEP_SCOPE} AND u.scope_id = ${form.id} AND u.day = ${dayKey(now)})))`;
   // Conditional update: concurrent submissions can't both send a confirmation.
   const reserved = await db
     .update(emailAddresses)
     .set({ tokenHash, tokenSentAt: now })
-    .where(and(eq(emailAddresses.id, address.id), or(isNull(emailAddresses.tokenSentAt), lt(emailAddresses.tokenSentAt, now - CONFIRM_COOLDOWN_MS))))
+    .where(and(eq(emailAddresses.id, address.id), or(isNull(emailAddresses.tokenSentAt), lt(emailAddresses.tokenSentAt, now - CONFIRM_COOLDOWN_MS)), opts.sweep ? undefined : not(sweepsTurn)))
     .returning({ id: emailAddresses.id })
     .get();
   if (!reserved) return false;
@@ -647,13 +699,79 @@ export async function sendOwnerConfirmation(env: Env, form: FormRow, origin: Sub
     locale: form.settings.locale,
     languageUrl: await languageUrl(env, address.email),
   });
-  const result = await sendSystemEmail(env, {
+  const result = await sendConfirmationEmail(env, {
     to: [address.email],
     ...email,
     headers: await unsubscribeHeaders(env, "confirmation", address.id),
     idempotencyKey: `confirm:${tokenHash}`,
   });
+  await settleConfirmation(env, result, { address: { ...address, sentAt: address.tokenSentAt }, tokenHash, inbox: inbox ?? inboxKey(address.email), id: form.id, openedAt: form.createdAt }, now);
   return result.ok;
+}
+
+/**
+ * Sends a confirmation email, and once more straight away when no answer came back. Resend may have taken the
+ * first, and only here is its link still known (the token is stored as a hash), so the very same email goes
+ * with the same idempotency key: Resend sends it once at most. Only its yes settles it. A refusal of the
+ * second says nothing about the first, so the result is still unsure.
+ */
+async function sendConfirmationEmail(env: Env, message: OutgoingEmail): Promise<SendResult> {
+  const result = await sendSystemEmail(env, message);
+  if (result.ok || !result.unsure) return result;
+  const again = await sendSystemEmail(env, message);
+  return again.ok ? again : result;
+}
+
+interface ReservedConfirmation {
+  /** The address as it was before the reservation. */
+  address: { id: string; email: string; tokenHash: string | null; sentAt: number | null };
+  /** The reservation's own. */
+  tokenHash: string;
+  inbox: string;
+  /** What its refusals are counted under (REFUSED_SCOPE), and when that opened. */
+  id: string;
+  openedAt: number;
+  reminder?: boolean;
+}
+
+/**
+ * What a confirmation email's result leaves behind.
+ *
+ * - Sent: nothing is owed to the address any more, since its one link confirms everything waiting for it.
+ * - Refused: no email went, so the earlier link and its time go back, and so does what it took from the email
+ *   budgets. A passing refusal (429, 5xx) is counted for the sweep to try again; any other counts as the last.
+ * - Unsure: the owner may hold this link, and another would break it, so it stands as sent, budgets included.
+ *
+ * One that's given up, or may never have gone, is recorded as an error for the operator.
+ */
+async function settleConfirmation(env: Env, result: SendResult, sent: ReservedConfirmation, now: number) {
+  if (result.ok || result.unsure) {
+    await env.DB.prepare("DELETE FROM usage_daily WHERE scope = ?1 AND scope_id IN (SELECT id FROM forms WHERE owner_email = ?2 AND user_id IS NULL)")
+      .bind(REFUSED_SCOPE, sent.address.email)
+      .run();
+    if (!result.ok) await captureError(env, new Error(`Confirmation email may not have been sent: ${result.error}`), { where: "confirmation email", id: sent.id });
+    return;
+  }
+  // Together, and only while the reservation is still ours: a newer link, or an answer to one, isn't undone.
+  const [counted] = await env.DB.batch<{ emails: number }>([
+    env.DB.prepare(
+      `INSERT INTO usage_daily (scope, scope_id, day, submissions, emails)
+       SELECT ?1, ?2, ?3, 0, ?4 WHERE EXISTS (SELECT 1 FROM email_addresses WHERE id = ?5 AND token_hash = ?6)
+       ON CONFLICT (scope, scope_id, day) DO UPDATE SET emails = emails + excluded.emails
+       RETURNING emails`,
+    ).bind(REFUSED_SCOPE, sent.id, dayKey(sent.openedAt), result.retryable ? 1 : MAX_REFUSALS, sent.address.id, sent.tokenHash),
+    // A reminder is due again unless that was its last try.
+    env.DB.prepare(
+      `UPDATE email_addresses SET token_hash = ?1, token_sent_at = ?2,
+         reminded_at = CASE WHEN ?5 AND (SELECT emails FROM usage_daily WHERE scope = ?6 AND scope_id = ?7 AND day = ?8) < ${MAX_REFUSALS} THEN NULL ELSE reminded_at END
+       WHERE id = ?3 AND token_hash = ?4`,
+    ).bind(sent.address.tokenHash, sent.address.sentAt, sent.address.id, sent.tokenHash, sent.reminder ? 1 : 0, REFUSED_SCOPE, sent.id, dayKey(sent.openedAt)),
+    releaseConfirmationEmail(env.DB, sent.inbox, now),
+    // Today's try, for when they're down to one a day.
+    env.DB.prepare("INSERT INTO usage_daily (scope, scope_id, day, submissions, emails) VALUES (?1, ?2, ?3, 0, 1) ON CONFLICT DO NOTHING").bind(SWEEP_SCOPE, sent.id, dayKey(now)),
+  ]);
+  const refusals = counted!.results[0]?.emails ?? 0;
+  if (refusals >= MAX_REFUSALS) await captureError(env, new Error(`Confirmation email given up: ${result.error}`), { where: "confirmation email", id: sent.id });
 }
 
 /**
@@ -680,7 +798,7 @@ export async function formForExpiredLink(env: Env, token: string, now = Date.now
  * page. It's a confirmation email like any other, so sendOwnerConfirmation's 24-hour cooldown, bounce and
  * "Not me" checks and the per-inbox daily cap all apply. It's worded from the submission that set the form up.
  */
-export async function resendConfirmation(env: Env, form: FormRow, now = Date.now()): Promise<boolean> {
+export async function resendConfirmation(env: Env, form: FormRow, now = Date.now(), opts: { sweep?: boolean } = {}): Promise<boolean> {
   if (form.kind === "list") {
     // A list has no submissions: its first sign-up says where it came from. Only the page, never the address.
     const first = await getDb(env)
@@ -692,7 +810,7 @@ export async function resendConfirmation(env: Env, form: FormRow, now = Date.now
       .get();
     // A sign-up keeps no user agent, so whether a script set the list up is only known when it named no page
     // at all (a browser always sends one). With a page, the email doesn't claim a script did it.
-    return sendOwnerConfirmation(env, form, first ? { referrer: first.source, userAgent: null, scripted: !first.source } : null, now);
+    return sendOwnerConfirmation(env, form, first ? { referrer: first.source, userAgent: null, scripted: !first.source } : null, now, opts);
   }
   const first = await getDb(env)
     .select({ meta: submissions.meta })
@@ -701,7 +819,7 @@ export async function resendConfirmation(env: Env, form: FormRow, now = Date.now
     .orderBy(asc(submissions.id))
     .limit(1)
     .get();
-  return sendOwnerConfirmation(env, form, first ? originOf(first.meta) : null, now);
+  return sendOwnerConfirmation(env, form, first ? originOf(first.meta) : null, now, opts);
 }
 
 /**
