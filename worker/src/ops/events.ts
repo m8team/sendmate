@@ -433,3 +433,27 @@ export function alertSignInCodesCapped(env: AlertEnv, limit: number, day: string
     }),
   );
 }
+
+/** The share of the day's AI spam checks at which the operator is warned, before they run out. */
+const AI_CHECKS_WARN_AT = 0.8;
+
+/**
+ * Twice a day at most: when most of the day's AI spam checks are used, and when the last one is. `used` is the
+ * count one check was just given (claimCount), and each count goes to one caller, so nothing repeats; the
+ * dedupe key is a second guard.
+ */
+export function alertAiChecks(env: AlertEnv, used: number, limit: number, day: string) {
+  const out = used === limit;
+  if (!out && used !== Math.ceil(limit * AI_CHECKS_WARN_AT)) return;
+  notifyOpsLater(env, {
+    kind: "ai_checks",
+    title: out ? "AI spam checks used up for today" : `${Math.round((used / limit) * 100)}% of today's AI spam checks are used`,
+    description: out
+      ? "Until midnight UTC, messages are delivered without an AI spam score. The other spam checks still run. The cap is aiSpamChecksPerDay."
+      : "Once they run out, messages are delivered without an AI spam score until midnight UTC. The cap is aiSpamChecksPerDay.",
+    fields: [{ name: "Used", value: `${used.toLocaleString("en-GB")} of ${limit.toLocaleString("en-GB")}` }],
+    path: ADMIN_PAGES.live,
+    dedupeKey: `${out ? "out" : "low"}:${day}`,
+    dedupeWindow: "day",
+  });
+}

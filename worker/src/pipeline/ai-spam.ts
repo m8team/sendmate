@@ -3,11 +3,12 @@ import { and, eq, ne, sql } from "drizzle-orm";
 import { getLimits } from "../config";
 import { getDb, type FormRow, type SubmissionRow } from "../db/client";
 import { submissions } from "../db/schema";
-import { claimCounter } from "../email/budget";
+import { claimCount } from "../email/budget";
 import { plusBase } from "../lib/email-address";
 import { parseHttpUrl } from "../lib/http";
 import { dayKey } from "../lib/time";
 import { captureError } from "../ops/errors";
+import { alertAiChecks } from "../ops/events";
 import { NAME_FIELD, ownPageAddress, submitterEmail } from "./spam";
 
 /**
@@ -104,7 +105,10 @@ export function parseScore(output: unknown): number | null {
  */
 export async function aiSpamScore(env: Env, submission: Pick<SubmissionRow, "data"> & { meta?: Pick<SubmissionRow["meta"], "referrer"> }, now = Date.now()): Promise<number | null> {
   if (!env.AI) return null;
-  if (!(await claimCounter(env.DB, "ai_spam_check", "all", dayKey(now), getLimits(env).aiSpamChecksPerDay))) return null;
+  const limit = getLimits(env).aiSpamChecksPerDay;
+  const used = await claimCount(env.DB, "ai_spam_check", "all", dayKey(now), limit);
+  if (used === null) return null;
+  alertAiChecks(env, used, limit, dayKey(now));
   try {
     const output = await env.AI.run(AI_SPAM_MODEL as never, {
       messages: [

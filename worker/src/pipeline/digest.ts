@@ -10,6 +10,7 @@ import { digestEmail, type DigestGroup } from "../email/templates";
 import { decryptJson } from "../lib/secrets";
 import { urls } from "../lib/urls";
 import { withQueryBudget, type QueryBudget } from "../lib/query-budget";
+import { countGivenUp, givenUpReason } from "../ops/given-up";
 import { flagByokKey, type EmailChannelConfig } from "./deliver";
 
 const MAX_LISTED_PER_FORM = 20;
@@ -97,6 +98,7 @@ export async function sendDueDigests(
 
   let emails = 0;
   let budgetExhausted = false;
+  const givenUp: string[] = [];
 
   for (const [addressId, items] of groups) {
     // Room for this group's budget claim and send bookkeeping, plus every row update still to write.
@@ -132,6 +134,7 @@ export async function sendDueDigests(
 
     const settings = userId ? settingsByUser.get(userId) : undefined;
     let result;
+    let ownSender = false;
     if (userId && byokUsable(settings)) {
       result = await sendByokEmail(env, settings, message);
       if (!result.ok && result.keyRejected) {
@@ -146,13 +149,18 @@ export async function sendDueDigests(
         continue;
       }
       result = await sendSystemEmail(env, message);
+      ownSender = true;
     }
 
     if (result.ok) {
       emails++;
       for (const item of items) setStatus(item.submission.id, item.channelId, { status: "sent", viaDigest: true, error: undefined });
     } else if (!result.retryable) {
-      for (const item of items) setStatus(item.submission.id, item.channelId, { status: "skipped", error: result.error });
+      const reason = givenUpReason(result.error, ownSender);
+      for (const item of items) {
+        setStatus(item.submission.id, item.channelId, { status: "skipped", error: result.error });
+        if (reason) givenUp.push(reason);
+      }
     }
   }
 
@@ -171,6 +179,8 @@ export async function sendDueDigests(
   const writable = updates.slice(0, Math.max(changed.size, budget.left() + 4));
   const [first, ...rest] = writable;
   if (first) await db.batch([first, ...rest]);
+  // One more query, inside the budget's safety margin.
+  await countGivenUp(env, givenUp, now);
 
   return { emails };
 }

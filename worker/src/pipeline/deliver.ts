@@ -18,6 +18,7 @@ import { formEmailsUrl } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
 import { verdictUrl } from "../lib/verdict-link";
 import { captureError } from "../ops/errors";
+import { countGivenUp, givenUpReason } from "../ops/given-up";
 import { applyAiSpamCheck } from "./ai-spam";
 import { claimInviteDue } from "./claim-invite";
 import { hasDefaultName, messageSite } from "./message-site";
@@ -284,5 +285,13 @@ export async function deliverSubmission(env: Env, submissionId: string, now = Da
   const digestAt = wantsDigest ? (submission.digestAt ?? nextDigestAt(now, limits)) : null;
 
   await db.update(submissions).set({ deliveries, retryAt, digestAt }).where(eq(submissions.id, submission.id));
+
+  // Tell the operator (hourly, as one alert) about what was given up just now and the owner won't hear of.
+  const ownSender = !byokUsable(input.settings);
+  const givenUp = results.flatMap((d, i) => {
+    if (d.status !== "skipped" || d === previous.get(d.channelId)) return [];
+    return givenUpReason(d.error, ownSender && channelRows[i]!.type === "email") ?? [];
+  });
+  await countGivenUp(env, givenUp, now);
 }
 

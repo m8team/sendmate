@@ -28,7 +28,9 @@ export type AlertKind =
   | "new_forms_paused"
   | "abuse_report"
   | "reports_waiting"
-  | "sign_in_codes_capped";
+  | "sign_in_codes_capped"
+  | "notifications_given_up"
+  | "ai_checks";
 
 export interface OpsAlert {
   kind: AlertKind;
@@ -66,10 +68,12 @@ const STYLE: Record<AlertKind, { emoji: string; colour: number }> = {
   abuse_report: { emoji: "📣", colour: 0xe0a100 },
   reports_waiting: { emoji: "🗂️", colour: 0xe0a100 },
   sign_in_codes_capped: { emoji: "🔑", colour: 0xcc3117 },
+  notifications_given_up: { emoji: "🕳️", colour: 0xcc3117 },
+  ai_checks: { emoji: "🤖", colour: 0xe0a100 },
 };
 
-/** Usage alerts are already once per metric, threshold and day, so they skip the daily cap. */
-const UNCAPPED: ReadonlySet<AlertKind> = new Set(["usage"]);
+/** These are already once per metric, threshold and day, so they skip the daily cap. */
+const UNCAPPED: ReadonlySet<AlertKind> = new Set(["usage", "notifications_given_up"]);
 
 /** Increments a counter unless it's at `limit`. Returns the new count, or null if the limit was reached. */
 async function claim(db: D1Database, scope: string, scopeId: string, day: string, limit: number): Promise<number | null> {

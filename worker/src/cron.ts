@@ -11,8 +11,9 @@ import { checkUsage } from "./lib/usage";
 import { AI_CHECK_QUERIES } from "./pipeline/ai-spam";
 import { DELIVERY_LEASE_MS, deliverSubmission } from "./pipeline/deliver";
 import { QUERIES_PER_DELIVERY } from "./pipeline/deliver-many";
-import { purgeOldErrors } from "./ops/errors";
+import { captureError, purgeOldErrors } from "./ops/errors";
 import { alertReportsWaiting } from "./ops/events";
+import { alertGivenUp, QUERIES_PER_GIVEN_UP_CHECK } from "./ops/given-up";
 import { sendDueDigests } from "./pipeline/digest";
 import { sendListSummaries } from "./pipeline/list-summary";
 import { sendSpamSummaries } from "./pipeline/spam-summary";
@@ -33,6 +34,18 @@ const USAGE_RETENTION_DAYS = 100;
 const PURGE_BATCH = 200;
 
 const budgetFor = (env: Env) => withQueryBudget(env, getLimits(env).queriesPerInvocation);
+
+/**
+ * Runs one step of a scheduled job. A failure is recorded and the steps after it still run: when the usage
+ * check threw on 24 Dec 2026, that hour's digests and everything else in the run were skipped with it.
+ */
+async function step(env: Env, name: string, run: () => Promise<unknown>) {
+  try {
+    await run();
+  } catch (error) {
+    await captureError(env, error, { where: "scheduled job", step: name });
+  }
+}
 
 export async function retryDueDeliveries(env: Env, now: number, budget: QueryBudget = budgetFor(env)) {
   const db = getDb(budget.env);
@@ -71,56 +84,65 @@ export async function cleanup(env: Env, now: number, budget: QueryBudget = budge
   };
 
   const byStatusBefore = (status: SubmissionStatus, before: number) => and(eq(submissions.status, status), lt(submissions.createdAt, before));
-  await purge(byStatusBefore("spam", now - limits.spamRetentionDays * 86_400_000));
+  // Once a day, so one part failing mustn't put the others off until tomorrow.
+  const part = (name: string, work: () => Promise<unknown>) => step(budget.env, `cleanup: ${name}`, work);
+  await part("spam", () => purge(byStatusBefore("spam", now - limits.spamRetentionDays * 86_400_000)));
   // Challenges nobody completed within a day are almost certainly bots.
-  await purge(byStatusBefore("pending_challenge", now - 86_400_000));
+  await part("challenges", () => purge(byStatusBefore("pending_challenge", now - 86_400_000)));
 
   if (limits.submissionRetentionDays > 0) {
     // ULIDs sort by time, so an id range uses the primary key instead of scanning created_at.
     const cutoff = ulidFloor(now - limits.submissionRetentionDays * 86_400_000);
-    await purge(and(lt(submissions.id, cutoff), ne(submissions.status, "pending_challenge")));
+    await part("old submissions", () => purge(and(lt(submissions.id, cutoff), ne(submissions.status, "pending_challenge"))));
     // The request a test post opened an endpoint with stands in for a first message, so it goes when that would.
     if (budget.has(1)) {
-      await db
-        .update(forms)
-        .set({ settings: sql`json_remove(${forms.settings}, '$.opener')` })
-        .where(and(lt(forms.createdAt, now - limits.submissionRetentionDays * 86_400_000), sql`json_extract(${forms.settings}, '$.opener') IS NOT NULL`));
+      await part("openers", () =>
+        db
+          .update(forms)
+          .set({ settings: sql`json_remove(${forms.settings}, '$.opener')` })
+          .where(and(lt(forms.createdAt, now - limits.submissionRetentionDays * 86_400_000), sql`json_extract(${forms.settings}, '$.opener') IS NOT NULL`))
+          .run(),
+      );
     }
   }
 
-  if (budget.has(1)) await db.delete(usageDaily).where(lt(usageDaily.day, dayKey(now - USAGE_RETENTION_DAYS * 86_400_000)));
+  if (budget.has(1)) await part("usage", () => db.delete(usageDaily).where(lt(usageDaily.day, dayKey(now - USAGE_RETENTION_DAYS * 86_400_000))).run());
   // Sign-in codes and their decoys that have run out (Better Auth also clears these now and then as codes are used).
-  if (budget.has(1)) await db.delete(verification).where(lt(verification.expiresAt, new Date(now)));
-  if (budget.has(1)) await purgeOldErrors(budget.env, now);
+  if (budget.has(1)) await part("sign-in codes", () => db.delete(verification).where(lt(verification.expiresAt, new Date(now))).run());
+  if (budget.has(1)) await part("errors", () => purgeOldErrors(budget.env, now));
   // No-account forms whose owner never confirmed, with the messages that waited for them.
-  await deleteExpiredPendingForms(env, now, budget);
+  await part("unconfirmed forms", () => deleteExpiredPendingForms(env, now, budget));
 }
 
 export async function handleScheduled(controller: ScheduledController, env: Env) {
   const now = controller.scheduledTime;
   const budget = budgetFor(env);
+  const hour = new Date(now).getUTCHours();
+  // Recording a failure spends queries of the run's budget too, so the steps after it know what's left.
+  const run = (name: string, work: () => Promise<unknown>) => step(budget.env, name, work);
   if (controller.cron === RETRY_CRON) {
-    await retryDueDeliveries(env, now, budget);
+    await run("delivery retries", () => retryDueDeliveries(env, now, budget));
     // Then a first confirmation that a request stopped before sending: from the last hour, and once an hour
     // from the whole month, which is also when one the email budget held back gets its next try.
     const lookBack = new Date(now).getUTCMinutes() === SWEEP_WIDE_MINUTE ? REMIND_WITHIN_MS : SWEEP_RECENT_MS;
-    await sendMissedConfirmations(env, now, lookBack, budget);
+    await run("missed confirmations", () => sendMissedConfirmations(env, now, lookBack, budget));
   } else if (controller.cron === HOURLY_CRON) {
     // Usage first: it's cheap and it's what warns you before limits bite.
-    await checkUsage(budget.env, now);
-    await sendDueDigests(env, now, budget);
+    await run("usage check", () => checkUsage(budget.env, now));
+    if (budget.has(QUERIES_PER_GIVEN_UP_CHECK)) await run("given-up notifications", () => alertGivenUp(budget.env, now));
+    await run("digests", () => sendDueDigests(env, now, budget));
     // Each list owner's count of the day's sign-ups, from the digest hour on. Never to anyone on a list.
-    await sendListSummaries(env, now, budget);
-    if (new Date(now).getUTCHours() === CLEANUP_HOUR_UTC) await cleanup(env, now, budget);
-    if (new Date(now).getUTCHours() === REPORTS_REMINDER_HOUR_UTC && budget.has(QUERIES_PER_REPORTS_REMINDER)) await alertReportsWaiting(budget.env, now);
+    await run("list summaries", () => sendListSummaries(env, now, budget));
+    if (hour === CLEANUP_HOUR_UTC) await run("cleanup", () => cleanup(env, now, budget));
+    if (hour === REPORTS_REMINDER_HOUR_UTC && budget.has(QUERIES_PER_REPORTS_REMINDER)) await run("reports reminder", () => alertReportsWaiting(budget.env, now));
     // Last: it's the least urgent, and whatever doesn't fit waits for the next hour.
-    await sendSpamSummaries(env, now, budget);
+    await run("spam summaries", () => sendSpamSummaries(env, now, budget));
     // A nudge for email endpoints whose one confirmation went unanswered while messages wait.
-    await sendConfirmationReminders(env, now, budget);
+    await run("confirmation reminders", () => sendConfirmationReminders(env, now, budget));
     // And a warning to no-account forms nearing their monthly cap, so campaigns aren't cut off unannounced.
-    await sendLimitWarnings(env, now, budget);
+    await run("limit warnings", () => sendLimitWarnings(env, now, budget));
     // Then accounts nearing their forms' monthly cap, and anyone whose file storage is filling up.
-    await sendAccountLimitWarnings(env, now, budget);
-    await sendStorageWarnings(env, now, budget);
+    await run("account limit warnings", () => sendAccountLimitWarnings(env, now, budget));
+    await run("storage warnings", () => sendStorageWarnings(env, now, budget));
   }
 }
