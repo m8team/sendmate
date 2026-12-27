@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import vue from '@astrojs/vue';
 import sitemap from '@astrojs/sitemap';
+import devPages from './src/integrations/dev-pages.ts';
 import llmsDocs from './src/integrations/llms-docs.ts';
 import { wranglerLimitsJson } from './limits-json.mjs';
 
@@ -31,9 +32,11 @@ export default defineConfig({
   output: 'static',
   // The app entrypoint reports Vue component errors to /api/errors.
   // llmsDocs publishes /docs as Markdown for AI assistants (/llms.txt) after the build.
+  // devPages adds /pages, a directory of every page, to the dev server only.
   integrations: [
     vue({ appEntrypoint: '/src/vue-app' }),
     llmsDocs(),
+    devPages(),
     sitemap({
       filter: (page) => isIndexable(new URL(page).pathname),
       serialize: (item) => {

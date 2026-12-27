@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process';
 
 /** Routes that carry <meta name="robots" content="noindex">, so they stay out of the sitemap too. */
-export const NOINDEX_PREFIXES = ['/app', '/pages', '/confirm', '/blocked', '/thanks', '/c', '/404'];
+export const NOINDEX_PREFIXES = ['/app', '/confirm', '/blocked', '/thanks', '/c', '/404'];
 
 export const isIndexable = (pathname: string) =>
   !NOINDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
