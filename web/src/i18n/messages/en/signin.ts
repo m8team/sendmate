@@ -19,7 +19,7 @@ export const signin = {
   /** Under zeroSignup: the address their forms use isn't one they can sign in with. */
   otherAddressTitle: 'Can’t sign in with that address?',
   /** Settings and Email addresses are the names of the dashboard's settings page and its section. */
-  otherAddressBody: 'Sign in with any account, then add the address under Settings → Email addresses. Once it’s verified, forms sent to it move into your account.',
+  otherAddressBody: 'Sign in with any account, then add the address under Settings → Email addresses. Open the link we email it, and you can move its forms into your account.',
   card: {
     title: 'Sorry we missed you',
     number: 'Card No. 0001',

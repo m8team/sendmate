@@ -67,7 +67,7 @@ export const rack = {
   otherAddress: {
     title: 'Expecting a form here?',
     /** HTML. `email` is the address the link went to, already escaped and wrapped in <strong>. */
-    sent: (v: { email: string }) => `We emailed ${v.email} a link. Click it and any forms sending to that address move here.`,
+    sent: (v: { email: string }) => `We emailed ${v.email} a link. Open it and choose to move that address’s forms here.`,
     /**
      * HTML. Keep the tags. `email` is the address they're signed in with, already escaped and wrapped
      * in <strong>.

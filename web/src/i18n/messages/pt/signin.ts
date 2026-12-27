@@ -13,7 +13,7 @@ export const signin: AppMessages['signin'] = {
   zeroSignupTitle: 'Usou um formulário sem conta?',
   zeroSignupBody: 'Entre com o mesmo e-mail e os formulários que você configurou em <code>/f/you@example.com</code> passam para o seu painel, com envios e tudo.',
   otherAddressTitle: 'Não consegue entrar com esse endereço?',
-  otherAddressBody: 'Entre com qualquer conta e adicione o endereço em Configurações → Endereços de e-mail. Assim que ele for verificado, os formulários que enviam para ele passam para a sua conta.',
+  otherAddressBody: 'Entre com qualquer conta e adicione o endereço em Configurações → Endereços de e-mail. Abra o link que mandamos para ele e você poderá mover os formulários dele para a sua conta.',
   card: {
     title: 'Passamos e você não estava',
     number: 'Aviso nº 0001',

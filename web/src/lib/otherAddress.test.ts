@@ -14,11 +14,16 @@ describe('adding the address a form sends to', () => {
   it('says a link was sent when the address still needs verifying', async () => {
     const add = vi.fn(async (email: string) => dto(email, false));
     expect(await addFormAddress(' hello@ramenrun.org ', add)).toEqual({ kind: 'sent', email: 'hello@ramenrun.org' });
-    expect(add).toHaveBeenCalledWith('hello@ramenrun.org');
+    expect(add).toHaveBeenCalledWith('hello@ramenrun.org', true);
   });
 
   it('reloads straight away when the address is already verified', async () => {
     expect(await addFormAddress('me@site.dev', async (email) => dto(email, true))).toEqual({ kind: 'claimed' });
+  });
+
+  it('says a link was sent when a verified address still has forms to move', async () => {
+    const add = async (email: string) => ({ ...dto(email, true), verificationSentAt: 1 });
+    expect(await addFormAddress('me@site.dev', add)).toEqual({ kind: 'sent', email: 'me@site.dev' });
   });
 
   it('lets API errors through for the card to show', async () => {

@@ -13,7 +13,7 @@ export const signin: AppMessages['signin'] = {
   zeroSignupTitle: '没注册账户就用过表单？',
   zeroSignupBody: '用同一个邮箱登录，您在 <code>/f/you@example.com</code> 设置的表单就会连同所有提交一起移入您的控制台。',
   otherAddressTitle: '无法用这个地址登录？',
-  otherAddressBody: '用任意账户登录，然后在“设置”→“邮箱地址”中添加这个地址。验证通过后，发往它的表单就会移入您的账户。',
+  otherAddressBody: '用任意账户登录，然后在“设置”→“邮箱地址”中添加这个地址。打开我们发给它的链接，就可以把它的表单移入您的账户。',
   card: {
     title: '投递未果通知单',
     number: '单号 0001',

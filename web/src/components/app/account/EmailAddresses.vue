@@ -75,12 +75,15 @@ async function addAddress() {
   if (newAddressError.value) return nextTick(() => document.getElementById('rk-new-address')?.focus());
   adding.value = true;
   try {
-    const a = await api.addEmail(v);
+    const a = await api.addEmail(v, true);
     tick.value = Date.now();
-    addresses.value = [...addresses.value, a.verified ? a : { ...a, verificationSentAt: a.verificationSentAt ?? Date.now() }];
+    // An address already here comes back when a link went out to move its forms in.
+    const again = addresses.value.some((x) => x.id === a.id);
+    if (again) patchAddress(a);
+    else addresses.value = [...addresses.value, a.verified ? a : { ...a, verificationSentAt: a.verificationSentAt ?? Date.now() }];
     newAddress.value = '';
     if (!a.verified) resend[a.id] = 'sent';
-    toast(a.verified ? t.account.addresses.added({ email: a.email }) : t.account.addresses.checkInbox({ email: a.email }));
+    toast(a.verified && !again ? t.account.addresses.added({ email: a.email }) : t.account.addresses.checkInbox({ email: a.email }));
   } catch (err) {
     newAddressError.value = friendlyError(err);
     // The address is kept even if the email failed to send, so show it.

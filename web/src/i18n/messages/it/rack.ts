@@ -40,7 +40,7 @@ export const rack: AppMessages['rack'] = {
 
   otherAddress: {
     title: 'Ti aspettavi di trovare un modulo qui?',
-    sent: (v: { email: string }) => `Abbiamo inviato un link a ${v.email}. Aprilo e i moduli che inviano a quell’indirizzo verranno spostati qui.`,
+    sent: (v: { email: string }) => `Abbiamo inviato un link a ${v.email}. Aprilo e scegli di spostare qui i moduli di quell’indirizzo.`,
     body: (v: { email: string }) =>
       `I moduli creati con un indirizzo nell’URL (come <code>/f/hello@yourbusiness.com</code>) appartengono a quell’indirizzo. Hai fatto l’accesso come ${v.email}. Aggiungi l’altro indirizzo per portare qui i suoi moduli.`,
     inputLabel: 'L’indirizzo a cui invia il tuo modulo',

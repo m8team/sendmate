@@ -11,7 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'Indirizzi email',
     help: 'Indirizzi che possono ricevere notifiche. Ognuno deve prima confermare via email.',
-    claimNote: 'I moduli configurati per un indirizzo, come <code>/f/hello@yourbusiness.com</code>, passano in questo account appena verifichi qui quell’indirizzo.',
+    claimNote: 'I moduli configurati per un indirizzo, come <code>/f/hello@yourbusiness.com</code>, possono passare in questo account: aggiungi l’indirizzo, apri il link che gli inviamo e scegli di spostarli. Per un modulo creato più tardi, aggiungi di nuovo l’indirizzo.',
     bounced: 'Respinto',
     bouncedHint: 'La posta per questo indirizzo è stata respinta o segnalata come spam, quindi abbiamo smesso di scrivergli.',
     verified: (v: { date: string | null; login: boolean }) =>

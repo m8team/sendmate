@@ -39,7 +39,7 @@ export const rack: AppMessages['rack'] = {
 
   otherAddress: {
     title: 'ここにあるはずのフォームが見当たりませんか？',
-    sent: (v: { email: string }) => `${v.email}にリンクをお送りしました。クリックすると、そのアドレス宛てのフォームがここに移ります。`,
+    sent: (v: { email: string }) => `${v.email}にリンクをお送りしました。開いて、そのアドレス宛てのフォームをここに移すことを選んでください。`,
     body: (v: { email: string }) =>
       `URLにアドレスを入れて作ったフォーム（<code>/f/hello@yourbusiness.com</code> など）は、そのアドレスのものです。現在 ${v.email} でサインインしています。もう一方のアドレスを追加すると、そのフォームをここに移せます。`,
     inputLabel: 'フォームの送信先アドレス',

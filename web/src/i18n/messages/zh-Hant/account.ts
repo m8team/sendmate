@@ -11,7 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: '電子郵件地址',
     help: '可以接收通知的地址。每個地址都需要先透過電子郵件確認。',
-    claimNote: '為某個地址設定的表單（例如 <code>/f/hello@yourbusiness.com</code>）會在您於這裡驗證該地址後移進此帳號。',
+    claimNote: '為某個地址設定的表單（例如 <code>/f/hello@yourbusiness.com</code>）可以移進此帳號：新增該地址，打開我們寄給它的連結，然後選擇移動。之後才建立的表單，請再新增一次該地址。',
     bounced: '已退信',
     bouncedHint: '寄到這個地址的信被退回，或被檢舉為垃圾郵件，所以我們已停止寄信給它。',
     verified: (v: { date: string | null; login: boolean }) => `${v.date ? `${v.date}已驗證` : '已驗證'}${v.login ? ' · 您的登入信箱' : ''}`,

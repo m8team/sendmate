@@ -11,7 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'E-Mail-Adressen',
     help: 'Adressen, die Benachrichtigungen erhalten können. Jede wird zuerst per E-Mail bestätigt.',
-    claimNote: 'Formulare für eine Adresse, etwa <code>/f/hello@yourbusiness.com</code>, ziehen in dieses Konto um, sobald Sie diese Adresse hier bestätigen.',
+    claimNote: 'Formulare für eine Adresse, etwa <code>/f/hello@yourbusiness.com</code>, können in dieses Konto umziehen: Fügen Sie die Adresse hinzu, öffnen Sie den Link, den wir ihr schicken, und wählen Sie den Umzug. Für ein später erstelltes Formular fügen Sie die Adresse erneut hinzu.',
     bounced: 'Unzustellbar',
     bouncedHint: 'E-Mails an diese Adresse kamen zurück oder wurden als Spam gemeldet, daher senden wir nicht mehr dorthin.',
     verified: (v: { date: string | null; login: boolean }) =>

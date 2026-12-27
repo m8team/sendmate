@@ -39,7 +39,7 @@ export const rack: AppMessages['rack'] = {
 
   otherAddress: {
     title: 'Burada bir form mu bekliyordunuz?',
-    sent: (v: { email: string }) => `${v.email} adresine bir bağlantı gönderdik. Tıkladığınızda o adrese gönderim yapan formlar buraya taşınır.`,
+    sent: (v: { email: string }) => `${v.email} adresine bir bağlantı gönderdik. Açın ve o adresin formlarını buraya taşımayı seçin.`,
     body: (v: { email: string }) =>
       `URL’sinde bir adres olan formlar (<code>/f/hello@yourbusiness.com</code> gibi) o adrese aittir. Şu anda ${v.email} adresiyle giriş yaptınız. O adresin formlarını buraya getirmek için diğer adresi ekleyin.`,
     inputLabel: 'Formunuzun gönderim yaptığı adres',

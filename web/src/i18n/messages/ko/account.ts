@@ -11,7 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: '이메일 주소',
     help: '알림을 받을 수 있는 주소예요. 주소마다 먼저 메일로 확인을 거쳐요.',
-    claimNote: '<code>/f/hello@yourbusiness.com</code>처럼 주소로 만든 폼은 여기서 그 주소를 인증하면 이 계정으로 옮겨져요.',
+    claimNote: '<code>/f/hello@yourbusiness.com</code>처럼 주소로 만든 폼은 이 계정으로 옮길 수 있어요. 주소를 추가하고, 그 주소로 보낸 링크를 열어 옮기기를 선택하세요. 나중에 만든 폼은 주소를 다시 추가하면 돼요.',
     bounced: '반송됨',
     bouncedHint: '이 주소로 보낸 메일이 반송됐거나 스팸으로 신고되어 발송을 중단했어요.',
     verified: (v: { date: string | null; login: boolean }) => `${v.date ? `${v.date} 인증됨` : '인증됨'}${v.login ? ' · 로그인 주소' : ''}`,

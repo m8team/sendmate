@@ -13,7 +13,7 @@ export const signin: AppMessages['signin'] = {
   zeroSignupTitle: 'Ein Formular ohne Konto genutzt?',
   zeroSignupBody: 'Melden Sie sich mit derselben E-Mail-Adresse an, und alle Formulare, die Sie unter <code>/f/you@example.com</code> eingerichtet haben, ziehen in Ihr Dashboard um – mit allen Einsendungen.',
   otherAddressTitle: 'Mit dieser Adresse klappt die Anmeldung nicht?',
-  otherAddressBody: 'Melden Sie sich mit einem beliebigen Konto an und fügen Sie die Adresse dann unter Einstellungen → E-Mail-Adressen hinzu. Sobald sie bestätigt ist, ziehen die Formulare, die an sie senden, in Ihr Konto um.',
+  otherAddressBody: 'Melden Sie sich mit einem beliebigen Konto an und fügen Sie die Adresse dann unter Einstellungen → E-Mail-Adressen hinzu. Über den Link, den wir ihr schicken, können Sie ihre Formulare in Ihr Konto verschieben.',
   card: {
     title: 'Leider nicht angetroffen',
     number: 'Karte Nr. 0001',

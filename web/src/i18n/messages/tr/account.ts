@@ -11,7 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'E-posta adresleri',
     help: 'Bildirim alabilen adresler. Her biri önce e-postayla onaylanır.',
-    claimNote: 'Bir adres için kurulan formlar, örneğin <code>/f/hello@yourbusiness.com</code>, o adresi burada doğruladığınızda bu hesaba taşınır.',
+    claimNote: 'Bir adres için kurulan formlar, örneğin <code>/f/hello@yourbusiness.com</code>, bu hesaba taşınabilir: adresi ekleyin, ona gönderdiğimiz bağlantıyı açın ve taşımayı seçin. Sonradan oluşturulan bir form için adresi yeniden ekleyin.',
     bounced: 'Geri döndü',
     bouncedHint: 'Bu adrese giden posta geri döndü ya da spam olarak bildirildi, bu yüzden göndermeyi durdurduk.',
     verified: (v: { date: string | null; login: boolean }) =>

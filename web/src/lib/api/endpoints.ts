@@ -196,7 +196,8 @@ export const api = {
 
   // ── Email addresses & BYOK ─────────────────────────────────────────────
   listEmails: () => request<EmailAddressDto[]>('/api/emails'),
-  addEmail: (email: string) => request<EmailAddressDto>('/api/emails', { method: 'POST', body: { email: email.trim() } }),
+  /** With `moveForms`, an address that's already verified is emailed a link to move its forms here, if it has any. */
+  addEmail: (email: string, moveForms?: true) => request<EmailAddressDto>('/api/emails', { method: 'POST', body: { email: email.trim(), moveForms } }),
   resendEmail: (id: string) => request<EmailAddressDto>(`/api/emails/${enc(id)}/resend`, { method: 'POST' }),
   deleteEmail: (id: string) => request<void>(`/api/emails/${enc(id)}`, { method: 'DELETE' }),
   emailSettings: () => request<EmailSettingsDto>('/api/settings/email'),

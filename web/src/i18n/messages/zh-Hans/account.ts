@@ -11,7 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: '邮箱地址',
     help: '可以接收通知的地址。每个地址都需要先通过邮件确认。',
-    claimNote: '为某个地址设置的表单（例如 <code>/f/hello@yourbusiness.com</code>）会在您在这里验证该地址后移入此账户。',
+    claimNote: '为某个地址设置的表单（例如 <code>/f/hello@yourbusiness.com</code>）可以移入此账户：添加该地址，打开我们发给它的链接，然后选择移动。之后新建的表单，请再次添加该地址。',
     bounced: '已退信',
     bouncedHint: '发往此地址的邮件被退回，或被举报为垃圾邮件，因此我们已停止向它发送。',
     verified: (v: { date: string | null; login: boolean }) => `${v.date ? `${v.date} 已验证` : '已验证'}${v.login ? ' · 登录邮箱' : ''}`,

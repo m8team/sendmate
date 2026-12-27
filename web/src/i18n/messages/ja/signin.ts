@@ -13,7 +13,7 @@ export const signin: AppMessages['signin'] = {
   zeroSignupTitle: 'アカウントなしでフォームを使っていましたか？',
   zeroSignupBody: '同じメールアドレスでサインインすると、<code>/f/you@example.com</code> で設定したフォームが、送信内容ごとダッシュボードに移ります。',
   otherAddressTitle: 'そのアドレスでサインインできませんか？',
-  otherAddressBody: 'どのアカウントでもサインインしてから、「設定」→「メールアドレス」でそのアドレスを追加してください。確認が済むと、そのアドレス宛てのフォームがアカウントに移ります。',
+  otherAddressBody: 'どのアカウントでもサインインしてから、「設定」→「メールアドレス」でそのアドレスを追加してください。届いたリンクを開くと、そのアドレス宛てのフォームをアカウントに移せます。',
   card: {
     title: 'ご不在連絡票',
     number: '票番号 0001',

@@ -39,7 +39,7 @@ export const rack: AppMessages['rack'] = {
 
   otherAddress: {
     title: '여기 있어야 할 폼이 안 보이나요?',
-    sent: (v: { email: string }) => `${v.email} 주소로 링크를 보냈어요. 링크를 클릭하면 그 주소로 보내는 폼이 모두 여기로 옮겨져요.`,
+    sent: (v: { email: string }) => `${v.email} 주소로 링크를 보냈어요. 링크를 열고 그 주소의 폼을 여기로 옮기도록 선택하세요.`,
     body: (v: { email: string }) =>
       `URL에 주소를 넣어 만든 폼(<code>/f/hello@yourbusiness.com</code> 같은)은 그 주소의 것이에요. 지금은 ${v.email} 계정으로 로그인되어 있어요. 다른 주소를 추가하면 그 주소의 폼을 여기로 가져올 수 있어요.`,
     inputLabel: '폼이 보내는 주소',

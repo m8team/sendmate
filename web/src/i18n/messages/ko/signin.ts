@@ -13,7 +13,7 @@ export const signin: AppMessages['signin'] = {
   zeroSignupTitle: '계정 없이 폼을 써 본 적 있나요?',
   zeroSignupBody: '같은 이메일로 로그인하면 <code>/f/you@example.com</code> 주소로 만든 폼이 제출 내용까지 통째로 대시보드로 옮겨져요.',
   otherAddressTitle: '그 주소로 로그인할 수 없나요?',
-  otherAddressBody: '아무 계정으로나 로그인한 다음 설정 → 이메일 주소에서 그 주소를 추가하세요. 인증이 끝나면 그 주소로 보내는 폼이 계정으로 옮겨져요.',
+  otherAddressBody: '아무 계정으로나 로그인한 다음 설정 → 이메일 주소에서 그 주소를 추가하세요. 그 주소로 보낸 링크를 열면 폼을 계정으로 옮길 수 있어요.',
   card: {
     title: '부재중 방문 안내',
     number: '안내서 번호 0001',

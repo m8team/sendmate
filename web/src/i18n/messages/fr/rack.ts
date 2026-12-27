@@ -43,7 +43,7 @@ export const rack: AppMessages['rack'] = {
   otherAddress: {
     title: 'Vous attendiez un formulaire ici ?',
     sent: (v: { email: string }) =>
-      `Nous avons envoyé un lien à ${v.email}. Cliquez dessus et tous les formulaires qui envoient à cette adresse arriveront ici.`,
+      `Nous avons envoyé un lien à ${v.email}. Ouvrez-le et choisissez de déplacer ici les formulaires de cette adresse.`,
     body: (v: { email: string }) =>
       `Les formulaires créés avec une adresse dans l’URL (comme <code>/f/hello@yourbusiness.com</code>) appartiennent à cette adresse. Votre session est ouverte avec ${v.email}. Ajoutez l’autre adresse pour rapatrier ses formulaires ici.`,
     inputLabel: 'L’adresse à laquelle votre formulaire envoie',

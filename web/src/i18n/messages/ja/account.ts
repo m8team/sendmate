@@ -11,7 +11,7 @@ export const account: AppMessages['account'] = {
   addresses: {
     title: 'メールアドレス',
     help: '通知を受け取れるアドレスです。どれも先にメールで確認していただきます。',
-    claimNote: '<code>/f/hello@yourbusiness.com</code> のようにアドレス宛てに作られたフォームは、ここでそのアドレスを確認するとこのアカウントに移ります。',
+    claimNote: '<code>/f/hello@yourbusiness.com</code> のようにアドレス宛てに作られたフォームは、このアカウントに移せます。アドレスを追加し、そこに届くリンクを開いて、移動を選んでください。あとから作ったフォームは、アドレスをもう一度追加すると移せます。',
     bounced: 'バウンス',
     bouncedHint: 'このアドレス宛てのメールが届かなかったか、スパムとして報告されたため、送信を停止しています。',
     verified: (v: { date: string | null; login: boolean }) => `${v.date ? `${v.date}に確認済み` : '確認済み'}${v.login ? ' · サインイン用' : ''}`,

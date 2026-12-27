@@ -39,7 +39,7 @@ export const rack: AppMessages['rack'] = {
 
   otherAddress: {
     title: '以為表單會在這裡？',
-    sent: (v: { email: string }) => `我們已寄送連結到 ${v.email}。點擊後，寄往該地址的表單都會移到這裡。`,
+    sent: (v: { email: string }) => `我們已寄送連結到 ${v.email}。打開後，選擇把該地址的表單移到這裡。`,
     body: (v: { email: string }) =>
       `網址中帶有電子郵件地址的表單（例如 <code>/f/hello@yourbusiness.com</code>）屬於該地址。您目前以 ${v.email} 登入。加入另一個地址，就能把它的表單移過來。`,
     inputLabel: '表單寄送到的地址',

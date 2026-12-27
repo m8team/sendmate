@@ -2,7 +2,7 @@
 /**
  * Shown on an empty rack. People often make an email-endpoint form for one address (hello@theirbusiness)
  * and sign in with another (their Gmail), then find an empty dashboard. Forms belong to the address in
- * their URL, so this lets them add and verify that address here; verifying it moves its forms in.
+ * their URL, so this lets them add and verify that address here; the link it gets offers to move its forms in.
  */
 import { ref } from 'vue';
 import Icon from '../../ui/Icon.vue';
