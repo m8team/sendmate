@@ -316,4 +316,34 @@ describe("the reminder", () => {
     expect(await address(other.email)).toMatchObject({ tokenHash: other.earlier, remindedAt: NOW });
     expect((await errors()).reduce((n, e) => n + e.count, 0)).toBe(2);
   });
+
+  it("leaves an address to the sweep while a refused confirmation is owed to it, and follows a day later", async () => {
+    const { state, calls } = resend(refuse(503));
+    const { form, email } = await endpoint({ sentAt: NOW - 25 * HOUR, age: 25 * HOUR });
+    // A visitor's post asks for the day's fresh link, and Resend refuses it.
+    await sendOwnerConfirmation(env, form, null, NOW);
+    expect(await refusals(form.id)).toBe(1);
+    expect(await sendConfirmationReminders(env, NOW)).toBe(0);
+    expect(calls()).toHaveLength(1);
+    state.answer = null;
+    expect(await sendConfirmationReminders(env, NOW + MINUTE)).toBe(0);
+    expect(await sendMissedConfirmations(env, NOW + MINUTE)).toBe(1);
+    expect(await address(email)).toMatchObject({ tokenSentAt: NOW + MINUTE, remindedAt: null });
+    // One email a day at most: the reminder waits out the fresh link, then goes, once.
+    expect(await sendConfirmationReminders(env, NOW + 23 * HOUR)).toBe(0);
+    expect(await sendConfirmationReminders(env, NOW + 25 * HOUR)).toBe(1);
+    expect(await sendConfirmationReminders(env, NOW + 50 * HOUR)).toBe(0);
+    expect(calls()).toHaveLength(3);
+  });
+
+  it("never makes two emails in a day with a visitor's post, whichever comes first", async () => {
+    const { calls } = resend(null);
+    const { form } = await endpoint({ sentAt: NOW - 25 * HOUR, age: 25 * HOUR });
+    expect(await sendConfirmationReminders(env, NOW)).toBe(1);
+    expect(await sendOwnerConfirmation(env, form, null, NOW + MINUTE)).toBe(false);
+    const other = await endpoint({ sentAt: NOW - 25 * HOUR, age: 25 * HOUR });
+    expect(await sendOwnerConfirmation(env, other.form, null, NOW)).toBe(true);
+    expect(await sendConfirmationReminders(env, NOW + MINUTE)).toBe(0);
+    expect(calls()).toHaveLength(2);
+  });
 });

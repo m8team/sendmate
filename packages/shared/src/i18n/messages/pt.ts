@@ -272,10 +272,10 @@ export const pt: Messages = {
     expired: {
       title: "Link expirado",
       heading: "Esse link já era.",
-      body: "Os links de confirmação valem por 24 horas e funcionam uma vez só. Um novo é enviado junto com o próximo envio.",
+      body: "Os links de confirmação valem por 24 horas e funcionam uma vez só. Se já enviamos um mais recente, use esse. Um novo é enviado junto com o próximo envio.",
       resendBody: "Os links de confirmação valem por 24 horas. Podemos enviar um novo para o mesmo endereço.",
       resend: "Me envie um novo link",
-      listBody: "Os links de confirmação valem por 24 horas e funcionam uma vez só. Um novo é enviado junto com a próxima inscrição.",
+      listBody: "Os links de confirmação valem por 24 horas e funcionam uma vez só. Se já enviamos um mais recente, use esse. Um novo é enviado junto com a próxima inscrição.",
     },
     resend: {
       title: "Novo link enviado",

@@ -297,10 +297,10 @@ export const fr: Messages = {
     expired: {
       title: "Lien expiré",
       heading: "Ce lien a fait son temps.",
-      body: "Les liens de confirmation sont valables 24 heures et ne servent qu’une fois. Un nouveau lien sera envoyé avec le prochain message.",
+      body: "Les liens de confirmation sont valables 24 heures et ne servent qu’une fois. Si nous vous en avons envoyé un plus récent, utilisez celui-là. Un nouveau lien sera envoyé avec le prochain message.",
       resendBody: "Les liens de confirmation sont valables 24 heures. Nous pouvons en envoyer un nouveau à la même adresse.",
       resend: "M’envoyer un nouveau lien",
-      listBody: "Les liens de confirmation sont valables 24 heures et ne servent qu’une fois. Un nouveau lien sera envoyé avec la prochaine inscription.",
+      listBody: "Les liens de confirmation sont valables 24 heures et ne servent qu’une fois. Si nous vous en avons envoyé un plus récent, utilisez celui-là. Un nouveau lien sera envoyé avec la prochaine inscription.",
     },
     resend: {
       title: "Nouveau lien envoyé",

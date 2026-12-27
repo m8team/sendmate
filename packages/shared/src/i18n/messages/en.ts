@@ -283,12 +283,12 @@ export const en = {
     expired: {
       title: "Link expired",
       heading: "That link's gone stale.",
-      body: "Confirmation links last 24 hours and work once. A fresh one is sent with the next submission.",
+      body: "Confirmation links last 24 hours and work once. If we've sent you a newer one, use that. A fresh one is sent with the next submission.",
       /** Instead of body, when a fresh link can go to the same address (the address's form still waits). */
       resendBody: "Confirmation links last 24 hours. We can email a new one to the same address.",
       resend: "Email me a new link",
       /** Instead of body, for a list's link. */
-      listBody: "Confirmation links last 24 hours and work once. A fresh one is sent with the next sign-up.",
+      listBody: "Confirmation links last 24 hours and work once. If we've sent you a newer one, use that. A fresh one is sent with the next sign-up.",
     },
     /** Asking for a fresh confirmation link from the expired-link page. */
     resend: {

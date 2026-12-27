@@ -290,10 +290,10 @@ export const de: Messages = {
     expired: {
       title: "Link abgelaufen",
       heading: "Dieser Link hat ausgedient.",
-      body: "Bestätigungslinks gelten 24 Stunden und funktionieren nur einmal. Mit der nächsten Einsendung kommt ein neuer.",
+      body: "Bestätigungslinks gelten 24 Stunden und funktionieren nur einmal. Falls wir Ihnen schon einen neueren geschickt haben, nehmen Sie den. Mit der nächsten Einsendung kommt ein neuer.",
       resendBody: "Bestätigungslinks gelten 24 Stunden. Wir können einen neuen an dieselbe Adresse schicken.",
       resend: "Neuen Link schicken",
-      listBody: "Bestätigungslinks gelten 24 Stunden und funktionieren nur einmal. Mit dem nächsten Eintrag kommt ein neuer.",
+      listBody: "Bestätigungslinks gelten 24 Stunden und funktionieren nur einmal. Falls wir Ihnen schon einen neueren geschickt haben, nehmen Sie den. Mit dem nächsten Eintrag kommt ein neuer.",
     },
     resend: {
       title: "Neuer Link verschickt",

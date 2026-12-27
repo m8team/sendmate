@@ -266,11 +266,11 @@ export const tr: Messages = {
     expired: {
       title: "Bağlantının süresi doldu",
       heading: "Bu bağlantı bayatlamış.",
-      body: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Yenisi bir sonraki gönderimle birlikte gelir.",
+      body: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Size daha yeni bir bağlantı gönderdiysek onu kullanın. Yenisi bir sonraki gönderimle birlikte gelir.",
       resendBody: "Onay bağlantıları 24 saat geçerlidir. Aynı adrese yeni bir bağlantı gönderebiliriz.",
       resend: "Bana yeni bağlantı gönder",
       /** Instead of body, for a list's link. */
-      listBody: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Yenisi bir sonraki kayıtla birlikte gelir.",
+      listBody: "Onay bağlantıları 24 saat geçerlidir ve tek kullanımlıktır. Size daha yeni bir bağlantı gönderdiysek onu kullanın. Yenisi bir sonraki kayıtla birlikte gelir.",
     },
     resend: {
       title: "Yeni bağlantı gönderildi",

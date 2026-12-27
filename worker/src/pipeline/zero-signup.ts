@@ -294,7 +294,12 @@ export function statedSite(value: string | undefined, ownHost: string): string |
   return host;
 }
 
-const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
+/**
+ * A day: when the first link runs out (VERIFICATION_TTL_MS), so its replacement is the only one that works, and
+ * when the address may be emailed again (CONFIRM_COOLDOWN_MS). Waiting three days gained nothing: 6 of 360 owners
+ * confirmed unprompted after the first day, and 10 of 34 did once reminded (Dec 2026).
+ */
+export const REMIND_AFTER_MS = CONFIRM_COOLDOWN_MS;
 /** Older than this and the owner has clearly moved on; a reminder would just be noise. */
 export const REMIND_WITHIN_MS = 30 * 24 * 60 * 60 * 1000;
 const REMINDERS_PER_RUN = 5;
@@ -317,8 +322,8 @@ interface ReminderRow {
 }
 
 /**
- * Once, and only once, nudges an email endpoint's owner whose confirmation went unanswered for three
- * days while real submissions wait. A third of endpoints were sitting unconfirmed, some with genuine
+ * Once, and only once, nudges an email endpoint's owner whose confirmation went unanswered for a day
+ * while real submissions wait. A third of endpoints were sitting unconfirmed, some with genuine
  * messages, usually because the one confirmation went to spam. Safe by construction: it only reaches
  * addresses we've already emailed, never twice (`reminded_at`), and inside the system-email budget and
  * the inbox's daily allowance of confirmation emails.
@@ -327,11 +332,16 @@ interface ReminderRow {
  * website: until it's confirmed a list keeps at most subscribersPerUnconfirmedList people and then turns
  * the rest away. It goes to the owner address on the list's row, never to anyone on the list. An address
  * with forms waiting too gets the form reminder; the one link confirms both.
+ *
+ * Not while the sweep still owes the address a confirmation Resend refused (sendMissedConfirmations): it sends
+ * that first, so two jobs don't ask Resend for one address, and the reminder follows a day later if it's needed.
  */
 export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(), budget = withQueryBudget(outerEnv, getLimits(outerEnv).queriesPerInvocation)): Promise<number> {
   if (!budget.has(1 + QUERIES_PER_REMINDER)) return 0;
   const env = budget.env;
   const ownSite = `%://${new URL(env.APP_URL).hostname}%`;
+  const notOwed = `AND NOT EXISTS (SELECT 1 FROM usage_daily r CROSS JOIN forms o ON o.id = r.scope_id
+         WHERE r.scope = '${REFUSED_SCOPE}' AND r.emails < ${MAX_REFUSALS} AND o.owner_email = a.email AND o.user_id IS NULL AND o.status = 'pending_confirmation')`;
   const { results } = await env.DB.prepare(
     `SELECT a.id, a.email, a.token_hash AS tokenHash, a.token_sent_at AS sentAt,
             count(s.id) AS waiting,
@@ -344,6 +354,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
      JOIN submissions s ON s.form_id = f.id AND s.status = 'ok'
      WHERE a.user_id IS NULL AND a.verified_at IS NULL AND a.reminded_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM email_suppressions z WHERE z.email = a.email)
+       ${notOwed}
        -- "Not me" on any alias of the same inbox stops reminders to all of them.
        AND NOT EXISTS (SELECT 1 FROM forms d WHERE d.owner_inbox = f.owner_inbox AND d.user_id IS NULL
                        AND d.status = 'disabled' AND d.flagged_reason = '${DECLINED_REASON}')
@@ -384,6 +395,7 @@ export async function sendConfirmationReminders(outerEnv: Env, now = Date.now(),
      JOIN forms f ON f.owner_email = a.email AND f.user_id IS NULL AND f.status = 'pending_confirmation' AND f.kind = 'list'
      WHERE a.user_id IS NULL AND a.verified_at IS NULL AND a.reminded_at IS NULL AND f.subscriber_count > 0
        AND NOT EXISTS (SELECT 1 FROM email_suppressions z WHERE z.email = a.email)
+       ${notOwed}
        AND NOT EXISTS (SELECT 1 FROM forms d WHERE d.owner_inbox = f.owner_inbox AND d.user_id IS NULL
                        AND d.status = 'disabled' AND d.flagged_reason = '${DECLINED_REASON}')
        AND a.token_sent_at BETWEEN ?1 AND ?2

@@ -274,10 +274,10 @@ export const es: Messages = {
     expired: {
       title: "Enlace caducado",
       heading: "Ese enlace ya no sirve.",
-      body: "Los enlaces de confirmación duran 24 horas y solo funcionan una vez. Con el próximo envío te llegará uno nuevo.",
+      body: "Los enlaces de confirmación duran 24 horas y solo funcionan una vez. Si ya te hemos enviado uno más reciente, usa ese. Con el próximo envío te llegará uno nuevo.",
       resendBody: "Los enlaces de confirmación duran 24 horas. Podemos enviar uno nuevo a la misma dirección.",
       resend: "Envíame un enlace nuevo",
-      listBody: "Los enlaces de confirmación duran 24 horas y solo funcionan una vez. Con la próxima inscripción te llegará uno nuevo.",
+      listBody: "Los enlaces de confirmación duran 24 horas y solo funcionan una vez. Si ya te hemos enviado uno más reciente, usa ese. Con la próxima inscripción te llegará uno nuevo.",
     },
     resend: {
       title: "Enlace nuevo enviado",

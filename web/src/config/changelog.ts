@@ -35,6 +35,16 @@ export const changelog: ChangelogEntry[] = [
     ],
   },
   {
+    slug: 'earlier-confirmation-reminder',
+    date: '2026-12-27',
+    title: 'The confirmation reminder comes after a day',
+    tags: ['Feature'],
+    summary: 'If messages from your website are waiting and you haven’t confirmed your form, the one reminder now arrives after a day instead of three.',
+    body: [
+      'A form with no account waits until its owner clicks the link we email them. If messages from a real website are waiting and nobody has clicked, we send one reminder. It now goes after a day, when the first link stops working, with a new link in it. It’s still the only reminder, and choosing “Not me” still stops everything. <a href="/docs/zero-signup/">How forms without an account work</a>.',
+    ],
+  },
+  {
     slug: 'lists-docs',
     date: '2026-12-20',
     title: 'Sign-up lists get their own docs, page and setup file',

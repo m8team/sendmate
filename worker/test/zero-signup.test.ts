@@ -272,23 +272,23 @@ describe("first submission to an email endpoint", () => {
     await waitFor(async () => http.emails().find((e) => e.text.includes("live, from a browser")));
   }, 20_000);
 
-  it("sends one reminder when a confirmation goes unanswered for 3 days while messages wait, and never another", async () => {
+  it("sends one reminder when a confirmation goes unanswered for a day while messages wait, and never another", async () => {
     const http = mockFetch();
     const day = 24 * 3600_000;
     const ageConfirmation = async (email: string, ms: number) =>
       db().update(emailAddresses).set({ tokenSentAt: Date.now() - ms }).where(eq(emailAddresses.email, email));
 
-    // Waiting 4 days, with a real message from a live site: this one gets reminded.
+    // Waiting just over a day, with a real message from a live site: this one gets reminded.
     const waiting = uniqueEmail();
     await postForm(waiting, { message: "a real enquiry" }, { referer: "https://wedding-rsvp.dev/" });
-    await confirmationToken(http, waiting);
-    await ageConfirmation(waiting, 4 * day);
+    const first = await confirmationToken(http, waiting);
+    await ageConfirmation(waiting, day + 60_000);
 
     // Too recent, too old, declined, or only spam waiting: none of these.
     const recent = uniqueEmail();
-    await postJson(recent, { message: "hi, recent" });
+    await postForm(recent, { message: "hi, recent" }, { referer: "https://wedding-rsvp.dev/" });
     await confirmationToken(http, recent);
-    await ageConfirmation(recent, 1 * day);
+    await ageConfirmation(recent, day - 60_000);
     const stale = uniqueEmail();
     await postJson(stale, { message: "hi, stale" });
     await confirmationToken(http, stale);
@@ -334,6 +334,11 @@ describe("first submission to an email endpoint", () => {
     expect(reminders[0]!.text).toContain("Let them decide");
     // Unsubscribing from it is "Not me" (see unsubscribe.test.ts).
     expect(reminders[0]!.headers["List-Unsubscribe"]).toMatch(/^<https:\/\/sendm8\.test\/unsubscribe\/confirmation\./);
+
+    // The first link had run out, and says to use the newer one: only the reminder's works.
+    const old = await SELF.fetch(`https://sendm8.test/confirm/${first.token}`);
+    expect(old.status).toBe(400);
+    expect(await old.text()).toContain("If we&#39;ve sent you a newer one, use that.");
 
     // Never a second one, even days later.
     await ageConfirmation(waiting, 5 * day);
@@ -1221,11 +1226,12 @@ describe("confirmation emails per inbox", () => {
     expect(sentTo(http, name)).toHaveLength(perDay);
     expect(sentTo(http, `${name.slice(0, 3)}.`)).toHaveLength(0);
 
-    // The next day there's room again.
+    // The next day there's room again, for both that wait.
     await db().delete(usageDaily).where(and(eq(usageDaily.scope, "confirm_inbox"), eq(usageDaily.scopeId, `${name}@gmail.com`)));
     await sendConfirmationReminders(env);
-    expect(sentTo(http, name)).toHaveLength(perDay + 1);
-    expect(sentTo(http, name).at(-1)).toMatchObject({ to: [aliases[2]], subject: "Still waiting: 1 message on bakery-orders.dev" });
+    const later = sentTo(http, name).slice(perDay);
+    expect(later.map((e) => e.to[0]).sort()).toEqual([aliases[1], aliases[2]]);
+    for (const email of later) expect(email.subject).toMatch(/^Still waiting: \d messages? on bakery-orders\.dev$/);
   }, 30_000);
 
   it("when the inbox's cap holds an email back, keeps the address's last send time and says so to whoever posted", async () => {

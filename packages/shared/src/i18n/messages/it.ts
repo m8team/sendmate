@@ -297,10 +297,10 @@ export const it: Messages = {
     expired: {
       title: "Link scaduto",
       heading: "Questo link ha fatto il suo tempo.",
-      body: "I link di conferma durano 24 ore e funzionano una sola volta. Te ne arriverà uno nuovo con il prossimo messaggio.",
+      body: "I link di conferma durano 24 ore e funzionano una sola volta. Se te ne abbiamo già mandato uno più recente, usa quello. Te ne arriverà uno nuovo con il prossimo messaggio.",
       resendBody: "I link di conferma durano 24 ore. Possiamo inviarne uno nuovo allo stesso indirizzo.",
       resend: "Inviami un nuovo link",
-      listBody: "I link di conferma durano 24 ore e funzionano una sola volta. Te ne arriverà uno nuovo con la prossima iscrizione.",
+      listBody: "I link di conferma durano 24 ore e funzionano una sola volta. Se te ne abbiamo già mandato uno più recente, usa quello. Te ne arriverà uno nuovo con la prossima iscrizione.",
     },
     resend: {
       title: "Nuovo link inviato",
