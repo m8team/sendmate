@@ -89,6 +89,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `Tüm formlarınız için ortak. Limit aşılınca e-postalar saat ${v.time} özetini bekler.`,
     replyTitle: 'Reply-To',
     replyDesc: 'Bir bildirimi yanıtladığınızda e-postanız formu gönderen kişiye gider.',
+    autoReply: 'Ziyaretçileriniz otomatik bir yanıt alsın ister misiniz? sendm8 bunu henüz yapamıyor.',
+    autoReplyTell: 'Kullanıp kullanmayacağınızı bize yazın',
     replyAdd: '<code>email</code> ya da <code>_replyto</code> adında bir alan ekleyin.',
     ready: 'Hazır',
     replyUsing: '<code>email</code> alanınız kullanılıyor.',

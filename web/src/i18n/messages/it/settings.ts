@@ -88,6 +88,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `Condiviso da tutti i tuoi moduli. Oltre il limite, le email aspettano il riepilogo delle ${v.time}.`,
     replyTitle: 'Reply-To',
     replyDesc: 'Rispondendo a una notifica scrivi direttamente a chi ha inviato il messaggio.',
+    autoReply: 'Vuoi che i tuoi visitatori ricevano una risposta automatica? sendm8 non può ancora farlo.',
+    autoReplyTell: 'Dicci se la useresti',
     replyAdd: 'Aggiungi un campo chiamato <code>email</code> o <code>_replyto</code>.',
     ready: 'Pronto',
     replyUsing: 'Usa il tuo campo <code>email</code>.',

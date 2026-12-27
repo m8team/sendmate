@@ -2,7 +2,7 @@
 
 # Privacy policy
 
-_Last updated: 21 December 2026_
+_Last updated: 27 December 2026_
 
 sendm8 ("we") is a free form backend operated by m8team, a small group of people based in the United Kingdom (hello@sendm8.com). m8team isn't a registered company. This policy covers two groups of people:
 
@@ -37,6 +37,7 @@ The list belongs to the list owner, and we process it for them: they can see it,
 - **Settings you give us:** notification email addresses, Discord/Slack/Telegram/webhook details, and your own Resend API key or Turnstile secret. Third-party secrets are encrypted at rest (AES-256-GCM).
 - **Usage counters:** daily counts of submissions and emails, used to enforce fair-use limits.
 - **How you heard about us:** if you choose to answer the one-off question in the dashboard, your answer and anything you add. You can skip it.
+- **"Need more?":** if you open this question in the dashboard, that your account opened it (once a day at most) and the choices you pick. If you also write us a message there, we get that like any form submission.
 
 ### Zero-signup email endpoints
 
@@ -73,7 +74,7 @@ If a form owner uses their own Resend key, emails for their forms are sent throu
 - **Sign-ups to a list:** until the list owner removes them, deletes the list, or closes their account. A list started at `sendm8.com/l/<email>` that nobody confirms is deleted 30 days after it was set up, with its sign-ups. If its owner chooses "Not me", its sign-ups are deleted straight away.
 - **Submissions marked as spam:** deleted automatically after 30 days.
 - **Unfinished bot checks:** deleted after 1 day.
-- **Usage counters:** about 100 days.
+- **Usage counters, and what you picked under "Need more?":** about 100 days.
 - **Error reports:** deleted 30 days after the error was last seen.
 - **Links in notification emails and webhooks** to download files expire after 7 days.
 - **Sign-in codes, and the "Open your dashboard" button after you confirm a form:** they stop working after 10 minutes and are deleted within a day.

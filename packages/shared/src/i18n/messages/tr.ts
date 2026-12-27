@@ -176,10 +176,10 @@ export const tr: Messages = {
     },
     needMore: {
       ask: "Daha fazlası mı gerekiyor?",
-      tell: "Neye ihtiyacınız olduğunu ve bunun için ne kadar ödeyeceğinizi bize yazın",
+      tell: "Hangi ek özellikleri istediğinizi ve ayda yaklaşık 12 $ ödeyip ödemeyeceğinizi bize yazın",
       subject: "sendm8'den daha fazlası gerekiyor",
-      need: "Neye ihtiyacınız var?",
-      pay: "Bunun için ne kadar öderdiniz?",
+      need: "Hangilerini isterdiniz: ziyaretçilerinize otomatik yanıtlar, sendm8 markasının kaldırılması ya da daha yüksek limitler? Bunların hiçbiri henüz yok ve bugün ücretsiz olan her şey ücretsiz kalacak.",
+      pay: "Bunun için ayda yaklaşık 12 $ öder miydiniz?",
     },
     storage: {
       subject: (v: { used: string; limit: string }) => `sendm8 dosya alanınız: ${v.limit} alanın ${v.used} kadarı dolu`,

@@ -166,10 +166,10 @@ export const ja: Messages = {
     },
     needMore: {
       ask: "もっと必要ですか？",
-      tell: "必要なものと、それにいくら払えるかを教えてください",
+      tell: "欲しい追加機能と、月額約12ドルを払うかどうかを教えてください",
       subject: "sendm8の上限について",
-      need: "何が必要ですか？",
-      pay: "それにいくら払えますか？",
+      need: "どれが欲しいですか？訪問者への自動返信、sendm8のブランド表示の削除、上限の引き上げ。どれもまだ存在せず、現在無料のものはこれからも無料です。",
+      pay: "そのために月額約12ドルを払いますか？",
     },
     storage: {
       subject: (v: { used: string; limit: string }) => `sendm8のファイル保存容量：${v.limit}中${v.used}を使用`,

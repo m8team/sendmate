@@ -21,6 +21,7 @@ import type {
   BulkDisableResultDto,
   NewEndpointsPause,
   AdminGrowthDto,
+  NeedMoreAnswer,
   AdminHostsDto,
   AdminPulseDto,
   PulseRange,
@@ -112,6 +113,10 @@ export const api = {
   /** Adds or changes the few words under that answer (a name, who to thank), for a few minutes after it. Empty clears them. */
   heardFromDetail: (detail: string) =>
     request<{ heardFromDetail: string | null }>('/api/settings/heard-from', { method: 'PATCH', body: { detail: detail.trim() } }),
+  /** "Need more?" was opened. Counted once a day per account. */
+  needMoreOpened: () => apiFetch('/api/need-more/open', { method: 'POST' }).then(() => undefined),
+  /** The extras they'd want and whether they'd pay, in place of any earlier answer. */
+  needMoreAnswer: (answer: NeedMoreAnswer) => apiFetch('/api/need-more/answer', { method: 'PUT', body: answer }).then(() => undefined),
   /** The dashboard's language, which the account's emails follow too. */
   setLocale: (locale: Locale) => request<{ locale: Locale }>('/api/settings/locale', { method: 'PUT', body: { locale } }),
   /** Better Auth's session probe: 200 with `null` when signed out, so it doesn't log a 401. */

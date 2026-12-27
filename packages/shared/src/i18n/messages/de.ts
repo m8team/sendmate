@@ -201,10 +201,10 @@ export const de: Messages = {
     },
     needMore: {
       ask: "Brauchen Sie mehr?",
-      tell: "Sagen Sie uns, was Sie brauchen und was Sie dafür bezahlen würden",
+      tell: "Sagen Sie uns, welche Extras Sie gern hätten und ob Sie dafür etwa 12 $ im Monat bezahlen würden",
       subject: "Mehr von sendm8",
-      need: "Was brauchen Sie?",
-      pay: "Was würden Sie dafür bezahlen?",
+      need: "Was hätten Sie gern: automatische Antworten an Ihre Besucher, kein sendm8-Branding oder höhere Limits? Noch gibt es nichts davon, und alles, was heute kostenlos ist, bleibt kostenlos.",
+      pay: "Würden Sie dafür etwa 12 $ im Monat bezahlen?",
     },
     storage: {
       subject: (v: { used: string; limit: string }) => `Ihr sendm8-Dateispeicher: ${v.used} von ${v.limit} belegt`,

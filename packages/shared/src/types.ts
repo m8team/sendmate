@@ -1,5 +1,6 @@
 import type { Locale } from "./i18n/locales";
 import type { Limits } from "./limits";
+import type { AdminNeedMoreDto } from "./need-more";
 
 export type FormStatus = "active" | "paused" | "pending_confirmation" | "disabled";
 
@@ -472,6 +473,8 @@ export interface AdminGrowthDto {
   via: { via: string; forms: number; submissions: number }[];
   /** Calls to the public MCP server in the last 30 days. Bots are counted apart, by user agent. */
   mcp: { calls: number; botCalls: number; clients: { client: string; event: string; calls: number }[] };
+  /** Who opened "Need more?" in the dashboard, and what they picked. */
+  needMore: AdminNeedMoreDto;
 }
 
 /** Range for the admin pulse: the last N days against the N days before them. */

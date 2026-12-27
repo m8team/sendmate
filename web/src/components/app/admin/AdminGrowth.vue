@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import type { AdminGrowthDto } from "@sendm8/shared";
+import type { AdminGrowthDto, NeedMoreWant } from "@sendm8/shared";
 import Icon from "../../ui/Icon.vue";
 import { api } from "../../../lib/api/endpoints";
 import { friendlyError } from "../../../lib/api/errors";
@@ -23,6 +23,12 @@ async function load() {
 }
 
 const n = (value: number) => value.toLocaleString("en-GB");
+const people = (count: number) => `${n(count)} ${count === 1 ? "account" : "accounts"}`;
+const EXTRAS: Record<NeedMoreWant, string> = {
+  auto_reply: "Automatic replies to visitors",
+  no_branding: "sendm8 branding removed",
+  higher_limits: "Higher limits",
+};
 const shares = computed(() =>
   growth.value ? sourceShares(growth.value.sources) : [],
 );
@@ -172,6 +178,37 @@ onMounted(load);
             </li>
           </ul>
         </div>
+      </div>
+
+      <h3 class="label gr-sub gr-section">Would people pay for extras?</h3>
+      <p class="gr-note">
+        “Need more?” in the dashboard, last 100 days. {{ people(growth.needMore.opened) }} opened it, {{ n(growth.needMore.answered) }} answered. Would pay about $12 a month:
+        {{ n(growth.needMore.pay.yes) }} yes, {{ n(growth.needMore.pay.maybe) }} maybe, {{ n(growth.needMore.pay.no) }} no.
+      </p>
+      <div class="table-wrap">
+        <table class="table office-stack">
+          <caption class="sr-only">
+            Extras people want, and whether the same people would pay
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Extra</th>
+              <th scope="col" class="num">Want it</th>
+              <th scope="col" class="num">Would pay</th>
+              <th scope="col" class="num">Maybe</th>
+              <th scope="col" class="num">No</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="w in growth.needMore.wants" :key="w.want">
+              <td class="office-value">{{ EXTRAS[w.want] }}</td>
+              <td class="num tabular" data-label="Want it">{{ n(w.accounts) }}</td>
+              <td class="num tabular" data-label="Would pay">{{ n(w.yes) }}</td>
+              <td class="num tabular" data-label="Maybe">{{ n(w.maybe) }}</td>
+              <td class="num tabular" data-label="No">{{ n(w.no) }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </template>
   </section>

@@ -34,6 +34,7 @@ import { hostSql } from "../../admin/activity";
 import { getLimits } from "../../config";
 import { listCapSql, NEAR_CAP } from "../../lib/list-cap";
 import { dayKey } from "../../lib/time";
+import { needMoreRows, needMoreTotals } from "../../lib/need-more";
 import { computeUsage } from "../../lib/usage";
 import { MCP_BOT_SCOPE, MCP_SCOPE } from "../../mcp/usage";
 import { captureError, toErrorGroupDto } from "../../ops/errors";
@@ -63,7 +64,7 @@ adminRoutes.get("/growth", async (c) => {
   const month = now - 30 * DAY;
   const appHost = new URL(c.env.APP_URL).hostname;
 
-  const [counts, sources, recent, named, via, mcp] = (await c.env.DB.batch([
+  const [counts, sources, recent, named, via, mcp, needMore] = (await c.env.DB.batch([
     c.env.DB.prepare(
       `SELECT (SELECT count(*) FROM user) AS users, (SELECT count(*) FROM user WHERE created_at >= ?1) AS usersLast7d,
               (SELECT count(*) FROM forms WHERE kind = 'form') AS forms, (SELECT count(*) FROM forms WHERE kind = 'form' AND created_at >= ?1) AS formsLast7d,
@@ -104,7 +105,8 @@ adminRoutes.get("/growth", async (c) => {
       `SELECT scope, scope_id AS key, sum(submissions) AS calls FROM usage_daily
        WHERE scope IN (?1, ?2) AND day >= ?3 GROUP BY scope, scope_id ORDER BY calls DESC`,
     ).bind(MCP_SCOPE, MCP_BOT_SCOPE, dayKey(month)),
-  ])) as [D1Result, D1Result, D1Result, D1Result, D1Result, D1Result];
+    needMoreRows(c.env.DB),
+  ])) as [D1Result, D1Result, D1Result, D1Result, D1Result, D1Result, D1Result];
 
   type Row = { formId: string; createdAt: number; referrer: string | null; email: string | null; owner: string | null };
   const live = (recent.results as Row[]).flatMap((row) => {
@@ -134,6 +136,7 @@ adminRoutes.get("/growth", async (c) => {
     aiNamed: named.results as AdminGrowthDto["aiNamed"],
     via: via.results as AdminGrowthDto["via"],
     mcp: mcpSummary(mcp.results as { scope: string; key: string; calls: number }[]),
+    needMore: needMoreTotals(needMore.results as { key: string }[]),
   };
   return c.json({ data });
 });

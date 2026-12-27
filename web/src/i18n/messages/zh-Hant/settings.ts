@@ -87,6 +87,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `由您所有的表單共用。超過上限後，郵件會等到 ${v.time} 的摘要再寄出。`,
     replyTitle: 'Reply-To',
     replyDesc: '回覆通知信時，會直接寄給填寫表單的人。',
+    autoReply: '想讓訪客收到自動回覆嗎？sendm8 目前還做不到。',
+    autoReplyTell: '告訴我們您是否會用',
     replyAdd: '請加入名為 <code>email</code> 或 <code>_replyto</code> 的欄位。',
     ready: '就緒',
     replyUsing: '正在使用您的 <code>email</code> 欄位。',

@@ -93,6 +93,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `Общий для всех ваших форм. Сверх лимита письма ждут сводки в ${v.time}.`,
     replyTitle: 'Reply-To',
     replyDesc: 'Ответ на уведомление уйдёт тому, кто отправил заявку.',
+    autoReply: 'Хотите, чтобы посетители получали автоматический ответ? sendm8 пока так не умеет.',
+    autoReplyTell: 'Расскажите, пригодилось бы это вам',
     replyAdd: 'Добавьте поле <code>email</code> или <code>_replyto</code>.',
     ready: 'Готово',
     replyUsing: 'Используется ваше поле <code>email</code>.',

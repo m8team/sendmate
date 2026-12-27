@@ -65,20 +65,33 @@ export const shell = {
     kept: 'Your message is still here.',
   },
   /**
-   * "Need more?" beside a limit, and the two questions it opens in the feedback dialog. It asks; it sells
-   * nothing, and there's no paid plan to announce. The other labels in the dialog are feedback's.
+   * "Need more?" beside a limit and in a form's notification settings, and the two questions it opens in the
+   * feedback dialog. It asks; it sells nothing, and there's no paid plan to announce. The other labels in the
+   * dialog are feedback's.
    */
   needMore: {
-    /** The link. */
+    /** The link beside a limit. */
     open: 'Need more?',
-    title: 'Need more?',
-    sub: 'There’s no paid plan, and nothing to buy. We’d like to know whether the free limits are enough.',
-    needLabel: 'What do you need?',
-    needHint: 'For example, more submissions a month, or more instant emails a day.',
-    payLabel: 'What would you pay for it?',
-    payHint: 'A rough amount a month is fine. So is nothing.',
-    /** Under "What's sent": the label beside their answer to payLabel. */
-    wouldPay: 'Would pay',
+    title: 'Would you pay for extras?',
+    /** Honest on purpose: none of it exists, no date, and it says the same as the pricing page about what stays free. */
+    sub:
+      'We’re thinking about a paid plan with extras on top, for about $12 a month. None of these exist yet, and we can’t promise a date. Everything that’s free today stays free.',
+    wantsLabel: 'Which would you want?',
+    wants: {
+      auto_reply: 'Automatic replies to your visitors',
+      no_branding: 'sendm8 branding removed',
+      higher_limits: 'Higher limits',
+    },
+    payLabel: 'Would you pay about $12 a month for it?',
+    pay: { yes: 'Yes', maybe: 'Maybe', no: 'No' },
+    /** Under the choices, then in its place once one is saved, or isn't. */
+    saveNote: 'Your choices are saved with your account as you tap.',
+    saved: 'Saved. Thank you.',
+    notSaved: 'Couldn’t save that. Check your connection, then tap again.',
+    moreLabel: 'Anything to add? (optional)',
+    moreHint: 'For example, what the reply should say, or which limit is too low.',
+    /** Under "What's sent": the labels beside their choices. */
+    fields: { wants: 'Would want', wouldPay: 'Would pay' },
   },
   breadcrumb: 'Breadcrumb',
   language: 'Language',

@@ -91,6 +91,8 @@ export const settings: AppMessages['settings'] = {
       `Compartilhado por todos os seus formulários. Acima do limite, os e-mails ficam para o resumo das ${v.time}.`,
     replyTitle: 'Reply-To',
     replyDesc: 'Responder a uma notificação manda um e-mail para quem fez o envio.',
+    autoReply: 'Quer que seus visitantes recebam uma resposta automática? O sendm8 ainda não faz isso.',
+    autoReplyTell: 'Conte se você usaria',
     replyAdd: 'Adicione um campo chamado <code>email</code> ou <code>_replyto</code>.',
     ready: 'Pronto',
     replyUsing: 'Usando o seu campo <code>email</code>.',

@@ -92,6 +92,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `مشترك بين كل نماذجك. عند تجاوز الحد، تنتظر الرسائل ملخص الساعة ${v.time}.`,
     replyTitle: 'Reply-To',
     replyDesc: 'الرد على الإشعار يرسل بريدًا إلى الشخص الذي أرسل الرسالة.',
+    autoReply: 'هل تريد أن يتلقى زوّارك ردًا تلقائيًا؟ لا يستطيع sendm8 ذلك بعد.',
+    autoReplyTell: 'أخبرنا إن كنت ستستخدمه',
     replyAdd: 'أضف حقلًا باسم <code>email</code> أو <code>_replyto</code>.',
     ready: 'جاهز',
     replyUsing: 'يستخدم حقل <code>email</code> لديك.',

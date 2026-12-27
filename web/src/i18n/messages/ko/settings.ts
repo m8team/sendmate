@@ -87,6 +87,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `모든 폼이 함께 써요. 한도를 넘으면 메일은 ${v.time} 다이제스트로 모아서 보내요.`,
     replyTitle: 'Reply-To',
     replyDesc: '알림 메일에 답장하면 제출한 사람에게 메일이 가요.',
+    autoReply: '방문자에게 자동 답장을 보내고 싶으세요? sendm8에서는 아직 안 돼요.',
+    autoReplyTell: '쓸 것 같은지 알려 주세요',
     replyAdd: '<code>email</code> 또는 <code>_replyto</code> 이름의 항목을 추가하세요.',
     ready: '준비됨',
     replyUsing: '<code>email</code> 항목을 사용 중이에요.',

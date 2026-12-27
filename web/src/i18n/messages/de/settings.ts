@@ -88,6 +88,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `Gilt für alle Ihre Formulare. Über dem Limit warten E-Mails auf die Zusammenfassung um ${v.time}.`,
     replyTitle: 'Reply-To',
     replyDesc: 'Wer auf eine Benachrichtigung antwortet, schreibt direkt der Person, die das Formular abgeschickt hat.',
+    autoReply: 'Sollen Ihre Besucher eine automatische Antwort bekommen? Das kann sendm8 noch nicht.',
+    autoReplyTell: 'Sagen Sie uns, ob Sie es nutzen würden',
     replyAdd: 'Fügen Sie ein Feld namens <code>email</code> oder <code>_replyto</code> hinzu.',
     ready: 'Bereit',
     replyUsing: 'Verwendet Ihr Feld <code>email</code>.',

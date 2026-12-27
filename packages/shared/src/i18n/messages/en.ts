@@ -189,10 +189,10 @@ export const en = {
      */
     needMore: {
       ask: "Need more?",
-      tell: "Tell us what you need, and what you'd pay for it",
+      tell: "Tell us which extras you'd want, and whether you'd pay about $12 a month",
       subject: "Need more from sendm8",
-      need: "What do you need?",
-      pay: "What would you pay for it?",
+      need: "Which would you want: automatic replies to your visitors, sendm8 branding removed, or higher limits? None of these exist yet, and everything that's free today stays free.",
+      pay: "Would you pay about $12 a month for it?",
     },
     /** When file storage (an account's, or a no-account form's) passes 80% of its cap. */
     storage: {

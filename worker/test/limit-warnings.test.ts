@@ -136,12 +136,15 @@ describe("warning accounts before a form hits the monthly cap", () => {
 
 describe('"Need more?" in the monthly-limit emails', () => {
   const hosted = { ...env, APP_URL: "https://sendm8.com" } as Env;
-  const QUESTIONS = ["What do you need?", "What would you pay for it?"];
+  const QUESTIONS = [
+    "Which would you want: automatic replies to your visitors, sendm8 branding removed, or higher limits? None of these exist yet, and everything that's free today stays free.",
+    "Would you pay about $12 a month for it?",
+  ];
   /** The operator's alerts go out after the emails: let them reach the mock before it's restored. */
   const alerted = (http: ReturnType<typeof mockFetch>, n: number) => waitFor(async () => (http.to("alerts.example.com").length >= n ? true : undefined));
   /** The one mailto: in an email's HTML, as a mail app reads it. */
   const mailto = (html: string) => {
-    const links = [...html.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => new URL(m[1]!.replaceAll("&amp;", "&")));
+    const links = [...html.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => new URL(m[1]!.replaceAll("&amp;", "&").replaceAll("&#39;", "'")));
     expect(links).toHaveLength(1);
     return links[0]!;
   };
@@ -161,7 +164,7 @@ describe('"Need more?" in the monthly-limit emails', () => {
       expect(url.pathname).toBe("hello@sendm8.com");
       expect(url.searchParams.get("subject")).toBe("Need more from sendm8");
       expect(url.searchParams.get("body")!.split(/\r\n/).filter(Boolean)).toEqual(QUESTIONS);
-      expect(email.text).toContain("Need more? Tell us what you need, and what you'd pay for it: hello@sendm8.com");
+      expect(email.text).toContain("Need more? Tell us which extras you'd want, and whether you'd pay about $12 a month: hello@sendm8.com");
     }
   });
 

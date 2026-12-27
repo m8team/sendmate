@@ -122,6 +122,9 @@ export const settings = {
     /** The email header. */
     replyTitle: 'Reply-To',
     replyDesc: 'Replying to a notification emails the person who submitted.',
+    /** Under it, on sendm8.com only: there are no automatic replies. Followed by the link, which opens "Need more?". */
+    autoReply: 'Want your visitors to get an automatic reply? sendm8 can’t do that yet.',
+    autoReplyTell: 'Tell us if you’d use it',
     /** HTML. */
     replyAdd: 'Add a field named <code>email</code> or <code>_replyto</code>.',
     /** Tag. */

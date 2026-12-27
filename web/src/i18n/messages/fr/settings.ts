@@ -89,6 +89,8 @@ export const settings: AppMessages['settings'] = {
       `Partagée par tous vos formulaires. Au-delà, les e-mails attendent le récapitulatif de ${v.time}.`,
     replyTitle: 'Reply-To',
     replyDesc: 'Répondre à une notification écrit directement à la personne qui a envoyé le message.',
+    autoReply: 'Vous voulez que vos visiteurs reçoivent une réponse automatique ? sendm8 ne sait pas encore le faire.',
+    autoReplyTell: 'Dites-nous si vous l’utiliseriez',
     replyAdd: 'Ajoutez un champ nommé <code>email</code> ou <code>_replyto</code>.',
     ready: 'Prêt',
     replyUsing: 'Utilise votre champ <code>email</code>.',

@@ -166,10 +166,10 @@ export const zhHant: Messages = {
     },
     needMore: {
       ask: "需要更多？",
-      tell: "告訴我們您需要什麼，以及願意為此付多少錢",
+      tell: "告訴我們您想要哪些額外功能，以及是否願意每月支付約 12 美元",
       subject: "需要更多 sendm8 額度",
-      need: "您需要什麼？",
-      pay: "您願意為此付多少錢？",
+      need: "您想要哪些：自動回覆您的訪客、移除 sendm8 品牌標示，還是更高的額度？這些功能目前都還沒有，現在免費的一切仍會維持免費。",
+      pay: "您願意為此每月支付約 12 美元嗎？",
     },
     storage: {
       subject: (v: { used: string; limit: string }) => `您的 sendm8 檔案儲存空間：已用 ${v.used}，共 ${v.limit}`,

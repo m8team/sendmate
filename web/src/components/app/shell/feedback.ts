@@ -1,11 +1,16 @@
 /**
  * Pure logic for the rail's "Send feedback" dialog (FeedbackDialog.vue), which "Need more?" beside a limit
- * (NeedMore.vue) opens too, with its own two questions: whether this dashboard offers it, exactly what it posts, and what a failed post means. What the dialog shows under "What's sent"
- * is built from feedbackPayload() itself, so nothing can be posted that isn't shown.
+ * (NeedMore.vue) opens too, with its own two questions: whether this dashboard offers it, exactly what it
+ * posts, and what a failed post means. What the dialog shows under "What's sent" is built from
+ * feedbackPayload() itself, so nothing can be posted that isn't shown.
+ *
+ * The choices under "Need more?" are saved to our own API as they're tapped (api.needMoreAnswer). They're posted
+ * here only along with a message, so whoever reads it sees what it's about.
  */
+import type { NeedMoreAnswer } from '@sendm8/shared';
 import { LIMITS } from '../../../config/limits';
 
-/** `more` is "Need more?": what the free limits don't cover for them, and what they'd pay for it. */
+/** `more` is "Need more?": something to add to the extras they'd want, and whether they'd pay. */
 export type FeedbackKind = 'bug' | 'feature' | 'more';
 
 /** The subject line the team sees for each kind. English on purpose: it's for the team, not the sender. */
@@ -64,8 +69,8 @@ export interface FeedbackContext {
 export interface FeedbackDraft {
   kind: FeedbackKind;
   message: string;
-  /** `more` only: what they'd pay, in their own words. Left out when empty, and for the other kinds. */
-  wouldPay?: string;
+  /** `more` only: the choices they tapped. Left out where there are none, and for the other kinds. */
+  answer?: NeedMoreAnswer;
   /** The account's address, or null to send without one. */
   replyTo: string | null;
   context: FeedbackContext;
@@ -75,6 +80,7 @@ export interface FeedbackDraft {
 export interface FeedbackPayload {
   kind: FeedbackKind;
   message: string;
+  wants?: string;
   would_pay?: string;
   _subject: string;
   _replyto?: string;
@@ -84,11 +90,12 @@ export interface FeedbackPayload {
 }
 
 export function feedbackPayload(draft: FeedbackDraft): FeedbackPayload {
-  const wouldPay = draft.kind === 'more' ? draft.wouldPay?.trim() : '';
+  const answer = draft.kind === 'more' ? draft.answer : undefined;
   return {
     kind: draft.kind,
     message: draft.message.trim(),
-    ...(wouldPay ? { would_pay: wouldPay } : {}),
+    ...(answer?.wants.length ? { wants: answer.wants.join(', ') } : {}),
+    ...(answer?.pay ? { would_pay: answer.pay } : {}),
     _subject: FEEDBACK_SUBJECTS[draft.kind],
     ...(draft.replyTo ? { _replyto: draft.replyTo } : {}),
     page: draft.context.page,

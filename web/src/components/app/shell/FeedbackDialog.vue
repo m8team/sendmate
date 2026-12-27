@@ -4,14 +4,17 @@
  * a sendm8 form (site.feedbackEndpoint). Mounted client-side only, because whether it's offered depends on
  * the address the dashboard is served from (feedback.ts).
  *
- * "Need more?" beside a limit (NeedMore.vue) opens the same dialog with two questions of its own instead:
- * what they need, and what they'd pay for it. What's typed there is kept apart from the feedback message.
+ * "Need more?" (NeedMore.vue) opens the same dialog with two questions of its own instead: which paid extras
+ * they'd want, and whether they'd pay about $12 a month. Those are saved to our own API as they're tapped, so
+ * one or two taps is a whole answer; only a message typed under them is posted to the feedback form.
  *
  * Everything posted is listed under "What's sent", built from the payload itself. Closing the dialog
  * keeps what was typed; only sending it clears the message.
  */
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
+import { NEED_MORE_PAY, NEED_MORE_WANTS, type NeedMoreAnswer } from '@sendm8/shared';
 import Icon from '../../ui/Icon.vue';
+import { api } from '../../../lib/api/endpoints';
 import { loadMe } from '../../../lib/api/store';
 import { intlLocale, locale, t } from '../../../i18n';
 import {
@@ -43,7 +46,9 @@ const needMore = ref(false);
 const kind = ref<Exclude<FeedbackKind, 'more'>>('bug');
 const feedback = ref('');
 const need = ref('');
-const wouldPay = ref('');
+const noAnswer = (): NeedMoreAnswer => ({ wants: [], pay: null });
+const answer = ref(noAnswer());
+const choices = ref<'idle' | 'saved' | 'failed'>('idle');
 /** Where focus goes back to: the entry in the rail, or the "Need more?" that opened it. */
 let opener: HTMLElement | null = null;
 const email = ref<string | null>(null);
@@ -63,7 +68,8 @@ const KINDS: { value: Exclude<FeedbackKind, 'more'>; label: string }[] = [
 const LABELS: Record<keyof FeedbackPayload, string> = {
   kind: f.fields.kind,
   message: f.fields.message,
-  would_pay: more.wouldPay,
+  wants: more.fields.wants,
+  would_pay: more.fields.wouldPay,
   _subject: f.fields.subject,
   _replyto: f.fields.replyTo,
   page: f.fields.page,
@@ -86,7 +92,7 @@ const message = computed({
   },
 });
 const copy = computed(() => {
-  if (needMore.value) return { title: more.title, sub: more.sub, label: more.needLabel, hint: more.needHint };
+  if (needMore.value) return { title: more.title, sub: more.sub, label: more.moreLabel, hint: more.moreHint };
   const bug = kind.value === 'bug';
   return { title: f.title, sub: f.sub, label: bug ? f.bugLabel : f.featureLabel, hint: bug ? f.bugHint : f.featureHint };
 });
@@ -94,7 +100,7 @@ const payload = computed(() =>
   feedbackPayload({
     kind: needMore.value ? 'more' : kind.value,
     message: message.value,
-    wouldPay: wouldPay.value,
+    answer: answer.value,
     replyTo: replyTo.value,
     context: { page: page.value, language: locale, browser: navigator.userAgent },
   }),
@@ -102,6 +108,8 @@ const payload = computed(() =>
 const rows = computed(() => (Object.keys(payload.value) as (keyof FeedbackPayload)[]).map((key) => ({ key, label: LABELS[key], value: payload.value[key] ?? '' })));
 
 const empty = computed(() => !message.value.trim());
+/** Whether there's something to send: always for feedback; under "Need more?" once they've typed, since the choices are saved already. */
+const posts = computed(() => !needMore.value || !empty.value);
 /** Shown once they're close to the limit, so it doesn't nag below it. */
 const count = computed(() => {
   const n = message.value.length;
@@ -116,6 +124,8 @@ async function open(forMore = false, from: HTMLElement | null = trigger.value) {
   page.value = feedbackPage(location.pathname);
   failure.value = null;
   if (state.value === 'sent') state.value = 'idle';
+  // Only a count of who asks: nothing here waits for it or minds if it fails.
+  if (forMore) void api.needMoreOpened().catch(() => {});
   // Already loaded by the rail, so this answers at once; without it they simply can't be replied to.
   email.value = await loadMe().then(
     (me) => me.user.email || null,
@@ -123,12 +133,30 @@ async function open(forMore = false, from: HTMLElement | null = trigger.value) {
   );
   dialog.value?.showModal();
   await nextTick();
-  dialog.value?.querySelector<HTMLElement>(forMore ? '#fb-message' : 'input[name="fb-kind"]:checked')?.focus();
+  dialog.value?.querySelector<HTMLElement>(forMore ? 'input[name="nm-want"]' : 'input[name="fb-kind"]:checked')?.focus();
 }
 
 const onNeedMore = (e: Event) => {
   if (!dialog.value?.open) open(true, (e as CustomEvent<NeedMoreDetail>).detail.opener);
 };
+
+/** The last answer the server took, and the saves under way, one at a time so the latest tap wins. */
+let kept = noAnswer();
+let saving = Promise.resolve();
+function saveChoices() {
+  saving = saving.then(async () => {
+    const now: NeedMoreAnswer = { wants: [...answer.value.wants], pay: answer.value.pay };
+    try {
+      await api.needMoreAnswer(now);
+      kept = now;
+      choices.value = 'saved';
+    } catch {
+      // Back to what's saved, so tapping again tries again instead of undoing the tap.
+      answer.value = { wants: [...kept.wants], pay: kept.pay };
+      choices.value = 'failed';
+    }
+  });
+}
 
 async function send() {
   if (state.value === 'sending' || empty.value || !endpoint) return;
@@ -143,7 +171,6 @@ async function send() {
   }
   sentTo.value = posted._replyto ?? null;
   message.value = '';
-  if (needMore.value) wouldPay.value = '';
   state.value = 'sent';
   // Focus the thank-you itself, so a screen reader reads it out; Close and Send another follow it.
   await nextTick();
@@ -221,6 +248,31 @@ onBeforeUnmount(() => {
           </label>
         </fieldset>
 
+        <template v-else>
+          <fieldset class="fb-choices">
+            <legend class="field-label">{{ more.wantsLabel }}</legend>
+            <div class="fb-kinds fb-stack">
+              <label v-for="w in NEED_MORE_WANTS" :key="w" class="fb-kind">
+                <input v-model="answer.wants" type="checkbox" name="nm-want" class="check" :value="w" @change="saveChoices" />
+                <span>{{ more.wants[w] }}</span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset class="fb-choices">
+            <legend class="field-label">{{ more.payLabel }}</legend>
+            <div class="fb-kinds fb-pay">
+              <label v-for="p in NEED_MORE_PAY" :key="p" class="fb-kind">
+                <input v-model="answer.pay" type="radio" name="nm-pay" class="check" :value="p" @change="saveChoices" />
+                <span>{{ more.pay[p] }}</span>
+              </label>
+            </div>
+          </fieldset>
+          <p class="fb-saved" :class="`is-${choices}`" role="status">
+            <Icon v-if="choices !== 'idle'" :name="choices === 'saved' ? 'check' : 'alert'" :size="14" />
+            {{ choices === 'saved' ? more.saved : choices === 'failed' ? more.notSaved : more.saveNote }}
+          </p>
+        </template>
+
         <div class="field fb-field">
           <label class="field-label" for="fb-message">{{ copy.label }}</label>
           <p id="fb-hint" class="field-hint">{{ copy.hint }}</p>
@@ -228,8 +280,8 @@ onBeforeUnmount(() => {
             id="fb-message"
             v-model="message"
             class="textarea"
-            :rows="needMore ? 3 : 5"
-            required
+            :rows="needMore ? 2 : 5"
+            :required="!needMore"
             dir="auto"
             :maxlength="FEEDBACK_MESSAGE_MAX"
             aria-describedby="fb-hint"
@@ -238,13 +290,8 @@ onBeforeUnmount(() => {
           <p v-if="count" class="fb-count tabular">{{ count }}</p>
         </div>
 
-        <div v-if="needMore" class="field fb-field">
-          <label class="field-label" for="fb-pay">{{ more.payLabel }}</label>
-          <p id="fb-pay-hint" class="field-hint">{{ more.payHint }}</p>
-          <input id="fb-pay" v-model="wouldPay" class="input" dir="auto" maxlength="200" autocomplete="off" aria-describedby="fb-pay-hint" :readonly="state === 'sending'" />
-        </div>
-
-        <div v-if="email" class="fb-reply">
+        <!-- About the message, so under "Need more?" they wait until there is one. -->
+        <div v-if="email && posts" class="fb-reply">
           <label class="fb-check">
             <input v-model="includeEmail" type="checkbox" class="check" aria-describedby="fb-reply-note" />
             <span>{{ f.replyLabel }}</span>
@@ -252,7 +299,7 @@ onBeforeUnmount(() => {
           <p id="fb-reply-note" class="field-hint">{{ includeEmail ? f.replyTo({ email: isolate(email) }) : f.noReply }}</p>
         </div>
 
-        <details class="fb-sent">
+        <details v-if="posts" class="fb-sent">
           <summary>{{ f.whatsSent }}</summary>
           <dl>
             <div v-for="row in rows" :key="row.key" class="fb-row">
@@ -266,8 +313,8 @@ onBeforeUnmount(() => {
         <p v-if="failure" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ f.failed[failure] }} {{ f.kept }}</p>
 
         <footer class="fb-actions">
-          <button type="button" class="btn btn-ghost btn-sm" @click="close">{{ t.common.cancel }}</button>
-          <button type="submit" class="btn btn-signal btn-sm" :aria-disabled="state === 'sending' || empty ? 'true' : undefined">
+          <button type="button" class="btn btn-sm" :class="posts ? 'btn-ghost' : 'btn-signal'" @click="close">{{ needMore ? t.common.close : t.common.cancel }}</button>
+          <button v-if="posts" type="submit" class="btn btn-signal btn-sm" :aria-disabled="state === 'sending' || empty ? 'true' : undefined">
             {{ state === 'sending' ? f.sending : f.send }}
           </button>
         </footer>
@@ -374,12 +421,47 @@ onBeforeUnmount(() => {
 .fb-kind:has(input:checked) {
   background: var(--bg-sunk);
 }
+.fb-choices {
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  border: 0;
+}
+.fb-choices legend {
+  padding: 0;
+}
+.fb-choices .fb-kinds {
+  margin-top: var(--s-2);
+}
+.fb-stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fb-stack .fb-kind + .fb-kind {
+  border-inline-start: 0;
+  border-top: 1px solid var(--line);
+}
+/* As wide as each word needs, so a long "Maybe" isn't squeezed on a phone. */
+.fb-pay {
+  grid-template-columns: repeat(3, auto);
+}
+.fb-saved {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-top: var(--s-2);
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+}
+.fb-saved.is-saved {
+  color: var(--ok);
+}
+.fb-saved.is-failed {
+  color: var(--signal-text);
+}
 .fb-field {
   margin-top: var(--s-4);
   gap: var(--s-1);
 }
-.fb-field .textarea,
-.fb-field .input {
+.fb-field .textarea {
   margin-top: var(--s-1);
 }
 .fb-field .textarea {

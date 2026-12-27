@@ -168,10 +168,10 @@ export const ko: Messages = {
     },
     needMore: {
       ask: "더 필요하세요?",
-      tell: "무엇이 필요한지, 얼마까지 낼 의향이 있는지 알려 주세요",
+      tell: "어떤 추가 기능이 필요한지, 월 약 12달러를 낼 의향이 있는지 알려 주세요",
       subject: "sendm8 한도가 더 필요해요",
-      need: "무엇이 필요하세요?",
-      pay: "얼마까지 낼 의향이 있으세요?",
+      need: "어떤 기능이 필요하세요? 방문자에게 자동 답장, sendm8 브랜드 표시 제거, 더 높은 한도. 아직 만들어진 기능은 없고, 지금 무료인 것은 계속 무료예요.",
+      pay: "여기에 월 약 12달러를 낼 의향이 있으세요?",
     },
     storage: {
       subject: (v: { used: string; limit: string }) => `sendm8 파일 저장 공간: ${v.limit} 중 ${v.used} 사용`,

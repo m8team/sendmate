@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { defaultFormName } from '@sendm8/shared';
 import Icon from '../../ui/Icon.vue';
+import NeedMore from '../shell/NeedMore.vue';
 import EmailBudget from './EmailBudget.vue';
 import { hasReplyToField, subjectSnippet } from './settingsHelpers';
 import { useFormSettings } from './useFormSettings';
@@ -75,6 +76,7 @@ const emailTo = computed(() => new Intl.ListFormat(intlLocale, { type: 'unit' })
       <div class="row-text">
         <p class="row-title">{{ t.settings.notifications.replyTitle }}</p>
         <p class="row-desc">{{ t.settings.notifications.replyDesc }}</p>
+        <p class="row-desc"><NeedMore :lead="t.settings.notifications.autoReply" :label="t.settings.notifications.autoReplyTell" /></p>
       </div>
       <div class="row-control">
         <p v-if="fieldNames === null || !fieldNames.length" class="hint-line" v-html="t.settings.notifications.replyAdd"></p>

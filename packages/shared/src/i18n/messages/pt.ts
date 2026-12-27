@@ -183,10 +183,10 @@ export const pt: Messages = {
     },
     needMore: {
       ask: "Precisa de mais?",
-      tell: "Conte do que você precisa e quanto pagaria por isso",
+      tell: "Conte quais extras você gostaria de ter e se pagaria cerca de US$ 12 por mês",
       subject: "Preciso de mais do sendm8",
-      need: "Do que você precisa?",
-      pay: "Quanto você pagaria por isso?",
+      need: "Quais você gostaria de ter: respostas automáticas para seus visitantes, remoção da marca do sendm8 ou limites maiores? Nenhum deles existe ainda, e tudo o que é grátis hoje continua grátis.",
+      pay: "Você pagaria cerca de US$ 12 por mês por isso?",
     },
     storage: {
       subject: (v: { used: string; limit: string }) => `Seu armazenamento de arquivos no sendm8: ${v.used} de ${v.limit} usados`,

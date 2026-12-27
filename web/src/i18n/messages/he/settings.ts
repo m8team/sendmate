@@ -88,6 +88,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `משותפת לכל הטפסים שלך. מעבר למכסה, המיילים ממתינים לסיכום של ${v.time}.`,
     replyTitle: 'Reply-To',
     replyDesc: 'תשובה להתראה נשלחת במייל למי ששלח את הטופס.',
+    autoReply: 'רוצה שהמבקרים שלך יקבלו תשובה אוטומטית? sendm8 עוד לא יודע לעשות את זה.',
+    autoReplyTell: 'נשמח לדעת אם זה שימושי לך',
     replyAdd: 'צריך להוסיף שדה בשם <code>email</code> או <code>_replyto</code>.',
     ready: 'מוכן',
     replyUsing: 'נעשה שימוש בשדה <code>email</code> שלך.',

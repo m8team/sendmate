@@ -87,6 +87,8 @@ export const settings: AppMessages['settings'] = {
     limitDesc: (v: { time: string }) => `すべてのフォームで共有します。上限を超えると、メールは${v.time}のダイジェストでお届けします。`,
     replyTitle: 'Reply-To',
     replyDesc: '通知メールに返信すると、送信した人に届きます。',
+    autoReply: '訪問者に自動返信を送りたいですか？sendm8ではまだできません。',
+    autoReplyTell: '使いたいかどうかを教えてください',
     replyAdd: '<code>email</code> または <code>_replyto</code> という名前の項目を追加してください。',
     ready: '準備完了',
     replyUsing: '<code>email</code> 項目を使用しています。',

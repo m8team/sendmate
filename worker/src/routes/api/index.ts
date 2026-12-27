@@ -11,6 +11,7 @@ import { channelRoutes } from "./channels";
 import { emailRoutes } from "./emails";
 import { formRoutes } from "./forms";
 import { subscriberRoutes } from "./lists";
+import { needMoreRoutes } from "./need-more";
 import { settingsRoutes } from "./settings";
 import { submissionRoutes } from "./submissions";
 
@@ -43,5 +44,6 @@ apiRoutes.route("/forms", formRoutes);
 apiRoutes.route("/lists", subscriberRoutes);
 apiRoutes.route("/emails", emailRoutes);
 apiRoutes.route("/settings", settingsRoutes);
+apiRoutes.route("/need-more", needMoreRoutes);
 apiRoutes.route("/", submissionRoutes);
 apiRoutes.route("/", channelRoutes);
