@@ -10,10 +10,12 @@ import { ownsAddress, provenAddresses } from "./zero-signup";
  *   into that account.
  * - `new`: no account, but the address is one sendm8 knows and its owner confirmed (a verified address
  *   outside any account, by the same rule claiming goes by). Signing in makes the account, and claiming
- *   then moves its forms in.
- * - `attached`: the address is a verified extra address on someone's account. No code: a code would make a
- *   second account, and signing into theirs would hand a shared mailbox (info@) the key to a person's
- *   account. The owner gets a note instead, telling them to sign in the way they usually do.
+ *   then moves its forms in. Also when someone's account has it as an extra address: the forms outside
+ *   that account are still its owner's, and don't move there by themselves.
+ * - `attached`: the address is a verified extra address on someone's account, and has nothing confirmed
+ *   outside it. No code: a code would make a second account, and signing into theirs would hand a shared
+ *   mailbox (info@) the key to a person's account. The owner gets a note instead, telling them to sign in
+ *   the way they usually do.
  * - `none`: anything else. Nothing is sent.
  *
  * `email` is the address the code (or a decoy, pipeline/sign-in-code.ts) is stored under and sent to: the
@@ -125,9 +127,8 @@ export async function codeAccount(env: Env, typed: string): Promise<CodeAccount>
   }
 
   const verified = await provenVerifiedAddresses(env, email);
-  if (verified.some((a) => a.userId !== null && sameMailbox(a.email, email))) return { kind: "attached", email };
   const unowned = verified.filter((a) => a.userId === null);
-  if (unowned.length === 0) return { kind: "none", email };
+  if (unowned.length === 0) return { kind: verified.some((a) => sameMailbox(a.email, email)) ? "attached" : "none", email };
   // The new account takes the spelling its owner confirmed, when one is this same mailbox, so nobody picks
   // the spelling of someone else's account by asking with an odd one. Typed, plain, then first: the same
   // answer for the same rows. Owning `kim@` through a confirmed `kim+shop@` (not the same mailbox) keeps `kim@`.

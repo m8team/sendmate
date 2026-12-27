@@ -9,6 +9,7 @@ import { suppressedAmong } from "../../email/suppression";
 import { RESEND_COOLDOWN_MS, sendVerification, type VerificationResult } from "../../email/verification";
 import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { newId } from "../../lib/ids";
+import { movableForms } from "../../pipeline/zero-signup";
 
 export const emailRoutes = createRouter();
 
@@ -39,6 +40,12 @@ function verificationError(result: Exclude<VerificationResult, "sent">): ApiErro
     : new ApiError(502, "email_send_failed", "We couldn't send the verification email. Try again shortly.");
 }
 
+function refuseTooSoon(address: AddressRow) {
+  if (address.tokenSentAt && Date.now() - address.tokenSentAt < RESEND_COOLDOWN_MS) {
+    throw new ApiError(429, "resend_cooldown", "We just sent one. Check your inbox (and spam folder) before trying again.");
+  }
+}
+
 async function loadOwnedAddress(db: Db, userId: string, id: string) {
   const row = await db
     .select()
@@ -60,7 +67,7 @@ emailRoutes.get("/", async (c) => {
 });
 
 emailRoutes.post("/", async (c) => {
-  const { email } = await readJson(c.req.raw, z.object({ email: z.email().max(254) }));
+  const { email, moveForms } = await readJson(c.req.raw, z.object({ email: z.email().max(254), moveForms: z.boolean().optional() }));
   const db = getDb(c.env);
   const user = c.get("user");
   const normalised = email.trim().toLowerCase();
@@ -72,12 +79,22 @@ emailRoutes.post("/", async (c) => {
       .where(and(eq(emailAddresses.userId, user.id), eq(emailAddresses.email, normalised))),
     db.select({ n: count() }).from(emailAddresses).where(eq(emailAddresses.userId, user.id)),
   ]);
-  if (existing.length) throw new ApiError(409, "email_exists", "That address is already on your account.");
+  const now = Date.now();
+  const already = existing[0];
+  if (already) {
+    // Forms made for a verified address since (or left where they were) don't move by themselves. Adding the
+    // address again where the dashboard offers that (`moveForms`) emails its owner a link to choose with.
+    const moving = moveForms && already.verifiedAt ? await movableForms(c.env, already.email) : [];
+    if (moving.length === 0) throw new ApiError(409, "email_exists", "That address is already on your account.");
+    refuseTooSoon(already);
+    const result = await sendVerification(c.env, db, already, user, moving, now);
+    if (result !== "sent") throw verificationError(result);
+    return c.json({ data: toDto({ ...already, tokenSentAt: now }) });
+  }
   if ((total[0]?.n ?? 0) >= getLimits(c.env).maxEmailAddressesPerUser) {
     throw new ApiError(409, "email_limit_reached", "You've reached the maximum number of email addresses.");
   }
 
-  const now = Date.now();
   const address = await db.insert(emailAddresses).values({ id: newId(), userId: user.id, email: normalised, createdAt: now }).returning().get();
 
   // The signed-in address is verified by the OAuth provider already.
@@ -86,7 +103,7 @@ emailRoutes.post("/", async (c) => {
     return c.json({ data: toDto(verified) }, 201);
   }
 
-  const result = await sendVerification(c.env, db, address, user.id, now);
+  const result = await sendVerification(c.env, db, address, user, await movableForms(c.env, address.email), now);
   if (result !== "sent") {
     // Keep the address so they can resend later, but tell them it didn't go out.
     throw verificationError(result);
@@ -98,10 +115,8 @@ emailRoutes.post("/:id/resend", async (c) => {
   const db = getDb(c.env);
   const address = await loadOwnedAddress(db, c.get("user").id, c.req.param("id"));
   if (address.verifiedAt) throw new ApiError(409, "already_verified", "That address is already verified.");
-  if (address.tokenSentAt && Date.now() - address.tokenSentAt < RESEND_COOLDOWN_MS) {
-    throw new ApiError(429, "resend_cooldown", "We just sent one. Check your inbox (and spam folder) before trying again.");
-  }
-  const result = await sendVerification(c.env, db, address, address.userId);
+  refuseTooSoon(address);
+  const result = await sendVerification(c.env, db, address, c.get("user"), await movableForms(c.env, address.email));
   if (result !== "sent") throw verificationError(result);
   return c.json({ data: toDto(address) });
 });

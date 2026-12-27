@@ -1,7 +1,7 @@
 import { DECLINED_REASON, type FormKind, type SubmissionMeta, type SubmissionStatus } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
-import { and, asc, count, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { SessionUser } from "../app";
 import { getLimits } from "../config";
 import { getDb, type BatchItem, type BatchList, type Db, type FormRow } from "../db/client";
@@ -936,21 +936,18 @@ export async function deleteExpiredPendingForms(env: Env, now: number, budget: Q
 }
 
 /**
- * Moves unclaimed forms into the user's account for every address they've proven they own: the
- * verified email they signed in with, and any address they've verified in Email settings. Forms sent
+ * Moves unclaimed forms into the user's account for the verified email they signed in with. Forms sent
  * to other spellings of the same inbox count too (a `+tag`, and for Gmail dots and googlemail.com; see
  * ownedInbox). Proving ownership is what confirming would have done,
  * so pending forms activate and a previous "Not me" is undone. Forms an admin disabled stay disabled.
  * Returns the claimed forms, and those that just opened, whose waiting messages need delivering.
+ *
+ * Not for the other addresses on the account, verified or not: agreeing to get an account's notifications
+ * isn't agreeing to hand it your forms. Those move only when the address's owner chooses it, for the forms
+ * the /verify page showed them (routes/pages.ts).
  */
 export async function claimFormsForUser(env: Env, user: SessionUser): Promise<{ formIds: string[]; reopened: string[] }> {
-  const verified = await getDb(env)
-    .select({ email: emailAddresses.email })
-    .from(emailAddresses)
-    .where(and(eq(emailAddresses.userId, user.id), isNotNull(emailAddresses.verifiedAt)))
-    .all();
-  const owned = [...(user.emailVerified ? [user.email] : []), ...verified.map((a) => a.email)];
-  return claimFormsForAddresses(env, user.id, owned);
+  return claimFormsForAddresses(env, user.id, user.emailVerified ? [user.email] : []);
 }
 
 /**
@@ -972,13 +969,11 @@ export function ownsAddress(proven: { emails: string[]; inboxes: string[] }, add
   return (inbox !== null && proven.inboxes.includes(inbox)) || proven.emails.some((email) => reachesInboxOf(address, email));
 }
 
-/** The claiming itself, for addresses `userId` is known to own (signed in with, or verified). */
-export async function claimFormsForAddresses(env: Env, userId: string, owned: string[]): Promise<{ formIds: string[]; reopened: string[] }> {
-  const none = { formIds: [], reopened: [] };
+/** The forms and lists outside any account that owning these addresses proves are yours. */
+async function unclaimedForms(db: Db, owned: string[]): Promise<FormRow[]> {
   const proven = provenAddresses(owned);
   const { emails, inboxes } = proven;
-  if (emails.length === 0) return none;
-  const db = getDb(env);
+  if (emails.length === 0) return [];
 
   // Every spelling of an inbox the user is sure to own, by the stored inbox key; and by address too, for
   // forms whose key isn't filled in.
@@ -992,8 +987,37 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
     .where(and(isNull(forms.userId), or(...matches, ...(inboxes.length ? [inArray(forms.ownerInbox, inboxes)] : []))))
     .all();
   // The LIKE only narrows the query; this decides.
-  const unclaimed = candidates.filter((f) => f.ownerEmail && ownsAddress(proven, f.ownerEmail, f.ownerInbox));
-  if (unclaimed.length === 0) return none;
+  return candidates.filter((f) => f.ownerEmail && ownsAddress(proven, f.ownerEmail, f.ownerInbox));
+}
+
+/** A form or list that would move into an account, and how many messages or sign-ups it holds. */
+export type MovableForm = { id: string; kind: FormKind; holds: number };
+
+/** What claimFormsForAddresses would move for this address, to show its owner before they choose. */
+export async function movableForms(env: Env, email: string): Promise<MovableForm[]> {
+  const ids = (await unclaimedForms(getDb(env), [email])).map((f) => f.id);
+  if (ids.length === 0) return [];
+  // The ids as one JSON value: an inbox can have more forms than a query takes parameters.
+  const { results } = await env.DB.prepare(
+    `SELECT f.id, f.kind, CASE WHEN f.kind = 'list' THEN f.subscriber_count ELSE (SELECT count(*) FROM submissions s WHERE s.form_id = f.id) END AS holds
+     FROM forms f WHERE f.id IN (SELECT value FROM json_each(?1))`,
+  )
+    .bind(JSON.stringify(ids))
+    .all<MovableForm>();
+  return results;
+}
+
+/**
+ * The claiming itself, for addresses whose owner signed in with them, or chose to move their forms to
+ * `userId`. With `shown`, only the forms they were shown: an address with one that turned up since keeps
+ * them all, as they share its address row.
+ */
+export async function claimFormsForAddresses(env: Env, userId: string, owned: string[], shown?: string[]): Promise<{ formIds: string[]; reopened: string[] }> {
+  const db = getDb(env);
+  const found = await unclaimedForms(db, owned);
+  const changed = new Set(shown ? found.filter((f) => !shown.includes(f.id)).map((f) => f.ownerEmail) : []);
+  const unclaimed = found.filter((f) => !changed.has(f.ownerEmail));
+  if (unclaimed.length === 0) return { formIds: [], reopened: [] };
 
   const now = Date.now();
   const statements: BatchItem[] = [];

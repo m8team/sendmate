@@ -4,6 +4,7 @@ import { formatBytes } from "../channels/types";
 import { escapeHtml } from "../lib/http";
 import { rich, strong } from "../lib/i18n";
 import { needMoreLink } from "../lib/need-more";
+import type { MovableForm } from "../pipeline/zero-signup";
 
 export interface RenderedEmail {
   subject: string;
@@ -664,19 +665,49 @@ ${note(escapeHtml(t.notYou), "0")}`,
   };
 }
 
-export function verificationEmail(opts: { email: string; verifyUrl: string }): RenderedEmail {
+/** The account that asked for an address, as its owner sees it named. */
+export interface AskingAccount {
+  email: string;
+  emailVerified: boolean;
+}
+
+/**
+ * Names the account by its sign-in address, never its display name, which is whatever its holder typed.
+ * GitHub can pass on an address it hasn't checked, so one nobody has confirmed is said to be that.
+ */
+export const accountNote = (account: AskingAccount) => (account.emailVerified ? "" : " (we haven't checked that this address is theirs)");
+
+/** "2 forms with 5 messages", "1 form with no messages yet and 1 list with 12 sign-ups". */
+export function movingSummary(moving: MovableForm[]): string {
+  const part = (kind: MovableForm["kind"], held: string) => {
+    const rows = moving.filter((f) => f.kind === kind);
+    const holds = rows.reduce((sum, f) => sum + f.holds, 0);
+    return rows.length ? `${rows.length} ${kind}${rows.length === 1 ? "" : "s"} with ${holds || "no"} ${held}${holds === 1 ? "" : "s"}${holds ? "" : " yet"}` : "";
+  };
+  return [part("form", "message"), part("list", "sign-up")].filter(Boolean).join(" and ");
+}
+
+export function verificationEmail(opts: { email: string; account: AskingAccount; moving: MovableForm[]; verifyUrl: string }): RenderedEmail {
+  const { account, moving } = opts;
+  const unchecked = accountNote(account);
+  const holder = "Whoever holds that account can read everything sent to its forms.";
+  const choice = moving.length
+    ? `${movingSummary(moving)} ${moving.length === 1 ? "is" : "are"} already set up for your address, without an account. On the next page you choose whether to move ${moving.length === 1 ? "it" : "them"} into that account. If you do, its holder can read what's there now and whatever comes in later. Nothing moves unless you say so.`
+    : "";
+  const label = moving.length ? "See your choices" : "Yep, that's me";
+  const ignore = `This link expires in 24 hours. If you don't know ${account.email}, ignore this email and nothing will change.`;
   return {
     subject: "Confirm your email for sendm8",
     html: layout({
       locale: "en",
-      preheader: "One click and your form notifications can start arriving.",
+      preheader: `${account.email} wants to send form notifications here.`,
       heading: "Is this you, mate?",
-      body: `<p style="margin:0 0 20px;">Someone (hopefully you) asked for sendm8 form notifications to be sent to <strong>${escapeHtml(opts.email)}</strong>.</p>
-<p style="margin:0 0 24px;">${button(opts.verifyUrl, "Yep, that's me")}</p>
-${note("This link expires in 24 hours. If this wasn't you, ignore this email and nothing will be sent.", "0")}`,
+      body: `<p style="margin:0 0 20px;">The sendm8 account <strong>${escapeHtml(account.email)}</strong>${escapeHtml(unchecked)} asked for its form notifications to be sent to <strong>${escapeHtml(opts.email)}</strong>. ${holder}</p>
+${choice ? `<p style="margin:0 0 20px;">${escapeHtml(choice)}</p>\n` : ""}<p style="margin:0 0 24px;">${button(opts.verifyUrl, label)}</p>
+${note(escapeHtml(ignore), "0")}`,
       footer: "You're receiving this because this address was added to a sendm8 account.",
     }),
-    text: `Is this you, mate?\n\nSomeone asked for sendm8 form notifications to be sent to ${opts.email}.\n\nConfirm: ${opts.verifyUrl}\n\nThis link expires in 24 hours. If this wasn't you, ignore this email.\n`,
+    text: `Is this you, mate?\n\nThe sendm8 account ${account.email}${unchecked} asked for its form notifications to be sent to ${opts.email}. ${holder}\n\n${choice ? `${choice}\n\n` : ""}${label}: ${opts.verifyUrl}\n\n${ignore}\n`,
   };
 }
 

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forms, usageDaily, user } from "../src/db/schema";
 import worker from "../src/index";
 import { issueTicket, OPEN_DASHBOARD_COOKIE } from "../src/pipeline/open-dashboard";
+import { claimFormsForAddresses } from "../src/pipeline/zero-signup";
 import { addAddress, api, createUser, db, mockFetch, postJson, randomIp, sessionCookieFrom, signIn, waitFor } from "./helpers";
 
 /**
@@ -256,7 +257,7 @@ describe("the confirmed page's dashboard button", () => {
     expect(sessionCookieFrom(res)).toBeNull();
   });
 
-  it("doesn't sign in as an address that's an extra address on someone's account, and says how to get in", async () => {
+  it("is offered for an address that's also an extra address on someone's account, and makes its own account", async () => {
     const http = mockFetch();
     const email = unique("gmail.com").replace("owner", "own.er");
     const token = await waitingFor(http, email);
@@ -265,18 +266,21 @@ describe("the confirmed page's dashboard button", () => {
     await addAddress(someone.id, email.replace("own.er", "owner"));
     const { html, ticket, set } = await offerFrom(await confirm(token));
     await backlogDelivered(http, email);
-    expect(html).toContain("is part of a sendm8 account");
-    expect(html).toContain("/app/sign-in");
-    expect(ticket).toBeNull();
-    expect(set).toBeNull();
-    expect(await usersWithEmail(email)).toHaveLength(0);
+    // The form confirmed just now is outside that account, and doesn't move there by itself.
+    expect(html).not.toContain("is part of a sendm8 account");
+    expect(ticket).not.toBeNull();
+    const res = await press(ticket!, { cookie: set!.split(";")[0]! });
+    expect(sessionCookieFrom(res)).not.toBeNull();
+    const [made] = await usersWithEmail(email);
+    expect(made!.id).not.toBe(someone.id);
   });
 
-  it("checks again when pressed: an address attached since the page was shown gets the note, not a session", async () => {
+  it("checks again when pressed: an address whose form moved to an account since the page was shown gets the note, not a session", async () => {
     const http = mockFetch();
     const { email, ticket, cookie } = await confirmedOffer(http, unique("gmail.com").replace("owner", "own.er"));
     const someone = await createUser({ email: unique(), emailVerified: true });
     await addAddress(someone.id, email.replace("own.er", "owner"));
+    await claimFormsForAddresses(env, someone.id, [email]);
     const res = await press(ticket!, { cookie });
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("Sign in the way you usually do.");

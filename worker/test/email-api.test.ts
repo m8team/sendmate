@@ -38,7 +38,7 @@ describe("email addresses", () => {
 
     // A GET (e.g. a link scanner) must not verify.
     const page = await SELF.fetch(`https://sendm8.test${path}`);
-    expect(await page.text()).toContain("Yep, that's me");
+    expect(await page.text()).toContain("Yep, that&#39;s me");
     const stillUnverified = await db().select().from(emailAddresses).where(eq(emailAddresses.id, created.body.data.id)).get();
     expect(stillUnverified?.verifiedAt).toBeNull();
 

@@ -221,18 +221,19 @@ describe("asking for a sign-in code", () => {
     expect(await codeAccount(env, short.email.replace(".", ""))).toMatchObject({ kind: "none", email: short.email });
   });
 
-  it("calls a Gmail inbox attached when an account has it under a spelling no form uses", async () => {
-    // From the security review: an account's dotted extra address was missed, so a confirmed +tag of the
-    // same inbox made the plain spelling `new`, and a code would have made a second account for the inbox.
+  it("calls a Gmail inbox attached when an account has it under a spelling no form uses, unless it has forms of its own", async () => {
+    // From the security review: an account's dotted extra address was missed.
     const http = mockFetch();
     const base = `kimsmith${Date.now()}${counter++}`;
     const other = await createUser({ email: unique("corp-x.dev"), emailVerified: true });
     await addAddress(other.id, `${base.slice(0, 1)}.${base.slice(1)}@gmail.com`, true);
-    await knownAddress(`${base}+shop@gmail.com`);
     expect(await codeAccount(env, `${base}@gmail.com`)).toEqual({ kind: "attached", email: `${base}@gmail.com` });
     expect(await sendSignInCode(env, `${base}@gmail.com`, null)).toBe("attached");
     expect(emailsTo(http, `${base}@gmail.com`)[0]!.subject).toBe("Signing in to sendm8");
     expect(await usersWithEmail(`${base}@gmail.com`)).toHaveLength(0);
+    // A form confirmed outside that account doesn't move there by itself, so its owner can sign in to it.
+    await knownAddress(`${base}+shop@gmail.com`);
+    expect(await codeAccount(env, `${base}@gmail.com`)).toEqual({ kind: "new", email: `${base}+shop@gmail.com` });
   });
 
   it("doesn't let a non-Gmail +tag stand for the base address's account", async () => {
@@ -356,7 +357,6 @@ describe("a Gmail inbox on someone's account under another spelling", () => {
     const http = mockFetch();
     const plain = unique("gmail.com");
     const dotted = plain.replace("owner", "own.er");
-    await knownAddress(dotted);
     const someone = await createUser({ email: unique(), emailVerified: true });
     await addAddress(someone.id, plain);
     expect(await codeAccount(env, dotted)).toEqual({ kind: "attached", email: dotted });

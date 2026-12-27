@@ -975,7 +975,7 @@ describe("claiming", () => {
     expect((await formFor(base.replace("@", "+blog@")))?.userId).toBe(owner.id);
   });
 
-  it("claims forms sent to another address once you verify it in your account, and delivers what waited", async () => {
+  it("moves in forms sent to another address when its owner chooses to, and delivers what waited", async () => {
     mockFetch();
     const siteAddress = uniqueEmail();
     await postJson(siteAddress, { message: "a pledge from the live site" });
@@ -987,13 +987,14 @@ describe("claiming", () => {
     await api("/me", { headers: session.headers });
     expect((await formFor(siteAddress))?.userId).toBeNull();
 
-    // ...until they add and verify the address the form sends to.
+    // ...until they add the address the form sends to, and choose to move its forms.
     const http = mockFetch();
     await api("/emails", { method: "POST", body: { email: siteAddress }, headers: session.headers });
     const token = (await waitFor(async () => http.emails().find((e) => e.to[0] === siteAddress && /verify\//.test(e.text)))).text.match(/verify\/([\w-]+)/)![1];
-    const page = await SELF.fetch(`https://sendm8.test/verify/${token}`, { method: "POST" });
+    const shown = (await formFor(siteAddress))!.id;
+    const page = await SELF.fetch(`https://sendm8.test/verify/${token}`, { method: "POST", body: new URLSearchParams({ action: "move", shown }) });
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain("now in your dashboard");
+    expect(await page.text()).toContain("moved to the account");
 
     expect(await formFor(siteAddress)).toMatchObject({ userId: owner.id, status: "active" });
     await waitFor(async () => http.emails().find((e) => e.to[0] === siteAddress && e.text.includes("a pledge from the live site")));
@@ -1002,7 +1003,7 @@ describe("claiming", () => {
     expect(rows.map((r) => r.userId)).toEqual([owner.id]);
   });
 
-  it("picks up forms made later for an address you've already verified, on your next visit", async () => {
+  it("leaves forms made later for another address on the account where they are, verified or not", async () => {
     mockFetch();
     const owner = await createUser({ email: uniqueEmail() });
     const extra = uniqueEmail();
@@ -1014,7 +1015,8 @@ describe("claiming", () => {
     await postJson(unverified.replace("@", "+x@"), { message: "not proven yet" });
     await api("/me", { headers: (await signIn(owner.id)).headers });
 
-    expect(await formFor(extra)).toMatchObject({ userId: owner.id, status: "active" });
+    // Its owner agreed to get this account's notifications, not to hand it their forms.
+    expect(await formFor(extra)).toMatchObject({ userId: null, status: "pending_confirmation" });
     // An address that was added but never verified proves nothing.
     expect((await formFor(unverified.replace("@", "+x@")))?.userId).toBeNull();
   }, 20_000);
