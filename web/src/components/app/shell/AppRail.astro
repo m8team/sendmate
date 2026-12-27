@@ -66,8 +66,8 @@ const { active } = Astro.props;
     <div class="rail-account">
       <span class="avatar" aria-hidden="true" data-account-initials>··</span>
       <span class="rail-who">
-        <span class="rail-name" data-account-name><span class="skel" style="width:7rem;height:0.8rem;margin-block:0.15rem"></span></span>
-        <span class="rail-mail" data-account-mail><span class="skel" style="width:9rem;height:0.6rem;margin-top:0.2rem"></span></span>
+        <span class="rail-name" dir="auto" data-account-name><span class="skel" style="width:7rem;height:0.8rem;margin-block:0.15rem"></span></span>
+        <span class="rail-mail" dir="auto" data-account-mail><span class="skel" style="width:9rem;height:0.6rem;margin-top:0.2rem"></span></span>
       </span>
       <ThemeToggle />
     </div>
@@ -103,6 +103,7 @@ const { active } = Astro.props;
   .rail-nav {
     padding: 0 var(--s-2) var(--s-3);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1px;
     align-content: start;
   }
@@ -180,6 +181,7 @@ const { active } = Astro.props;
     padding: var(--s-3) var(--s-2);
     border-top: 1px solid var(--line);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s-2);
   }
   .rail-usage {
@@ -219,7 +221,18 @@ const { active } = Astro.props;
     flex: 1;
     min-width: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     line-height: 1.25;
+  }
+  /* dir="auto", so an address in a right-to-left page loses its end, not its start; justify-self keeps it
+     at the page's own start side. */
+  .rail-name,
+  .rail-mail {
+    justify-self: start;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .rail-name {
     font-size: var(--fs-sm);
@@ -228,9 +241,6 @@ const { active } = Astro.props;
   .rail-mail {
     font-size: var(--fs-2xs);
     color: var(--fg-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .rail-scrim {
     display: none;

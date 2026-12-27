@@ -41,7 +41,7 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
   <li>
     <a class="hole" href="/app">
       <span class="hole-dot" aria-hidden="true"></span>
-      <span class="hole-name"></span>
+      <span class="hole-name" dir="auto"></span>
       <span class="sr-only" data-hole-status hidden></span>
       <span class="hole-sub mono" hidden></span>
       {
@@ -66,6 +66,8 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
   /* Nested under its section, with a guide line, so the group reads as its children. */
   .holes {
     display: grid;
+    /* A grid column otherwise grows to fit a long name, past the rail's edge. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 1px;
     margin: 1px 0 0 1.05rem;
     padding-inline-start: 0.4rem;
@@ -97,6 +99,7 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
   }
   .hole-pages {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1px;
     margin: 1px 0 var(--s-1) 0.6rem;
   }
@@ -145,8 +148,11 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
     background: var(--signal);
     opacity: 1;
   }
+  /* dir="auto", so a name in another script than the page's loses its end, not its start; as wide as the
+     name, so a short one still sits at the start. */
   .hole-name {
-    flex: 1;
+    flex: 0 1 auto;
+    margin-inline-end: auto;
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;

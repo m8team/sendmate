@@ -32,8 +32,12 @@ export function mountAccount() {
       img.addEventListener('error', () => img.remove());
       avatar.replaceChildren(img);
     }
-    document.querySelector('[data-account-name]')!.textContent = me.user.name || me.user.email;
-    document.querySelector('[data-account-mail]')!.textContent = me.user.email;
+    // Long ones are cut short in the rail, so the whole text is in the tooltip.
+    for (const [selector, text] of [['[data-account-name]', me.user.name || me.user.email], ['[data-account-mail]', me.user.email]] as const) {
+      const el = document.querySelector<HTMLElement>(selector)!;
+      el.textContent = text;
+      el.title = text;
+    }
   }
 
   /** The admin link only appears for admins. */

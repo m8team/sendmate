@@ -78,7 +78,9 @@ export function mountPigeonholes() {
       li.querySelector<HTMLAnchorElement>('a')!.href = formPath(f);
       const dot = li.querySelector<HTMLElement>('.hole-dot')!;
       dot.classList.add(`s-${f.status}`);
-      li.querySelector('.hole-name')!.textContent = f.name;
+      const name = li.querySelector<HTMLElement>('.hole-name')!;
+      name.textContent = f.name;
+      name.title = f.name;
       // The dot's colour isn't the only sign: its status is a tooltip, and read out after the name.
       if (f.status !== 'active') {
         const status = formStatusTag(f.status).text;
