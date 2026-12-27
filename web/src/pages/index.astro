@@ -102,6 +102,7 @@ const softwareLd = {
   const form = document.querySelector<HTMLFormElement>('[data-rd-form]');
   const createdAt = new Date();
   createdAt.setSeconds(0, 0);
+  const sentAt = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(createdAt);
   const webhookOpts = { id: '01j8x3k6v7m2q9w4e5r6t7y8u9', createdAt: createdAt.toISOString(), referrer: 'https://yoursite.com/contact' };
 
   function readFields(): Fields {
@@ -115,7 +116,8 @@ const softwareLd = {
       el.textContent = f[key].trim();
     }
     for (const el of $all<HTMLElement>('[data-rd-replyto]')) el.textContent = replyToFor(f) ?? '(none)';
-    for (const el of $all<HTMLElement>('[data-rd-when]')) el.textContent = `${createdAt.toUTCString()} from ${webhookOpts.referrer}`;
+    for (const el of $all<HTMLElement>('[data-rd-reply]')) el.hidden = replyToFor(f) === null;
+    for (const el of $all<HTMLElement>('[data-rd-when]')) el.textContent = `${sentAt} UTC from ${webhookOpts.referrer}`;
     const wh = document.querySelector<HTMLElement>('[data-rd-webhook]');
     if (wh) wh.textContent = webhookBody(f, webhookOpts);
   }

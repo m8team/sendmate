@@ -1,11 +1,12 @@
 ---
 /**
- * The notification email, drawn in the same layout as worker/src/email/templates.ts
- * (2px ink frame, mono field labels, a stamp in the corner), with the envelope headers
- * a mail client shows above it. Follows the site theme, the way mail clients darken an email. Fields are filled in
+ * The notification email an owner without an account gets, drawn in the same layout as notificationEmail()
+ * in worker/src/email/templates.ts and worded from the same messages, with the envelope headers a mail
+ * client shows above it. Follows the site theme, the way mail clients darken an email. Fields are filled in
  * and kept live by the page script through the data-rd-* hooks.
  */
-import { FORM_NAME, PLACEHOLDER_EMAIL, titleFor } from './previewLogic';
+import { messagesFor } from '@sendm8/shared/i18n';
+import { PLACEHOLDER_EMAIL } from './previewLogic';
 
 interface Props {
   id: string;
@@ -13,6 +14,12 @@ interface Props {
 }
 const { id, compact = false } = Astro.props;
 const sample = { name: 'Sam Taylor', email: 'sam@example.com', message: 'Hi, could you quote for a five-page site? Ideally live by March.' };
+const t = messagesFor('en').email.notification;
+const title = t.newMessage({ site: 'yoursite.com' });
+// Split where the address goes, so the page script can fill it in.
+const around = (message: (v: { email: string }) => string) => message({ email: '\n' }).split('\n');
+const [replyStart, replyEnd] = around(t.reply);
+const [claimStart, claimEnd] = around(t.claim);
 ---
 
 <div class:list={['es', compact && 'es-compact']} data-rd-sheet={id}>
@@ -20,55 +27,48 @@ const sample = { name: 'Sam Taylor', email: 'sam@example.com', message: 'Hi, cou
     <div><dt>From</dt><dd>sendm8 &lt;notify@sendm8.com&gt;</dd></div>
     <div><dt>To</dt><dd data-rd-to>{PLACEHOLDER_EMAIL}</dd></div>
     <div><dt>Reply-To</dt><dd data-rd-replyto>{sample.email}</dd></div>
-    <div><dt>Subject</dt><dd class="es-subject">{titleFor()}</dd></div>
+    <div><dt>Subject</dt><dd class="es-subject">{title}</dd></div>
   </dl>
-  <div class="es-frame">
-    <div class="es-top">
-      <span class="es-brand">sendm8</span>
-      <span class="es-stamp">Delivered</span>
+  <div class="es-page">
+    <p class="es-brand" aria-label="sendm8">sendm<span class="es-tile" aria-hidden="true">8</span></p>
+    <div class="es-card">
+      <p class="es-h">{title}</p>
+      <p class="es-when" data-rd-when>2 Nov 2026, 10:00 UTC from https://yoursite.com/contact</p>
+      <div class="es-message">
+        <p class="es-section">{t.message}</p>
+        <dl class="es-fields">
+          <div><dt>name</dt><dd data-rd-field="name">{sample.name}</dd></div>
+          <div><dt>email</dt><dd data-rd-field="email">{sample.email}</dd></div>
+          <div><dt>message</dt><dd data-rd-field="message">{sample.message}</dd></div>
+        </dl>
+      </div>
+      <p class="es-reply" data-rd-reply>{replyStart}<strong data-rd-replyto>{sample.email}</strong>{replyEnd}</p>
+      <p class="es-claim">{claimStart}<span data-rd-to>{PLACEHOLDER_EMAIL}</span>{claimEnd} <span class="es-link">{t.signIn}</span></p>
     </div>
-    <div class="es-body">
-      <p class="es-h">{FORM_NAME} has mail.</p>
-      <p class="es-when" data-rd-when>Mon, 02 Nov 2026 10:00:00 GMT from https://yoursite.com/contact</p>
-      <table class="es-fields">
-        <tbody>
-          <tr><th scope="row">name</th><td data-rd-field="name">{sample.name}</td></tr>
-          <tr><th scope="row">email</th><td data-rd-field="email">{sample.email}</td></tr>
-          <tr><th scope="row">message</th><td data-rd-field="message">{sample.message}</td></tr>
-        </tbody>
-      </table>
-      <span class="es-btn" aria-hidden="true">Open in sendm8</span>
-    </div>
-    <p class="es-foot">Notification settings · Report abuse</p>
+    <p class="es-foot">{[t.markSpam, t.stopForm, t.settings, t.report].map((label, i) => <>{i > 0 && ' · '}<span class="es-link">{label}</span></>)}</p>
   </div>
 </div>
 
 <style>
-  /* Light: the email's own colours (templates.ts). Dark: the same roles on ink, as a mail client's dark mode would show it. */
+  /* Light: the email's own colours (templates.ts). Dark: its night shift, as a mail client's dark mode shows it. */
   .es {
-    --es-ink: #141414;
-    --es-paper: #f4efe6;
-    --es-frame: #ffffff;
-    --es-muted: #6b665e; /* 5.7:1 on the frame, 5.0:1 on paper */
-    --es-signal: #b32a10; /* stamp text, darker than the email's #e8412c so 11px text passes 4.5:1 */
-    --es-rule: #d9d2c5;
-    --es-btn-bg: #141414;
-    --es-btn-fg: #f4efe6;
+    --es-ink: #16140f;
+    --es-page: #f2ede2;
+    --es-card: #faf7f0;
+    --es-muted: #5c564b;
+    --es-rule: #d6d2ca;
     color: var(--es-ink);
-    background: var(--es-paper);
+    background: var(--es-page);
     border: var(--bw-strong) solid var(--line-strong);
     box-shadow: var(--shadow-label-lg);
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   }
   :global(:root[data-theme='dark']) .es {
-    --es-ink: #f2ede2; /* 14.2:1 on the frame */
-    --es-paper: #1b1914;
-    --es-frame: #211e18;
-    --es-muted: #a39b8c; /* 6.0:1 on the frame, 6.4:1 on paper */
-    --es-signal: #ff8a6e; /* 7.2:1 on the frame */
-    --es-rule: color-mix(in srgb, #f2ede2 16%, transparent);
-    --es-btn-bg: #f2ede2;
-    --es-btn-fg: #16140f;
+    --es-ink: #f2ede2;
+    --es-page: #16140f;
+    --es-card: #1b1914;
+    --es-muted: #a39b8c;
+    --es-rule: #3b362d;
   }
   .es-env {
     display: grid;
@@ -93,84 +93,101 @@ const sample = { name: 'Sam Taylor', email: 'sam@example.com', message: 'Hi, cou
   .es-subject {
     font-weight: 700;
   }
-  .es-frame {
-    margin: 16px;
-    background: var(--es-frame);
-    border: 2px solid var(--es-ink);
+  .es-page {
+    padding: 16px;
   }
-  .es-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 14px 20px;
-    border-bottom: 2px solid var(--es-ink);
-    font: 700 17px/1 Arial, Helvetica, sans-serif;
+  .es-brand {
+    padding: 0 4px 12px;
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1;
     letter-spacing: -0.02em;
   }
-  .es-stamp {
-    border: 2px solid currentColor;
-    color: var(--es-signal);
-    padding: 3px 8px;
-    font: 700 11px/1.2 'Courier New', monospace;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+  .es-tile {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    overflow: hidden;
+    margin-left: 1px;
+    border-radius: 3px;
+    background: #e23b1e;
+    color: #fff8ee;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
   }
-  .es-body {
-    padding: 22px 20px 20px;
+  .es-card {
+    padding: 20px;
+    background: var(--es-card);
+    border: 1px solid var(--es-rule);
+    border-radius: 4px;
+    font-size: 15px;
+    line-height: 1.55;
   }
   .es-h {
-    font: 700 24px/1.15 Arial, Helvetica, sans-serif;
-    letter-spacing: -0.02em;
-  }
-  .es-when {
-    margin-top: 6px;
-    color: var(--es-muted);
-    font-size: 12.5px;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
-  .es-fields {
-    width: 100%;
-    margin-top: 16px;
-    border-collapse: collapse;
-  }
-  .es-fields th,
-  .es-fields td {
-    padding: 9px 0;
-    border-top: 1px solid var(--es-rule);
-    vertical-align: top;
-    text-align: left;
-  }
-  .es-fields th {
-    width: 32%;
-    padding-right: 12px;
-    font: 700 11px/1.5 'Courier New', monospace;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  .es-when {
+    margin-top: 8px;
     color: var(--es-muted);
-  }
-  .es-fields td {
-    font-size: 15px;
+    font-size: 13px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .es-message {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--es-rule);
+  }
+  .es-section {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .es-fields {
+    display: grid;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .es-fields dt {
+    color: var(--es-muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .es-fields dd {
+    margin: 2px 0 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .es-fields td:empty::before {
-    content: '(empty)';
+  .es-fields dd:empty::before {
+    content: 'Left blank';
     color: var(--es-muted);
   }
-  .es-btn {
-    display: inline-block;
-    margin-top: 18px;
-    background: var(--es-btn-bg);
-    color: var(--es-btn-fg);
-    padding: 11px 18px;
-    font: 700 14px/1 Arial, Helvetica, sans-serif;
+  .es-reply {
+    margin-top: 16px;
+    overflow-wrap: anywhere;
+  }
+  .es-claim {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--es-rule);
+    color: var(--es-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .es-link {
+    text-decoration: underline;
   }
   .es-foot {
-    padding: 12px 20px;
-    border-top: 1px solid var(--es-rule);
-    font-size: 12px;
+    padding: 12px 4px 0;
     color: var(--es-muted);
+    font-size: 12px;
+    line-height: 1.6;
   }
   .es-compact {
     box-shadow: none;

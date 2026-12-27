@@ -76,6 +76,7 @@ export function rowsFor(f: Fields): Row[] {
   ];
 }
 
+/** The title of a chat message, and the email subject, for a form its owner named. */
 export const titleFor = (formName = FORM_NAME) => `New submission: ${formName}`;
 
 /** Reply-To is whoever wrote in, when the email field is a real address. */

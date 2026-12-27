@@ -8,8 +8,8 @@ const form = getForm('k3x9q2m7ab')!;
 const sub = submissions.find((s) => s.formId === form.id)!;
 const recipient = channelsFor(form.id).find((c) => c.type === 'email')!.target;
 const time = new Date(sub.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
-const subject = `New submission · ${form.name}`;
-const preheader = `${sub.data.name}: ${sub.data.message}`;
+const subject = `New submission: ${form.name}`;
+const preheader = `${form.name} got a new submission.`;
 const src = '/emails/new-submission.html';
 
 const notes = [
