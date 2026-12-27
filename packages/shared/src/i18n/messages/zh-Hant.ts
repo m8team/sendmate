@@ -23,6 +23,7 @@ export const zhHant: Messages = {
       testTag: "測試",
       preheader: (v: { form: string }) => `${v.form} 收到一則新回覆。`,
       heading: (v: { form: string }) => `${v.form} 有新訊息囉。`,
+      newMessage: (v: { site: string | null }) => (v.site ? `${v.site} 的表單收到新訊息` : "您的表單收到新訊息"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}，來自 ${v.site}` : v.when),
       message: "訊息",
       leftBlank: "未填寫",
@@ -31,7 +32,8 @@ export const zhHant: Messages = {
       attachmentsNote: "下載連結一週後失效，檔案會保留在您的儀表板中。",
       claim: (v: { email: string }) =>
         `這個表單還沒歸到任何帳號底下。使用 ${v.email} 登入，它就會移進您的帳號：每則訊息都會保留，還有垃圾訊息匣，想要的話也能在 Discord 或 Slack 收到通知。完全免費。`,
-      signIn: "登入查看",
+      signIn: "登入 sendm8",
+      reply: (v: { email: string }) => `直接回覆這封郵件，就能回覆 ${v.email}。`,
       open: "在 sendm8 開啟",
       settings: "通知設定",
       report: "檢舉濫用",

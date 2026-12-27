@@ -56,7 +56,7 @@ async function confirmed(http: Http, email = unique(), lang?: string) {
   const token = await confirmLink(http, email);
   const res = await post(`/confirm/${token}`, { action: "confirm", ...(lang && { lang }) });
   expect(res.status).toBe(200);
-  await waitFor(async () => http.emails().some((e) => e.to[0] === email && e.subject.startsWith("New submission")));
+  await waitFor(async () => http.emails().some((e) => e.to[0] === email && e.subject.startsWith("New message")));
   return { email, ...(await read(res)) };
 }
 

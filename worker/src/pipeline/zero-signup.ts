@@ -1,4 +1,4 @@
-import { DECLINED_REASON, type FormKind, type SubmissionMeta, type SubmissionStatus } from "@sendm8/shared";
+import { DECLINED_REASON, defaultFormName, type FormKind, type SubmissionMeta, type SubmissionStatus } from "@sendm8/shared";
 import { isLocale, type Locale } from "@sendm8/shared/i18n";
 import { languageUrl } from "../lib/language-link";
 import { and, asc, count, eq, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
@@ -44,7 +44,7 @@ export function newZeroSignupForm(email: string, now: number, kind: FormKind = "
   return {
     id: newFormId(),
     userId: null,
-    name: kind === "list" ? `List for ${email}` : `Form for ${email}`,
+    name: defaultFormName(email, kind),
     status: "pending_confirmation",
     allowedOrigins: [],
     redirectUrl: null,

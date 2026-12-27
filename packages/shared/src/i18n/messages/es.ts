@@ -24,6 +24,7 @@ export const es: Messages = {
       testTag: "Prueba",
       preheader: (v: { form: string }) => `${v.form} ha recibido un envío nuevo.`,
       heading: (v: { form: string }) => `${v.form} tiene correo.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `Nuevo mensaje del formulario de ${v.site}` : "Nuevo mensaje de tu formulario"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when} desde ${v.site}` : v.when),
       message: "Mensaje",
       leftBlank: "En blanco",
@@ -32,7 +33,8 @@ export const es: Messages = {
       attachmentsNote: "Los enlaces de descarga caducan al cabo de una semana. Los archivos se quedan en tu panel.",
       claim: (v: { email: string }) =>
         `Este formulario todavía no está en ninguna cuenta. Inicia sesión con ${v.email} y pasará a una, con todos los mensajes guardados, una carpeta de spam y avisos en Discord o Slack si los quieres. Es gratis.`,
-      signIn: "Inicia sesión para verlo",
+      signIn: "Inicia sesión en sendm8",
+      reply: (v: { email: string }) => `Responde a este correo para contestar a ${v.email}.`,
       open: "Abrir en sendm8",
       settings: "Ajustes de notificaciones",
       report: "Denunciar abuso",

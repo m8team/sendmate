@@ -22,6 +22,7 @@ export const de: Messages = {
       testTag: "Test",
       preheader: (v: { form: string }) => `${v.form} hat eine neue Einsendung erhalten.`,
       heading: (v: { form: string }) => `Post für ${v.form}.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `Neue Nachricht über das Formular auf ${v.site}` : "Neue Nachricht über Ihr Formular"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, von ${v.site}` : v.when),
       message: "Nachricht",
       leftBlank: "Nicht ausgefüllt",
@@ -30,7 +31,8 @@ export const de: Messages = {
       attachmentsNote: "Download-Links laufen nach einer Woche ab. Die Dateien bleiben in Ihrem Dashboard.",
       claim: (v: { email: string }) =>
         `Dieses Formular gehört noch zu keinem Konto. Melden Sie sich mit ${v.email} an, dann zieht es in ein Konto um – mit allen bisherigen Nachrichten, einem Spam-Ordner und auf Wunsch Benachrichtigungen in Discord oder Slack. Das ist kostenlos.`,
-      signIn: "Anmelden und ansehen",
+      signIn: "Bei sendm8 anmelden",
+      reply: (v: { email: string }) => `Antworten Sie einfach auf diese E-Mail, um ${v.email} zu antworten.`,
       open: "In sendm8 öffnen",
       settings: "Benachrichtigungseinstellungen",
       report: "Missbrauch melden",

@@ -24,7 +24,9 @@ function samples(locale: Locale) {
     confirm: zeroSignupConfirmEmail({ email: "owner@example.com", site: "shop.example.com", waiting: 3, confirmUrl: `${app}/confirm/x`, formEndpoint: `${app}/f/k3x9q2m7ab`, locale, languageUrl }),
     reminder: zeroSignupReminderEmail({ email: "owner@example.com", site: "shop.example.com", waiting: 5, confirmUrl: `${app}/confirm/x`, firstSentAt: at - 3 * 86_400_000, locale, languageUrl }),
     notification: notificationEmail({
-      formName: "Contact",
+      formName: "Form for owner@example.com",
+      unnamed: { site: "shop.example.com" },
+      replyTo: "marta@example.com",
       data: { name: "Marta Oyelaran", email: "marta@example.com", message: "Hello! Are you open on Saturday?" },
       submittedAt: at,
       referrer: "shop.example.com/contact",

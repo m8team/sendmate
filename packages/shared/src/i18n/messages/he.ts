@@ -28,6 +28,7 @@ export const he: Messages = {
       testTag: "בדיקה",
       preheader: (v: { form: string }) => `הודעה חדשה הגיעה דרך ${v.form}.`,
       heading: (v: { form: string }) => `יש דואר חדש בטופס ${v.form}.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `הודעה חדשה מהטופס באתר ${v.site}` : "הודעה חדשה מהטופס שלך"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when} מהאתר ${v.site}` : v.when),
       message: "הודעה",
       leftBlank: "לא מולא",
@@ -36,7 +37,8 @@ export const he: Messages = {
       attachmentsNote: "קישורי ההורדה פגים אחרי שבוע. הקבצים נשמרים בלוח הבקרה.",
       claim: (v: { email: string }) =>
         `הטופס הזה עדיין לא משויך לחשבון. אחרי התחברות עם ${v.email} הוא יעבור לחשבון, עם כל ההודעות שמורות, תיקיית ספאם, והתראות ב־Discord או ב־Slack אם רוצים. זה בחינם.`,
-      signIn: "להתחבר ולצפות",
+      signIn: "להתחבר ל־sendm8",
+      reply: (v: { email: string }) => `כדי לענות ל־${v.email}, אפשר פשוט להשיב למייל הזה.`,
       open: "לפתוח ב־sendm8",
       settings: "הגדרות התראות",
       report: "דיווח על שימוש לרעה",

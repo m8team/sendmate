@@ -24,6 +24,7 @@ export const tr: Messages = {
       testTag: "Test",
       preheader: (v: { form: string }) => `${v.form} yeni bir gönderim aldı.`,
       heading: (v: { form: string }) => `${v.form} için yeni posta var.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `${v.site} sitesindeki formdan yeni mesaj` : "Formunuzdan yeni mesaj"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, ${v.site} sitesinden` : v.when),
       message: "Mesaj",
       leftBlank: "Boş bırakıldı",
@@ -32,7 +33,8 @@ export const tr: Messages = {
       attachmentsNote: "İndirme bağlantıları bir hafta sonra geçersiz olur. Dosyalar panelinizde kalır.",
       claim: (v: { email: string }) =>
         `Bu form henüz bir hesaba bağlı değil. ${v.email} adresiyle giriş yaptığınızda tüm mesajlarıyla birlikte bir hesaba taşınır; bir spam klasörü ve isterseniz Discord ya da Slack bildirimleri de gelir. Ücretsizdir.`,
-      signIn: "Görmek için giriş yapın",
+      signIn: "sendm8'e giriş yapın",
+      reply: (v: { email: string }) => `${v.email} adresine yanıt vermek için bu e-postayı yanıtlayın.`,
       open: "sendm8'de aç",
       settings: "Bildirim ayarları",
       report: "Kötüye kullanımı bildir",

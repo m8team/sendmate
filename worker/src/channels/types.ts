@@ -6,6 +6,8 @@ import type { ChannelResult } from "./http";
 export interface Notification {
   formId: string;
   formName: string;
+  /** The website it came from, for a form that still has the name it was given: chat titles show it instead. */
+  site?: string | null;
   submissionId: string;
   createdAt: number;
   data: Record<string, FieldValue>;
@@ -61,4 +63,4 @@ export function shownFields(data: Record<string, FieldValue>, replyTo: string | 
   return Object.values(data).some((value) => [value].flat().some(same)) ? data : { ...data, _replyto: address };
 }
 
-export const notificationTitle = (n: Notification) => `${n.isTest ? "[Test] " : ""}${n.subject || `New submission: ${n.formName}`}`.replace(/[\r\n]+/g, " ");
+export const notificationTitle = (n: Notification) => `${n.isTest ? "[Test] " : ""}${n.subject || `New submission: ${n.site ?? n.formName}`}`.replace(/[\r\n]+/g, " ");

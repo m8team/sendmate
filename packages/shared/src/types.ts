@@ -6,6 +6,9 @@ export type FormStatus = "active" | "paused" | "pending_confirmation" | "disable
 /** A form takes submissions at `/f/`; a list takes sign-ups at `/l/` and never emails the people on it. */
 export type FormKind = "form" | "list";
 
+/** The name an email endpoint gives the form or list it makes. Its notifications go by the website instead until the owner renames it. */
+export const defaultFormName = (email: string, kind: FormKind = "form") => (kind === "list" ? `List for ${email}` : `Form for ${email}`);
+
 export type SubmissionStatus = "ok" | "spam" | "held" | "pending_challenge";
 
 export type FieldValue = string | string[];

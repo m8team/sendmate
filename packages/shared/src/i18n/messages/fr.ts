@@ -22,6 +22,7 @@ export const fr: Messages = {
       testTag: "Test",
       preheader: (v: { form: string }) => `${v.form} a reçu un nouveau message.`,
       heading: (v: { form: string }) => `Du courrier pour ${v.form}.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `Nouveau message du formulaire de ${v.site}` : "Nouveau message de votre formulaire"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, depuis ${v.site}` : v.when),
       message: "Message",
       leftBlank: "Non renseigné",
@@ -30,7 +31,8 @@ export const fr: Messages = {
       attachmentsNote: "Les liens de téléchargement expirent au bout d’une semaine. Les fichiers restent dans votre tableau de bord.",
       claim: (v: { email: string }) =>
         `Ce formulaire n’est encore rattaché à aucun compte. Connectez-vous avec ${v.email} et il y sera transféré, avec tous ses messages conservés, un dossier spam et, si vous le souhaitez, des alertes sur Discord ou Slack. C’est gratuit.`,
-      signIn: "Se connecter pour le voir",
+      signIn: "Se connecter à sendm8",
+      reply: (v: { email: string }) => `Répondez à cet e-mail pour écrire à ${v.email}.`,
       open: "Ouvrir dans sendm8",
       settings: "Paramètres de notification",
       report: "Signaler un abus",

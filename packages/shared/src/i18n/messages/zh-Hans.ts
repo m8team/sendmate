@@ -23,6 +23,7 @@ export const zhHans: Messages = {
       testTag: "测试",
       preheader: (v: { form: string }) => `${v.form} 收到一条新提交。`,
       heading: (v: { form: string }) => `${v.form} 有新留言了。`,
+      newMessage: (v: { site: string | null }) => (v.site ? `${v.site} 的表单收到新留言` : "您的表单收到新留言"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}，来自 ${v.site}` : v.when),
       message: "留言",
       leftBlank: "未填写",
@@ -31,7 +32,8 @@ export const zhHans: Messages = {
       attachmentsNote: "下载链接一周后失效，文件会一直保存在您的控制台里。",
       claim: (v: { email: string }) =>
         `这个表单还没有归入任何账户。用 ${v.email} 登录，它就会移入您的账户：每条留言都会保留，还有垃圾信息文件夹，需要的话也能在 Discord 或 Slack 里收到提醒。完全免费。`,
-      signIn: "登录查看",
+      signIn: "登录 sendm8",
+      reply: (v: { email: string }) => `直接回复这封邮件，即可回复 ${v.email}。`,
       open: "在 sendm8 中打开",
       settings: "通知设置",
       report: "举报滥用",

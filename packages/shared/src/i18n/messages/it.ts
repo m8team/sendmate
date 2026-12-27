@@ -24,6 +24,7 @@ export const it: Messages = {
       testTag: "Test",
       preheader: (v: { form: string }) => `${v.form} ha ricevuto un nuovo messaggio.`,
       heading: (v: { form: string }) => `C’è posta per ${v.form}.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `Nuovo messaggio dal modulo di ${v.site}` : "Nuovo messaggio dal tuo modulo"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, da ${v.site}` : v.when),
       message: "Messaggio",
       leftBlank: "Non compilato",
@@ -32,7 +33,8 @@ export const it: Messages = {
       attachmentsNote: "I link per scaricarli scadono dopo una settimana. I file restano nella tua dashboard.",
       claim: (v: { email: string }) =>
         `Questo modulo non è ancora collegato a un account. Accedi con ${v.email} e verrà spostato in un account, con tutti i messaggi conservati, una cartella spam e, se vuoi, avvisi su Discord o Slack. È gratis.`,
-      signIn: "Accedi per vederlo",
+      signIn: "Accedi a sendm8",
+      reply: (v: { email: string }) => `Rispondi a questa email per scrivere a ${v.email}.`,
       open: "Apri in sendm8",
       settings: "Impostazioni notifiche",
       report: "Segnala un abuso",

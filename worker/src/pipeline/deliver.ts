@@ -12,6 +12,7 @@ import type { ChannelResult } from "../channels/http";
 import { claimSystemEmail } from "../email/budget";
 import { byokUsable, sendByokEmail, sendSystemEmail, type OutgoingEmail } from "../email/sender";
 import { notificationEmail } from "../email/templates";
+import { inboxKey, ownDomain, undeliverableDomain } from "../lib/email-address";
 import { decryptJson } from "../lib/secrets";
 import { formEmailsUrl } from "../lib/unsubscribe-link";
 import { urls } from "../lib/urls";
@@ -19,6 +20,7 @@ import { verdictUrl } from "../lib/verdict-link";
 import { captureError } from "../ops/errors";
 import { applyAiSpamCheck } from "./ai-spam";
 import { claimInviteDue } from "./claim-invite";
+import { hasDefaultName, messageSite } from "./message-site";
 
 export type ChannelRow = typeof channels.$inferSelect;
 type AddressRow = typeof emailAddresses.$inferSelect;
@@ -57,6 +59,16 @@ interface DeliveryInput {
   files: NotificationFile[];
 }
 
+/**
+ * Whether a reply to a notification reaches the visitor, to say so in it. Not when the address is the owner's own
+ * (they're testing their form), one nobody can have, or one with invisible characters that could disguise it.
+ */
+function reachesVisitor(env: Env, address: string, own: (string | null)[]): boolean {
+  if (undeliverableDomain(address) || ownDomain(address, env.APP_URL) || /\p{C}/u.test(address)) return false;
+  const inbox = inboxKey(address);
+  return !own.some((o) => o && inboxKey(o) === inbox);
+}
+
 export function buildNotification(
   env: Env,
   form: FormRow,
@@ -74,6 +86,8 @@ export function buildNotification(
     stopFormUrl?: string;
     /** For a form with no account, once: what signing in adds (pipeline/claim-invite.ts). */
     claimInvite?: { limit: number; accountLimit: number };
+    /** The recipient's address and any others in their account: a message from one of these isn't a visitor's. */
+    ownAddresses?: string[];
   } = {},
 ): OutgoingEmail {
   const replyTo = submission.meta.special._replyto ?? (typeof submission.data.email === "string" ? submission.data.email : undefined);
@@ -81,6 +95,8 @@ export function buildNotification(
   const locale = form.userId ? (extra.accountLocale ?? undefined) : form.settings.locale;
   const rendered = notificationEmail({
     formName: form.name,
+    unnamed: hasDefaultName(form) ? { site: messageSite(form, submission.meta, env.APP_URL) } : undefined,
+    replyTo: !isTest && isEmail(replyTo) && reachesVisitor(env, replyTo, [form.ownerEmail, ...(extra.ownAddresses ?? [])]) ? replyTo : null,
     subject: submission.meta.special._subject,
     data: shownFields(submission.data, isEmail(replyTo) ? replyTo : null),
     submittedAt: submission.createdAt,
@@ -97,7 +113,14 @@ export function buildNotification(
     stopFormUrl: extra.stopFormUrl,
     claimInvite: extra.claimInvite,
   });
-  return { to: [], ...rendered, ...(isEmail(replyTo) && { replyTo }) };
+  return {
+    to: [],
+    ...rendered,
+    ...(isEmail(replyTo) && { replyTo }),
+    // Subjects repeat from one visitor to the next. A different reference on each keeps Gmail from filing them
+    // as one conversation, where a reply would go to whoever wrote last (Resend's documented use of this header).
+    headers: { "X-Entity-Ref-ID": submission.id },
+  };
 }
 
 /** Marks a user's BYOK key as rejected so the dashboard can prompt them to fix it. */
@@ -131,8 +154,9 @@ async function deliverEmail(input: DeliveryInput, channel: ChannelRow, attempts:
   const extra = form.userId
     ? { accountLocale: settings?.locale, spamUrl }
     : { languagePage: await languageUrl(env, recipient.email), spamUrl, stopFormUrl: await formEmailsUrl(env, channel.id) };
+  const ownAddresses = addresses.map((a) => a.email);
   const compose = (claimInvite?: { limit: number; accountLimit: number }): OutgoingEmail => ({
-    ...buildNotification(env, form, submission, false, input.files, { ...extra, claimInvite }),
+    ...buildNotification(env, form, submission, false, input.files, { ...extra, claimInvite, ownAddresses }),
     to: [recipient.email],
     ...(cc.length && { cc }),
     idempotencyKey: `notify:${submission.id}:${channel.id}`,
@@ -169,6 +193,8 @@ async function deliverToChannel(input: DeliveryInput, channel: ChannelRow, attem
         // Chat and webhook channels cost nothing to send, so they're always instant and unlimited.
         const config = await decryptJson(input.env, channel.configEnc);
         const notification = toNotification(input.env, input.form, input.submission, false, input.files);
+        // Chat titles name the website instead of a name nobody chose. Webhook payloads keep to the form's name.
+        if (hasDefaultName(input.form)) notification.site = messageSite(input.form, input.submission.meta, input.env.APP_URL);
         const result = await drivers[channel.type].send(config, notification, { env: input.env });
         return fromChannelResult(channel.id, result, attempts, input.limits, input.now);
       }

@@ -39,6 +39,7 @@ export const ru: Messages = {
       testTag: "Тест",
       preheader: (v: { form: string }) => `В форму «${v.form}» пришла новая заявка.`,
       heading: (v: { form: string }) => `В форме «${v.form}» новая почта.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `Новое сообщение из формы на сайте ${v.site}` : "Новое сообщение из вашей формы"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, с сайта ${v.site}` : v.when),
       message: "Сообщение",
       leftBlank: "Не заполнено",
@@ -47,7 +48,8 @@ export const ru: Messages = {
       attachmentsNote: "Ссылки для скачивания действуют неделю. Сами файлы остаются в панели управления.",
       claim: (v: { email: string }) =>
         `Эта форма пока не привязана к аккаунту. Войдите с адресом ${v.email}, и она переедет в аккаунт со всеми сообщениями, папкой «Спам» и, если захотите, уведомлениями в Discord или Slack. Это бесплатно.`,
-      signIn: "Войти и посмотреть",
+      signIn: "Войти в sendm8",
+      reply: (v: { email: string }) => `Чтобы написать на ${v.email}, просто ответьте на это письмо.`,
       open: "Открыть в sendm8",
       settings: "Настройки уведомлений",
       report: "Пожаловаться",

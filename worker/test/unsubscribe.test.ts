@@ -65,7 +65,8 @@ describe("notification emails", () => {
     const http = mockFetch();
     const { form } = await setup();
     await submitAndSettle(form.id);
-    expect(http.emails()[0].headers).toBeUndefined();
+    // Its one header keeps visitors out of each other's threads (test/notification-email.test.ts).
+    expect(Object.keys(http.emails()[0].headers)).toEqual(["X-Entity-Ref-ID"]);
   });
 
   it("stop on one click, with no session, and only the email: the message is kept and Discord still gets it", async () => {

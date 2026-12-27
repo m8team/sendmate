@@ -20,6 +20,7 @@ const email = notificationEmail({
     message:
       "Hi Robin, we’re a small coffee roaster in Leeds opening a second site in March. We need a site that isn’t a Shopify template, with a menu we can update ourselves. Are you taking projects for early next year?",
   },
+  replyTo: "marta@fieldnotes.coffee",
   submittedAt: Date.UTC(2026, 10, 3, 9, 41),
   referrer: "achterberg.studio/contact",
   submissionUrl: "https://sendm8.com/app/forms/k3x9q2m7ab",

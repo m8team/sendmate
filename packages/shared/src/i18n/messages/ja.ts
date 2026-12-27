@@ -19,6 +19,7 @@ export const ja: Messages = {
       testTag: "テスト",
       preheader: (v: { form: string }) => `${v.form}に新しい送信が届きました。`,
       heading: (v: { form: string }) => `${v.form}にメッセージが届きました。`,
+      newMessage: (v: { site: string | null }) => (v.site ? `${v.site}のフォームに新しいメッセージが届きました` : "フォームに新しいメッセージが届きました"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}・${v.site}から` : v.when),
       message: "メッセージ",
       leftBlank: "未入力",
@@ -27,7 +28,8 @@ export const ja: Messages = {
       attachmentsNote: "ダウンロードリンクの有効期限は1週間です。ファイルはダッシュボードに残ります。",
       claim: (v: { email: string }) =>
         `このフォームはまだアカウントに登録されていません。${v.email}でサインインするとアカウントに移り、すべてのメッセージが保存されるほか、スパムフォルダや、必要ならDiscordやSlackへの通知も使えます。無料です。`,
-      signIn: "サインインして確認",
+      signIn: "sendm8にサインイン",
+      reply: (v: { email: string }) => `このメールに返信すると、${v.email}に届きます。`,
       open: "sendm8で開く",
       settings: "通知設定",
       report: "不正利用を報告",

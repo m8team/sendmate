@@ -22,6 +22,7 @@ export const ko: Messages = {
       testTag: "테스트",
       preheader: (v: { form: string }) => `${v.form}에 새 제출이 들어왔어요.`,
       heading: (v: { form: string }) => `${v.form}에 메일이 왔어요.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `${v.site} 폼에 새 메시지가 왔어요` : "폼에 새 메시지가 왔어요"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when} · ${v.site}에서` : v.when),
       message: "메시지",
       leftBlank: "비워 둠",
@@ -30,7 +31,8 @@ export const ko: Messages = {
       attachmentsNote: "다운로드 링크는 일주일 후 만료돼요. 파일은 대시보드에 계속 남아 있어요.",
       claim: (v: { email: string }) =>
         `이 폼은 아직 계정에 연결되지 않았어요. ${v.email} 주소로 로그인하면 계정으로 옮겨져서 모든 메시지가 보관되고, 스팸함도 생기고, 원하면 Discord나 Slack 알림도 받을 수 있어요. 무료예요.`,
-      signIn: "로그인해서 보기",
+      signIn: "sendm8에 로그인",
+      reply: (v: { email: string }) => `이 메일에 답장하면 ${v.email} 주소로 전달돼요.`,
       open: "sendm8에서 열기",
       settings: "알림 설정",
       report: "악용 신고",

@@ -85,6 +85,7 @@ export const ar: Messages = {
       testTag: "تجربة",
       preheader: (v: { form: string }) => `وصلت رسالة جديدة عبر ${v.form}.`,
       heading: (v: { form: string }) => `وصلك بريد عبر ${v.form}.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `رسالة جديدة من نموذج ${v.site}` : "رسالة جديدة من نموذجك"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when} من ${v.site}` : v.when),
       message: "الرسالة",
       leftBlank: "تُرك فارغًا",
@@ -93,7 +94,8 @@ export const ar: Messages = {
       attachmentsNote: "تنتهي صلاحية روابط التنزيل بعد أسبوع، وتبقى الملفات في لوحة التحكم.",
       claim: (v: { email: string }) =>
         `هذا النموذج غير مرتبط بأي حساب بعد. عند تسجيل الدخول باستخدام ${v.email} ينتقل إلى حساب تُحفظ فيه كل رسائله، مع مجلد للبريد العشوائي وتنبيهات على Discord أو Slack إن أردت. وكل ذلك مجانًا.`,
-      signIn: "تسجيل الدخول لعرضها",
+      signIn: "تسجيل الدخول إلى sendm8",
+      reply: (v: { email: string }) => `للرد على ${v.email}، يكفي الرد على هذا البريد.`,
       open: "فتح في sendm8",
       settings: "إعدادات الإشعارات",
       report: "الإبلاغ عن إساءة",

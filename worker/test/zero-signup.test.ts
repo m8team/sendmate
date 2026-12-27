@@ -465,11 +465,11 @@ describe("confirming", () => {
     const formChannels = await db().select().from(channels).where(eq(channels.formId, form.id)).all();
     expect(formChannels).toMatchObject([{ type: "email", label: email }]);
 
-    await waitFor(async () => http.emails().filter((e) => e.to[0] === email && e.subject.startsWith("New submission")).length === 2);
+    await waitFor(async () => http.emails().filter((e) => e.to[0] === email && e.subject.startsWith("New message")).length === 2);
     // Until the form is in an account, each notification says what signing in gets them.
-    const notice = http.emails().find((e) => e.to[0] === email && e.subject.startsWith("New submission"))!;
+    const notice = http.emails().find((e) => e.to[0] === email && e.subject.startsWith("New message"))!;
     expect(notice.text).toContain(`This form isn't in an account yet. Sign in with ${email}`);
-    expect(notice.html).toContain("Sign in to see it");
+    expect(notice.html).toContain("Sign in to sendm8");
 
     const res = await postJson(email, { message: "fresh" });
     const { id } = await res.json<{ id: string }>();

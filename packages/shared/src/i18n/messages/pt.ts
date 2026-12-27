@@ -24,6 +24,7 @@ export const pt: Messages = {
       testTag: "Teste",
       preheader: (v: { form: string }) => `${v.form} recebeu um novo envio.`,
       heading: (v: { form: string }) => `Chegou mensagem em ${v.form}.`,
+      newMessage: (v: { site: string | null }) => (v.site ? `Nova mensagem do formulário de ${v.site}` : "Nova mensagem do seu formulário"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when}, de ${v.site}` : v.when),
       message: "Mensagem",
       leftBlank: "Em branco",
@@ -32,7 +33,8 @@ export const pt: Messages = {
       attachmentsNote: "Os links de download expiram depois de uma semana. Os arquivos continuam no seu painel.",
       claim: (v: { email: string }) =>
         `Este formulário ainda não está em nenhuma conta. Entre com ${v.email} e ele passa para uma, com todas as mensagens guardadas, uma pasta de spam e alertas no Discord ou no Slack, se você quiser. É grátis.`,
-      signIn: "Entre para ver",
+      signIn: "Entre no sendm8",
+      reply: (v: { email: string }) => `Responda a este e-mail para falar com ${v.email}.`,
       open: "Abrir no sendm8",
       settings: "Configurações de notificação",
       report: "Denunciar abuso",

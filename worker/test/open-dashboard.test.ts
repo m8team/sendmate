@@ -68,7 +68,7 @@ function press(ticket: string, opts: { cookie?: string | null; origin?: string |
 }
 
 /** Confirming hands the waiting message to waitUntil: wait for it, so it's sent while fetch is still faked. */
-const backlogDelivered = (http: Http, email: string) => waitFor(async () => http.emails().some((e) => e.to[0] === email && e.subject.startsWith("New submission")));
+const backlogDelivered = (http: Http, email: string) => waitFor(async () => http.emails().some((e) => e.to[0] === email && e.subject.startsWith("New message")));
 
 /** Confirms a new address's first form, and the button the page offers. */
 async function confirmedOffer(http: Http, email = unique()) {

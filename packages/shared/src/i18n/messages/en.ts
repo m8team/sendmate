@@ -28,6 +28,8 @@ export const en = {
       testTag: "Test",
       preheader: (v: { form: string }) => `${v.form} got a new submission.`,
       heading: (v: { form: string }) => `${v.form} has mail.`,
+      /** Subject and heading for a form that still has the name it was given: the website the message came from, as the browser reported it. It names the form, not a sender, since a script can report any site. */
+      newMessage: (v: { site: string | null }) => (v.site ? `New message from the ${v.site} form` : "New message from your form"),
       received: (v: { when: string; site: string | null }) => (v.site ? `${v.when} from ${v.site}` : v.when),
       message: "Message",
       leftBlank: "Left blank",
@@ -36,7 +38,9 @@ export const en = {
       attachmentsNote: "Download links expire after a week. Files stay in your dashboard.",
       claim: (v: { email: string }) =>
         `This form isn't in an account yet. Sign in with ${v.email} and it moves into one, with every message kept, a spam folder, and alerts in Discord or Slack if you want them. It's free.`,
-      signIn: "Sign in to see it",
+      signIn: "Sign in to sendm8",
+      /** Only when a reply really goes to the visitor. */
+      reply: (v: { email: string }) => `Reply to this email to answer ${v.email}.`,
       open: "Open in sendm8",
       settings: "Notification settings",
       report: "Report abuse",

@@ -180,12 +180,25 @@ function fieldsText(data: Record<string, FieldValue>): string {
     .join("\n\n");
 }
 
+/**
+ * Keeps a domain or an address reading left to right inside a right-to-left line, where markup can't: a
+ * subject, a heading, plain text. Without it, "3shop.com" after an Arabic word shows its 3 at the far end.
+ */
+const isolated = (locale: Locale, value: string) => (textDirection(locale) === "rtl" ? `\u2066${value}\u2069` : value);
+
 /** Strips CR/LF so user-supplied subjects can't inject headers or break layout. */
 const oneLine = (value: string, max = 150) => value.replace(/[\r\n]+/g, " ").trim().slice(0, max);
 
 export function notificationEmail(opts: {
   formName: string;
+  /**
+   * For a form that still has the name it was given (pipeline/message-site.ts): the website the message came
+   * from, or null when none is known. The subject and heading then go by that. Left out for a form its owner named.
+   */
+  unnamed?: { site: string | null };
   subject?: string;
+  /** The visitor's address, when it's the email's Reply-To: adds a line saying that a reply reaches them. */
+  replyTo?: string | null;
   data: Record<string, FieldValue>;
   submittedAt: number;
   referrer: string | null;
@@ -208,7 +221,9 @@ export function notificationEmail(opts: {
 }): RenderedEmail {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const t = messagesFor(locale).email.notification;
-  const subject = oneLine(opts.subject || t.subject({ form: opts.formName }));
+  const newMessage = opts.unnamed && t.newMessage({ site: opts.unnamed.site && isolated(locale, opts.unnamed.site) });
+  const subject = oneLine(opts.subject || newMessage || t.subject({ form: opts.formName }));
+  const heading = newMessage || t.heading({ form: opts.formName });
   const invite = opts.unclaimedEmail && opts.claimInvite
     ? { email: opts.unclaimedEmail, limit: opts.claimInvite.limit.toLocaleString(intlTag(locale)), accountLimit: opts.claimInvite.accountLimit.toLocaleString(intlTag(locale)) }
     : null;
@@ -228,24 +243,36 @@ export function notificationEmail(opts: {
     : "";
   const filesText = files.length ? `\n\n${t.attachments}:\n${files.map((f) => `- ${f.name} (${formatBytes(f.size)}): ${f.url}`).join("\n")}` : "";
   const action = claimText ? t.signIn : t.open;
+  // The message is all here, so without an account signing in is an extra: a link under it, not the button.
+  const quietLink = `<a href="${escapeHtml(opts.submissionUrl)}" style="color:${MUTED};">${escapeHtml(action)}</a>`;
+  const actionHtml = invite
+    ? `<p class="e-sunk" style="margin:20px 0 0;padding:12px 14px;border-${side}:3px solid ${MARK};border-radius:4px;background:${BG};font-size:14px;line-height:1.5;">${claimHtml}<br>${quietLink}</p>`
+    : claimHtml
+      ? `<div class="e-rule" style="margin:20px 0 0;padding:16px 0 0;border-top:1px solid ${RULE};">${note(`${claimHtml} ${quietLink}`, "0")}</div>`
+      : `<p style="margin:24px 0 0;">${button(opts.submissionUrl, action)}</p>`;
+  const replyHtml = opts.replyTo
+    ? `<p style="margin:${files.length ? "20px" : "4px"} 0 0;word-break:break-word;">${rich(t.reply, { email: opts.replyTo }, { email: `<strong dir="ltr">${escapeHtml(opts.replyTo)}</strong>` })}</p>`
+    : "";
+  const replyText = opts.replyTo ? `${t.reply({ email: isolated(locale, opts.replyTo) })}\n\n` : "";
 
   return {
     subject: opts.isTest ? `${t.testPrefix} ${subject}` : subject,
     html: layout({
       locale,
-      preheader: t.preheader({ form: opts.formName }),
+      // The name says nothing the heading doesn't, so an unnamed form's preview line is the message itself.
+      preheader: opts.unnamed ? digestSummary(opts.data, t.noFields) : t.preheader({ form: opts.formName }),
       tag: opts.isTest ? { label: t.testTag, tone: "warn" } : undefined,
-      heading: t.heading({ form: opts.formName }),
+      heading,
       body: `${note(escapeHtml(received), "0 0 20px")}
 <div class="e-rule" style="padding:18px 0 0;border-top:1px solid ${RULE};">${sectionTitle(t.message)}${fieldsTable(opts.data, t)}</div>
 ${filesHtml}
-${claimHtml ? `<p class="e-sunk" style="margin:20px 0 0;padding:12px 14px;border-${side}:3px solid ${MARK};border-radius:4px;background:${BG};font-size:14px;line-height:1.5;">${claimHtml}</p>` : ""}
-<p style="margin:24px 0 0;">${button(opts.submissionUrl, action)}</p>`,
+${replyHtml}
+${actionHtml}`,
       footer: `${opts.spamUrl ? `${link(opts.spamUrl, t.markSpam)} · ` : ""}${opts.stopFormUrl ? `${link(opts.stopFormUrl, t.stopForm)} · ` : ""}${link(opts.settingsUrl, t.settings)} · ${link(opts.reportUrl, t.report)}`,
       english: ENGLISH.notification,
       languageUrl: opts.languageUrl,
     }),
-    text: `${t.heading({ form: opts.formName })}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${opts.spamUrl ? `${t.markSpam}: ${opts.spamUrl}\n` : ""}${opts.stopFormUrl ? `${t.stopForm}: ${opts.stopFormUrl}\n` : ""}${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
+    text: `${heading}\n${received}\n\n${fieldsText(opts.data)}${filesText}\n\n${replyText}${claimText ? `${claimText}\n` : ""}${action}: ${opts.submissionUrl}\n${opts.spamUrl ? `${t.markSpam}: ${opts.spamUrl}\n` : ""}${opts.stopFormUrl ? `${t.stopForm}: ${opts.stopFormUrl}\n` : ""}${t.settings}: ${opts.settingsUrl}\n${t.report}: ${opts.reportUrl}\n${locale === "en" ? "" : `\n${ENGLISH.notification}\n`}${languageText(locale, opts.languageUrl)}`,
   };
 }
 
