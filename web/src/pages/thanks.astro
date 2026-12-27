@@ -8,6 +8,8 @@
  *   back    URL for the "← Back to <host>" link (shown only for http/https URLs). Usually only the site's
  *           origin, so a click goes back in history instead when this page came from that site
  *   pending 1 when the form waits for its owner to confirm: saved, not yet on its way
+ *   link    With pending: sent or sending when the owner was or is being emailed a confirmation link, which
+ *           adds a quiet line for them. Visitors see it too, so it never says which address
  *   accent  Hex colour, e.g. #335c67 (used for marks, never for text)
  *   ref     Tracking number to quote to the site owner
  *   list    1 after a sign-up to a list (/l/), which gets sign-up wording instead
@@ -35,6 +37,7 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"></path></svg>
           <span data-ty-back-label>Back</span>
         </a>
+        <p class="ty-owner" data-ty-owner hidden></p>
       </div>
 
       <footer class="ty-stub">
@@ -140,6 +143,13 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
       var n = q.get('n') || '';
       var place = /^[1-9][0-9]{0,8}$/.test(n) ? ' ' + fill(T.listPosition, { n: n }) : '';
       set('[data-ty-body]', (name ? fill(T.listBodyNamed, { name: name }) : T.listBody) + place);
+    }
+
+    // For whoever runs the site: where to find the link the form or list waits for.
+    var ownerLine = { sent: ['ownerSent', 'listOwnerSent'], sending: ['ownerSending', 'listOwnerSending'] }[q.get('link')];
+    if (q.get('pending') === '1' && ownerLine) {
+      set('[data-ty-owner]', T[ownerLine[q.get('list') === '1' ? 1 : 0]]);
+      root.querySelector('[data-ty-owner]').hidden = false;
     }
 
     var t = new Date();
@@ -264,6 +274,12 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
   }
   :global([dir='rtl']) .ty-back svg {
     scale: -1 1;
+  }
+  .ty-owner {
+    margin-top: var(--s-6);
+    font-size: var(--fs-sm);
+    color: var(--fg-muted);
+    max-width: 52ch;
   }
   .ty-stub {
     display: flex;

@@ -539,13 +539,15 @@ describe("confirming", () => {
     const id = new URL(res.headers.get("location")!).pathname.split("/")[2]!;
     expect(http.emails()).toHaveLength(0);
 
-    await SELF.fetch(`https://sendm8.test/c/${id}`, {
+    const passed = await SELF.fetch(`https://sendm8.test/c/${id}`, {
       method: "POST",
       redirect: "manual",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ "cf-turnstile-response": "tok" }),
     });
     await confirmationToken(http, email);
+    // The thank-you page says the message waits, as it does without a challenge.
+    expect(Object.fromEntries(new URL(passed.headers.get("location")!).searchParams)).toMatchObject({ pending: "1", link: "sending" });
   });
 });
 

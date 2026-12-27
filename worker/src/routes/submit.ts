@@ -33,7 +33,7 @@ import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "
 import { validateFields } from "../pipeline/validate";
 import { SAME_TEXT, sameTextOpeners } from "../pipeline/same-text";
 import { isTestFlag, TEST_HEADER, testReport, wouldDeliver, type CaptchaCheck, type TestFacts } from "../pipeline/test-submission";
-import { claimZeroSignupHour, claimZeroSignupSlot, dispatchRetryAt, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, releaseZeroSignupHour, releaseZeroSignupSlot, sendOwnerConfirmation, statedSite, zeroSignupInserts } from "../pipeline/zero-signup";
+import { claimZeroSignupHour, claimZeroSignupSlot, dispatchRetryAt, dispatchStored, formInbox, inboxStanding, newZeroSignupForm, pendingConfirmationNote, type PendingConfirmation, releaseZeroSignupHour, releaseZeroSignupSlot, sendOwnerConfirmation, statedSite, zeroSignupInserts } from "../pipeline/zero-signup";
 
 export const submitRoutes = createRouter();
 
@@ -311,7 +311,7 @@ submitRoutes.post("/:formId", async (c) => {
     const next = resolveRedirect(parsed.special._next ?? parsed.special._redirect, form, submittingHost);
     const challenge = !test && needsChallenge(env, form, c.req.raw, status, verdict.score);
     if (challenge) status = "pending_challenge";
-    let pending: string | null = null;
+    let pending: PendingConfirmation | null = null;
 
     const testFacts: TestFacts | null = test
       ? { parsed, verdict, status: status as TestFacts["status"], reasons, fieldErrors, origin: { host: submittingHost, allowed: originAllowed }, captcha, next }
@@ -588,10 +588,16 @@ export function resolveRedirect(next: string | undefined, form: FormRow, submitt
   return parseHttpUrl(form.redirectUrl)?.toString();
 }
 
-export function thanksUrl(appUrl: string, referer: string | undefined): string {
+/**
+ * The default thank-you page. For a form that waits for its owner, it says the message will be passed on once
+ * they confirm, and `link` has it tell the owner to look for our email (web/src/pages/thanks.astro).
+ */
+export function thanksUrl(appUrl: string, referer: string | undefined, pending: PendingConfirmation | null = null): string {
   const thanks = new URL("/thanks", appUrl);
   const back = parseHttpUrl(referer);
   if (back) thanks.searchParams.set("back", back.toString());
+  if (pending) thanks.searchParams.set("pending", "1");
+  if (pending?.link) thanks.searchParams.set("link", pending.link);
   return thanks.toString();
 }
 
@@ -643,27 +649,24 @@ async function setUpFromTest(
   }
   if (created) alertFormCreated(env, form, { ownerEmail: form.ownerEmail, endpoint: "email", site: facts.origin.host });
   const state = waiting
-    ? { status: "pending" as const, created, note, statusUrl: await statusUrl(env, form.id, opts.now) }
+    ? { status: "pending" as const, created, note: note?.message ?? null, statusUrl: await statusUrl(env, form.id, opts.now) }
     : { status: "active" as const, created, note: null, statusUrl: null };
   return c.json(testReport(facts, state), 200, corsHeaders(c, form));
 }
 
-function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: string | null, statusLink: string | null): Response {
+function success(c: Ctx, form: FormRow, id: string, next: string | undefined, pending: PendingConfirmation | null, statusLink: string | null): Response {
   if (wantsJson(c.req.raw)) {
     const body: SubmitSuccess = {
       ok: true,
       id,
       ...(next ? { next } : {}),
-      ...(pending ? { pending: "confirmation" as const, message: pending } : {}),
+      ...(pending ? { pending: "confirmation" as const, message: pending.message } : {}),
       ...(statusLink ? { status_url: statusLink } : {}),
     };
     return c.json(body, 200, corsHeaders(c, form));
   }
   if (next) return c.redirect(next, 303);
-  const thanks = new URL(thanksUrl(c.env.APP_URL, c.req.header("referer")));
-  // The default thank-you page says the message will be passed on once the site is set up.
-  if (pending) thanks.searchParams.set("pending", "1");
-  return c.redirect(thanks.toString(), 303);
+  return c.redirect(thanksUrl(c.env.APP_URL, c.req.header("referer"), pending), 303);
 }
 
 /** A failed post, as JSON or as a page. `list` for a sign-up to a list (`/l/`): its wording, never a form's. */

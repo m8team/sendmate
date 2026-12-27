@@ -135,30 +135,43 @@ export const utcMoment = (ms: number) =>
 /** The next UTC midnight after `now`, when the daily confirmation-email counts start again. */
 const nextUtcDay = (now: number) => Math.floor(now / 86_400_000 + 1) * 86_400_000;
 
+/** What pendingConfirmationNote found. */
+export interface PendingConfirmation {
+  /** For whoever posted: in the JSON answer, never on the thank-you page, since it names the address. */
+  message: string;
+  /**
+   * What the default thank-you page may tell the form's owner: a link was emailed, or one is being emailed
+   * now. Null when none went and none will (bounced, refused by Resend, allowance used up), so it says nothing.
+   */
+  link: "sent" | "sending" | null;
+}
+
 /**
  * What to tell whoever just posted to a form that's waiting for its owner to confirm. Without this,
  * a developer testing with curl sees `ok: true` every time and can't tell why nothing arrives.
  * Call it before the submission's own dispatch runs: it predicts what that dispatch will do. With `test`,
  * it's worded for a test submission, which isn't stored.
  */
-export async function pendingConfirmationNote(env: Env, form: FormRow, now = Date.now(), opts: { test?: boolean } = {}): Promise<string | null> {
+export async function pendingConfirmationNote(env: Env, form: FormRow, now = Date.now(), opts: { test?: boolean } = {}): Promise<PendingConfirmation | null> {
   if (form.status !== "pending_confirmation" || !form.ownerEmail) return null;
   const confirmation = await env.DB.prepare(
     `SELECT a.token_sent_at AS sentAt, ${CONFIRMATION_BOUNCED} AS bounced,
+            EXISTS (SELECT 1 FROM email_suppressions z WHERE z.email = a.email) AS suppressed,
             (SELECT emails FROM usage_daily WHERE scope = '${REFUSED_SCOPE}' AND scope_id = f.id AND day = ?2) AS refused,
             EXISTS (SELECT 1 FROM usage_daily WHERE scope = '${SWEEP_SCOPE}' AND scope_id = f.id AND day = ?3) AS triedToday
      FROM forms f JOIN email_addresses a ON a.email = f.owner_email AND a.user_id IS NULL
      WHERE f.id = ?1`,
   )
     .bind(form.id, dayKey(form.createdAt), dayKey(now))
-    .first<{ sentAt: number | null; bounced: number; refused: number | null; triedToday: number }>();
+    .first<{ sentAt: number | null; bounced: number; suppressed: number; refused: number | null; triedToday: number }>();
+  const unsent = (message: string): PendingConfirmation => ({ message, link: null });
   const to = maskEmail(form.ownerEmail);
   // A list delivers nothing: confirming it is what makes it live (its public count, the owner's daily summary).
   const list = form.kind === "list";
   const stored = opts.test ? "Test received, nothing stored." : list ? "Signed up." : "Stored.";
   const then = list ? "The list goes live" : "Delivery starts";
   if (confirmation?.bounced) {
-    return (
+    return unsent(
       `${stored.slice(0, -1)}, but the confirmation email to ${to} bounced: that address can't receive mail, so ${list ? "the list can't be confirmed through it" : "nothing will be delivered to it"}. ` +
       `Check the address with the site's owner, and if it's wrong, post to the endpoint for the right one.`
     );
@@ -169,28 +182,34 @@ export async function pendingConfirmationNote(env: Env, form: FormRow, now = Dat
     // Refused by Resend: this post sends nothing (sendOwnerConfirmation), so don't say a link is on its way.
     const refused = confirmation?.refused ?? 0;
     if (refused > 0 && refused < MAX_REFUSALS) {
-      return `${starts}. The confirmation email to ${to} hasn't gone yet: our email provider isn't taking it right now. We'll keep trying, so there's no need to post again.`;
+      return unsent(`${starts}. The confirmation email to ${to} hasn't gone yet: our email provider isn't taking it right now. We'll keep trying, so there's no need to post again.`);
     }
     if (refused >= MAX_REFUSALS && confirmation?.triedToday) {
-      return `${starts}, but we couldn't send the confirmation email to ${to}. Post again after ${utcMoment(nextUtcDay(now))} to try once more.`;
+      return unsent(`${starts}, but we couldn't send the confirmation email to ${to}. Post again after ${utcMoment(nextUtcDay(now))} to try once more.`);
     }
     // Due another link, unless today's confirmation emails are used up: then say none went.
     const blocked = await confirmationEmailBlocked(env.DB, getLimits(env), formInbox(form)!, now);
     if (blocked === "inbox") {
-      return (
+      return unsent(
         `${starts}, but ${to} has already had today's confirmation emails, so no new link was sent. ` +
         `Ask the owner to use a link we sent earlier (check spam), or post again after ${utcMoment(nextUtcDay(now))} to send a new one.`
       );
     }
     if (blocked === "system") {
-      return `${starts}, but we can't send confirmation emails right now, so no link went to ${to}. Post again after ${utcMoment(nextUtcDay(now))} to send one.`;
+      return unsent(`${starts}, but we can't send confirmation emails right now, so no link went to ${to}. Post again after ${utcMoment(nextUtcDay(now))} to send one.`);
     }
-    return `${starts}: we're emailing a confirmation link to ${to} now. If it doesn't arrive, check spam.`;
+    return {
+      message: `${starts}: we're emailing a confirmation link to ${to} now. If it doesn't arrive, check spam.`,
+      // Nothing is sent to a suppressed address (sendOwnerConfirmation).
+      link: confirmation && !confirmation.suppressed ? "sending" : null,
+    };
   }
-  return (
-    `${stored} ${then} once the owner clicks the confirmation link we emailed ${to} at ${utcMoment(sentAt)}. ` +
-    `Check spam. We send one link per 24 hours, so the next can go after ${utcMoment(sentAt + CONFIRM_COOLDOWN_MS)}.`
-  );
+  return {
+    message:
+      `${stored} ${then} once the owner clicks the confirmation link we emailed ${to} at ${utcMoment(sentAt)}. ` +
+      `Check spam. We send one link per 24 hours, so the next can go after ${utcMoment(sentAt + CONFIRM_COOLDOWN_MS)}.`,
+    link: "sent",
+  };
 }
 
 /**

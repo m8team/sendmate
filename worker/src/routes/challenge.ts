@@ -8,7 +8,7 @@ import { CHALLENGE_ACTION, TURNSTILE_SCRIPT, turnstileEnabled, verifyTurnstile }
 import { pageButton, renderPage } from "../pages/layout";
 import { rich, requestLocale, strong } from "../lib/i18n";
 import { DEFAULT_LOCALE, messagesFor, type Locale } from "@sendm8/shared/i18n";
-import { dispatchRetryAt, dispatchStored, originOf } from "../pipeline/zero-signup";
+import { dispatchRetryAt, dispatchStored, originOf, pendingConfirmationNote } from "../pipeline/zero-signup";
 import { thanksUrl } from "./submit";
 import { captureError } from "../ops/errors";
 
@@ -98,8 +98,10 @@ challengeRoutes.post("/:id", async (c) => {
     .returning({ id: submissions.id })
     .get();
 
+  // Read before the dispatch below, which may send the confirmation and move its timestamp.
+  const pending = released && !next ? await pendingConfirmationNote(env, row.form) : null;
   if (released) {
     c.executionCtx.waitUntil(dispatchStored(env, row.form, released.id, originOf(meta)).catch((error) => captureError(env, error, { where: "dispatch after challenge", submissionId: released.id })));
   }
-  return c.redirect(next ?? thanksUrl(env.APP_URL, meta.referrer ?? undefined), 303);
+  return c.redirect(next ?? thanksUrl(env.APP_URL, meta.referrer ?? undefined, pending), 303);
 });

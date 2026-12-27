@@ -37,6 +37,7 @@ import {
   inboxStanding,
   newZeroSignupForm,
   pendingConfirmationNote,
+  type PendingConfirmation,
   releaseZeroSignupHour,
   releaseZeroSignupSlot,
   sendOwnerConfirmation,
@@ -518,20 +519,20 @@ async function addSubscriber(c: Ctx, input: NewSubscriber): Promise<{ position: 
   return stored;
 }
 
-function success(c: Ctx, list: FormRow, place: { position: number; count: number }, next: string | undefined, pending: string | null, statusLink: string | null): Response {
+function success(c: Ctx, list: FormRow, place: { position: number; count: number }, next: string | undefined, pending: PendingConfirmation | null, statusLink: string | null): Response {
   if (wantsJson(c.req.raw)) {
     const body: ListSignUpSuccess = {
       ok: true,
       ...place,
       ...(next ? { next } : {}),
-      ...(pending ? { pending: "confirmation" as const, message: pending } : {}),
+      ...(pending ? { pending: "confirmation" as const, message: pending.message } : {}),
       ...(statusLink ? { status_url: statusLink } : {}),
     };
     return c.json(body, 200, corsHeaders(c, list));
   }
   if (next) return c.redirect(next, 303);
   // The default thank-you page, in its sign-up wording, with the person's place on the list.
-  const thanks = new URL(thanksUrl(c.env.APP_URL, c.req.header("referer")));
+  const thanks = new URL(thanksUrl(c.env.APP_URL, c.req.header("referer"), pending));
   thanks.searchParams.set("list", "1");
   thanks.searchParams.set("n", String(place.position));
   return c.redirect(thanks.toString(), 303);

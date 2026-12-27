@@ -137,11 +137,11 @@ describe("a confirmation Resend refuses in passing", () => {
     for (let i = 1; i <= 5; i++) expect(await sendOwnerConfirmation(env, form, null, NOW + i * 1000)).toBe(false);
     expect(calls()).toHaveLength(1);
     const note = await pendingConfirmationNote(env, form, NOW + 6000);
-    expect(note).toContain("hasn't gone yet");
-    expect(note).not.toContain("we're emailing");
+    expect(note).toMatchObject({ message: expect.stringContaining("hasn't gone yet"), link: null });
+    expect(note!.message).not.toContain("we're emailing");
     state.answer = null;
     expect(await sendMissedConfirmations(env, NOW + MINUTE)).toBe(1);
-    expect(await pendingConfirmationNote(env, form, NOW + 2 * MINUTE)).toContain("link we emailed");
+    expect(await pendingConfirmationNote(env, form, NOW + 2 * MINUTE)).toMatchObject({ message: expect.stringContaining("link we emailed"), link: "sent" });
   });
 
   it("goes once when two runs overlap", async () => {
@@ -244,7 +244,7 @@ describe("a confirmation Resend refuses for good", () => {
     expect(calls()).toHaveLength(1);
     for (let i = 0; i < 3; i++) await sendOwnerConfirmation(env, form, null, NOW + DAY + i * MINUTE);
     expect(calls()).toHaveLength(2);
-    expect(await pendingConfirmationNote(env, form, NOW + DAY + HOUR)).toContain("couldn't send");
+    expect(await pendingConfirmationNote(env, form, NOW + DAY + HOUR)).toMatchObject({ message: expect.stringContaining("couldn't send"), link: null });
     state.answer = null;
     expect(await sendOwnerConfirmation(env, form, null, NOW + 2 * DAY)).toBe(true);
     expect(await refusals(form.id)).toBe(0);

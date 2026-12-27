@@ -561,6 +561,12 @@ export const en = {
     /** With `?pending=1`, instead of heading: the form waits for its owner, so the message isn’t on its way yet. */
     pendingHeading: "Your message is saved.",
     pending: "This form is new, so your message will be passed on as soon as whoever runs the site confirms their email address.",
+    /**
+     * With `&link=sent` or `&link=sending` too: a quiet line for whoever runs the site, only when a confirmation
+     * email went or is going. Visitors see it as well, so it never names the address.
+     */
+    ownerSent: "Is this your form? We’ve emailed you a link to confirm it. Check your inbox and spam folder.",
+    ownerSending: "Is this your form? We’re emailing you a link to confirm it. Check your inbox and spam folder.",
     /** After a sign-up to a list (`?list=1`), instead of the message wording. */
     listSent: "Signed up",
     listHeading: "You’re on the list.",
@@ -568,6 +574,9 @@ export const en = {
     listBodyNamed: "Thanks for signing up with {name}.",
     /** With `&n=`, the sign-up's place on the list. */
     listPosition: "You’re number {n}.",
+    /** The same line on a list that waits for its owner. */
+    listOwnerSent: "Is this your list? We’ve emailed you a link to confirm it. Check your inbox and spam folder.",
+    listOwnerSending: "Is this your list? We’re emailing you a link to confirm it. Check your inbox and spam folder.",
     back: "Back",
     backTo: "Back to {host}",
     received: "Received {time}",
