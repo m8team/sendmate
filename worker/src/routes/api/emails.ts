@@ -9,6 +9,7 @@ import { suppressedAmong } from "../../email/suppression";
 import { RESEND_COOLDOWN_MS, sendVerification, type VerificationResult } from "../../email/verification";
 import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { newId } from "../../lib/ids";
+import { isEmail } from "../../pipeline/deliver";
 import { movableForms } from "../../pipeline/zero-signup";
 
 export const emailRoutes = createRouter();
@@ -67,7 +68,7 @@ emailRoutes.get("/", async (c) => {
 });
 
 emailRoutes.post("/", async (c) => {
-  const { email, moveForms } = await readJson(c.req.raw, z.object({ email: z.email().max(254), moveForms: z.boolean().optional() }));
+  const { email, moveForms } = await readJson(c.req.raw, z.object({ email: z.email().max(254).refine(isEmail), moveForms: z.boolean().optional() }));
   const db = getDb(c.env);
   const user = c.get("user");
   const normalised = email.trim().toLowerCase();

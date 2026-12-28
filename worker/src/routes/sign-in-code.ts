@@ -8,6 +8,7 @@ import { clientIp, ipNetwork } from "../lib/http";
 import { askedLocale, requestLocale } from "../lib/i18n";
 import { dayKey } from "../lib/time";
 import { captureError } from "../ops/errors";
+import { isEmail } from "../pipeline/deliver";
 import { sendSignInCode, signInWithCode, type CodeError } from "../pipeline/sign-in-code";
 
 /**
@@ -46,7 +47,7 @@ async function networkHash(env: Env, request: Request) {
   return hashIp(env.IP_HASH_SECRET, ip ? ipNetwork(ip) : null);
 }
 
-const sendBody = z.object({ email: z.email().max(254), lang: z.string().max(10).optional() });
+const sendBody = z.object({ email: z.email().max(254).refine(isEmail), lang: z.string().max(10).optional() });
 
 signInCodeRoutes.post("/send", async (c) => {
   const { email, lang } = await readJson(c.req.raw, sendBody);
@@ -61,7 +62,7 @@ signInCodeRoutes.post("/send", async (c) => {
   return c.json({ data: { sent: true } });
 });
 
-const verifyBody = z.object({ email: z.email().max(254), code: z.string().max(20) });
+const verifyBody = z.object({ email: z.email().max(254).refine(isEmail), code: z.string().max(20) });
 
 const CODE_ERRORS: Record<CodeError, string> = {
   invalid_code: "That code isn't right. Check it and try again, or send a new one.",

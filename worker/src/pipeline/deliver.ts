@@ -31,7 +31,8 @@ export interface EmailChannelConfig {
   emailAddressId: string;
 }
 
-const EMAIL_PATTERN = /^[^\s@<>()",;]+@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
+/** At most 64 characters before the @ (RFC 5321): Resend refuses the whole email over a longer one, as To or Reply-To. */
+const EMAIL_PATTERN = /^[^\s@<>()",;]{1,64}@[^\s@<>()",;]+\.[^\s@<>()",;]+$/;
 export const isEmail = (value: string | undefined): value is string => Boolean(value && value.length <= 254 && EMAIL_PATTERN.test(value));
 
 /**
