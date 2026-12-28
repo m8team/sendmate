@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forms, usageDaily, user } from "../src/db/schema";
 import worker from "../src/index";
+import { claimAtSignIn } from "../src/pipeline/claim-at-sign-in";
 import { issueTicket, OPEN_DASHBOARD_COOKIE } from "../src/pipeline/open-dashboard";
 import { claimFormsForAddresses } from "../src/pipeline/zero-signup";
 import { addAddress, api, createUser, db, mockFetch, postJson, randomIp, sessionCookieFrom, signIn, waitFor } from "./helpers";
@@ -119,16 +120,44 @@ describe("the confirmed page's dashboard button", () => {
     const users = await usersWithEmail(email);
     expect(users).toHaveLength(1);
     expect(users[0]!.emailVerified).toBe(true);
-    const me = await api<{ data: { user: { email: string } } }>("/me", { headers: { cookie: session, origin: ORIGIN } });
-    expect(me.body.data.user.email).toBe(email);
+    // The form is in the account already, whether or not the dashboard ever loads.
     const form = await db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
     expect(form!.userId).toBe(users[0]!.id);
+    const me = await api<{ data: { user: { email: string } } }>("/me", { headers: { cookie: session, origin: ORIGIN } });
+    expect(me.body.data.user.email).toBe(email);
 
     // Once only.
     const again = await press(ticket!, { cookie });
     expect(again.status).toBe(400);
     expect(await again.text()).toContain("That button has expired.");
     expect(sessionCookieFrom(again)).toBeNull();
+  });
+
+  it("brings in the inbox's other waiting forms as it signs in, and delivers their messages", async () => {
+    const http = mockFetch();
+    const { email, ticket, cookie } = await confirmedOffer(http);
+    const tagged = email.replace("@", "+shop@");
+    // A different text, so it isn't held as a repeat (src/pipeline/same-text.ts).
+    expect((await postJson(tagged, { message: "Is the blue one still for sale?" })).status).toBeLessThan(300);
+    await waitFor(async () => http.emails().some((e) => e.to[0] === tagged && /\/confirm\//.test(e.text)));
+
+    const res = await press(ticket!, { cookie });
+    expect(res.status).toBe(303);
+    const [made] = await usersWithEmail(email);
+    const form = await db().select().from(forms).where(eq(forms.ownerEmail, tagged)).get();
+    expect(form).toMatchObject({ userId: made!.id, status: "active" });
+    await backlogDelivered(http, tagged);
+  });
+
+  it("still signs in when the forms can't be moved", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockFetch();
+    const someone = await createUser({ email: unique(), emailVerified: true });
+    const broken = { ...env, DB: { prepare: () => { throw new Error("D1 is overloaded"); } } } as unknown as Env;
+    const ctx = createExecutionContext();
+    await expect(claimAtSignIn(broken, ctx, someone)).resolves.toBeUndefined();
+    await waitOnExecutionContext(ctx);
+    expect(log).toHaveBeenCalledWith("claiming forms at sign-in", expect.any(Error));
   });
 
   it("is offered for a list too, with what the dashboard does for lists", async () => {

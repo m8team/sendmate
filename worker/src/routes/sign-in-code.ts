@@ -9,6 +9,7 @@ import { askedLocale, requestLocale } from "../lib/i18n";
 import { dayKey } from "../lib/time";
 import { captureError } from "../ops/errors";
 import { isEmail } from "../pipeline/deliver";
+import { claimAtSignIn, signedInAs } from "../pipeline/claim-at-sign-in";
 import { sendSignInCode, signInWithCode, type CodeError } from "../pipeline/sign-in-code";
 
 /**
@@ -79,6 +80,7 @@ signInCodeRoutes.post("/verify", async (c) => {
 
   const result = await signInWithCode(c.env, c.req.raw.headers, email, digits);
   if (!result.ok) throw new ApiError(400, result.error, CODE_ERRORS[result.error]);
+  await claimAtSignIn(c.env, c.executionCtx, await signedInAs(result.res));
   // Better Auth's session cookies, exactly as it set them. The /api middleware adds the signed-in marker.
   const res = c.json({ data: { signedIn: true } });
   for (const cookie of result.res.headers.getSetCookie()) res.headers.append("set-cookie", cookie);

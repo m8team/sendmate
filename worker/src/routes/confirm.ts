@@ -27,6 +27,7 @@ import {
   type StoppedKinds,
 } from "../pipeline/zero-signup";
 import { captureError } from "../ops/errors";
+import { claimAtSignIn, signedInAs } from "../pipeline/claim-at-sign-in";
 import { codeAccount } from "../pipeline/code-account";
 import { issueTicket, OPEN_DASHBOARD_PATH, spendTicket, ticketCookie, ticketCookieFrom } from "../pipeline/open-dashboard";
 import { signInAsKnownAddress } from "../pipeline/sign-in-code";
@@ -261,6 +262,8 @@ confirmRoutes.post("/sign-in", async (c) => {
   // it's refused here too (see nextStep).
   const signedIn = current ? null : account.kind === "new" ? await signInAsKnownAddress(c.env, c.req.raw.headers, account.email) : null;
   if (!current && !signedIn) return expiredPage();
+  // The form goes in now, not when the dashboard loads: it may never load.
+  if (signedIn) await claimAtSignIn(c.env, c.executionCtx, await signedInAs(signedIn));
 
   const res = new Response(null, { status: 303, headers: { location: urls.dashboard(c.env.APP_URL), "cache-control": "no-store" } });
   for (const cookie of signedIn?.headers.getSetCookie() ?? []) res.headers.append("set-cookie", cookie);

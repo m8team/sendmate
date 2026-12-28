@@ -94,8 +94,9 @@ function createAuth(env: Env) {
           after: async (created) => alertSignup(env, created),
         },
       },
-      // Zero-signup forms are claimed by GET /api/me, which the dashboard calls straight after
-      // sign-in and which can deliver their waiting messages in the background.
+      // Zero-signup forms are claimed by the button and code sign-ins themselves (pipeline/claim-at-sign-in.ts),
+      // and by GET /api/me, which the dashboard calls straight after any sign-in. Both can deliver the
+      // waiting messages in the background, which a hook here can't.
     },
     advanced: {
       cookiePrefix: SESSION_COOKIE_PREFIX,

@@ -137,12 +137,12 @@ describe("asking for a sign-in code", () => {
     expect(users).toHaveLength(1);
     expect(users[0]!.emailVerified).toBe(true);
 
-    // The dashboard's first call claims the form, as after any sign-in.
+    // The form is in the account already, whether or not the dashboard ever loads.
+    const claimed = await db().select().from(forms).where(eq(forms.id, form.id)).get();
+    expect(claimed!.userId).toBe(users[0]!.id);
     const me = await api<{ data: { user: { email: string } } }>("/me", { headers: { cookie, origin: "https://sendm8.test" } });
     expect(me.status).toBe(200);
     expect(me.body.data.user.email).toBe(owner);
-    const claimed = await db().select().from(forms).where(eq(forms.id, form.id)).get();
-    expect(claimed!.userId).toBe(users[0]!.id);
   });
 
   it("sets the session cookies an OAuth sign-in sets, and the signed-in marker, and signing out clears them", async () => {
