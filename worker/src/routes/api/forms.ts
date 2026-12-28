@@ -16,6 +16,7 @@ import { encryptSecret } from "../../lib/secrets";
 import { checkTurnstileSecret } from "../../lib/turnstile";
 import { dayKey, monthStartKey } from "../../lib/time";
 import { alertFormCreated } from "../../ops/events";
+import { liveSite } from "../../pipeline/live-site";
 import { SPAM_SCORE } from "../../pipeline/spam";
 
 export const formRoutes = createRouter();
@@ -192,7 +193,11 @@ async function folderCounts(db: Db, formId: string): Promise<FolderCounts> {
 formRoutes.get("/:formId", async (c) => {
   const db = getDb(c.env);
   const form = await loadOwnedForm(db, c.get("user").id, c.req.param("formId"));
-  const [stats, counts] = await Promise.all([formStats(db, [form.id], Date.now()), folderCounts(db, form.id)]);
+  const [stats, counts, site] = await Promise.all([
+    formStats(db, [form.id], Date.now()),
+    folderCounts(db, form.id),
+    form.kind === "form" ? liveSite(c.env, [form.id]) : undefined,
+  ]);
   return c.json({
     data: {
       ...toFormDto(form, c.env.APP_URL, {
@@ -201,6 +206,7 @@ formRoutes.get("/:formId", async (c) => {
         lastSubmissionAt: stats.last.get(form.id) ?? null,
       }),
       counts,
+      liveSite: site,
     },
   });
 });

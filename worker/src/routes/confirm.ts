@@ -1,4 +1,4 @@
-import { HEARD_FROM_AI_NAMES, HEARD_FROM_CHOICES, HEARD_FROM_DETAIL_MAX, type HeardFrom } from "@sendm8/shared";
+import { goLiveHtml, goLivePrompt, HEARD_FROM_AI_NAMES, HEARD_FROM_CHOICES, HEARD_FROM_DETAIL_MAX, type HeardFrom } from "@sendm8/shared";
 import { DEFAULT_LOCALE, messagesFor, type Locale, type Messages } from "@sendm8/shared/i18n";
 import type { Context } from "hono";
 import { createRouter, type AppEnv } from "../app";
@@ -29,6 +29,7 @@ import {
 import { captureError } from "../ops/errors";
 import { claimAtSignIn, signedInAs } from "../pipeline/claim-at-sign-in";
 import { codeAccount } from "../pipeline/code-account";
+import { liveSite } from "../pipeline/live-site";
 import { issueTicket, OPEN_DASHBOARD_PATH, spendTicket, ticketCookie, ticketCookieFrom } from "../pipeline/open-dashboard";
 import { signInAsKnownAddress } from "../pipeline/sign-in-code";
 import {
@@ -160,6 +161,27 @@ ${pageButton(o.button, "", true)}
     cookie: ticketCookie(c.req.url, browser, minutes * 60),
     ticket,
   };
+}
+
+/**
+ * How to put the form on a website, or "" once one of the confirmed forms has had a message from one. Most
+ * forms start as a test an AI tool sends, and a third of confirmed ones never reached a real site.
+ * There's no copy button, as these pages have no scripts: one click selects the whole box instead.
+ */
+async function goLive(env: Env, formIds: string[], locale: Locale): Promise<string> {
+  const formId = formIds[0];
+  if (!formId || (await liveSite(env, formIds))) return "";
+  const t = messagesFor(locale).page.goLive;
+  const endpoint = `${env.APP_URL}/f/${formId}`;
+  return `<section class="live">
+<h2>${escapeHtml(t.heading)}</h2>
+<p>${escapeHtml(t.body)}</p>
+<pre dir="ltr" lang="en" tabindex="0">${escapeHtml(goLivePrompt(endpoint))}</pre>
+<details><summary>${escapeHtml(t.html)}</summary>
+<pre dir="ltr" lang="en" tabindex="0">${escapeHtml(goLiveHtml(endpoint))}</pre>
+</details>
+</section>
+`;
 }
 
 /** The "Open your dashboard" button again, on the page after the question, for the ticket the confirmed page held. */
@@ -338,13 +360,18 @@ confirmRoutes.post("/:token", async (c) => {
   const list = confirmed.lists > 0 && confirmed.lists === confirmed.formIds.length;
   const done = list ? { ...t.confirmed, ...t.confirmedList } : t.confirmed;
   const next = await nextStep(c, confirmed.email, locale, list);
+  // Extra help, never a reason for the page to fail: the form is confirmed already.
+  const live = await goLive(c.env, confirmed.forms, locale).catch((error) => {
+    c.executionCtx.waitUntil(captureError(c.env, error, { where: "go-live step" }));
+    return "";
+  });
   const ask = await heardFromAsk(c, { id: confirmed.addressId, email: confirmed.email }, locale, next.ticket);
   const res = renderPage({
     locale,
     title: done.title,
     heading: done.heading,
     body: `<p>${rich(done.body, { email: confirmed.email }, { email: strong(confirmed.email) })}</p>
-${next.html}${ask ? `\n${ask}` : ""}`,
+${live}${next.html}${ask ? `\n${ask}` : ""}`,
   });
   if (next.cookie) res.headers.append("set-cookie", next.cookie);
   return res;

@@ -991,7 +991,7 @@ export async function confirmZeroSignup(env: Env, token: string, now = Date.now(
     // Lists deliver nothing, so they get no email channel: their daily summary goes to the owner address itself.
     ...(await emailChannelStatements(env, db, pending.filter((f) => f.kind === "form").map((f) => f.id), address)),
   ]);
-  return { addressId: address.id, email: address.email, formIds, lists: pending.filter((f) => f.kind === "list").length };
+  return { addressId: address.id, email: address.email, formIds, forms: pending.filter((f) => f.kind === "form").map((f) => f.id), lists: pending.filter((f) => f.kind === "list").length };
 }
 
 export async function declineZeroSignup(env: Env, token: string, now = Date.now()) {
