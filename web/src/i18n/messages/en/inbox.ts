@@ -162,6 +162,16 @@ export const inbox = {
     restoredN: (v: { n: number }) => pl(v.n, { one: '1 restored', other: `${v.n} restored` }),
   },
 
+  /** The strip over an inbox while no message has come from the owner's website. The prompt it copies is in English. */
+  goLive: {
+    title: 'Get your form on your website',
+    body: 'We haven’t had a message from your website yet. Give the prompt to your AI tool or whoever builds your site, or add the HTML yourself. This notice goes once a message arrives from your site.',
+    copyPrompt: 'Copy AI prompt',
+    promptCopied: 'Prompt copied',
+    copyHtml: 'Copy HTML',
+    htmlCopied: 'HTML copied',
+  },
+
   /** Strips across the top of the inbox. */
   banners: {
     /** `n` messages were filed as spam in the last week. */

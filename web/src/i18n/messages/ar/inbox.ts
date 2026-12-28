@@ -147,6 +147,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => `استُعيدت ${submissions(v.n)}`,
   },
 
+  goLive: {
+    title: 'أضف نموذجك إلى موقعك',
+    body: 'لم تصلنا أي رسالة من موقعك بعد. أعطِ التعليمات لأداة الذكاء الاصطناعي التي تستخدمها أو لمن يبني موقعك، أو أضف كود HTML بنفسك. يختفي هذا التنبيه عند وصول رسالة من موقعك.',
+    copyPrompt: 'نسخ تعليمات الذكاء الاصطناعي',
+    promptCopied: 'تم نسخ التعليمات',
+    copyHtml: 'نسخ HTML',
+    htmlCopied: 'تم نسخ HTML',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) => `نُقلت ${submissions(v.n)} إلى البريد العشوائي هذا الأسبوع.`,
     reviewSpam: 'مراجعة البريد العشوائي',

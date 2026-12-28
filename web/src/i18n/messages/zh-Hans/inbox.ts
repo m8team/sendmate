@@ -122,6 +122,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => pl(v.n, { other: `已恢复 ${v.n} 条` }),
   },
 
+  goLive: {
+    title: '把表单放到您的网站上',
+    body: '我们还没有收到来自您网站的消息。请把提示词交给您使用的 AI 工具或帮您做网站的人，也可以自己添加 HTML。收到来自您网站的消息后，这条提示就会消失。',
+    copyPrompt: '复制 AI 提示词',
+    promptCopied: '提示词已复制',
+    copyHtml: '复制 HTML',
+    htmlCopied: 'HTML 已复制',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) => pl(v.n, { other: `本周有 ${v.n} 条留言进了垃圾信息。` }),
     reviewSpam: '查看垃圾信息',

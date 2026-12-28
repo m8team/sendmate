@@ -126,6 +126,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => plz(v.n, { one: `${v.n} restaurado`, other: `${v.n} restaurados` }),
   },
 
+  goLive: {
+    title: 'Coloque o formulário no seu site',
+    body: 'Ainda não recebemos nenhuma mensagem do seu site. Passe o prompt para a sua ferramenta de IA ou para quem faz o seu site, ou adicione o HTML por conta própria. Este aviso some quando chegar uma mensagem do seu site.',
+    copyPrompt: 'Copiar prompt para IA',
+    promptCopied: 'Prompt copiado',
+    copyHtml: 'Copiar HTML',
+    htmlCopied: 'HTML copiado',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) =>
       plz(v.n, { one: `${v.n} mensagem foi para o spam esta semana.`, other: `${v.n} mensagens foram para o spam esta semana.` }),

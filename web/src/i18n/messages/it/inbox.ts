@@ -131,6 +131,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => pl(v.n, { one: '1 ripristinato', other: `${v.n} ripristinati` }),
   },
 
+  goLive: {
+    title: 'Metti il modulo sul tuo sito',
+    body: 'Non abbiamo ancora ricevuto messaggi dal tuo sito. Dai il prompt al tuo strumento di IA o a chi realizza il sito, oppure aggiungi l’HTML da te. Questo avviso sparisce quando arriva un messaggio dal tuo sito.',
+    copyPrompt: 'Copia prompt per l’IA',
+    promptCopied: 'Prompt copiato',
+    copyHtml: 'Copia HTML',
+    htmlCopied: 'HTML copiato',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) =>
       pl(v.n, {

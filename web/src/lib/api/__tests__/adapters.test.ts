@@ -211,6 +211,12 @@ describe('forms', () => {
     expect(toForm(formDto()).daily).toEqual([]);
   });
 
+  it('says whether a website has sent anything, or that it wasn’t told', () => {
+    expect(toForm(formDto({ liveSite: 'bakery.com' })).liveSite).toBe('bakery.com');
+    expect(toForm(formDto({ liveSite: null })).liveSite).toBeNull();
+    expect(toForm(formDto()).liveSite).toBeUndefined();
+  });
+
   it('turnstileMode prefers the form’s own secret', () => {
     expect(turnstileMode({ turnstileConfigured: true, settings: { challenge: 'off' } })).toBe('byo');
     expect(turnstileMode({ turnstileConfigured: false, settings: { challenge: 'off' } })).toBe('off');

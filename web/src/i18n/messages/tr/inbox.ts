@@ -123,6 +123,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => pl(v.n, { other: `${v.n} öğe geri yüklendi` }),
   },
 
+  goLive: {
+    title: 'Formunuzu web sitenize ekleyin',
+    body: 'Web sitenizden henüz bir mesaj almadık. İstemi yapay zekâ aracınıza ya da sitenizi yapan kişiye verin veya HTML’yi kendiniz ekleyin. Sitenizden bir mesaj geldiğinde bu bildirim kaybolur.',
+    copyPrompt: 'Yapay zekâ istemini kopyala',
+    promptCopied: 'İstem kopyalandı',
+    copyHtml: 'HTML’yi kopyala',
+    htmlCopied: 'HTML kopyalandı',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) => pl(v.n, { other: `Bu hafta ${v.n} mesaj spam klasörüne düştü.` }),
     reviewSpam: 'Spam klasörünü incele',

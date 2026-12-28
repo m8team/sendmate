@@ -42,6 +42,8 @@ export interface Form {
   monthCount: number;
   monthlyLimit: number;
   lastReceivedAt: number | null;
+  /** The website a message came from; null when none has; undefined when the reply didn't say. */
+  liveSite?: string | null;
   /** Why the form was flagged for review, if it was. */
   flag: string | null;
   /** Folder counts. Only `GET /api/forms/:id` sends them, so null for forms from the list. */

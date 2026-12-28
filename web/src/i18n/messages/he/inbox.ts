@@ -136,6 +136,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => `${submissions(v.n)} ${verb(v.n, 'שוחזרה', 'שוחזרו')}`,
   },
 
+  goLive: {
+    title: 'הטופס עוד צריך להגיע לאתר שלך',
+    body: 'עדיין לא קיבלנו הודעה מהאתר שלך. אפשר לתת את ההנחיה לכלי הבינה המלאכותית שלך או למי שבונה את האתר, או להוסיף את ה־HTML בעצמך. ההודעה הזאת תיעלם כשתגיע הודעה מהאתר.',
+    copyPrompt: 'להעתיק הנחיה ל־AI',
+    promptCopied: 'ההנחיה הועתקה',
+    copyHtml: 'להעתיק HTML',
+    htmlCopied: 'ה־HTML הועתק',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) => `${submissions(v.n)} ${verb(v.n, 'הועברה', 'הועברו')} לספאם השבוע.`,
     reviewSpam: 'לבדוק את הספאם',

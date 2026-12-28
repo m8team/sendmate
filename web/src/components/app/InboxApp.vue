@@ -12,11 +12,13 @@ import BulkBar from './inbox/BulkBar.vue';
 import FolderTabs from './inbox/FolderTabs.vue';
 import SpamWeekBanner from './inbox/SpamWeekBanner.vue';
 import FormStateBanner from './inbox/FormStateBanner.vue';
+import GoLiveBanner from './inbox/GoLiveBanner.vue';
 import HeldBanner from './inbox/HeldBanner.vue';
 import InboxSearch from './inbox/InboxSearch.vue';
 import KeyboardHints from './inbox/KeyboardHints.vue';
 import SubmissionList from './inbox/SubmissionList.vue';
 import UndoToast from './inbox/UndoToast.vue';
+import { goLiveDismissed, needsGoLive, rememberGoLiveDismissed } from './inbox/goLive';
 import { listMeta, spamWeekNote, type Filter } from './inbox/folders';
 import { useInboxExport } from './inbox/useInboxExport';
 import { useInboxKeyboard } from './inbox/useInboxKeyboard';
@@ -61,6 +63,13 @@ useInboxKeyboard({ list, nav, toggleStar, toggleSelect, searchEl: () => searchRe
 const spamDismissed = ref(false);
 const spamNote = computed(() => (spamDismissed.value || filter.value === 'spam' ? null : spamWeekNote(props.form.counts)));
 
+const liveDismissed = ref(goLiveDismissed(props.form.id));
+const showGoLive = computed(() => !liveDismissed.value && formStatus.value === 'active' && !hasHeld.value && needsGoLive(props.form));
+function dismissGoLive() {
+  liveDismissed.value = true;
+  rememberGoLiveDismissed(props.form.id);
+}
+
 function setFilter(f: Filter, focusTab = false) {
   if (filter.value !== f) filter.value = f;
   selected.value = [];
@@ -93,6 +102,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
 
     <FormStateBanner v-model:form-status="formStatus" :form="form" :now="now" @form-updated="emit('form-updated', $event)" />
     <HeldBanner v-if="hasHeld || form.flag" :flag="form.flag" :show-review="filter !== 'held'" @review="setFilter('held')" />
+    <GoLiveBanner v-if="showGoLive" :endpoint="form.endpoint" @dismiss="dismissGoLive" />
     <SpamWeekBanner v-if="spamNote" :note="spamNote" @review="setFilter('spam')" @dismiss="spamDismissed = true" />
 
     <div class="split">

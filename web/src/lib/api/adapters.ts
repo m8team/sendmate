@@ -172,6 +172,7 @@ export function toForm(dto: FormDto, stats?: DailyStat[] | number[]): Form {
     monthCount: dto.submissionsThisMonth,
     monthlyLimit: dto.monthlyLimit,
     lastReceivedAt: dto.lastSubmissionAt,
+    liveSite: dto.liveSite,
     flag: dto.flaggedReason,
     counts: dto.counts ? { ...dto.counts } : null,
     subscriberCount: dto.subscriberCount ?? 0,

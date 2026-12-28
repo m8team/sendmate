@@ -122,6 +122,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => pl(v.n, { one: '1 wiederhergestellt', other: `${v.n} wiederhergestellt` }),
   },
 
+  goLive: {
+    title: 'Bringen Sie Ihr Formular auf Ihre Website',
+    body: 'Von Ihrer Website ist noch keine Nachricht angekommen. Geben Sie den Prompt Ihrem KI-Tool oder der Person, die Ihre Website baut, oder fügen Sie das HTML selbst ein. Dieser Hinweis verschwindet, sobald eine Nachricht von Ihrer Website eintrifft.',
+    copyPrompt: 'KI-Prompt kopieren',
+    promptCopied: 'Prompt kopiert',
+    copyHtml: 'HTML kopieren',
+    htmlCopied: 'HTML kopiert',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) =>
       pl(v.n, { one: '1 Nachricht ist diese Woche im Spam gelandet.', other: `${v.n} Nachrichten sind diese Woche im Spam gelandet.` }),

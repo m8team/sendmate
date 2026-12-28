@@ -122,6 +122,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => pl(v.n, { other: `${v.n}건 복원됨` }),
   },
 
+  goLive: {
+    title: '웹사이트에 폼을 넣어 보세요',
+    body: '아직 웹사이트에서 온 메시지가 없어요. 프롬프트를 사용 중인 AI 도구나 사이트를 만드는 분에게 전하거나, HTML을 직접 추가하세요. 사이트에서 메시지가 오면 이 안내는 사라져요.',
+    copyPrompt: 'AI 프롬프트 복사',
+    promptCopied: '프롬프트를 복사했어요',
+    copyHtml: 'HTML 복사',
+    htmlCopied: 'HTML을 복사했어요',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) => pl(v.n, { other: `이번 주에 메시지 ${v.n}건이 스팸함으로 들어갔어요.` }),
     reviewSpam: '스팸 확인',

@@ -121,6 +121,15 @@ export const inbox: AppMessages['inbox'] = {
     restoredN: (v: { n: number }) => pl(v.n, { other: `${v.n}件を元に戻しました` }),
   },
 
+  goLive: {
+    title: 'フォームをサイトに設置しましょう',
+    body: 'あなたのサイトからのメッセージはまだ届いていません。プロンプトをお使いのAIツールかサイトの制作担当者に渡すか、HTMLをご自身で追加してください。サイトからメッセージが届くと、このお知らせは消えます。',
+    copyPrompt: 'AI用プロンプトをコピー',
+    promptCopied: 'プロンプトをコピーしました',
+    copyHtml: 'HTMLをコピー',
+    htmlCopied: 'HTMLをコピーしました',
+  },
+
   banners: {
     spamWeek: (v: { n: number }) => pl(v.n, { other: `今週、${v.n}件のメッセージがスパムに振り分けられました。` }),
     reviewSpam: 'スパムを確認',
