@@ -2,7 +2,7 @@
 /**
  * Pulse: the overview at the top of the admin page. One range control scopes everything here:
  * stat tiles with trends, daily submissions and new forms, the new-form funnel, weekly active forms,
- * countries and languages, and who's just arrived. Lists are counted apart from forms throughout (a list
+ * a map of where they come from, languages, and who's just arrived. Lists are counted apart from forms throughout (a list
  * never gets a submission, so counted as a form it would look like one that never took off), and have their
  * own section below (AdminListsPulse), on the same period.
  */
@@ -15,7 +15,8 @@ import { heardFromLabel } from '../../../lib/heardFrom';
 import Columns from './charts/Columns.vue';
 import Sparkline from './charts/Sparkline.vue';
 import BarList from './charts/BarList.vue';
-import { ago, countryName, funnelRows, languageName, longDay, shortDay, tiles } from './pulse';
+import AdminWhere from './AdminWhere.vue';
+import { ago, funnelRows, languageName, longDay, shortDay, tiles } from './pulse';
 import { pulseDays as days } from './pulseRange';
 const pulse = ref<AdminPulseDto | null>(null);
 const loading = ref(false);
@@ -50,7 +51,6 @@ const formsChart = computed(() =>
 const weeklyChart = computed(() => (pulse.value?.weeklyActive ?? []).map((w) => ({ key: w.week, label: shortDay(w.week), values: [w.forms] })));
 
 const funnel = computed(() => (pulse.value ? funnelRows(pulse.value.funnel) : []));
-const countries = computed(() => (pulse.value?.countries ?? []).map((c) => ({ label: countryName(c.country), value: c.submissions })));
 const languages = computed(() => (pulse.value?.languages ?? []).slice(0, 8).map((l) => ({ label: languageName(l.locale), value: l.forms })));
 
 const heard = (source: string | null, detail: string | null) => {
@@ -132,18 +132,17 @@ onMounted(load);
         />
       </div>
 
+      <AdminWhere :pulse="pulse" />
+
       <div class="pv-three">
-        <div class="pv-stack">
-          <BarList title="New-form funnel" :rows="funnel" :max="pulse.funnel.created" empty="No forms made in this period." />
-          <Columns
-            title="Active forms per week"
-            :series="[{ name: 'Forms with a delivered submission', color: 'var(--series-1)' }]"
-            :rows="weeklyChart"
-            :height="100"
-            :format="(k: string) => `Week of ${longDay(k)}`"
-          />
-        </div>
-        <BarList title="Countries" :rows="countries" empty="No submissions in this period." />
+        <BarList title="New-form funnel" :rows="funnel" :max="pulse.funnel.created" empty="No forms made in this period." />
+        <Columns
+          title="Active forms per week"
+          :series="[{ name: 'Forms with a delivered submission', color: 'var(--series-1)' }]"
+          :rows="weeklyChart"
+          :height="100"
+          :format="(k: string) => `Week of ${longDay(k)}`"
+        />
         <BarList title="Languages of new forms" :rows="languages" empty="No forms made in this period." />
       </div>
 
