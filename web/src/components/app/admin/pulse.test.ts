@@ -25,6 +25,7 @@ describe('tiles', () => {
     weeklyActive: [],
     funnel: { created: 8, confirmed: 6, submitted: 5, live: 2, claimed: 1 },
     countries: [],
+    accountCountries: [],
     languages: [],
     recentAccounts: [],
     recentForms: [],

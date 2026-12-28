@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminGrowthDto, AdminHostsDto, AdminPulseDto, FormDto, MeDto } from "@sendm8/shared";
 import { submissions, user, userSettings } from "../src/db/schema";
 import worker from "../src/index";
-import { newId } from "../src/lib/ids";
+import { newId, ulidFloor } from "../src/lib/ids";
 import { getLimits } from "../src/config";
 import { claimSystemEmail } from "../src/email/budget";
 import { api, createForm, createUser, db, mockFetch, signIn, waitFor } from "./helpers";
@@ -216,9 +216,35 @@ describe("admin pulse", () => {
     expect(after.funnel.submitted - before.funnel.submitted).toBe(1);
     expect(after.funnel.live - before.funnel.live).toBe(1);
     expect(after.countries).toEqual(expect.arrayContaining([expect.objectContaining({ country: "NZ" })]));
+    const nz = (data: AdminPulseDto) => data.accountCountries.find((c) => c.country === "NZ")?.accounts ?? 0;
+    expect(nz(after) - nz(before)).toBe(1);
     expect(new Set(after.languages.map((l) => l.locale)).size).toBe(after.languages.length);
     expect(after.recentAccounts[0]).toMatchObject({ email: owner.email, forms: 2, channels: 0 });
     expect(after.recentForms.find((f) => f.id === live.id)).toMatchObject({ site, submissions: 2, account: true });
+  });
+
+  it("puts a new account where a browser first wrote to its forms, not where a script did", async () => {
+    const headers = await adminHeaders();
+    const count = (data: AdminPulseDto, country: string) => data.accountCountries.find((c) => c.country === country)?.accounts ?? 0;
+    const before = await get(headers, 7);
+    const at = Date.now() - 60_000;
+    const accountWith = async (messages: { country: string | null; reasons: string[] }[]) => {
+      const owner = await createUser({ email: `where-${crypto.randomUUID()}@growth.test` });
+      const form = await createForm({ userId: owner.id, name: "Where" });
+      for (const [i, m] of messages.entries())
+        await db().insert(submissions).values({ id: ulidFloor(at + i).slice(0, 10) + newId().slice(10), formId: form.id, data: {}, meta: { ...meta, country: m.country, spamReasons: m.reasons }, status: "ok", createdAt: at + i });
+    };
+    // A script in the US first, then the owner's browser, then a visitor.
+    await accountWith([{ country: "US", reasons: ["no_browser", "ai:0"] }, { country: "IS", reasons: ["ai:0"] }, { country: "FJ", reasons: [] }]);
+    // Only a script, and nothing at all: not known.
+    await accountWith([{ country: "US", reasons: ["no_browser"] }]);
+    await accountWith([]);
+
+    const after = await get(headers, 7);
+    expect(count(after, "IS") - count(before, "IS")).toBe(1);
+    expect(count(after, "FJ") - count(before, "FJ")).toBe(0);
+    expect(count(after, "US") - count(before, "US")).toBe(0);
+    expect(count(after, "??") - count(before, "??")).toBe(2);
   });
 
   it("counts each instant notification once in the system emails", async () => {

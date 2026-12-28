@@ -516,8 +516,14 @@ export interface AdminPulseDto {
   weeklyActive: { week: string; forms: number }[];
   /** Forms created in the period, and how far each got. Lists are left out: they never get a submission. */
   funnel: { created: number; confirmed: number; submitted: number; live: number; claimed: number };
-  /** Where delivered submissions came from in the period (ISO country code), busiest first. */
+  /** Where delivered submissions came from in the period (ISO country code, T1 for Tor, ?? for unknown), busiest first. */
   countries: { country: string; submissions: number }[];
+  /**
+   * Where the period's new accounts are, busiest first. An account keeps no country, so this is the country
+   * of the first message a browser sent to one of its forms, usually the owner's own test. ?? when there's
+   * none: a script's or an AI tool's message says where its server is, not where the owner is.
+   */
+  accountCountries: { country: string; accounts: number }[];
   /** Language of forms created in the period: the account's for account ones, the detected one otherwise. Lists' are in the list pulse. */
   languages: { locale: string; forms: number }[];
   recentAccounts: {

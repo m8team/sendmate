@@ -218,8 +218,18 @@ adminRoutes.get("/pulse", async (c) => {
     ).bind(start),
     db.prepare(
       `SELECT coalesce(json_extract(meta, '$.country'), '??') AS country, count(*) AS submissions
-       FROM submissions WHERE id >= ?1 AND status = 'ok' GROUP BY 1 ORDER BY submissions DESC LIMIT 10`,
+       FROM submissions WHERE id >= ?1 AND status = 'ok' GROUP BY 1 ORDER BY submissions DESC, country`,
     ).bind(ulidFloor(start)),
+    db.prepare(
+      // See AdminPulseDto.accountCountries for why only a browser's message counts.
+      `SELECT country, count(*) AS accounts FROM (
+         SELECT coalesce((SELECT json_extract(s.meta, '$.country') FROM submissions s JOIN forms f ON f.id = s.form_id
+                          WHERE f.user_id = u.id AND json_extract(s.meta, '$.country') IS NOT NULL
+                            AND coalesce(json_extract(s.meta, '$.spamReasons'), '') NOT LIKE '%"no_browser"%'
+                          ORDER BY s.id LIMIT 1), '??') AS country
+         FROM user u WHERE u.created_at >= ?1)
+       GROUP BY country ORDER BY accounts DESC, country`,
+    ).bind(start),
     db.prepare(
       `SELECT coalesce(us.locale, json_extract(f.settings, '$.locale'), 'unknown') AS locale, count(*) AS forms
        FROM forms f LEFT JOIN user_settings us ON us.user_id = f.user_id
@@ -251,9 +261,9 @@ adminRoutes.get("/pulse", async (c) => {
     ),
   ])) as D1Result[];
   type Rows = Record<string, unknown>[];
-  const [subs, formsByDay, accounts, emails, bounces, signUps, delivered, weekly, created, countries, languages, recentAccounts, recentForms, allTime] = results.map(
+  const [subs, formsByDay, accounts, emails, bounces, signUps, delivered, weekly, created, countries, accountCountries, languages, recentAccounts, recentForms, allTime] = results.map(
     (r) => r.results as Rows,
-  ) as [Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows];
+  ) as [Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows, Rows];
 
   // Every day of both periods, zero-filled, so the chart has no gaps and the totals add up.
   type Day = AdminPulseDto["daily"][number];
@@ -321,6 +331,7 @@ adminRoutes.get("/pulse", async (c) => {
       claimed: createdRows.filter((f) => f.account).length,
     },
     countries: countries as AdminPulseDto["countries"],
+    accountCountries: accountCountries as AdminPulseDto["accountCountries"],
     languages: languages as AdminPulseDto["languages"],
     recentAccounts: recentAccounts as AdminPulseDto["recentAccounts"],
     recentForms: (recentForms as RecentForm[]).map(({ referrer, account, ...form }) => ({
