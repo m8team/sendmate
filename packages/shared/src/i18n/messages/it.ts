@@ -422,6 +422,11 @@ export const it: Messages = {
         "Accedi con questa email e il modulo passa in un account: tutti i messaggi in un unico posto, una cartella spam da controllare e, se vuoi, avvisi su Discord, Slack o Telegram. È gratis: accedi con Google, GitHub o un codice che inviamo a questo indirizzo.",
       signIn: "Accedi per vedere i tuoi messaggi",
     },
+    goLive: {
+      heading: "Manca solo una cosa: il tuo sito",
+      body: "Non abbiamo ancora ricevuto messaggi dal tuo sito. Se il modulo c’è già, inviati un messaggio dal sito pubblicato per verificare. Altrimenti, dai questo testo al tuo strumento di IA o a chi realizza il sito:",
+      html: "Oppure aggiungi il modulo da te con l’HTML",
+    },
     openDashboard: {
       button: "Apri la tua dashboard",
       note: (v: { email: string; minutes: number }) => `Ti fa accedere come ${v.email}, senza password. Il pulsante funziona per ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minuti` })}.`,

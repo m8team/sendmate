@@ -227,6 +227,8 @@ export interface FormDto {
   lastSubmissionAt: number | null;
   /** Folder counts. Only included on `GET /api/forms/:id`. */
   counts?: FolderCounts;
+  /** The public website a message came from, as a hostname, or null when none has. Forms only, on `GET /api/forms/:id`. */
+  liveSite?: string | null;
 }
 
 /** One person on a list, as its owner sees them. The hashed IP stays in the Worker. */

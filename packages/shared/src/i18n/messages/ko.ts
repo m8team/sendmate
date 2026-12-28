@@ -388,6 +388,11 @@ export const ko: Messages = {
         "이 이메일로 로그인하면 폼이 계정으로 옮겨져요. 모든 메시지를 한곳에 보관하고, 스팸함도 확인하고, 원하면 Discord, Slack, Telegram 알림도 받을 수 있어요. 무료예요. Google, GitHub 또는 이 주소로 보내 드리는 코드로 로그인하세요.",
       signIn: "로그인해서 메시지 보기",
     },
+    goLive: {
+      heading: "이제 하나만 남았어요: 웹사이트에 폼 넣기",
+      body: "아직 웹사이트에서 온 메시지가 없어요. 폼을 이미 넣었다면 공개된 사이트에서 직접 메시지를 보내 확인해 보세요. 아직이라면 아래 내용을 사용 중인 AI 도구나 사이트를 만드는 분에게 전해 주세요.",
+      html: "HTML로 폼 직접 추가하기",
+    },
     openDashboard: {
       button: "대시보드 열기",
       note: (v: { email: string; minutes: number }) => `비밀번호 없이 ${v.email}(으)로 로그인해요. 버튼은 ${`${v.minutes}분`} 동안 쓸 수 있어요.`,

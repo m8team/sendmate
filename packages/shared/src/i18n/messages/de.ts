@@ -416,6 +416,11 @@ export const de: Messages = {
         "Melden Sie sich mit dieser E-Mail-Adresse an, und das Formular zieht in ein Konto um: alle Nachrichten an einem Ort, ein Spam-Ordner, den Sie prüfen können, und auf Wunsch Benachrichtigungen in Discord, Slack oder Telegram. Kostenlos: Melden Sie sich mit Google, GitHub oder einem Code an, den wir an diese Adresse senden.",
       signIn: "Anmelden und Nachrichten ansehen",
     },
+    goLive: {
+      heading: "Nur eins fehlt noch: Ihre Website",
+      body: "Von Ihrer Website ist noch keine Nachricht angekommen. Ist das Formular dort schon eingebaut, schicken Sie sich zur Probe eine Nachricht über die veröffentlichte Website. Wenn nicht, geben Sie diesen Text Ihrem KI-Tool oder der Person, die Ihre Website baut:",
+      html: "Oder das Formular selbst mit HTML einbauen",
+    },
     openDashboard: {
       button: "Dashboard öffnen",
       note: (v: { email: string; minutes: number }) => `Meldet Sie als ${v.email} an, ganz ohne Passwort. Der Knopf funktioniert ${pl(v.minutes, { one: "1 Minute", other: `${v.minutes} Minuten` })} lang.`,

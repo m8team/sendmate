@@ -413,6 +413,13 @@ export const en = {
         "Sign in with this email and the form moves into an account: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them. It's free: sign in with Google, GitHub or a code we email to this address.",
       signIn: "Sign in to see your messages",
     },
+    /** On the confirmed page while no message has come from a real website: how to put the form on one. Followed by a prompt to copy, in English. */
+    goLive: {
+      heading: "One thing left: your website",
+      body: "We haven't had a message from your website yet. If your form is already on it, send yourself a message from the live site to check. If not, give this to your AI tool, or to whoever builds your site:",
+      /** Opens to show the form's HTML. */
+      html: "Or add the form yourself with HTML",
+    },
     /** The confirmed page's "Open your dashboard" button, and the pages it leads to (routes/confirm.ts). */
     openDashboard: {
       button: "Open your dashboard",

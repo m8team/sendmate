@@ -422,6 +422,11 @@ export const fr: Messages = {
         "Connectez-vous avec cette adresse e-mail et le formulaire rejoint un compte\u{202f}: tous les messages réunis au même endroit, un dossier spam à consulter et, si vous le souhaitez, des alertes sur Discord, Slack ou Telegram. C’est gratuit\u{202f}: connectez-vous avec Google, GitHub ou un code envoyé à cette adresse.",
       signIn: "Se connecter pour voir vos messages",
     },
+    goLive: {
+      heading: "Plus qu’une étape\u{202f}: votre site web",
+      body: "Nous n’avons pas encore reçu de message depuis votre site. Si le formulaire y est déjà, envoyez-vous un message depuis le site en ligne pour vérifier. Sinon, donnez ce texte à votre outil d’IA ou à la personne qui crée votre site\u{202f}:",
+      html: "Ou ajoutez le formulaire vous-même en HTML",
+    },
     openDashboard: {
       button: "Ouvrir votre tableau de bord",
       note: (v: { email: string; minutes: number }) => `Vous connecte en tant que ${v.email}, sans mot de passe. Le bouton fonctionne pendant ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,

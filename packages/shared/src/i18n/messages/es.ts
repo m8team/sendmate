@@ -399,6 +399,11 @@ export const es: Messages = {
         "Inicia sesión con este correo y el formulario pasará a una cuenta: todos los mensajes en un solo sitio, una carpeta de spam que puedes revisar y avisos en Discord, Slack o Telegram si los quieres. Es gratis: entra con Google, GitHub o un código que enviamos a esta dirección.",
       signIn: "Inicia sesión para ver tus mensajes",
     },
+    goLive: {
+      heading: "Solo falta una cosa: tu sitio web",
+      body: "Todavía no hemos recibido ningún mensaje desde tu sitio web. Si el formulario ya está en él, envíate un mensaje desde el sitio publicado para comprobarlo. Si no, dale este texto a tu herramienta de IA o a quien haga tu sitio:",
+      html: "O añade el formulario tú mismo con HTML",
+    },
     openDashboard: {
       button: "Abrir tu panel",
       note: (v: { email: string; minutes: number }) => `Te inicia sesión como ${v.email}, sin contraseña. El botón funciona durante ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,

@@ -381,6 +381,11 @@ export const zhHans: Messages = {
         "用这个邮箱登录，表单就会移入账户：所有留言集中保存，垃圾信息文件夹随时可查，需要的话还能在 Discord、Slack 或 Telegram 里收到提醒。完全免费：用 Google、GitHub 或发到这个地址的验证码登录。",
       signIn: "登录查看留言",
     },
+    goLive: {
+      heading: "只差一步：您的网站",
+      body: "我们还没有收到来自您网站的消息。如果表单已经放在网站上，请从已发布的网站给自己发一条消息确认一下。如果还没有，请把下面这段文字交给您使用的 AI 工具，或帮您做网站的人：",
+      html: "或者用 HTML 自己添加表单",
+    },
     openDashboard: {
       button: "打开控制面板",
       note: (v: { email: string; minutes: number }) => `无需密码，以 ${v.email} 的身份登录。按钮在 ${`${v.minutes} 分钟`}内有效。`,

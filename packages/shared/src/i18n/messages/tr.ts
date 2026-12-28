@@ -397,6 +397,11 @@ export const tr: Messages = {
         "Bu e-posta adresiyle giriş yaptığınızda form bir hesaba taşınır: tüm mesajlar tek bir yerde, kontrol edebileceğiniz bir spam klasörü ve isterseniz Discord, Slack ya da Telegram bildirimleri. Ücretsizdir: Google, GitHub ya da bu adrese gönderdiğimiz bir kodla giriş yapın.",
       signIn: "Mesajlarınızı görmek için giriş yapın",
     },
+    goLive: {
+      heading: "Tek bir adım kaldı: web siteniz",
+      body: "Web sitenizden henüz bir mesaj almadık. Formunuz zaten sitedeyse, kontrol etmek için yayındaki siteden kendinize bir mesaj gönderin. Değilse bu metni yapay zekâ aracınıza ya da sitenizi yapan kişiye verin:",
+      html: "Ya da formu HTML ile kendiniz ekleyin",
+    },
     openDashboard: {
       button: "Panelinizi açın",
       note: (v: { email: string; minutes: number }) => `Şifresiz olarak ${v.email} hesabıyla giriş yapar. Düğme ${`${v.minutes} dakika`} boyunca çalışır.`,

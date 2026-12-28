@@ -381,6 +381,11 @@ export const zhHant: Messages = {
         "使用這個電子郵件地址登入，表單就會移進帳號：每則訊息集中保存，垃圾訊息匣隨時可查，想要的話也能在 Discord、Slack 或 Telegram 收到通知。完全免費：用 Google、GitHub 或寄到這個地址的驗證碼登入。",
       signIn: "登入查看訊息",
     },
+    goLive: {
+      heading: "只差一步：您的網站",
+      body: "我們還沒有收到來自您網站的訊息。如果表單已經放在網站上，請從已發布的網站傳一則訊息給自己確認。如果還沒有，請把下面這段文字交給您使用的 AI 工具，或協助您製作網站的人：",
+      html: "或用 HTML 自行加入表單",
+    },
     openDashboard: {
       button: "開啟控制台",
       note: (v: { email: string; minutes: number }) => `不需要密碼，以 ${v.email} 的身分登入。按鈕在 ${`${v.minutes} 分鐘`}內有效。`,
