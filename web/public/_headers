@@ -8,7 +8,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
-# Astro's build output is content-hashed: a changed file gets a new name, so browsers can keep
-# these forever instead of re-checking all of them on every dashboard page.
-/_astro/*
-  Cache-Control: public, max-age=31536000, immutable
+# Nothing here for /_astro/*, on purpose: its files are checked with the server on each use (Cloudflare's
+# default). Their names change with their contents, so "immutable" looks right, but these headers go on
+# errors too, and for a minute or so after a deploy a new file can be a 404. Browsers kept that 404 for a
+# year, and the dashboard never loaded again. src/scripts/stuck-files.js repairs the ones that did.
