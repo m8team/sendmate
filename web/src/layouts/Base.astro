@@ -1,6 +1,7 @@
 ---
 import '../styles/base.css';
 import { site } from '../config/site';
+import stuckFiles from '../scripts/stuck-files.js?raw';
 
 interface Props {
   title?: string;
@@ -48,6 +49,8 @@ const entityLd = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- First, so it hears about every script and stylesheet that fails to load. -->
+    <script is:inline set:html={stuckFiles} />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
