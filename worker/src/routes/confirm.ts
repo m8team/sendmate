@@ -1,4 +1,4 @@
-import { goLiveHtml, goLivePrompt, HEARD_FROM_AI_NAMES, HEARD_FROM_CHOICES, HEARD_FROM_DETAIL_MAX, type HeardFrom } from "@sendm8/shared";
+import { HEARD_FROM_AI_NAMES, HEARD_FROM_CHOICES, HEARD_FROM_DETAIL_MAX, type HeardFrom } from "@sendm8/shared";
 import { DEFAULT_LOCALE, messagesFor, type Locale, type Messages } from "@sendm8/shared/i18n";
 import type { Context } from "hono";
 import { createRouter, type AppEnv } from "../app";
@@ -151,38 +151,26 @@ async function nextStep(c: Context<AppEnv>, email: string, locale: Locale, list:
   const { ticket, browser } = await issueTicket(c.env, account.email);
   const minutes = getLimits(c.env).signInCodeMinutes;
   return {
-    html: `<p class="muted">${escapeHtml(list ? o.listPitch : o.pitch)}</p>
-<form method="POST" action="${OPEN_DASHBOARD_PATH}" class="actions">
+    html: `<form method="POST" action="${OPEN_DASHBOARD_PATH}" class="actions">
 <input type="hidden" name="ticket" value="${ticket}">
 <input type="hidden" name="lang" value="${locale}">
 ${pageButton(o.button, "", true)}
 </form>
-<p class="muted">${rich(o.note, { email: account.email, minutes }, { email: strong(account.email) })}</p>`,
+<p class="muted">${escapeHtml(list ? o.listPitch : o.pitch)}</p>`,
     cookie: ticketCookie(c.req.url, browser, minutes * 60),
     ticket,
   };
 }
 
 /**
- * How to put the form on a website, or "" once one of the confirmed forms has had a message from one. Most
- * forms start as a test an AI tool sends, and a third of confirmed ones never reached a real site.
- * It comes after the dashboard button: above it, the button was pushed down the page and fewer people pressed it.
- * There's no copy button, as these pages have no scripts: one click selects the whole box instead.
+ * The page's last line: a link to the guides on adding a form to a website, or "" once one of the confirmed
+ * forms has had a message from one. Only a line: the page is for opening the dashboard, whose inbox has the
+ * prompt and the HTML to copy (web's GoLiveBanner.vue).
  */
 async function goLive(env: Env, formIds: string[], locale: Locale): Promise<string> {
-  const formId = formIds[0];
-  if (!formId || (await liveSite(env, formIds))) return "";
+  if (!formIds.length || (await liveSite(env, formIds))) return "";
   const t = messagesFor(locale).page.goLive;
-  const endpoint = `${env.APP_URL}/f/${formId}`;
-  return `
-<section class="live">
-<h2>${escapeHtml(t.heading)}</h2>
-<p>${escapeHtml(t.body)}</p>
-<pre dir="ltr" lang="en" tabindex="0">${escapeHtml(goLivePrompt(endpoint))}</pre>
-<details><summary>${escapeHtml(t.html)}</summary>
-<pre dir="ltr" lang="en" tabindex="0">${escapeHtml(goLiveHtml(endpoint))}</pre>
-</details>
-</section>`;
+  return `\n<p class="muted last">${escapeHtml(t.question)} <a href="${escapeHtml(`${env.APP_URL}/guides/`)}">${escapeHtml(t.link)}</a></p>`;
 }
 
 /** The "Open your dashboard" button again, on the page after the question, for the ticket the confirmed page held. */
@@ -372,7 +360,7 @@ confirmRoutes.post("/:token", async (c) => {
     title: done.title,
     heading: done.heading,
     body: `<p>${rich(done.body, { email: confirmed.email }, { email: strong(confirmed.email) })}</p>
-${next.html}${live}${ask ? `\n${ask}` : ""}`,
+${next.html}${ask ? `\n${ask}` : ""}${live}`,
   });
   if (next.cookie) res.headers.append("set-cookie", next.cookie);
   return res;

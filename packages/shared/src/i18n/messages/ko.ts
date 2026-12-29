@@ -389,15 +389,13 @@ export const ko: Messages = {
       signIn: "로그인해서 메시지 보기",
     },
     goLive: {
-      heading: "이제 하나만 남았어요: 웹사이트에 폼 넣기",
-      body: "아직 웹사이트에서 온 메시지가 없어요. 폼을 이미 넣었다면 공개된 사이트에서 직접 메시지를 보내 확인해 보세요. 아직이라면 아래 내용을 사용 중인 AI 도구나 사이트를 만드는 분에게 전해 주세요.",
-      html: "HTML로 폼 직접 추가하기",
+      question: "아직 웹사이트에 폼을 넣지 않았나요?",
+      link: "추가하는 방법 보기",
     },
     openDashboard: {
       button: "대시보드 열기",
-      note: (v: { email: string; minutes: number }) => `비밀번호 없이 ${v.email}(으)로 로그인해요. 버튼은 ${`${v.minutes}분`} 동안 쓸 수 있어요.`,
-      pitch: "폼에는 무료 대시보드도 함께 있어요. 모든 메시지를 한곳에 보관하고, 스팸함을 확인하고, 원하면 Discord, Slack, Telegram으로 알림도 받을 수 있어요.",
-      listPitch: "리스트에는 무료 대시보드도 함께 있어요. 누가 신청했는지 보고, 요청한 사람을 지우고, 리스트를 CSV로 내보내 내 이메일 도구에서 쓸 수 있어요.",
+      pitch: "무료이고 비밀번호도 필요 없어요. 모든 메시지를 한곳에서 보고, 스팸함을 확인하고, 알림을 설정하세요.",
+      listPitch: "무료이고 비밀번호도 필요 없어요. 누가 신청했는지 보고, 요청한 사람을 지우고, 리스트를 CSV로 내보내세요.",
       signedInOther: (v: { email: string; current: string }) =>
         `${v.current}(으)로 로그인되어 있어요. ${v.email}의 폼과 리스트를 이 계정으로 가져오려면 '설정 → 이메일 주소'에서 이 주소를 추가하세요.`,
       attached: (v: { email: string }) => `${v.email}은(는) sendm8 계정에 속해 있어요. 그 계정에 평소 쓰던 방법으로 로그인하세요.`,

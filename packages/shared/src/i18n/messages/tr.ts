@@ -398,15 +398,13 @@ export const tr: Messages = {
       signIn: "Mesajlarınızı görmek için giriş yapın",
     },
     goLive: {
-      heading: "Tek bir adım kaldı: web siteniz",
-      body: "Web sitenizden henüz bir mesaj almadık. Formunuz zaten sitedeyse, kontrol etmek için yayındaki siteden kendinize bir mesaj gönderin. Değilse bu metni yapay zekâ aracınıza ya da sitenizi yapan kişiye verin:",
-      html: "Ya da formu HTML ile kendiniz ekleyin",
+      question: "Form henüz web sitenizde değil mi?",
+      link: "Nasıl ekleneceğini görün",
     },
     openDashboard: {
       button: "Panelinizi açın",
-      note: (v: { email: string; minutes: number }) => `Şifresiz olarak ${v.email} hesabıyla giriş yapar. Düğme ${`${v.minutes} dakika`} boyunca çalışır.`,
-      pitch: "Formunuzla birlikte ücretsiz bir panel de gelir: tüm mesajlar tek bir yerde, kontrol edebileceğiniz bir spam klasörü ve isterseniz Discord, Slack ya da Telegram bildirimleri.",
-      listPitch: "Listenizle birlikte ücretsiz bir panel de gelir: kimlerin kaydolduğunu görün, isteyenleri çıkarın ve listeyi kendi e-posta aracınız için CSV olarak dışa aktarın.",
+      pitch: "Ücretsiz ve şifre gerekmez. Tüm mesajları tek bir yerde görün, spam klasörünü kontrol edin ve bildirimleri ayarlayın.",
+      listPitch: "Ücretsiz ve şifre gerekmez. Kimlerin kaydolduğunu görün, isteyenleri çıkarın ve listeyi CSV olarak dışa aktarın.",
       signedInOther: (v: { email: string; current: string }) =>
         `${v.current} olarak giriş yaptınız. ${v.email} adresinin formlarını ve listelerini bu hesaba almak için adresi Ayarlar → E-posta adresleri bölümünden ekleyin.`,
       attached: (v: { email: string }) => `${v.email} bir sendm8 hesabına ait. O hesaba her zamanki yönteminizle giriş yapın.`,

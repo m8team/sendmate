@@ -400,15 +400,13 @@ export const es: Messages = {
       signIn: "Inicia sesión para ver tus mensajes",
     },
     goLive: {
-      heading: "Solo falta una cosa: tu sitio web",
-      body: "Todavía no hemos recibido ningún mensaje desde tu sitio web. Si el formulario ya está en él, envíate un mensaje desde el sitio publicado para comprobarlo. Si no, dale este texto a tu herramienta de IA o a quien haga tu sitio:",
-      html: "O añade el formulario tú mismo con HTML",
+      question: "¿El formulario aún no está en tu sitio web?",
+      link: "Mira cómo añadirlo",
     },
     openDashboard: {
       button: "Abrir tu panel",
-      note: (v: { email: string; minutes: number }) => `Te inicia sesión como ${v.email}, sin contraseña. El botón funciona durante ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minutos` })}.`,
-      pitch: "Tu formulario también incluye un panel gratuito: todos los mensajes en un solo sitio, una carpeta de spam que puedes revisar y, si quieres, avisos en Discord, Slack o Telegram.",
-      listPitch: "Tu lista también incluye un panel gratuito: mira quién se ha apuntado, quita a quien lo pida y exporta la lista como CSV para tu propia herramienta de correo.",
+      pitch: "Gratis y sin contraseña. Mira todos los mensajes en un solo sitio, revisa la carpeta de spam y configura avisos.",
+      listPitch: "Gratis y sin contraseña. Mira quién se ha apuntado, quita a quien lo pida y exporta la lista como CSV.",
       signedInOther: (v: { email: string; current: string }) =>
         `Has iniciado sesión como ${v.current}. Para traer los formularios y listas de ${v.email} a esa cuenta, añádela en Ajustes → Direcciones de correo.`,
       attached: (v: { email: string }) => `${v.email} forma parte de una cuenta de sendm8. Entra en esa cuenta como lo haces siempre.`,

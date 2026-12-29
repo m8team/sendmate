@@ -1,4 +1,4 @@
-import { type FormDto, goLiveHtml, goLivePrompt } from "@sendm8/shared";
+import type { FormDto } from "@sendm8/shared";
 import { messagesFor } from "@sendm8/shared/i18n";
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -10,10 +10,10 @@ import { newId } from "../src/lib/ids";
 import { liveSite } from "../src/pipeline/live-site";
 import { api, createForm, db, mockFetch, postJson, randomIp, signIn, waitFor } from "./helpers";
 
-/** The step that gets a confirmed form onto a website: on the confirmed page, and `liveSite` for the dashboard. */
+/** Getting a confirmed form onto a website: the link on the confirmed page, and `liveSite` for the dashboard. */
 
 const ORIGIN = "https://sendm8.test";
-const HEADING = messagesFor("en").page.goLive.heading;
+const QUESTION = messagesFor("en").page.goLive.question;
 let counter = 0;
 const unique = () => `owner${Date.now()}${counter++}@go-live.dev`;
 
@@ -39,8 +39,7 @@ async function confirmedAfter(referer: string | null, lang?: string) {
   expect((await postJson(email, { message: "Hello" }, referer ? { referer } : {})).status).toBeLessThan(300);
   const html = await confirmedPage(await confirmLink(http, email), lang);
   await waitFor(async () => http.emails().some((e) => e.to[0] === email && !/\/confirm\//.test(e.text)));
-  const form = await db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
-  return { html, email, endpoint: `${env.APP_URL}/f/${form!.id}` };
+  return { html, email };
 }
 
 beforeEach(async () => {
@@ -50,16 +49,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the confirmed page's go-live step", () => {
-  it("gives the prompt and the HTML for the form's own address when no website has sent anything", async () => {
-    const { html, email, endpoint } = await confirmedAfter(null);
-    expect(html).toContain(escapeHtml(HEADING));
-    expect(html).toContain(escapeHtml(goLivePrompt(endpoint)));
-    expect(html).toContain(escapeHtml(goLiveHtml(endpoint)));
-    // The address people paste around is the form's, never the owner's email.
+describe("the confirmed page's go-live link", () => {
+  it("is one line at the end, linking to the guides, when no website has sent anything", async () => {
+    const { html, email } = await confirmedAfter(null);
+    expect(html).toContain(`${escapeHtml(QUESTION)} <a href="${env.APP_URL}/guides/">`);
     expect(html).not.toContain(`/f/${email}`);
-    // The dashboard button first, then this, then the optional question.
-    const order = ['action="/confirm/sign-in"', 'class="live"', 'action="/confirm/heard-from"'].map((part) => html.indexOf(part));
+    // The dashboard button first, then the optional question, then this.
+    const order = ['action="/confirm/sign-in"', 'action="/confirm/heard-from"', "/guides/"].map((part) => html.indexOf(part));
     expect(order[0]).toBeGreaterThan(0);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     // Still no scripts, still one red button.
@@ -68,20 +64,19 @@ describe("the confirmed page's go-live step", () => {
   });
 
   it("counts a test from someone's own computer as no website", async () => {
-    expect((await confirmedAfter("http://localhost:3000/contact")).html).toContain(escapeHtml(HEADING));
-    expect((await confirmedAfter("http://192.168.1.20:5173/")).html).toContain(escapeHtml(HEADING));
+    expect((await confirmedAfter("http://localhost:3000/contact")).html).toContain(escapeHtml(QUESTION));
+    expect((await confirmedAfter("http://192.168.1.20:5173/")).html).toContain(escapeHtml(QUESTION));
   });
 
   it("is left out once a real website has sent a message", async () => {
     const { html } = await confirmedAfter("https://bakery-go-live.com/contact");
-    expect(html).not.toContain(escapeHtml(HEADING));
-    expect(html).not.toContain("<pre");
+    expect(html).not.toContain(escapeHtml(QUESTION));
+    expect(html).not.toContain("/guides/");
   });
 
-  it("is in the page's language, with the prompt left to right", async () => {
+  it("is in the page's language", async () => {
     const { html } = await confirmedAfter(null, "ar");
-    expect(html).toContain(escapeHtml(messagesFor("ar").page.goLive.heading));
-    expect(html).toContain('<pre dir="ltr" lang="en"');
+    expect(html).toContain(escapeHtml(messagesFor("ar").page.goLive.question));
   });
 
   it("is never shown for a list", async () => {
@@ -92,7 +87,7 @@ describe("the confirmed page's go-live step", () => {
       headers: { "content-type": "application/json", accept: "application/json", "cf-connecting-ip": randomIp() },
       body: JSON.stringify({ email: unique() }),
     });
-    expect(await confirmedPage(await confirmLink(http, email))).not.toContain(escapeHtml(HEADING));
+    expect(await confirmedPage(await confirmLink(http, email))).not.toContain(escapeHtml(QUESTION));
   });
 });
 

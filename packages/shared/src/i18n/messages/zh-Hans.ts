@@ -382,15 +382,13 @@ export const zhHans: Messages = {
       signIn: "登录查看留言",
     },
     goLive: {
-      heading: "只差一步：您的网站",
-      body: "我们还没有收到来自您网站的消息。如果表单已经放在网站上，请从已发布的网站给自己发一条消息确认一下。如果还没有，请把下面这段文字交给您使用的 AI 工具，或帮您做网站的人：",
-      html: "或者用 HTML 自己添加表单",
+      question: "表单还没放到您的网站上？",
+      link: "查看添加方法",
     },
     openDashboard: {
       button: "打开控制面板",
-      note: (v: { email: string; minutes: number }) => `无需密码，以 ${v.email} 的身份登录。按钮在 ${`${v.minutes} 分钟`}内有效。`,
-      pitch: "您的表单还附带一个免费的控制面板：所有消息集中在一处，可以查看的垃圾邮件文件夹，还能按需在 Discord、Slack 或 Telegram 收到提醒。",
-      listPitch: "您的名单还附带一个免费的控制面板：查看谁登记了，按要求移除任何人，并把名单导出为 CSV 用于您自己的邮件工具。",
+      pitch: "免费，无需密码。集中查看所有消息、检查垃圾邮件文件夹，并设置提醒。",
+      listPitch: "免费，无需密码。查看谁登记了、按要求移除任何人，并把名单导出为 CSV。",
       signedInOther: (v: { email: string; current: string }) =>
         `您已以 ${v.current} 的身份登录。要把 ${v.email} 的表单和名单移到这个账户，请在“设置”→“邮箱地址”中添加这个地址。`,
       attached: (v: { email: string }) => `${v.email} 属于一个 sendm8 账户。请用您平时的方式登录那个账户。`,

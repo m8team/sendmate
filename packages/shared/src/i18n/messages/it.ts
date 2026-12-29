@@ -423,15 +423,13 @@ export const it: Messages = {
       signIn: "Accedi per vedere i tuoi messaggi",
     },
     goLive: {
-      heading: "Manca solo una cosa: il tuo sito",
-      body: "Non abbiamo ancora ricevuto messaggi dal tuo sito. Se il modulo c’è già, inviati un messaggio dal sito pubblicato per verificare. Altrimenti, dai questo testo al tuo strumento di IA o a chi realizza il sito:",
-      html: "Oppure aggiungi il modulo da te con l’HTML",
+      question: "Il modulo non è ancora sul tuo sito?",
+      link: "Scopri come aggiungerlo",
     },
     openDashboard: {
       button: "Apri la tua dashboard",
-      note: (v: { email: string; minutes: number }) => `Ti fa accedere come ${v.email}, senza password. Il pulsante funziona per ${pl(v.minutes, { one: "1 minuto", other: `${v.minutes} minuti` })}.`,
-      pitch: "Il tuo modulo include anche una dashboard gratuita: tutti i messaggi in un unico posto, una cartella spam da controllare e, se vuoi, avvisi su Discord, Slack o Telegram.",
-      listPitch: "La tua lista include anche una dashboard gratuita: vedi chi si è iscritto, rimuovi chi lo chiede ed esporta la lista in CSV per il tuo strumento email.",
+      pitch: "Gratis e senza password. Vedi tutti i messaggi in un unico posto, controlla la cartella spam e imposta gli avvisi.",
+      listPitch: "Gratis e senza password. Vedi chi si è iscritto, rimuovi chi lo chiede ed esporta la lista in CSV.",
       signedInOther: (v: { email: string; current: string }) =>
         `Hai effettuato l’accesso come ${v.current}. Per portare i moduli e le liste di ${v.email} in quell’account, aggiungi l’indirizzo in «Impostazioni → Indirizzi email».`,
       attached: (v: { email: string }) => `${v.email} fa parte di un account sendm8. Accedi a quell’account come fai di solito.`,

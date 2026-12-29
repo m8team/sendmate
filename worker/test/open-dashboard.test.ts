@@ -96,7 +96,8 @@ describe("the confirmed page's dashboard button", () => {
     const http = mockFetch();
     const { email, ticket, set, cookie, html } = await confirmedOffer(http);
     expect(html).toContain("Open your dashboard");
-    expect(html).toContain(`Signs you in as <strong>${email}</strong>`);
+    expect(html).toContain(`arrive at <strong>${email}</strong>`);
+    expect(html).toContain("Free, and no password needed.");
     expect(ticket).toMatch(/^[0-9a-z]{52}$/);
     // Tied to this browser, sent only to the button's own path, and never to another site's request.
     expect(set).toMatch(/HttpOnly/);
@@ -165,7 +166,7 @@ describe("the confirmed page's dashboard button", () => {
     const email = unique();
     const token = await waitingFor(http, email, "list");
     const { html, ticket } = await offerFrom(await confirm(token));
-    expect(html).toContain("Your list comes with a free dashboard too");
+    expect(html).toContain("See who signed up, remove anyone who asks");
     expect(ticket).toBeTruthy();
   });
 

@@ -66,14 +66,6 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
          font: 600 15px/1 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
   .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
   .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  /* The confirmed page's go-live step: text to copy, which one click selects. */
-  .live { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
-  h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.35; font-weight: 700; }
-  pre { margin: 0 0 14px; padding: 12px; max-height: 10rem; overflow: auto; background: var(--sunk); border-radius: 4px;
-        font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
-        -webkit-user-select: all; user-select: all; }
-  pre:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  summary { margin: 0 0 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
   /* The confirmed page's optional question: below the main action, quieter than it. */
   .ask { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
   /* On the page after an answer the extra comes straight under the thanks, and its two forms read as one. */
@@ -90,6 +82,7 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
   .ask-row { display: flex; gap: 8px; }
   .input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; }
   .ask .btn { padding: 10px 14px; }
+  .last { margin: 20px 0 0; }
   footer { margin: 16px 4px 0; font-size: 12px; color: var(--muted); }
   .langs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 16px 4px 0; font-size: 13px; color: var(--muted); }
   .langs span { color: var(--ink); font-weight: 600; }

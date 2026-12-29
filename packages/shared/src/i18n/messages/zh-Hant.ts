@@ -382,15 +382,13 @@ export const zhHant: Messages = {
       signIn: "登入查看訊息",
     },
     goLive: {
-      heading: "只差一步：您的網站",
-      body: "我們還沒有收到來自您網站的訊息。如果表單已經放在網站上，請從已發布的網站傳一則訊息給自己確認。如果還沒有，請把下面這段文字交給您使用的 AI 工具，或協助您製作網站的人：",
-      html: "或用 HTML 自行加入表單",
+      question: "表單還沒放到您的網站上？",
+      link: "查看加入方式",
     },
     openDashboard: {
       button: "開啟控制台",
-      note: (v: { email: string; minutes: number }) => `不需要密碼，以 ${v.email} 的身分登入。按鈕在 ${`${v.minutes} 分鐘`}內有效。`,
-      pitch: "您的表單還附帶免費的控制台：所有訊息集中在一處，可以檢查的垃圾郵件資料夾，還能視需要在 Discord、Slack 或 Telegram 收到通知。",
-      listPitch: "您的名單還附帶免費的控制台：查看誰登記了，依要求移除任何人，並把名單匯出成 CSV 給您自己的郵件工具使用。",
+      pitch: "免費，不需要密碼。集中查看所有訊息、檢查垃圾郵件資料夾，並設定通知。",
+      listPitch: "免費，不需要密碼。查看誰登記了、依要求移除任何人，並把名單匯出成 CSV。",
       signedInOther: (v: { email: string; current: string }) =>
         `您目前以 ${v.current} 的身分登入。若要把 ${v.email} 的表單和名單移到這個帳號，請到「設定」→「電子郵件地址」新增這個地址。`,
       attached: (v: { email: string }) => `${v.email} 屬於一個 sendm8 帳號。請用您平常的方式登入那個帳號。`,

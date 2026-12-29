@@ -1,6 +1,6 @@
 /**
  * What an owner needs to put a form they've confirmed on their website: a prompt for an AI tool or a
- * developer, and the plain HTML. Shown on the confirmed page (Worker) and in the form's inbox (dashboard)
+ * developer, and the plain HTML. Shown in the form's inbox (web, GoLiveBanner.vue)
  * until a message arrives from a real website. In English in every language: it's written for the tool.
  */
 

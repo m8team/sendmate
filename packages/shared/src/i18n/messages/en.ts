@@ -413,22 +413,18 @@ export const en = {
         "Sign in with this email and the form moves into an account: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them. It's free: sign in with Google, GitHub or a code we email to this address.",
       signIn: "Sign in to see your messages",
     },
-    /** On the confirmed page while no message has come from a real website: how to put the form on one. Followed by a prompt to copy, in English. */
+    /** The confirmed page's last line, while no message has come from a real website: a question, then a link to the guides. */
     goLive: {
-      heading: "One thing left: your website",
-      body: "We haven't had a message from your website yet. If your form is already on it, send yourself a message from the live site to check. If not, give this to your AI tool, or to whoever builds your site:",
-      /** Opens to show the form's HTML. */
-      html: "Or add the form yourself with HTML",
+      question: "Form not on your website yet?",
+      link: "See how to add it",
     },
     /** The confirmed page's "Open your dashboard" button, and the pages it leads to (routes/confirm.ts). */
     openDashboard: {
       button: "Open your dashboard",
-      /** Under the button. */
-      note: (v: { email: string; minutes: number }) => `Signs you in as ${v.email}. No password needed. The button works for ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
-      /** Instead of confirmed.pitch, next to the button. */
-      pitch: "Your form comes with a free dashboard too: every message kept in one place, a spam folder you can check, and alerts in Discord, Slack or Telegram if you want them.",
-      /** Instead of confirmedList.pitch, next to the button. */
-      listPitch: "Your list comes with a free dashboard too: see who signed up, remove anyone who asks, and export the list as a CSV for your own email tool.",
+      /** Under the button, instead of confirmed.pitch. */
+      pitch: "Free, and no password needed. See every message in one place, check your spam folder and set up alerts.",
+      /** Under the button, instead of confirmedList.pitch. */
+      listPitch: "Free, and no password needed. See who signed up, remove anyone who asks and export the list as a CSV.",
       /** Instead of the button, for a visitor signed in to another account: the button never switches accounts. */
       signedInOther: (v: { email: string; current: string }) =>
         `You're signed in as ${v.current}. To bring the forms and lists of ${v.email} into that account, add it under Settings → Email addresses.`,

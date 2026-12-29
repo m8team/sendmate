@@ -423,15 +423,13 @@ export const fr: Messages = {
       signIn: "Se connecter pour voir vos messages",
     },
     goLive: {
-      heading: "Plus qu’une étape\u{202f}: votre site web",
-      body: "Nous n’avons pas encore reçu de message depuis votre site. Si le formulaire y est déjà, envoyez-vous un message depuis le site en ligne pour vérifier. Sinon, donnez ce texte à votre outil d’IA ou à la personne qui crée votre site\u{202f}:",
-      html: "Ou ajoutez le formulaire vous-même en HTML",
+      question: "Le formulaire n’est pas encore sur votre site\u{202f}?",
+      link: "Voir comment l’ajouter",
     },
     openDashboard: {
       button: "Ouvrir votre tableau de bord",
-      note: (v: { email: string; minutes: number }) => `Vous connecte en tant que ${v.email}, sans mot de passe. Le bouton fonctionne pendant ${pl(v.minutes, { one: "1 minute", other: `${v.minutes} minutes` })}.`,
-      pitch: "Votre formulaire est aussi livré avec un tableau de bord gratuit\u{202f}: tous les messages réunis au même endroit, un dossier spam à consulter et, si vous le souhaitez, des alertes sur Discord, Slack ou Telegram.",
-      listPitch: "Votre liste est aussi livrée avec un tableau de bord gratuit\u{202f}: voyez qui s’est inscrit, retirez qui le demande et exportez la liste en CSV pour votre propre outil d’e-mailing.",
+      pitch: "Gratuit et sans mot de passe. Retrouvez tous les messages au même endroit, consultez le dossier spam et configurez des alertes.",
+      listPitch: "Gratuit et sans mot de passe. Voyez qui s’est inscrit, retirez qui le demande et exportez la liste en CSV.",
       signedInOther: (v: { email: string; current: string }) =>
         `Vous êtes connecté en tant que ${v.current}. Pour rattacher les formulaires et listes de ${v.email} à ce compte, ajoutez l’adresse dans «\u{202f}Paramètres → Adresses e-mail\u{202f}».`,
       attached: (v: { email: string }) => `${v.email} fait partie d’un compte sendm8. Connectez-vous à ce compte comme d’habitude.`,

@@ -417,15 +417,13 @@ export const de: Messages = {
       signIn: "Anmelden und Nachrichten ansehen",
     },
     goLive: {
-      heading: "Nur eins fehlt noch: Ihre Website",
-      body: "Von Ihrer Website ist noch keine Nachricht angekommen. Ist das Formular dort schon eingebaut, schicken Sie sich zur Probe eine Nachricht über die veröffentlichte Website. Wenn nicht, geben Sie diesen Text Ihrem KI-Tool oder der Person, die Ihre Website baut:",
-      html: "Oder das Formular selbst mit HTML einbauen",
+      question: "Formular noch nicht auf Ihrer Website?",
+      link: "So bauen Sie es ein",
     },
     openDashboard: {
       button: "Dashboard öffnen",
-      note: (v: { email: string; minutes: number }) => `Meldet Sie als ${v.email} an, ganz ohne Passwort. Der Knopf funktioniert ${pl(v.minutes, { one: "1 Minute", other: `${v.minutes} Minuten` })} lang.`,
-      pitch: "Zu Ihrem Formular gehört auch ein kostenloses Dashboard: alle Nachrichten an einem Ort, ein Spam-Ordner, den Sie prüfen können, und auf Wunsch Benachrichtigungen in Discord, Slack oder Telegram.",
-      listPitch: "Zu Ihrer Liste gehört auch ein kostenloses Dashboard: Sehen Sie, wer sich eingetragen hat, entfernen Sie Personen auf Wunsch und exportieren Sie die Liste als CSV für Ihr eigenes E-Mail-Tool.",
+      pitch: "Kostenlos und ohne Passwort. Alle Nachrichten an einem Ort sehen, den Spam-Ordner prüfen und Benachrichtigungen einrichten.",
+      listPitch: "Kostenlos und ohne Passwort. Sehen, wer sich eingetragen hat, Personen auf Wunsch entfernen und die Liste als CSV exportieren.",
       signedInOther: (v: { email: string; current: string }) =>
         `Sie sind als ${v.current} angemeldet. Um die Formulare und Listen von ${v.email} in dieses Konto zu holen, fügen Sie die Adresse unter „Einstellungen → E-Mail-Adressen“ hinzu.`,
       attached: (v: { email: string }) => `${v.email} gehört zu einem sendm8-Konto. Melden Sie sich bei diesem Konto so an, wie Sie es gewohnt sind.`,
