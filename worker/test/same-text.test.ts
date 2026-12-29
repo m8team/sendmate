@@ -189,7 +189,7 @@ describe("one text opening a form for one address after another", () => {
       get(target, prop) {
         if (prop === "prepare") {
           return (query: string) => {
-            if (query.includes("count(DISTINCT scope_id)")) {
+            if (query.includes("count(DISTINCT scope_id) AS owners")) {
               failed++;
               throw new Error("D1_ERROR: no count today");
             }

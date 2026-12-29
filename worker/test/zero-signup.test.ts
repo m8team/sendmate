@@ -17,7 +17,8 @@ import { addAddress, api, createForm, createUser, db, getSubmission, listSubmiss
 type Data<T> = { data: T };
 
 let counter = 0;
-const uniqueEmail = () => `owner${Date.now()}${counter++}@zero-signup.dev`;
+/** Each at a domain of its own, since only a few new forms open at one an hour (domain-forms.ts). */
+const uniqueEmail = () => `owner${Date.now()}${counter}@d${counter++}.zero-signup.dev`;
 
 const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";
 
@@ -237,7 +238,7 @@ describe("first submission to an email endpoint", () => {
     type Pending = { ok: true; id: string; pending?: string; message?: string };
     const http = mockFetch();
     const email = uniqueEmail();
-    const masked = `${email[0]}…@zero-signup.dev`;
+    const masked = `${email[0]}…${email.slice(email.indexOf("@"))}`;
 
     const first = await (await postJson(email, { message: "first" })).json<Pending>();
     expect(first).toMatchObject({ ok: true, pending: "confirmation" });
@@ -743,7 +744,7 @@ describe("the status link", () => {
     await suppress(db(), email, "bounce", "mailbox does not exist");
 
     const later = await (await postJson(email, { message: "again" })).json<Pending>();
-    expect(later.message).toContain(`the confirmation email to ${email[0]}…@zero-signup.dev bounced`);
+    expect(later.message).toContain(`the confirmation email to ${email[0]}…${email.slice(email.indexOf("@"))} bounced`);
     expect(later.message).toContain("if it's wrong, post to the endpoint for the right one");
     expect(later.message).not.toContain(email);
     expect(await (await check(status_url!)).json()).toMatchObject({ status: "pending", can_resend_at: null, confirmation_bounced: true });
@@ -1153,17 +1154,17 @@ describe("one inbox, however it's spelled", () => {
     const http = mockFetch();
     const base = `kbx${Date.now()}${counter++}`;
     const limit = getLimits(env).unconfirmedFormsPerInbox;
-    for (let i = 0; i < limit; i++) expect((await postJson(`${base}+site${i}@mail.grokbot.dev`, { message: "hi" })).status).toBe(200);
-    expect((await postJson(`${base}+one-more@mail.grokbot.dev`, { message: "hi" })).status).toBe(429);
+    for (let i = 0; i < limit; i++) expect((await postJson(`${base}+site${i}@mail.grokbot.com`, { message: "hi" })).status).toBe(200);
+    expect((await postJson(`${base}+one-more@mail.grokbot.com`, { message: "hi" })).status).toBe(429);
 
-    await postConfirm((await confirmationToken(http, `${base}+site0@mail.grokbot.dev`)).token, "confirm");
-    expect((await postJson(`${base}+one-more@mail.grokbot.dev`, { message: "hi" })).status).toBe(200);
-    expect((await formFor(`${base}+one-more@mail.grokbot.dev`))?.ownerInbox).toBe(`${base}@mail.grokbot.dev`);
+    await postConfirm((await confirmationToken(http, `${base}+site0@mail.grokbot.com`)).token, "confirm");
+    expect((await postJson(`${base}+one-more@mail.grokbot.com`, { message: "hi" })).status).toBe(200);
+    expect((await formFor(`${base}+one-more@mail.grokbot.com`))?.ownerInbox).toBe(`${base}@mail.grokbot.com`);
 
     // Forms in an account don't count either.
     const owner = await createUser();
-    await db().update(forms).set({ userId: owner.id, status: "active" }).where(eq(forms.ownerEmail, `${base}+site1@mail.grokbot.dev`));
-    expect((await postJson(`${base}+two-more@mail.grokbot.dev`, { message: "hi" })).status).toBe(200);
+    await db().update(forms).set({ userId: owner.id, status: "active" }).where(eq(forms.ownerEmail, `${base}+site1@mail.grokbot.com`));
+    expect((await postJson(`${base}+two-more@mail.grokbot.com`, { message: "hi" })).status).toBe(200);
   });
 
   it("treats 'Not me' on one alias as 'Not me' for the whole inbox", async () => {

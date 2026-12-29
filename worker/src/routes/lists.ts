@@ -22,6 +22,7 @@ import { captureError } from "../ops/errors";
 import { alertFormCreated, alertNewFormsPaused, alertNewFormsSurge } from "../ops/events";
 import { renderPage, stamp } from "../pages/layout";
 import { domainBouncing, domainBouncingError } from "../pipeline/bounce-breaker";
+import { claimDomainForm, domainFormsError, releaseDomainForm } from "../pipeline/domain-forms";
 import { isEmail } from "../pipeline/deliver";
 import { listCapLevel, sendListCapWarning } from "../pipeline/limit-warnings";
 import { alertIfListSurging, noteSensitiveFields, sensitiveFields, surgeCheckDue } from "../pipeline/list-watch";
@@ -426,9 +427,13 @@ async function addSubscriber(c: Ctx, input: NewSubscriber): Promise<{ position: 
   }
   if (newList) {
     if (!(await claimZeroSignupSlot(env, input.networkHash, now))) throw new SubmitError(429, "too_many_new_forms", SAYS.too_many_new_forms);
+    if (!(await claimDomainForm(env, newList.ownerEmail!, now))) {
+      await releaseZeroSignupSlot(env, input.networkHash, now);
+      throw domainFormsError(SAYS.domain_forms_paused);
+    }
     const opened = await claimZeroSignupHour(env, now);
     if (opened === null) {
-      await releaseZeroSignupSlot(env, input.networkHash, now);
+      await Promise.all([releaseZeroSignupSlot(env, input.networkHash, now), releaseDomainForm(env, newList.ownerEmail!, now)]);
       alertNewFormsPaused(env, limits.zeroSignupFormsPerHour, hourKey(now));
       const paused = new SubmitError(429, "new_forms_paused", SAYS.new_forms_paused);
       paused.retryAfter = Math.ceil((Math.floor(now / 3600_000 + 1) * 3600_000 - now) / 1000);

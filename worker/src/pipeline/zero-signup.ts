@@ -25,6 +25,7 @@ import { urls } from "../lib/urls";
 import { withQueryBudget, type QueryBudget } from "../lib/query-budget";
 import { AI_CHECK_QUERIES, applyAiSpamCheck } from "./ai-spam";
 import { disposableDomain, fromBrowser } from "./spam";
+import { freeDomainForm } from "./domain-forms";
 import { DELIVERY_LEASE_MS, deliverSubmission, type EmailChannelConfig } from "./deliver";
 import { deliverMany, QUERIES_PER_DELIVERY } from "./deliver-many";
 import { copyHeardFromStatement } from "./heard-from-page";
@@ -978,13 +979,14 @@ export async function confirmZeroSignup(env: Env, token: string, now = Date.now(
   if (disposableDomain(address.email) || undeliverableDomain(address.email)) return null;
 
   const pending = await db
-    .select({ id: forms.id, kind: forms.kind })
+    .select({ id: forms.id, kind: forms.kind, createdAt: forms.createdAt })
     .from(forms)
     .where(and(isNull(forms.userId), eq(forms.ownerEmail, address.email), eq(forms.status, "pending_confirmation")))
     .all();
   const formIds = pending.map((f) => f.id);
 
   await runBatch(db, [
+    ...(await freeDomainForm(env, db, address.email, pending, now)),
     // An address confirmed before (for its form, and now its list, or the other way round) keeps its first date.
     db.update(emailAddresses).set({ verifiedAt: address.verifiedAt ?? now, tokenHash: null, tokenSentAt: null }).where(eq(emailAddresses.id, address.id)),
     ...(formIds.length ? [db.update(forms).set({ status: "active", settings: withoutOpener }).where(inArray(forms.id, formIds)), queueBacklog(db, formIds, now)] : []),
@@ -1215,6 +1217,8 @@ export async function claimFormsForAddresses(env: Env, userId: string, owned: st
           .where(eq(forms.id, form.id)),
       );
     }
+
+    statements.push(...(await freeDomainForm(env, db, address, group, now)));
 
     const replace = userAddress && nullAddress ? nullAddress.id : undefined;
     // Channel statements must be built before the old address is deleted. Lists deliver nothing, so get none.

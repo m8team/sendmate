@@ -24,6 +24,7 @@ export type AlertKind =
   | "list_fields"
   | "email_suppressed"
   | "domain_bouncing"
+  | "domain_forms_paused"
   | "new_forms_surge"
   | "new_forms_paused"
   | "abuse_report"
@@ -62,6 +63,7 @@ const STYLE: Record<AlertKind, { emoji: string; colour: number }> = {
   list_surge: { emoji: "⚡", colour: 0xe0a100 },
   list_fields: { emoji: "🎣", colour: 0xcc3117 },
   email_suppressed: { emoji: "📪", colour: 0xe0a100 },
+  domain_forms_paused: { emoji: "🏢", colour: 0xcc3117 },
   domain_bouncing: { emoji: "🪃", colour: 0xcc3117 },
   new_forms_surge: { emoji: "🌊", colour: 0xe0a100 },
   new_forms_paused: { emoji: "🧯", colour: 0xcc3117 },

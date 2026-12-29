@@ -16,7 +16,8 @@ import { addChannel, api, createForm, createUser, db, DISCORD_URL, listSubmissio
 type Failure = { ok: false; error: { code: string; message: string } };
 
 let counter = 0;
-const uniqueEmail = () => `tester${Date.now()}${counter++}@test-mode.dev`;
+/** Each at a domain of its own, since only a few new forms open at one an hour (domain-forms.ts). */
+const uniqueEmail = () => `tester${Date.now()}${counter}@d${counter++}.test-mode.dev`;
 const formFor = (email: string) => db().select().from(forms).where(eq(forms.ownerEmail, email)).get();
 const usage = (scope: string, scopeId: string) =>
   db()
@@ -58,7 +59,7 @@ describe("a test submission to a new email endpoint", () => {
       captcha: "not_required",
       errors: [],
     });
-    expect(body.message).toMatch(/^Test received, nothing stored\. Delivery starts once the owner confirms: we're emailing a confirmation link to t…@test-mode\.dev now\./);
+    expect(body.message).toMatch(/^Test received, nothing stored\. Delivery starts once the owner confirms: we're emailing a confirmation link to t…@d\d+\.test-mode\.dev now\./);
     expect(body).not.toHaveProperty("id");
 
     const form = await formFor(email);

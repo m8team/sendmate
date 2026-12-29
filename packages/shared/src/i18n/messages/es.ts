@@ -482,6 +482,7 @@ export const es: Messages = {
     site_blocked: "Se han bloqueado los envíos desde este sitio web.",
     new_endpoints_paused: "Los nuevos endpoints de correo están en pausa por ahora, así que este mensaje no se ha enviado. Inténtalo de nuevo más tarde.",
     domain_bouncing: "Nuestros correos al dominio de esta dirección están rebotando hoy, así que los nuevos endpoints de correo en él están en pausa hasta la medianoche UTC y este mensaje no se ha enviado. Comprueba que la dirección sea correcta o inténtalo de nuevo mañana.",
+    domain_forms_paused: "En la última hora se crearon demasiados formularios nuevos para direcciones de este dominio, así que este mensaje no se ha enviado. Vuelve a intentarlo dentro de una hora o inicia sesión en sendm8 para crear un formulario ahora.",
     quota_exceeded: "Este formulario ha llegado a su límite mensual de envíos.",
     captcha_unavailable: "No hemos podido comprobar el captcha ahora mismo. Inténtalo de nuevo.",
     captcha_failed: "Completa el captcha e inténtalo de nuevo.",
@@ -512,6 +513,7 @@ export const es: Messages = {
     tor_not_allowed: "Esta lista no acepta inscripciones hechas a través de Tor. Vuelve a intentarlo sin Tor.",
     new_endpoints_paused: "Las listas nuevas están en pausa por ahora, así que tu inscripción no se ha guardado. Inténtalo de nuevo más tarde.",
     domain_bouncing: "Nuestros correos al dominio del dueño de esta lista están rebotando hoy, así que las listas nuevas en él están en pausa hasta la medianoche UTC y tu inscripción no se ha guardado. Inténtalo de nuevo mañana.",
+    domain_forms_paused: "En la última hora se crearon demasiados formularios y listas nuevos para direcciones del dominio del dueño de esta lista, así que tu inscripción no se ha guardado. Vuelve a intentarlo dentro de una hora.",
     too_many_new_forms:
       "Hay demasiados formularios y listas nuevos ahora mismo, así que esta lista nueva todavía no puede empezar y tu inscripción no se ha guardado. Inténtalo de nuevo mañana.",
     new_forms_paused:

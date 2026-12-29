@@ -29,6 +29,7 @@ import { invalidFields, SubmitError } from "../pipeline/errors";
 import { parseSubmission, type ParsedSubmission } from "../pipeline/parse";
 import { countFormRefusal, countRefusal, refusalKind } from "../pipeline/refusals";
 import { domainBouncing, domainBouncingError } from "../pipeline/bounce-breaker";
+import { claimDomainForm, domainFormsError, releaseDomainForm } from "../pipeline/domain-forms";
 import { assessSpam, disposableDomain, submitterEmail, SUSPICIOUS_SCORE } from "../pipeline/spam";
 import { validateFields } from "../pipeline/validate";
 import { SAME_TEXT, sameTextOpeners } from "../pipeline/same-text";
@@ -322,8 +323,8 @@ submitRoutes.post("/:formId", async (c) => {
 
     if (store) {
       // Limits on new and waiting endpoints, checked here, after the spam check, so a honeypot hit still gets
-      // its silent fake success. In order: the inbox, then per IP, then the whole instance, so a refused
-      // request uses up no shared count.
+      // its silent fake success. In order: the inbox, then per IP, then the domain, then the whole instance,
+      // so a refused request uses up no shared count.
       // The admin's emergency switch (lib/switches.ts): no new email endpoints until it's turned off. First,
       // because it's the same answer whatever the inbox or IP, and before any count is used up.
       if (newZeroSignup && (await newEndpointsPause(env))) {
@@ -359,12 +360,17 @@ submitRoutes.post("/:formId", async (c) => {
       if (newZeroSignup && (shedding || !(await claimZeroSignupSlot(env, networkHash, now)))) {
         throw new SubmitError(429, "too_many_new_forms", "Too many new form endpoints right now. Try again tomorrow.");
       }
+      // Then the owner address's domain: a script opening one for each of a company's addresses.
+      if (newZeroSignup && !(await claimDomainForm(env, newZeroSignup.ownerEmail!, now))) {
+        await releaseZeroSignupSlot(env, networkHash, now);
+        throw domainFormsError(messagesFor("en").visitor.domain_forms_paused);
+      }
       // After the per-IP limit, so one IP that's already refused can't use up the whole instance's hour.
       if (newZeroSignup) {
         const opened = await claimZeroSignupHour(env, now);
         if (opened === null) {
           // No endpoint was made, so retries while paused don't use up the caller's day.
-          await releaseZeroSignupSlot(env, networkHash, now);
+          await Promise.all([releaseZeroSignupSlot(env, networkHash, now), releaseDomainForm(env, newZeroSignup.ownerEmail!, now)]);
           alertNewFormsPaused(env, limits.zeroSignupFormsPerHour, hourKey(now));
           const paused = new SubmitError(
             429,

@@ -505,6 +505,7 @@ export const it: Messages = {
     site_blocked: "Gli invii da questo sito sono stati bloccati.",
     new_endpoints_paused: "I nuovi endpoint email sono in pausa per ora, quindi questo messaggio non è stato inviato. Riprova più tardi.",
     domain_bouncing: "Le nostre email al dominio di questo indirizzo oggi tornano indietro, quindi i nuovi endpoint email su quel dominio sono in pausa fino alla mezzanotte UTC e questo messaggio non è stato inviato. Controlla che l’indirizzo sia giusto o riprova domani.",
+    domain_forms_paused: "Nell’ultima ora sono stati creati troppi nuovi moduli per indirizzi di questo dominio, quindi questo messaggio non è stato inviato. Riprova tra un’ora oppure accedi a sendm8 per creare subito un modulo.",
     quota_exceeded: "Questo modulo ha raggiunto il limite mensile di invii.",
     captcha_unavailable: "Al momento non riusciamo a verificare il captcha. Riprova.",
     captcha_failed: "Completa il captcha e riprova.",
@@ -535,6 +536,7 @@ export const it: Messages = {
     tor_not_allowed: "Questa lista non accetta iscrizioni fatte tramite Tor. Riprova senza Tor.",
     new_endpoints_paused: "Le nuove liste sono in pausa per ora, quindi la tua iscrizione non è stata registrata. Riprova più tardi.",
     domain_bouncing: "Le nostre email al dominio del proprietario di questa lista oggi tornano indietro, quindi le nuove liste su quel dominio sono in pausa fino alla mezzanotte UTC e la tua iscrizione non è stata registrata. Riprova domani.",
+    domain_forms_paused: "Nell’ultima ora sono stati creati troppi nuovi moduli e liste per indirizzi del dominio del proprietario di questa lista, quindi la tua iscrizione non è stata registrata. Riprova tra un’ora.",
     too_many_new_forms:
       "Troppi nuovi moduli e liste creati in questo momento, quindi questa nuova lista non può ancora partire e la tua iscrizione non è stata registrata. Riprova domani.",
     new_forms_paused:

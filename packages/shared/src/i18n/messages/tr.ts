@@ -481,6 +481,7 @@ export const tr: Messages = {
     site_blocked: "Bu web sitesinden gönderimler engellendi.",
     new_endpoints_paused: "Yeni e-posta adresleri şimdilik duraklatıldı, bu yüzden bu mesaj gönderilmedi. Lütfen daha sonra tekrar deneyin.",
     domain_bouncing: "Bu adresin alan adına gönderdiğimiz e-postalar bugün geri dönüyor, bu yüzden oradaki yeni e-posta adresleri UTC gece yarısına kadar duraklatıldı ve bu mesaj gönderilmedi. Adresin doğru olduğunu kontrol edin veya yarın tekrar deneyin.",
+    domain_forms_paused: "Son bir saatte bu alan adındaki adresler için çok fazla yeni form adresi oluşturuldu, bu yüzden bu mesaj gönderilmedi. Bir saat sonra tekrar deneyin ya da hemen bir form oluşturmak için sendm8'e giriş yapın.",
     quota_exceeded: "Bu form aylık gönderim limitine ulaştı.",
     captcha_unavailable: "Captcha şu anda doğrulanamadı. Lütfen tekrar deneyin.",
     captcha_failed: "Lütfen captcha'yı tamamlayıp tekrar deneyin.",
@@ -512,6 +513,7 @@ export const tr: Messages = {
     tor_not_allowed: "Bu liste Tor üzerinden yapılan kayıtları kabul etmiyor. Lütfen Tor olmadan tekrar deneyin.",
     new_endpoints_paused: "Yeni listeler şimdilik duraklatıldı, bu yüzden kaydınız yapılmadı. Lütfen daha sonra tekrar deneyin.",
     domain_bouncing: "Bu listenin sahibinin alan adına gönderdiğimiz e-postalar bugün geri dönüyor, bu yüzden oradaki yeni listeler UTC gece yarısına kadar duraklatıldı ve kaydınız yapılmadı. Yarın tekrar deneyin.",
+    domain_forms_paused: "Son bir saatte bu listenin sahibinin alan adındaki adresler için çok fazla yeni form ve liste oluşturuldu, bu yüzden kaydınız yapılmadı. Lütfen bir saat sonra tekrar deneyin.",
     too_many_new_forms: "Şu anda çok fazla yeni form ve liste oluşturuluyor, bu yüzden bu yeni liste henüz başlayamıyor ve kaydınız yapılmadı. Yarın tekrar deneyin.",
     new_forms_paused:
       "Son bir saatte sendm8'de çok fazla yeni form ve liste oluşturuldu, bu yüzden yenileri duraklatıldı ve kaydınız yapılmadı. Bir saat sonra tekrar deneyin ya da hemen bir liste oluşturmak için sendm8'e giriş yapın.",

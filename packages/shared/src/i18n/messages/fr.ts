@@ -505,6 +505,7 @@ export const fr: Messages = {
     site_blocked: "Les envois depuis ce site ont été bloqués.",
     new_endpoints_paused: "Les nouvelles adresses de réception sont suspendues pour le moment : ce message n’a pas été envoyé. Réessayez plus tard.",
     domain_bouncing: "Nos e-mails vers le domaine de cette adresse reviennent en erreur aujourd’hui : les nouvelles adresses de réception sur ce domaine sont suspendues jusqu’à minuit UTC et ce message n’a pas été envoyé. Vérifiez l’adresse ou réessayez demain.",
+    domain_forms_paused: "Trop de nouveaux formulaires ont été créés pour des adresses de ce domaine au cours de la dernière heure, ce message n’a donc pas été envoyé. Réessayez dans une heure, ou connectez-vous à sendm8 pour créer un formulaire dès maintenant.",
     quota_exceeded: "Ce formulaire a atteint sa limite mensuelle de messages.",
     captcha_unavailable: "Impossible de vérifier le captcha pour le moment. Veuillez réessayer.",
     captcha_failed: "Veuillez compléter le captcha et réessayer.",
@@ -536,6 +537,7 @@ export const fr: Messages = {
     tor_not_allowed: "Cette liste n’accepte pas les inscriptions passant par Tor. Réessayez sans Tor.",
     new_endpoints_paused: "Les nouvelles listes sont suspendues pour le moment\u{202f}: votre inscription n’a pas été enregistrée. Réessayez plus tard.",
     domain_bouncing: "Nos e-mails vers le domaine du propriétaire de cette liste reviennent en erreur aujourd’hui\u{202f}: les nouvelles listes sur ce domaine sont suspendues jusqu’à minuit UTC et votre inscription n’a pas été enregistrée. Réessayez demain.",
+    domain_forms_paused: "Trop de nouveaux formulaires et listes ont été créés pour des adresses du domaine du propriétaire de cette liste au cours de la dernière heure, votre inscription n’a donc pas été enregistrée. Réessayez dans une heure.",
     too_many_new_forms:
       "Trop de nouveaux formulaires et listes créés en ce moment\u{202f}: cette nouvelle liste ne peut pas encore démarrer et votre inscription n’a pas été enregistrée. Réessayez demain.",
     new_forms_paused:

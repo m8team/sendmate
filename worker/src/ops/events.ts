@@ -342,6 +342,25 @@ export function alertDomainBouncing(env: AlertEnv, domain: string, limit: number
   });
 }
 
+/**
+ * At most once a domain an hour: newFormsPerDomainPerHour of its addresses got a new no-account endpoint
+ * within an hour, so the next was refused (pipeline/domain-forms.ts). The domain is shown whole, as above.
+ */
+export function alertDomainFormsPaused(env: AlertEnv, domain: string, limit: number) {
+  notifyOpsLater(env, {
+    kind: "domain_forms_paused",
+    title: `Too many new email endpoints for ${plain(domain, 100)}`,
+    description: `${limit} addresses at ${plain(domain, 100)} got a new no-account form or list within an hour, the most allowed (newFormsPerDomainPerHour), so another was refused and not emailed. More can open as the hour passes. This is usually a script guessing a company's addresses: check its newest forms, and block the domain if they look made up. If it's a mail provider, add it to SHARED_MAIL_DOMAINS.`,
+    fields: [
+      { name: "Domain", value: plain(domain, 100) },
+      { name: "Allowed an hour", value: String(limit) },
+    ],
+    path: `${ADMIN_PAGES.live}?view=forms&window=24h&owner=${encodeURIComponent(domain)}`,
+    dedupeKey: domain,
+    dedupeWindow: "hour",
+  });
+}
+
 const utcHour = (hour: string) => `${hour.replace("T", " ")}:00 UTC`;
 const nextHour = (hour: string) => new Date(Date.parse(`${hour}:00:00Z`) + 3600_000).toISOString().slice(11, 16) + " UTC";
 

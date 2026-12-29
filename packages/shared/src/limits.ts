@@ -15,6 +15,7 @@ export type Limits = {
   unconfirmedFormsPerInbox: number;
   sameTextForms: number;
   sameTextMinutes: number;
+  newFormsPerDomainPerHour: number;
   confirmationEmailsPerInboxPerDay: number;
   bouncesPerDomainPerDay: number;
   signInCodesPerInboxPerDay: number;
@@ -101,6 +102,13 @@ export const LIMITS: Limits = {
    */
   sameTextForms: 3,
   sameTextMinutes: 10,
+  /**
+   * Addresses at one email domain that can get a new no-account endpoint (form or list, test posts included)
+   * within any hour; past it, new ones there are refused (pipeline/domain-forms.ts). Mail providers never
+   * count, nor do addresses whose owner has since confirmed or signed in. By 29 Dec 2026, over about 500 no-account forms, no genuine company had opened more than 2 in an
+   * hour, and scripts guessing a company's addresses had opened 9 to 11. 0 turns it off.
+   */
+  newFormsPerDomainPerHour: 3,
   /**
    * Confirmation emails (first ones, daily re-sends and reminders) one inbox gets per day (UTC), across
    * all its aliases. Each address already waits 24 hours between confirmations; this stops several
