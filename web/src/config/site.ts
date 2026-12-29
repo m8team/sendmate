@@ -86,6 +86,7 @@ export const limits = {
   unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
   /** Zero-signup: hard bounces and complaints from one email domain in a UTC day before no new endpoints open there until tomorrow. 0 is off. */
   bouncesPerDomainPerDay: LIMITS.bouncesPerDomainPerDay,
+  newFormsPerDomainPerHour: LIMITS.newFormsPerDomainPerHour,
   /** Time the daily digest goes out (24h, UTC). */
   digestHourUtc: LIMITS.digestHourUtc,
   /** Lists (/l/): people on one list in an account. */

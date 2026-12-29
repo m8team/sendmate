@@ -25,6 +25,7 @@ describe('marketing limits match the Worker', () => {
       confirmationsPerInboxPerDay: LIMITS.confirmationEmailsPerInboxPerDay,
       unconfirmedFormsPerInbox: LIMITS.unconfirmedFormsPerInbox,
       bouncesPerDomainPerDay: LIMITS.bouncesPerDomainPerDay,
+      newFormsPerDomainPerHour: LIMITS.newFormsPerDomainPerHour,
       subscribersPerList: LIMITS.subscribersPerList,
       subscribersPerUnclaimedList: LIMITS.subscribersPerUnclaimedList,
       subscribersPerUnconfirmedList: LIMITS.subscribersPerUnconfirmedList,
