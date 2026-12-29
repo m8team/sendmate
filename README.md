@@ -93,7 +93,7 @@ There’s no account or API key to get, so a coding agent or site builder can ad
 
 - **Claude Code:** `/plugin install sendm8 --marketplace m8team/sendmate` adds contact-form and waitlist skills and the MCP server.
 - **Any MCP client:** `https://sendm8.com/mcp` (no sign-in). It returns form code for your framework, sign-up list code, the docs and the limits.
-- **Lovable, Bolt and v0:** each [guide](https://sendm8.com/guides/) has a prompt to paste into the builder’s chat.
+- **Lovable, Bolt, v0, Muse, Grok and Freebuff:** each [guide](https://sendm8.com/guides/) has a prompt to paste into the builder’s chat.
 - **Everything else:** point it at [sendm8.com/llms.txt](https://sendm8.com/llms.txt), or straight at [setup.md](https://sendm8.com/setup.md) for a contact form and [setup-waitlist.md](https://sendm8.com/setup-waitlist.md) for a waitlist.
 
 ## What’s in the box
