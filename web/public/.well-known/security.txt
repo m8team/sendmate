@@ -1,0 +1,7 @@
+# Found a security problem in sendm8? Please tell us before telling anyone else.
+# Say what you did, what happened and how to repeat it. Test with your own forms and
+# inboxes only, and don't send bulk traffic or open other people's messages.
+Contact: mailto:hello@sendm8.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://sendm8.com/.well-known/security.txt
