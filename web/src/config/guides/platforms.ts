@@ -123,6 +123,23 @@ export function ContactForm() {
 }`;
 
 /** Line numbers in builderForm to highlight: the endpoint and the Accept header. */
+/** The same submit handler for pages that aren't React: Muse, Freebuff and WorkBuddy often write plain HTML and JavaScript. */
+const fetchHandler = `
+const form = document.querySelector("#contact");
+const status = form.querySelector(".status");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const res = await fetch("${EMAIL}", {
+    method: "POST",
+    body: new FormData(form),
+    headers: { Accept: "application/json" },
+  });
+  const result = await res.json();
+  if (result.ok) form.replaceWith("Thanks! Your message is on its way.");
+  else status.textContent = result.error.message;
+});`;
+
 const builderHighlight = (useClient: boolean) => (useClient ? [5, 19] : [3, 17]);
 
 const builderCheck = `Check three things: the URL in <code>fetch</code> is your endpoint, the <code>Accept: application/json</code> header is there, and every field has a <code>name</code>. Browsers only send named fields, so a missing <code>name</code> is the usual reason a field never arrives. If the AI kept a form library such as react-hook-form, that’s fine too: it can send the values as JSON with <code>Content-Type: application/json</code>, which sendm8 also accepts.`;
@@ -612,6 +629,120 @@ export function ContactForm() {
     related: { docs: ['ajax', 'zero-signup', 'spam', 'formspree'], vs: ['formspree', 'web3forms'] },
   },
   {
+    slug: 'muse-contact-form',
+    kind: 'platform',
+    name: 'Muse',
+    h1: 'Add a contact form that emails you to a Muse page',
+    title: 'Muse contact form that emails you',
+    description: 'Ask Meta’s Muse for a page with a contact form and have the messages emailed to you. One prompt, no account or API key, on any host you move the page to.',
+    intro: 'Muse, Meta’s AI agent, can write you a page with a contact form on it. A form also needs somewhere to send what people type, and that’s the part a page can’t do alone. One prompt points it at sendm8, which emails you each message.',
+    blocks: [
+      { h2: 'Why not let Muse send the email?' },
+      { p: 'Muse can send email from an account you connect, and it asks you before it does. That suits your own messages. A contact form is different: it’s used by strangers, at any hour, when you aren’t in the chat. The page has to send the message itself, and it can’t do that safely with your email login inside it. With sendm8 the page only needs a web address, which isn’t a secret.' },
+      { h2: 'The prompt' },
+      { p: 'Change <code>you@example.com</code> to your own address, then paste this into Muse. If the page already has a form, it keeps your design and only changes where the form goes.' },
+      { code: builderPrompt('Don’t use my connected email account, a server or any secret for this. The form posts straight from the visitor’s browser.', 'guide-muse'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { h2: 'What the code should look like' },
+      { p: 'If Muse wrote the page in plain HTML and JavaScript, the part that sends the form should come down to this:' },
+      { code: fetchHandler, lang: 'js', filename: 'contact.js', highlight: [6] },
+      { p: builderCheck },
+      { h2: 'Test it and confirm your address' },
+      { steps: [
+        'Fill the form in yourself, or ask Muse to send one test message. Muse checks actions that reach outside its own computer, so it may ask you to approve the request first.',
+        confirmStep,
+        'Click the link yourself, even if Muse can read your inbox. It’s how you agree to receive the messages.',
+      ] },
+      { h2: 'Moving the page to your own site' },
+      { p: 'People use sendm8 on pages opened inside Muse and on Muse-made pages running on their own domains. The form is the same in both, so nothing needs changing when you move it. If you’re choosing a free host, there are guides for <a href="/guides/github-pages-contact-form/">GitHub Pages</a>, <a href="/guides/surge-contact-form/">surge.sh</a> and <a href="/guides/firebase-hosting-contact-form/">Firebase Hosting</a>.' },
+      { p: 'After you move it, send one more test from the public address. That’s the version your visitors will use.' },
+      { p: cspPara },
+      { h2: 'Spam and limits' },
+      { p: `The <code>_gotcha</code> honeypot, rate limits, spam scoring and an AI check run on every submission. ${limitsPara}` },
+    ],
+    faq: [
+      { q: 'Does Muse email me when someone fills in a form on my page?', a: 'Not by itself, as far as Meta’s own pages say. Point the form at a form backend such as sendm8 and each message is emailed to you, whether or not Muse is open.' },
+      { q: 'I sent a test and nothing arrived. What’s wrong?', a: 'Usually the confirmation email is still waiting. Look for “Confirm form submissions” from sendm8, in spam too, and click the button. Messages sent before that are kept and arrive once you confirm.' },
+      { q: 'Do I need a sendm8 account?', a: 'No. The form posts to your email address and you confirm it once. Signing in with the same address later is optional and adds a dashboard.' },
+    ],
+    related: { docs: ['zero-signup', 'ajax', 'spam', 'fields'], vs: ['formspree', 'web3forms'] },
+  },
+  {
+    slug: 'grok-contact-form',
+    kind: 'platform',
+    name: 'Grok',
+    h1: 'Add a contact form that emails you to a Grok app',
+    title: 'Grok contact form that emails you',
+    description: 'Grok can build and publish an app with a database, but a contact form still has to reach you. One prompt has sendm8 email you each message, with no API key.',
+    intro: 'Grok Build and Grok Bot can build an app and publish it to a public link, with a database if it needs one. A database keeps the messages, but you have to go and look. One prompt has the form email you as well, or instead.',
+    blocks: [
+      { h2: 'Which to use' },
+      { p: 'Keep Grok’s database if the app needs the entries, for a dashboard or a list of bookings. Use sendm8 when you want to hear about a message as it arrives and answer it by hitting reply. You can do both from one form.' },
+      { p: 'The usual way to send email from an app is a provider such as Resend, which needs an account, a verified domain and an API key kept in the app’s secrets. sendm8 has no key, so there’s nothing to store. That also avoids a common snag: Grok Build stops a publish when it finds a key written in the app’s files.' },
+      { h2: 'The prompt' },
+      { p: 'Change <code>you@example.com</code> to your own address and paste this into the chat where Grok is building the app.' },
+      { code: builderPrompt('Post straight from the visitor’s browser, not through a server route. Don’t add an email service or any secret for this. If the app already saves entries to its database, keep that too.', 'guide-grok'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { h2: 'What the code should look like' },
+      { p: 'If Grok used React or Next.js, look for a component like this under the styling. The first line only matters in Next.js.' },
+      { code: builderForm(true), lang: 'tsx', filename: 'ContactForm.tsx', highlight: builderHighlight(true) },
+      { p: builderCheck },
+      { note: 'Grok often sends forms through a route such as <code>/api/contact</code>. Ask it to post from the browser instead. sendm8 limits and checks messages partly by where they come from, and a server route makes all your visitors look like one busy sender.', title: 'Check it isn’t using a server route', kind: 'warn' },
+      { h2: 'Confirm your address, then publish' },
+      { steps: [
+        `Send a test message from the preview. ${confirmStep}`,
+        'Publish, and make sure the app is public. A private or team app asks visitors to sign in to Grok before they can see your form.',
+        'Send one more message from the public link, in a private browser window, to see what a visitor sees.',
+      ] },
+      { p: allowedDomainsPara('the preview, the published link and any custom domain') },
+      { p: cspPara },
+      { h2: 'Spam and limits' },
+      { p: `The <code>_gotcha</code> honeypot, rate limits, spam scoring and an AI check run on every submission. ${limitsPara}` },
+    ],
+    faq: [
+      { q: 'Can a Grok app email me when someone fills in a form?', a: 'Grok’s docs cover hosting, a database, sign-in and secrets, but not email. To get each message by email, connect an email provider with an API key, or post the form to a form backend such as sendm8, which needs no key.' },
+      { q: 'Will Grok’s security check block the form?', a: 'It shouldn’t. Grok Build looks for API keys and credential files, and a sendm8 address is neither. It can only deliver to the inbox that confirmed it.' },
+      { q: 'Does it still work if I export the code?', a: 'Yes. The form talks to sendm8 from the visitor’s browser, so it works the same wherever you host the code or whichever domain you use.' },
+    ],
+    related: { docs: ['ajax', 'zero-signup', 'spam', 'fields'], vs: ['formspree', 'web3forms'] },
+  },
+  {
+    slug: 'freebuff-contact-form',
+    kind: 'platform',
+    name: 'Freebuff',
+    h1: 'Add a contact form that emails you to a Freebuff site',
+    title: 'Freebuff contact form that emails you',
+    description: 'Freebuff builds and publishes a site for free. One prompt makes its contact form email you through sendm8, also free, with no account, database or API key.',
+    intro: 'Freebuff builds a site from a chat and publishes it for free, but a contact form that looks finished may not send anything yet. One prompt connects it to sendm8, which is also free, and each message is emailed to you.',
+    blocks: [
+      { h2: 'Do you need a database for this?' },
+      { p: 'Not for a contact form. Freebuff can add one if you ask, and you read its tables under Sites, then your site, then Database. That’s useful for orders or accounts. If you only want to know that somebody wrote to you, email is simpler, and a reply goes straight to them.' },
+      { h2: 'The prompt' },
+      { p: 'Change <code>you@example.com</code> to your own address and paste this into the chat for your site.' },
+      { code: builderPrompt('Don’t add a database table, server route, email service or secret for this. The form posts straight from the browser.', 'guide-freebuff'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
+      { p: 'Building with the Freebuff command-line tool instead? The same prompt works there, on any project with a form.' },
+      { h2: 'What the code should look like' },
+      { p: 'Freebuff may write a React component or plain JavaScript. Either way, the part that sends the form should do this:' },
+      { code: fetchHandler, lang: 'js', filename: 'contact.js', highlight: [6] },
+      { p: builderCheck },
+      { h2: 'Test the preview, then publish' },
+      { steps: [
+        `Publish to the preview link and send yourself a message from it. ${confirmStep}`,
+        'Publish to production. You don’t need to confirm again, because the form still posts to the same address.',
+        'If you connect your own domain later, leave the form as it is.',
+      ] },
+      { p: allowedDomainsPara('the preview link, the published address (<code>freebuff.page</code> or <code>freebuff.site</code>) and your own domain') },
+      { h2: 'If the browser blocks it' },
+      { p: 'Some Freebuff sites set a Content-Security-Policy, a list of the addresses a page may contact. If the form fails and the browser console mentions it, ask Freebuff to add <code>https://sendm8.com</code> to <code>connect-src</code>.' },
+      { h2: 'Spam and limits' },
+      { p: `The <code>_gotcha</code> honeypot, rate limits, spam scoring and an AI check run on every submission. ${limitsPara}` },
+    ],
+    faq: [
+      { q: 'Does Freebuff email me when someone fills in my form?', a: 'Its docs describe a database, sign-in and file storage, but no form emails. Point the form at a form backend such as sendm8 to get each message in your inbox.' },
+      { q: 'Is it really free on both sides?', a: 'Freebuff is paid for by ads and has optional paid plans. sendm8 is free and open source, with no paid plan. Its monthly limits are on the pricing page.' },
+      { q: 'Can I see the messages somewhere other than email?', a: 'Yes. Sign in to sendm8 with the same address and the form moves into your account, with an inbox, CSV export, and delivery to Discord, Slack, Telegram or a webhook.' },
+    ],
+    related: { docs: ['ajax', 'zero-signup', 'spam', 'fields'], vs: ['formspree', 'web3forms'] },
+  },
+  {
     slug: 'deed-page-contact-form',
     kind: 'platform',
     name: 'deed.page',
@@ -657,21 +788,7 @@ export function ContactForm() {
       { code: builderPrompt('Don’t add a server function, email service or any secret for this. The form posts straight from the browser. If the app already saves entries to its database, keep that too.', 'guide-workbuddy'), lang: 'text', filename: 'prompt.txt', highlight: [4] },
       { h2: 'What the code should look like' },
       { p: 'WorkBuddy may write plain HTML and JavaScript or a React component. Either way, the submit handler should come down to this:' },
-      { code: `
-const form = document.querySelector("#contact");
-const status = form.querySelector(".status");
-
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const res = await fetch("${EMAIL}", {
-    method: "POST",
-    body: new FormData(form),
-    headers: { Accept: "application/json" },
-  });
-  const result = await res.json();
-  if (result.ok) form.replaceWith("Thanks! Your message is on its way.");
-  else status.textContent = result.error.message;
-});`, lang: 'js', filename: 'contact.js', highlight: [6] },
+      { code: fetchHandler, lang: 'js', filename: 'contact.js', highlight: [6] },
       { p: builderCheck },
       { h2: 'Confirm your address, then publish' },
       { steps: [`Send a test message from the preview. ${confirmStep}`, 'Publish. The form works unchanged on the <code>app.workbuddy.host</code> address, or wherever else you deploy the page.'] },
