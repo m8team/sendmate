@@ -58,6 +58,10 @@ describe("the confirmed page's go-live step", () => {
     expect(html).toContain(escapeHtml(goLiveHtml(endpoint)));
     // The address people paste around is the form's, never the owner's email.
     expect(html).not.toContain(`/f/${email}`);
+    // The dashboard button first, then this, then the optional question.
+    const order = ['action="/confirm/sign-in"', 'class="live"', 'action="/confirm/heard-from"'].map((part) => html.indexOf(part));
+    expect(order[0]).toBeGreaterThan(0);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     // Still no scripts, still one red button.
     expect(html).not.toContain("<script");
     expect(html.match(/class="btn btn-primary"/g)).toHaveLength(1);

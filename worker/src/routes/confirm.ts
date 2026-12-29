@@ -166,6 +166,7 @@ ${pageButton(o.button, "", true)}
 /**
  * How to put the form on a website, or "" once one of the confirmed forms has had a message from one. Most
  * forms start as a test an AI tool sends, and a third of confirmed ones never reached a real site.
+ * It comes after the dashboard button: above it, the button was pushed down the page and fewer people pressed it.
  * There's no copy button, as these pages have no scripts: one click selects the whole box instead.
  */
 async function goLive(env: Env, formIds: string[], locale: Locale): Promise<string> {
@@ -173,15 +174,15 @@ async function goLive(env: Env, formIds: string[], locale: Locale): Promise<stri
   if (!formId || (await liveSite(env, formIds))) return "";
   const t = messagesFor(locale).page.goLive;
   const endpoint = `${env.APP_URL}/f/${formId}`;
-  return `<section class="live">
+  return `
+<section class="live">
 <h2>${escapeHtml(t.heading)}</h2>
 <p>${escapeHtml(t.body)}</p>
 <pre dir="ltr" lang="en" tabindex="0">${escapeHtml(goLivePrompt(endpoint))}</pre>
 <details><summary>${escapeHtml(t.html)}</summary>
 <pre dir="ltr" lang="en" tabindex="0">${escapeHtml(goLiveHtml(endpoint))}</pre>
 </details>
-</section>
-`;
+</section>`;
 }
 
 /** The "Open your dashboard" button again, on the page after the question, for the ticket the confirmed page held. */
@@ -371,7 +372,7 @@ confirmRoutes.post("/:token", async (c) => {
     title: done.title,
     heading: done.heading,
     body: `<p>${rich(done.body, { email: confirmed.email }, { email: strong(confirmed.email) })}</p>
-${live}${next.html}${ask ? `\n${ask}` : ""}`,
+${next.html}${live}${ask ? `\n${ask}` : ""}`,
   });
   if (next.cookie) res.headers.append("set-cookie", next.cookie);
   return res;

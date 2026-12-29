@@ -67,7 +67,7 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
   .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
   .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   /* The confirmed page's go-live step: text to copy, which one click selects. */
-  .live { margin: 20px 0; padding: 18px 0 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .live { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
   h2 { margin: 0 0 8px; font-size: 17px; line-height: 1.35; font-weight: 700; }
   pre { margin: 0 0 14px; padding: 12px; max-height: 10rem; overflow: auto; background: var(--sunk); border-radius: 4px;
         font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
