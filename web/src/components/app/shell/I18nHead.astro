@@ -2,12 +2,14 @@
 /**
  * Goes in the <head> of every dashboard and sign-in page. Before anything paints, it works out the
  * language (same rule as i18n/locale.ts: ?lang=, then this browser's saved choice, then the browser's
- * languages) and sets the page's lang and dir. For any language but English it hides the page until
+ * languages) and sets the page's lang and dir. For any language but English it adds that language's wording
+ * as a plain script, which runs before the page's modules (i18n/page/files.ts), and hides the page until
  * the wording has been swapped in and the islands have rendered, so nobody sees English first; a
  * timeout shows it anyway if something stalls.
  */
 import { LOCALES } from '@sendm8/shared/i18n';
 import { en } from '../../../i18n/messages/en';
+import { wordingFiles } from '../../../i18n/page/files';
 ---
 
 <meta name="t-copied" content={en.common.copiedToClipboard} data-t-attr="content:common.copiedToClipboard" />
@@ -16,7 +18,7 @@ import { en } from '../../../i18n/messages/en';
     visibility: hidden;
   }
 </style>
-<script is:inline define:vars={{ locales: LOCALES }}>
+<script is:inline define:vars={{ locales: LOCALES, wordingFiles }}>
   (function () {
     function match(tag) {
       var t = String(tag || '').toLowerCase();
@@ -43,6 +45,9 @@ import { en } from '../../../i18n/messages/en';
       setTimeout(function () {
         root.classList.remove('i18n-pending');
       }, 2500);
+      // Written into the page as it's read, so it runs before what follows. A script element added any other
+      // way wouldn't hold the modules back. Never once the page is read: that would replace the page.
+      if (!window.sendm8Wording && wordingFiles[l] && document.readyState === 'loading') document.write('<script src="' + wordingFiles[l] + '"><\/script>');
     }
   })();
 </script>

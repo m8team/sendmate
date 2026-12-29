@@ -5,9 +5,10 @@
  *   t.inbox.empty                   a string
  *   t.inbox.selected({ n: 3 })      a function, for anything with values in it
  *
- * The catalogue for a language other than English is a separate chunk, loaded by this module's
- * top-level await: every module that imports it (each Vue island, each page script) waits until the
- * wording is here, so nothing renders in English first. Changing language reloads the page.
+ * The catalogue for a language other than English is a script in the page's <head> (I18nHead.astro and
+ * page/files.ts), which has run before this module does, so nothing renders in English first. Don't load it
+ * here with a top-level await: Safari runs the modules that import this one without waiting for it.
+ * Changing language reloads the page.
  *
  * Text in Astro markup is rendered in English at build time and marked for swapping:
  *
@@ -24,23 +25,25 @@ import { en, type AppMessages } from './messages/en';
 export type { AppMessages };
 export { en };
 
-const loaders = import.meta.glob<{ messages: AppMessages }>('./messages/*/index.ts');
+declare global {
+  /** Set by the language's script in the <head> (page/*.ts). */
+  var sendm8Wording: { locale: Locale; messages: AppMessages } | undefined;
+}
 
 export const locale: Locale = resolveLocale();
 
-async function load(l: Locale): Promise<AppMessages> {
-  if (l === DEFAULT_LOCALE) return en;
-  const loader = loaders[`./messages/${l}/index.ts`];
-  if (!loader) return en;
-  try {
-    return (await loader()).messages;
-  } catch {
-    // A chunk that won't load (a deploy mid-visit) shouldn't break the dashboard: English it is.
-    return en;
-  }
+// The dev server doesn't bundle, so there's no such script: wait for the wording there. Dropped from the build.
+if (import.meta.env.DEV && typeof window !== 'undefined' && locale !== DEFAULT_LOCALE) {
+  await import.meta.glob('./page/*.ts')[`./page/${locale}.ts`]?.();
 }
 
-export const t: AppMessages = await load(locale);
+/** A script that didn't load (a deploy mid-visit) shouldn't break the dashboard: English it is. */
+export function wordingFor(l: Locale): AppMessages {
+  const loaded = globalThis.sendm8Wording;
+  return loaded?.locale === l ? loaded.messages : en;
+}
+
+export const t: AppMessages = wordingFor(locale);
 
 /** For Intl formatters: dates, numbers, relative times. */
 export const intlLocale = intlTag(locale);
