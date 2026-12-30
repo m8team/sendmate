@@ -5,8 +5,8 @@ defineProps<{ verdict: Verdict }>();
 </script>
 
 <template>
-  <div class="verdict" :class="`tone-${verdict.tone}`" aria-live="polite" aria-atomic="true">
-    <span class="stamp verdict-stamp" :class="{ 'stamp-ok': verdict.tone === 'ok', 'stamp-warn': verdict.tone === 'warn', 'stamp-ink': verdict.tone === 'idle' }" :key="verdict.stamp">
+  <div class="verdict" aria-live="polite" aria-atomic="true">
+    <span class="tag" :class="{ 'tag-ok': verdict.tone === 'ok', 'tag-warn': verdict.tone === 'warn', 'tag-signal': verdict.tone === 'signal' }">
       {{ verdict.stamp }}
     </span>
     <p class="verdict-head">{{ verdict.head }}</p>
@@ -16,40 +16,27 @@ defineProps<{ verdict: Verdict }>();
 
 <style scoped>
 .verdict {
-  position: relative;
-  padding-top: var(--s-2);
-  min-height: 13rem;
-}
-.verdict-stamp {
-  --stamp-rotate: -4deg;
-  font-size: var(--fs-sm);
-  animation: thunk var(--dur-3) var(--ease-thunk);
-}
-@keyframes thunk {
-  from {
-    transform: scale(1.8) rotate(-12deg);
-    opacity: 0;
-  }
+  min-height: 14rem;
 }
 .verdict-head {
-  margin-top: var(--s-4);
-  font-family: var(--font-display);
-  font-stretch: var(--stretch-condensed);
-  font-weight: 900;
-  font-size: clamp(2.1rem, 4vw, 3.4rem);
-  line-height: 0.92;
-  letter-spacing: -0.005em;
+  margin-top: var(--s-3);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: var(--track-heading);
   text-wrap: balance;
-}
-.tone-signal .verdict-head {
-  color: var(--signal-text);
 }
 .verdict-body {
   margin-top: var(--s-3);
-  max-width: 54ch;
+  max-width: 56ch;
   color: var(--fg-muted);
 }
 
+@media (max-width: 1200px) {
+  .verdict {
+    min-height: 17.5rem;
+  }
+}
 @media (max-width: 960px) {
   .verdict {
     min-height: 0;

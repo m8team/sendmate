@@ -1,0 +1,42 @@
+---
+/**
+ * The top of a pricing section: the heading on the left, a few lines about it on the right.
+ */
+interface Props {
+  /** The heading's id, for the section's aria-labelledby. */
+  id: string;
+}
+const { id } = Astro.props;
+---
+
+<div class="head">
+  <h2 id={id} class="h2"><slot name="title" /></h2>
+  <div class="head-text"><slot /></div>
+</div>
+
+<style>
+  .head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr);
+    column-gap: var(--s-6);
+    align-items: last baseline;
+    margin-bottom: clamp(1.5rem, 1rem + 2.2vw, 3rem);
+  }
+  .h2 {
+    margin-inline-start: -0.02em;
+  }
+  .head-text > :global(* + *) {
+    margin-top: var(--s-3);
+  }
+  @media (max-width: 1000px) {
+    .head {
+      align-items: first baseline;
+    }
+  }
+  @media (max-width: 767px) {
+    .head {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--s-3);
+    }
+  }
+</style>

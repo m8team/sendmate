@@ -1,0 +1,295 @@
+---
+/**
+ * The rate card. Every service row costs 0.00, which is the joke and also the truth.
+ */
+import SectionHead from './SectionHead.astro';
+import { limits, fmt } from '../../config/site';
+
+const h = limits.digestHourUtc;
+const digestAt = `${h % 12 || 12}${h < 12 ? 'am' : 'pm'} UTC`;
+
+interface Row {
+  cls: string;
+  name: string;
+  desc: string;
+  allowance: string;
+  probably?: boolean;
+  href?: string;
+}
+
+const rows: Row[] = [
+  {
+    cls: 'Letters',
+    name: 'Form submissions',
+    desc: 'Stored, searchable and waiting in your dashboard inbox.',
+    allowance: `${fmt.n(limits.submissionsPerFormPerMonth)} per form, a month`,
+    href: '#fair-use',
+  },
+  { cls: 'Pigeonholes', name: 'Forms', desc: 'One per site, per page, per whim. Sign-up lists share the same allowance.', allowance: fmt.n(limits.forms) },
+  {
+    cls: 'Poste restante',
+    name: 'Sign-up lists',
+    desc: 'Waitlists and newsletter boxes. We keep who signed up for you to export, and never email them.',
+    allowance: `${fmt.n(limits.subscribersPerList)} people a list`,
+    href: '#fair-use',
+  },
+  {
+    cls: 'First class',
+    name: 'Email notifications',
+    desc: 'Sent through our shared sender, from notify@sendm8.com.',
+    allowance: `${fmt.n(limits.emailsPerDay)} instant a day, then the digest`,
+    href: '#fair-use',
+  },
+  {
+    cls: 'Express',
+    name: 'Discord, Slack, Telegram & webhooks',
+    desc: 'Instant, signed where it matters, retried if the other end is down.',
+    allowance: fmt.n(limits.channelDeliveries),
+  },
+  {
+    cls: 'Parcels',
+    name: 'File uploads',
+    desc: 'CVs, screenshots, briefs. Not your holiday videos.',
+    allowance: `${limits.fileUploadMb} MB a file · ${limits.submissionUploadMb} MB a submission`,
+  },
+  { cls: 'Evening round', name: 'Daily digest', desc: 'One tidy email with the day’s post, instead of forty pings.', allowance: `1 a day, ${digestAt}` },
+  {
+    cls: 'Sorting',
+    name: 'Spam protection',
+    desc: 'Honeypot, rate limits, heuristics, Turnstile and an optional AI score.',
+    allowance: 'All five layers',
+  },
+  {
+    cls: 'Registered',
+    name: 'Bring your own Resend key',
+    desc: 'Unlimited email notifications from your own domain.',
+    allowance: 'Unlimited, on your Resend plan',
+    href: '#byok',
+  },
+  { cls: 'Collection', name: 'CSV & JSON export', desc: 'It’s your data. Take it whenever you like.', allowance: 'As often as you like' },
+  {
+    cls: 'Self-service',
+    name: 'Self-hosted sendm8',
+    desc: 'Deploy it to your own Cloudflare account. You set the limits.',
+    allowance: 'Whatever you set',
+    probably: true,
+  },
+];
+---
+
+<section class="section rates" id="rates" aria-labelledby="rates-title">
+  <div class="wrap">
+    <SectionHead id="rates-title">
+      <Fragment slot="title">Tariff of charges.</Fragment>
+      <dl class="rates-meta">
+        <div><dt>Effective</dt><dd>14 Sep 2026</dd></div>
+        <div><dt>Currency</dt><dd>Any. It’s all zero.</dd></div>
+        <div><dt>Plans on offer</dt><dd>1</dd></div>
+      </dl>
+    </SectionHead>
+
+    <div class="cols" aria-hidden="true">
+      <span>Service</span>
+      <span class="col-allow">Allowance</span>
+      <span class="col-rate">Rate</span>
+    </div>
+
+    <ol class="rows" role="list">
+      {
+        rows.map((r) => (
+          <li class="row">
+            <div class="row-svc">
+              <h3 class="row-name">{r.name}</h3>
+              <p class="row-cls">{r.cls}</p>
+            </div>
+            <p class="row-desc">{r.desc}</p>
+            <p class="row-allow">
+              <span class="sr-only">Allowance: </span>
+              {r.href ? <a href={r.href}>{r.allowance}</a> : r.allowance}
+            </p>
+            <p class="row-rate">
+              <span class="sr-only">{r.probably ? 'Rate: probably also 0.00, on Cloudflare’s free plan' : 'Rate: 0.00'}</span>
+              <span aria-hidden="true">
+                {r.probably && <span class="row-probably">Probably</span>} 0.00
+              </span>
+            </p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="total">
+      <p class="total-label">Total due</p>
+      <div class="total-notes">
+        <p>
+          <strong>Self-service small print:</strong> Cloudflare bills you, not us. sendm8 is built to fit Cloudflare’s free plan, so for most forms that
+          bill is also 0.00.
+        </p>
+        <p>No card. No trial that ends. No “contact sales”. The allowances are the same for every account.</p>
+      </div>
+      <p class="total-sum">0.00</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .rates-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
+  }
+  .rates-meta dt {
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
+  }
+
+  .cols,
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.62fr) minmax(0, 2.3fr) minmax(0, 1.7fr) 8.5rem;
+    column-gap: var(--s-5);
+  }
+  .cols {
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--fg);
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
+  }
+  .col-allow {
+    grid-column: 3;
+  }
+  .col-rate {
+    text-align: end;
+  }
+  .row {
+    align-items: baseline;
+    padding-block: 1.125rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .row-name {
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
+  }
+  .row-cls {
+    margin-top: 0.15rem;
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
+  }
+  .row-desc {
+    max-width: 44ch;
+    color: var(--fg-muted);
+  }
+  .row-allow {
+    font-weight: 500;
+  }
+  .row-rate {
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    letter-spacing: var(--track-title);
+    text-align: end;
+    white-space: nowrap;
+  }
+  .row-probably {
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+
+  .total {
+    display: grid;
+    grid-template-columns: minmax(0, 1.62fr) minmax(0, 2.9fr) minmax(0, 2fr);
+    column-gap: var(--s-5);
+    align-items: first baseline;
+    padding-top: var(--s-6);
+  }
+  .total-label {
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    letter-spacing: var(--track-title);
+  }
+  .total-notes {
+    display: grid;
+    gap: var(--s-3);
+    max-width: 56ch;
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
+  }
+  .total-notes strong {
+    color: var(--fg);
+  }
+  .total-sum {
+    font-size: var(--fs-mega);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: var(--track-display);
+    text-align: end;
+  }
+
+  @media (max-width: 1000px) {
+    .rates-meta {
+      display: grid;
+      gap: 0;
+    }
+    .rates-meta > div {
+      display: grid;
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+    .cols {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .col-allow {
+      display: none;
+    }
+    .row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.5rem;
+      row-gap: var(--s-2);
+    }
+    .row-svc {
+      grid-row: span 2;
+    }
+    .row-desc,
+    .row-allow {
+      grid-column: 2;
+    }
+    .row-rate {
+      grid-area: 1 / 3;
+    }
+    .row-probably {
+      display: block;
+    }
+    .total {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: var(--s-4);
+    }
+    .total-notes {
+      grid-row: 2;
+    }
+  }
+  @media (max-width: 767px) {
+    .row {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.25rem;
+      padding-block: 0.875rem;
+    }
+    .row-svc {
+      grid-row: auto;
+    }
+    .row-desc,
+    .row-allow {
+      grid-column: 1 / -1;
+    }
+    .row-rate {
+      grid-area: 1 / 2;
+    }
+    .row-probably {
+      display: inline;
+    }
+    .total-notes {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

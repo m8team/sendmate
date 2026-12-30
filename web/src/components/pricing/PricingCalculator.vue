@@ -5,7 +5,7 @@ import CalcPresets from './calculator/CalcPresets.vue';
 import CalcSliders from './calculator/CalcSliders.vue';
 import CalcModes from './calculator/CalcModes.vue';
 import CalcVerdict from './calculator/CalcVerdict.vue';
-import CalcReceipt from './calculator/CalcReceipt.vue';
+import CalcTotals from './calculator/CalcTotals.vue';
 import { STEPS, estimate, verdictFor, type Mode, type Preset } from './calculator/calcLogic';
 
 const stepIndex = ref(STEPS.indexOf(8));
@@ -26,21 +26,21 @@ function applyPreset(p: Preset) {
 <template>
   <div class="calc">
     <!-- Controls -->
-    <form class="counter" @submit.prevent aria-labelledby="calc-title">
+    <form class="controls" @submit.prevent aria-labelledby="calc-title">
       <CalcPresets :per-form="perForm" :forms="forms" @apply="applyPreset" />
       <CalcSliders v-model:step-index="stepIndex" v-model:forms="forms" />
       <CalcModes v-model="mode" :cap="limits.emailsPerDay" />
 
-      <p class="mini-verdict" :class="`tone-${verdict.tone}`" aria-hidden="true">
-        <span class="label">Verdict</span>
-        <span class="mini-text">{{ verdict.head }}</span>
+      <p class="mini-verdict" aria-hidden="true">
+        <span class="mini-label">Verdict</span>
+        <span>{{ verdict.head }}</span>
       </p>
     </form>
 
     <!-- Readout -->
     <div class="readout">
       <CalcVerdict :verdict="verdict" />
-      <CalcReceipt :result="result" :mode="mode" :limits="limits" />
+      <CalcTotals :result="result" :mode="mode" :limits="limits" />
     </div>
   </div>
 </template>
@@ -48,19 +48,19 @@ function applyPreset(p: Preset) {
 <style scoped>
 .calc {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: clamp(1.5rem, 4vw, 4rem);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
 }
 
 /* ---------- Controls ---------- */
-.counter {
+.controls {
+  --pad: clamp(1rem, 0.25rem + 2.4vw, 2rem);
   display: grid;
+  align-content: start;
   gap: var(--s-6);
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border: 2px solid var(--line-strong);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-label-lg);
+  min-width: 0;
+  padding: var(--pad);
 }
 
 .mini-verdict {
@@ -70,39 +70,39 @@ function applyPreset(p: Preset) {
   z-index: 2;
   align-items: baseline;
   gap: var(--s-3);
-  margin: 0 calc(clamp(1.25rem, 3vw, 2rem) * -1) calc(clamp(1.25rem, 3vw, 2rem) * -1);
-  padding: 0.75rem clamp(1.25rem, 3vw, 2rem);
-  background: var(--fg);
-  color: var(--bg);
-  border-top: 2px solid var(--line-strong);
-}
-.mini-verdict .label {
-  flex: none;
-  padding: 0.15rem 0.35rem;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.mini-text {
-  font-family: var(--font-display);
-  font-stretch: var(--stretch-semi);
-  font-weight: 800;
+  margin: 0 calc(var(--pad) * -1) calc(var(--pad) * -1);
+  padding: 0.75rem var(--pad);
+  background: var(--bar);
+  color: var(--on-bar);
   font-size: var(--fs-sm);
-  line-height: 1.2;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.mini-label {
+  flex: none;
+  color: var(--bar-muted);
+  font-weight: 400;
 }
 
 /* ---------- Readout ---------- */
 .readout {
   display: grid;
+  align-content: space-between;
   gap: var(--s-5);
   min-width: 0;
+  padding: clamp(1rem, 0.25rem + 2.4vw, 2rem);
+  border-inline-start: 1px solid var(--line);
 }
 
 @media (max-width: 960px) {
   .calc {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .mini-verdict {
     display: flex;
+  }
+  .readout {
+    border-inline-start: 0;
   }
 }
 </style>
