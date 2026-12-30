@@ -1,100 +1,84 @@
 ---
-import { rows, us, competitors as allCompetitors, checkedOn, checkedOnLabel, fairPoints as allFairPoints, type Competitor } from '../../config/compare';
+import { rows, us, checkedOn, checkedOnLabel, type fairPoints as allFairPoints, type Competitor } from '../../config/compare';
 import { site } from '../../config/site';
 
 interface Props {
-  /** Defaults to every competitor (the homepage grid). A /vs/* page passes just one. */
-  competitors?: Competitor[];
-  fairPoints?: typeof allFairPoints;
+  competitor: Competitor;
+  /** What that service does well. */
+  fairPoints: typeof allFairPoints;
   id?: string;
-  bayNo?: string;
-  kicker?: string;
-  titleMain?: string;
-  titleSub?: string;
+  kicker: string;
+  titleMain: string;
+  titleSub: string;
 }
-const {
-  competitors = allCompetitors,
-  fairPoints = allFairPoints,
-  id = 'compare',
-  bayNo = '07',
-  kicker = 'Honest comparison',
-  titleMain = 'How we stack up.',
-  titleSub = 'No trash talk.',
-} = Astro.props;
-const cols = [us, ...competitors];
+const { competitor, fairPoints, id = 'compare', kicker, titleMain, titleSub } = Astro.props;
+const cols = [us, competitor];
 const headingId = `${id}-title`;
 ---
 
-<section class="section compare" id={id} aria-labelledby={headingId}>
+<section class="section" id={id} aria-labelledby={headingId}>
   <div class="wrap">
-    <p class="bay label label-lg"><span class="bay-no">{bayNo}</span> {kicker}</p>
+    <p class="label label-lg muted">{kicker}</p>
 
     <div class="cmp-head">
-      <h2 id={headingId} class="h1">{titleMain} <br /><span class="muted">{titleSub}</span></h2>
-      <p class="cmp-note">
+      <h2 id={headingId} class="h2">{titleMain} <br />{titleSub}</h2>
+      <p>
         <slot name="note">
-          Free plans only, taken from each service’s own pricing page and docs. Plans change, so if something’s out of date, <a class="link-signal" href={`${site.repo}/issues`}>tell us</a> and we’ll fix it.
+          Free plans only, taken from each service’s own pricing page and docs. Plans change, so if something’s out of date, <a href={`${site.repo}/issues`}>tell us</a> and we’ll fix it.
         </slot>
       </p>
     </div>
 
-    <div class="cmp-scroll" tabindex="0" role="region" aria-labelledby={headingId}>
-      <table class="cmp">
-        <caption class="sr-only">Free plan comparison of sendm8 with other form backends</caption>
-        <thead>
-          <tr>
-            <th scope="col" class="cmp-corner"><span class="label">Free plan</span></th>
-            {
-              cols.map((c, i) => (
-                <th scope="col" class:list={[i === 0 && 'is-us']}>
-                  <span class="cmp-name">{c.name}</span>
-                  {c.note && <span class="label cmp-sub">{c.note}</span>}
-                </th>
-              ))
-            }
-          </tr>
-        </thead>
-        <tbody>
+    <!-- The roles keep it a table for screen readers on phones, where the rows are laid out as a grid. -->
+    <table class="cmp" role="table">
+      <caption class="sr-only">Free plan comparison of sendm8 with other form backends</caption>
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader" class="cmp-corner">Free plan</th>
           {
-            rows.map((row, r) => (
-              <tr>
-                <th scope="row">{row}</th>
-                {cols.map((c, i) => {
-                  const cell = c.cells[r];
-                  return (
-                    <td class:list={[i === 0 && 'is-us', cell.tone && `t-${cell.tone}`]}>
-                      {cell.tone && <span class={`cmp-mark m-${cell.tone}`} aria-hidden="true" />}
-                      {cell.v}
-                      {cell.note && <span class="cmp-cellnote">{cell.note}</span>}
-                    </td>
-                  );
-                })}
-              </tr>
+            cols.map((c) => (
+              <th scope="col" role="columnheader">
+                <span class="cmp-name">{c.name}</span>
+                {c.note && <span class="cmp-sub">{c.note}</span>}
+              </th>
             ))
           }
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        {
+          rows.map((row, r) => (
+            <tr role="row">
+              <th scope="row" role="rowheader">{row}</th>
+              {cols.map((c) => {
+                const cell = c.cells[r];
+                return (
+                  <td role="cell">
+                    {cell.tone && <span class={`cmp-mark m-${cell.tone}`} aria-hidden="true" />}
+                    <span class="cmp-v">{cell.v}</span>
+                    {cell.note && <span class="cmp-sub">{cell.note}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
 
     <div class="cmp-foot">
-      <p class="cmp-legend label muted"><span><i class="cmp-mark m-yes"></i> yes</span><span><i class="cmp-mark m-part"></i> partly</span><span><i class="cmp-mark m-no"></i> no, or paid only</span><span class="cmp-swipe">← swipe the table →</span></p>
+      <p class="cmp-legend label muted"><span><i class="cmp-mark m-yes"></i> yes</span><span><i class="cmp-mark m-part"></i> partly</span><span><i class="cmp-mark m-no"></i> no, or paid only</span></p>
       <details class="cmp-src">
         <summary class="label">Checked <time datetime={checkedOn}>{checkedOnLabel}</time> · sources</summary>
-        <ul role="list">
-          {
-            competitors.map((c) => (
-              <li>
-                <strong>{c.name}</strong>{c.checkedOnLabel && <> (checked <time datetime={c.checkedOn}>{c.checkedOnLabel}</time>)</>}:{' '}
-                {c.sources?.map((s, i) => (
-                  <>
-                    {i > 0 && ', '}
-                    <a class="link-signal" href={s.url} rel="noopener noreferrer" target="_blank">{s.label}</a>
-                  </>
-                ))}
-              </li>
-            ))
-          }
-        </ul>
+        <p>
+          <strong>{competitor.name}</strong>{competitor.checkedOnLabel && <> (checked <time datetime={competitor.checkedOn}>{competitor.checkedOnLabel}</time>)</>}:{' '}
+          {competitor.sources?.map((s, i) => (
+            <>
+              {i > 0 && ', '}
+              <a href={s.url} rel="noopener noreferrer" target="_blank">{s.label}</a>
+            </>
+          ))}
+        </p>
       </details>
     </div>
 
@@ -110,155 +94,94 @@ const headingId = `${id}-title`;
         }
       </ul>
     </div>
-
-    {
-      competitors.length > 1 && (
-        <p class="cmp-deep label muted">
-          Full write-up:{' '}
-          {competitors.map((c, i) => (
-            <>
-              {i > 0 && ' · '}
-              <a class="link-signal" href={`/vs/${c.slug}/`}>sendm8 vs {c.name}</a>
-            </>
-          ))}
-        </p>
-      )
-    }
   </div>
 </section>
 
 <style>
-  .cmp-head > *,
-  .fair > * {
-    min-width: 0;
-  }
   .cmp-head {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-    gap: var(--s-6);
-    align-items: end;
-    margin-top: var(--s-7);
+    margin-top: var(--s-3);
   }
-  .cmp-note {
-    font-size: var(--fs-sm);
-    color: var(--fg-muted);
-  }
-  .cmp-scroll {
-    margin-top: var(--s-6);
-    overflow-x: auto;
-    border-top: 2px solid var(--line-strong);
-    border-bottom: 2px solid var(--line-strong);
-    scrollbar-width: thin;
+  .cmp-head p {
+    margin-top: var(--s-4);
   }
   .cmp {
     width: 100%;
-    min-width: 48rem;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: var(--fs-sm);
+    margin-top: clamp(1.75rem, 3.4vw, 3rem);
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .cmp tr {
+    border-bottom: 1px solid var(--line);
+  }
+  .cmp thead tr {
+    border-bottom: 2px solid var(--fg);
   }
   .cmp th,
   .cmp td {
-    padding: 0.7rem 0.9rem;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
+    padding: 1.1rem 1.5rem 1.1rem 0;
+    text-align: start;
     vertical-align: top;
-  }
-  .cmp tbody tr:last-child > * {
-    border-bottom: 0;
+    overflow-wrap: break-word;
   }
   .cmp thead th {
+    padding-top: 0;
     vertical-align: bottom;
-    border-bottom: 1px solid var(--line-strong);
-  }
-  .cmp tbody th {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    width: 13rem;
-    background: var(--bg);
-    font-weight: 600;
-    border-right: 1px solid var(--line);
   }
   .cmp-corner {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    background: var(--bg);
-    border-right: 1px solid var(--line);
+    width: 30%;
     color: var(--fg-muted);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+  }
+  .cmp tbody th {
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    line-height: 1.35;
   }
   .cmp-name {
     display: block;
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.2rem;
-    line-height: 1.05;
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
+  }
+  /* Room for the mark, so a wrapped answer and its note line up. */
+  .cmp td {
+    position: relative;
+    padding-inline-start: 1.35rem;
+  }
+  .cmp-v {
+    font-weight: 500;
   }
   .cmp-sub {
     display: block;
-    margin-top: 0.2rem;
+    margin-top: 0.1rem;
     color: var(--fg-muted);
-    text-transform: none;
-    letter-spacing: 0;
-  }
-  .cmp-cellnote {
-    display: block;
-    margin-top: 0.15rem;
-    font-size: var(--fs-xs);
-    line-height: var(--lh-snug);
-    color: var(--fg-muted);
-  }
-  .cmp .is-us {
-    background: var(--fg);
-    color: var(--bg);
-    border-bottom-color: color-mix(in srgb, var(--bg) 20%, transparent);
-  }
-  .cmp .is-us .cmp-cellnote {
-    color: color-mix(in srgb, var(--bg) 72%, var(--fg));
-  }
-  .cmp thead .is-us .cmp-name {
-    font-size: 1.45rem;
-  }
-  .cmp thead .is-us {
-    position: relative;
-  }
-  .cmp thead .is-us::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 6px;
-    background: var(--signal-mark);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    line-height: 1.45;
   }
   .cmp-mark {
     display: inline-block;
-    width: 0.62em;
-    height: 0.62em;
-    margin-right: 0.45rem;
-    border: 1.5px solid currentColor;
+    width: 0.65em;
+    height: 0.65em;
+    margin-inline-end: 0.5rem;
+    border: 1.5px solid var(--fg);
     border-radius: 50%;
-    vertical-align: 0.02em;
+  }
+  .cmp td .cmp-mark {
+    position: absolute;
+    inset-inline-start: 0;
+    margin: 0.45em 0 0;
   }
   .m-yes {
-    color: var(--ok);
-    background: currentColor;
+    background: var(--fg);
   }
   .m-part {
-    color: var(--warn);
-    background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+    background: linear-gradient(90deg, var(--fg) 50%, transparent 50%);
   }
   .m-no {
-    color: var(--fg-subtle);
-  }
-  .is-us .cmp-mark {
-    color: var(--bg);
-  }
-  .t-no {
-    color: var(--fg-muted);
-  }
-  .t-part .cmp-mark {
-    color: var(--warn);
+    border-color: var(--line-strong);
   }
   .cmp-foot {
     display: flex;
@@ -266,19 +189,19 @@ const headingId = `${id}-title`;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--s-2) var(--s-6);
-    margin-top: var(--s-3);
+    margin-top: var(--s-4);
   }
   .cmp-legend {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-4);
+    gap: var(--s-2) var(--s-4);
   }
-  .cmp-swipe {
-    display: none;
+  .cmp-src {
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
   }
   .cmp-src summary {
     cursor: pointer;
-    color: var(--fg-muted);
   }
   .cmp-src summary:hover {
     color: var(--fg);
@@ -286,49 +209,77 @@ const headingId = `${id}-title`;
   .cmp-src[open] {
     flex-basis: 100%;
   }
-  .cmp-src ul {
-    display: grid;
-    gap: var(--s-1);
+  .cmp-src p {
     margin-top: var(--s-2);
-    font-size: var(--fs-xs);
-    color: var(--fg-muted);
   }
   .cmp-src strong {
     color: var(--fg);
   }
   .fair {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-    gap: var(--s-6);
-    margin-top: var(--s-7);
+    margin-top: clamp(2.5rem, 4vw, 3.5rem);
   }
   .fair ul {
-    display: grid;
-    gap: var(--s-3);
-  }
-  .fair li {
-    padding-top: var(--s-3);
-    border-top: 1px solid var(--line);
-    font-size: var(--fs-sm);
+    margin-top: var(--s-3);
     color: var(--fg-muted);
   }
   .fair strong {
     color: var(--fg);
   }
-  .cmp-deep {
-    margin-top: var(--s-6);
-  }
-  @media (max-width: 900px) {
-    .cmp-head,
-    .fair {
-      grid-template-columns: 1fr;
+  @media (min-width: 900px) {
+    .cmp-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+      column-gap: var(--s-7);
+      align-items: last baseline;
     }
-    .cmp-swipe {
-      display: inline;
+    .cmp-head p {
+      margin-top: 0;
+    }
+    .fair {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--s-7);
+      align-items: first baseline;
+    }
+    .fair ul {
+      margin-top: 0;
+    }
+  }
+  /* On a phone each row is its name, with the two answers side by side under it. */
+  @media (max-width: 640px) {
+    .cmp,
+    .cmp thead,
+    .cmp tbody {
+      display: block;
+    }
+    .cmp tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--s-4);
+      padding-block: 0.9rem;
+    }
+    .cmp thead tr {
+      padding-top: 0;
+    }
+    .cmp th,
+    .cmp td {
+      padding: 0;
+    }
+    .cmp-corner,
+    .cmp tbody th {
+      grid-column: 1 / -1;
+      width: auto;
+      padding-bottom: 0.35rem;
     }
     .cmp tbody th {
-      width: 9rem;
-      min-width: 9rem;
+      font-size: var(--fs-md);
+    }
+    .cmp td {
+      padding-inline-start: 1.2rem;
+      font-size: var(--fs-sm);
+    }
+    .cmp-sub {
+      font-size: var(--fs-xs);
     }
   }
 </style>
