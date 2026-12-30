@@ -118,7 +118,7 @@ export const nav = {
     { href: '/waitlist-form/', label: 'Lists' },
     { href: '/pricing/', label: 'Pricing' },
     { href: '/changelog/', label: 'Changelog' },
-    { href: '/#compare', label: 'Compare' },
+    { href: '/formspree-alternative/', label: 'Compare' },
     { href: site.repo, label: 'GitHub', external: true },
   ],
   app: [
