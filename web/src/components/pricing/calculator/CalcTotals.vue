@@ -12,7 +12,7 @@ const digestAt = computed(() => digestLabel(props.limits.digestHourUtc));
 <template>
   <div>
     <p class="field-label">Estimate, typical day</p>
-    <dl class="lines">
+    <dl class="lines" data-play>
       <div class="line">
         <dt>Submissions a day, all forms</dt>
         <dd>{{ n(result.total) }}</dd>
@@ -96,5 +96,17 @@ const digestAt = computed(() => digestLabel(props.limits.digestHourUtc));
   font-weight: 700;
   line-height: 1;
   letter-spacing: var(--track-title);
+}
+/* The meters fill to their level. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-playing] .meter::before {
+    transform-origin: 0 0;
+    animation: meter-fill var(--dur-4) var(--ease-out) 0.1s backwards;
+  }
+  @keyframes meter-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
 }
 </style>
