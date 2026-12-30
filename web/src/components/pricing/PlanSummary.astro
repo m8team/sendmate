@@ -1,0 +1,152 @@
+---
+/**
+ * The one plan on a single strip: what it costs, a way in, and the four numbers people ask about first.
+ */
+import { limits, fmt, endpointHref } from '../../config/site';
+
+const facts = [
+  { what: 'Forms', much: fmt.n(limits.forms) },
+  { what: 'Discord, Slack, webhooks', much: fmt.n(limits.channelDeliveries) },
+  { what: 'Instant emails, our sender', much: `${fmt.n(limits.emailsPerDay)} a day` },
+  { what: 'Emails, your Resend key', much: 'Unlimited' },
+];
+---
+
+<div class="plan" role="group" aria-label="The sendm8 plan">
+  <div class="plan-bar">
+    <p class="plan-price">0.00</p>
+    <p class="plan-name">
+      Everything, for everyone
+      <span class="plan-note">In £, $ or €. No card needed.</span>
+    </p>
+    <!-- Signed out, the endpoint needs no account, so it goes to the home page's line; signed in, to a new form (base.css, .auth-in / .auth-out). -->
+    <a class="btn btn-signal auth-out" href={endpointHref}>Get your endpoint</a>
+    <a class="btn btn-signal auth-in" href="/app/onboarding">Get your endpoint</a>
+  </div>
+  <dl class="plan-facts">
+    {
+      facts.map((f) => (
+        <div>
+          <dt>{f.what}</dt>
+          <dd>{f.much}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</div>
+
+<style>
+  .plan-bar {
+    --focus-ring: var(--on-bar);
+    display: flex;
+    align-items: center;
+    gap: var(--s-4) var(--s-6);
+    padding: 1.25rem 1.375rem;
+    border-radius: var(--r-3) var(--r-3) 0 0;
+    background: var(--bar);
+    color: var(--on-bar);
+  }
+  .plan-price {
+    font-size: clamp(3rem, 2rem + 3.4vw, 5.25rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: var(--track-display);
+  }
+  .plan-name {
+    margin-inline-end: auto;
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
+  }
+  .plan-note {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--bar-muted);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .plan-bar .btn {
+    flex: none;
+  }
+  .plan-facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: 0 0 var(--r-3) var(--r-3);
+  }
+  .plan-facts > div {
+    padding: 1.125rem 1.375rem;
+  }
+  .plan-facts > div + div {
+    border-inline-start: 1px solid var(--line);
+  }
+  .plan-facts dt {
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
+  }
+  .plan-facts dd {
+    margin-top: 0.15rem;
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
+  }
+  @media (max-width: 1000px) {
+    .plan-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .plan-facts > div + div:nth-child(3) {
+      border-inline-start: 0;
+    }
+    .plan-facts > div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+  }
+  @media (max-width: 767px) {
+    .plan-bar {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 1.125rem 0.75rem 0.75rem;
+    }
+    .plan-price,
+    .plan-name {
+      padding-inline: 0.25rem;
+    }
+    .plan-name {
+      margin-inline-end: 0;
+    }
+    .plan-bar .btn {
+      min-height: 3rem;
+      border-radius: var(--r-1);
+    }
+    .plan-facts > div {
+      padding: 0.875rem 1rem;
+    }
+  }
+  @media (max-width: 479px) {
+    .plan-facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .plan-facts > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0 var(--s-4);
+      padding-block: 0.625rem;
+    }
+    .plan-facts > div + div {
+      border-inline-start: 0;
+      border-top: 1px solid var(--line);
+    }
+    .plan-facts dd {
+      margin-top: 0;
+      font-size: var(--fs-md);
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+  }
+</style>

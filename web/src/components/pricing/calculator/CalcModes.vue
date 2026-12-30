@@ -9,64 +9,52 @@ const options = computed(() => modeOptions(props.cap));
 </script>
 
 <template>
-  <fieldset class="ctl modes">
+  <fieldset class="modes">
     <legend class="field-label">Email notifications go through</legend>
-    <label v-for="m in options" :key="m.value" class="mode" :class="{ 'is-on': mode === m.value }">
+    <label v-for="m in options" :key="m.value" class="mode">
       <input v-model="mode" class="check" type="radio" name="calc-mode" :value="m.value" />
       <span class="mode-text">
         <span class="mode-label">{{ m.label }}</span>
-        <span class="mode-hint mono">{{ m.hint }}</span>
+        <span class="mode-hint">{{ m.hint }}</span>
       </span>
     </label>
   </fieldset>
 </template>
 
 <style scoped>
-.ctl {
-  display: grid;
-  gap: var(--s-2);
-}
 .modes {
-  border: 0;
-  padding: 0;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
 }
 .modes legend {
+  padding: 0;
   margin-bottom: var(--s-2);
 }
 .mode {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding: 0.7rem 0.8rem;
-  border: 1px solid var(--line);
+  min-height: 3rem;
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--line);
   cursor: pointer;
 }
-.mode + .mode {
-  margin-top: -1px;
-}
-.mode:hover {
-  border-color: var(--line-strong);
-  position: relative;
-}
-.mode.is-on {
-  border-color: var(--line-strong);
-  box-shadow: inset 4px 0 0 var(--signal);
-  position: relative;
+.mode:hover .check {
+  border-color: var(--fg);
 }
 .mode-text {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.15rem var(--s-3);
-  flex: 1;
+  gap: 0 var(--s-3);
 }
 .mode-label {
-  font-weight: 600;
-  font-size: var(--fs-sm);
+  font-weight: 500;
 }
 .mode-hint {
-  font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
 

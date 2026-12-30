@@ -31,7 +31,7 @@ function setForms(v: number) {
       :aria-valuetext="`${perForm} submissions a day per form`"
       :style="{ '--fill': `${(stepIndex / (STEPS.length - 1)) * 100}%` }"
     />
-    <div class="range-scale mono" aria-hidden="true">
+    <div class="range-scale" aria-hidden="true">
       <span>0</span><span>10</span><span>50</span><span>{{ STEPS[STEPS.length - 1] }}</span>
     </div>
     <p class="field-hint">On a normal day. A contact form on a personal site usually gets a handful.</p>
@@ -47,7 +47,7 @@ function setForms(v: number) {
       </button>
       <input
         id="calc-forms"
-        class="input mono stepper-input"
+        class="input stepper-input"
         type="number"
         inputmode="numeric"
         min="1"
@@ -74,12 +74,10 @@ function setForms(v: number) {
   gap: var(--s-3);
 }
 .ctl-value {
-  font-family: var(--font-display);
-  font-stretch: var(--stretch-condensed);
-  font-weight: 900;
-  font-size: 3rem;
-  line-height: 0.8;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: var(--track-title);
 }
 
 .range {
@@ -93,52 +91,47 @@ function setForms(v: number) {
   cursor: pointer;
 }
 .range::-webkit-slider-runnable-track {
-  height: 14px;
-  border: 1.5px solid var(--line-strong);
-  background:
-    linear-gradient(90deg, var(--fg) 0 var(--fill), transparent var(--fill)),
-    repeating-linear-gradient(90deg, transparent 0 9px, var(--line) 9px 10px);
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--fg) 0 var(--fill), var(--line-strong) var(--fill));
 }
 .range::-moz-range-track {
-  height: 11px;
-  border: 1.5px solid var(--line-strong);
-  background: repeating-linear-gradient(90deg, transparent 0 9px, var(--line) 9px 10px);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-strong);
 }
 .range::-moz-range-progress {
-  height: 11px;
+  height: 6px;
+  border-radius: 3px;
   background: var(--fg);
 }
 .range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 1.1rem;
-  height: 2rem;
-  margin-top: calc((14px - 3px - 2rem) / 2);
-  border: 2px solid var(--line-strong);
-  border-radius: var(--r-1);
-  background: var(--signal);
-  box-shadow: 2px 2px 0 var(--line-strong);
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: calc((6px - 1.5rem) / 2);
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--fg);
 }
 .range::-moz-range-thumb {
-  width: 1.1rem;
-  height: 2rem;
-  border: 2px solid var(--line-strong);
-  border-radius: var(--r-1);
-  background: var(--signal);
-  box-shadow: 2px 2px 0 var(--line-strong);
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--fg);
 }
 .range:focus-visible {
   outline: none;
-  box-shadow: none;
 }
 .range:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--focus-halo);
+  outline-offset: 0;
 }
 .range:focus-visible::-moz-range-thumb {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--focus-halo);
+  outline-offset: 0;
 }
 .range-scale {
   display: flex;
@@ -153,8 +146,6 @@ function setForms(v: number) {
   gap: var(--s-2);
 }
 .stepper .icon-btn {
-  width: 2.9rem;
-  height: 2.9rem;
   border-color: var(--line-strong);
 }
 .stepper .icon-btn:disabled {
@@ -164,7 +155,7 @@ function setForms(v: number) {
 .stepper-input {
   width: 5.5rem;
   text-align: center;
-  font-size: var(--fs-lg);
+  font-weight: 600;
   -moz-appearance: textfield;
 }
 .stepper-input::-webkit-outer-spin-button,

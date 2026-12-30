@@ -2,61 +2,52 @@
 /**
  * The sign-off at the bottom of the pricing page: get an endpoint, read the docs, or self-host.
  */
-import Icon from '../ui/Icon.astro';
 import { site, endpointHref } from '../../config/site';
 ---
 
 <!-- Closing -->
 <section class="closing" aria-labelledby="closing-title">
-  <div class="wrap closing-inner">
-    <h2 id="closing-title" class="display closing-h">Postage paid. <br /><span class="muted">Go and send something.</span></h2>
+  <div class="wrap">
+    <h2 id="closing-title" class="closing-h">Postage paid. <br />Go and send something.</h2>
     <div class="closing-actions">
       <!-- Signed out, the endpoint needs no account, so it goes to the home page's line; signed in, to a new form (base.css, .auth-in / .auth-out). -->
-      <a class="btn btn-signal btn-lg auth-out" href={endpointHref}>Get your endpoint <Icon name="arrow-right" /></a>
-      <a class="btn btn-signal btn-lg auth-in" href="/app/onboarding">Get your endpoint <Icon name="arrow-right" /></a>
+      <a class="btn btn-signal btn-lg auth-out" href={endpointHref}>Get your endpoint</a>
+      <a class="btn btn-signal btn-lg auth-in" href="/app/onboarding">Get your endpoint</a>
       <a class="btn btn-outline btn-lg" href="/docs/">Read the quickstart</a>
-      <a class="closing-link" href={site.deployUrl} rel="noopener" target="_blank">
-        Or self-host it on your own Cloudflare account <Icon name="arrow-up-right" size={14} strokeWidth={2} />
-      </a>
+      <a class="closing-link" href={site.deployUrl} rel="noopener" target="_blank">Or self-host it on your own Cloudflare account</a>
     </div>
   </div>
 </section>
 
 <style>
   .closing {
-    padding-block: var(--section);
-    border-top: 1px solid var(--line);
-  }
-  .closing-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-    gap: var(--s-6);
-    align-items: end;
+    padding-block: calc(var(--section) + var(--s-6)) var(--section);
   }
   .closing-h {
-    font-size: clamp(3rem, 7.5vw, 7rem);
+    margin-inline-start: -0.05em;
+    font-size: var(--fs-mega);
+    font-weight: 700;
+    line-height: var(--lh-tight);
+    letter-spacing: var(--track-display);
   }
   .closing-actions {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: var(--s-3);
-    justify-items: start;
+    margin-top: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
   }
   .closing-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    margin-top: var(--s-2);
-    font-size: var(--fs-sm);
-    color: var(--fg-muted);
+    margin-inline-start: var(--s-3);
   }
 
   @media (max-width: 1000px) {
-    .closing-inner {
-      grid-template-columns: 1fr;
+    .closing-link {
+      flex-basis: 100%;
+      margin: var(--s-2) 0 0;
     }
   }
   @media (max-width: 520px) {
-    .closing-actions,
     .closing-actions .btn {
       width: 100%;
     }

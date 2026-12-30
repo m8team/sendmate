@@ -1,6 +1,6 @@
 ---
 /**
- * Counter enquiries: native <details>/<summary>, so it works without JS and with a keyboard.
+ * The questions people ask: native <details>/<summary>, so it works without JS and with a keyboard.
  */
 import Icon from '../ui/Icon.astro';
 import { limits, fmt, site } from '../../config/site';
@@ -89,52 +89,41 @@ const faqs: Faq[] = [
 ];
 ---
 
-<section class="section faq" id="faq" aria-labelledby="faq-title">
-  <div class="wrap">
-    <p class="bay label label-lg"><span class="bay-no">05</span> Enquiries</p>
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="wrap faq-grid">
+    <div class="faq-side">
+      <h2 id="faq-title" class="h2">Fair questions.</h2>
+      <p class="faq-lede">
+        The things people ask about anything that says “free”. If yours isn’t here, email <a href={`mailto:${site.helloEmail}`}>{site.helloEmail}</a> and
+        a person will answer.
+      </p>
+    </div>
 
-    <div class="faq-grid">
-      <div class="faq-side">
-        <h2 id="faq-title" class="h1">Fair questions.</h2>
-        <p class="faq-lede">
-          The things people ask about anything that says “free”. If yours isn’t here, email <a href={`mailto:${site.helloEmail}`}>{site.helloEmail}</a> and
-          a person will answer.
-        </p>
-        <p class="faq-window label muted" aria-hidden="true">Window 3 · Enquiries · Please take a ticket</p>
-      </div>
-
-      <div class="faq-list">
-        {
-          faqs.map((f, i) => (
-            <details class="slip" open={i === 0}>
-              <summary>
-                <span class="slip-no mono">Q{String(i + 1).padStart(2, '0')}</span>
-                <span class="slip-q">{f.q}</span>
-                <span class="slip-toggle" aria-hidden="true">
-                  <Icon name="plus" size={20} strokeWidth={2} />
-                </span>
-              </summary>
-              <div class="slip-a">
-                {f.a.map((p) => (
-                  <p>{p}</p>
-                ))}
-                {f.link && (
-                  <p>
-                    <a
-                      class="link-signal slip-link"
-                      href={f.link.href}
-                      {...('external' in f.link && f.link.external ? { rel: 'noopener', target: '_blank' } : {})}
-                    >
-                      {f.link.label}
-                      <Icon name={'external' in f.link && f.link.external ? 'arrow-up-right' : 'arrow-right'} size={15} strokeWidth={2} />
-                    </a>
-                  </p>
-                )}
-              </div>
-            </details>
-          ))
-        }
-      </div>
+    <div class="faq-list">
+      {
+        faqs.map((f, i) => (
+          <details class="qa" open={i === 0}>
+            <summary>
+              <span class="qa-q">{f.q}</span>
+              <span class="qa-toggle" aria-hidden="true">
+                <Icon name="plus" size={20} strokeWidth={2} />
+              </span>
+            </summary>
+            <div class="qa-a">
+              {f.a.map((p) => (
+                <p>{p}</p>
+              ))}
+              {f.link && (
+                <p>
+                  <a href={f.link.href} {...(f.link.external ? { rel: 'noopener', target: '_blank' } : {})}>
+                    {f.link.label}
+                  </a>
+                </p>
+              )}
+            </div>
+          </details>
+        ))
+      }
     </div>
   </div>
 </section>
@@ -142,120 +131,76 @@ const faqs: Faq[] = [
 <style>
   .faq-grid {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-    gap: clamp(2rem, 6vw, 6rem);
-    margin-top: var(--s-7);
+    grid-template-columns: minmax(0, 2.62fr) minmax(0, 4fr);
+    gap: var(--s-6);
     align-items: start;
   }
   .faq-side {
     position: sticky;
-    top: 6rem;
+    top: 7rem;
   }
   .faq-lede {
-    margin-top: var(--s-5);
+    margin-top: var(--s-4);
     max-width: 36ch;
     color: var(--fg-muted);
   }
   .faq-lede a {
     color: var(--fg);
-    font-weight: 600;
-  }
-  .faq-window {
-    margin-top: var(--s-6);
-    display: inline-block;
-    padding: 0.4rem 0.6rem;
-    border: 1px dashed var(--line);
   }
   .faq-list {
-    border-top: var(--bw-heavy) solid var(--line-strong);
+    border-top: 2px solid var(--fg);
   }
-  .slip {
-    border-bottom: 1px solid var(--line-strong);
+  .qa {
+    border-bottom: 1px solid var(--line);
   }
-  .slip summary {
+  .qa summary {
     display: grid;
-    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--s-3);
-    padding-block: 1.15rem;
+    gap: var(--s-4);
+    padding-block: 1.125rem;
     cursor: pointer;
     list-style: none;
   }
-  .slip summary::-webkit-details-marker {
+  .qa summary::-webkit-details-marker {
     display: none;
   }
-  .slip summary:hover .slip-q {
+  .qa summary:hover .qa-q {
     text-decoration: underline;
     text-decoration-thickness: 2px;
-    text-underline-offset: 0.15em;
+    text-underline-offset: 0.2em;
   }
-  .slip summary:focus-visible {
-    outline-offset: 4px;
+  .qa-q {
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
   }
-  .slip-no {
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    color: var(--signal-text);
+  .qa-toggle {
+    transition: transform var(--dur-2) var(--ease-out);
   }
-  .slip-q {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: clamp(1.2rem, 2vw, 1.55rem);
-    line-height: 1.12;
-  }
-  .slip-toggle {
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border: 1.5px solid var(--line-strong);
-    border-radius: 50%;
-    transition:
-      transform var(--dur-2) var(--ease-thunk),
-      background-color var(--dur-1);
-  }
-  .slip[open] .slip-toggle {
+  .qa[open] .qa-toggle {
     transform: rotate(45deg);
-    background: var(--fg);
-    color: var(--bg);
   }
-  .slip-a {
-    padding: 0 3rem 1.5rem 3.25rem;
-    padding-left: calc(3.25rem + var(--s-3));
+  .qa-a {
     display: grid;
     gap: var(--s-3);
-    max-width: calc(64ch + 6rem);
-  }
-  .slip-a p {
+    max-width: 68ch;
+    padding-bottom: 1.5rem;
     color: var(--fg-muted);
   }
-  .slip-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
+  .qa-a a {
+    color: var(--fg);
   }
-  @media (max-width: 900px) {
+  @media (max-width: 1000px) {
     .faq-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .faq-side {
       position: static;
     }
-    .faq-window {
-      display: none;
-    }
-  }
-  @media (max-width: 520px) {
-    .slip summary {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .slip-no {
-      grid-column: 1 / -1;
-      margin-bottom: -0.5rem;
-    }
-    .slip-a {
-      padding: 0 0 1.25rem;
+    .faq-lede {
+      max-width: 60ch;
     }
   }
 </style>

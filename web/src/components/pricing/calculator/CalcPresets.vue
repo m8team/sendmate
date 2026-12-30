@@ -9,8 +9,8 @@ const activePreset = computed(() => presetIndex(props.perForm, props.forms));
 </script>
 
 <template>
-  <div class="presets">
-    <p class="label muted" id="calc-presets">Try an example</p>
+  <div>
+    <p class="field-label" id="calc-presets">Try an example</p>
     <div class="preset-row" role="group" aria-labelledby="calc-presets">
       <button
         v-for="(p, i) in PRESETS"
@@ -34,20 +34,23 @@ const activePreset = computed(() => presetIndex(props.perForm, props.forms));
   margin-top: var(--s-2);
 }
 .preset {
-  padding: 0.45rem 0.7rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   background: transparent;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  font-weight: 500;
   color: var(--fg);
-  min-height: 2.25rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
 }
-.preset:hover {
-  background: var(--bg-sunk);
+@media (hover: hover) {
+  .preset:hover {
+    border-color: var(--fg);
+    background: var(--pale);
+  }
 }
 .preset[aria-pressed='true'] {
+  border-color: var(--fg);
   background: var(--fg);
   color: var(--bg);
 }
