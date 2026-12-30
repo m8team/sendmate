@@ -1,9 +1,8 @@
 ---
 /**
  * The two things sendm8 does, side by side, at the top of the docs: forms (/f/) and sign-up lists (/l/).
- * Each card opens its group's first section.
+ * Each one opens its group's first section.
  */
-import Icon from '../ui/Icon.astro';
 import { docsGroups, docsSections } from './sections/docsSections';
 
 interface Props {
@@ -24,7 +23,7 @@ const cards = docsGroups.map((g) => {
 ---
 
 <section class="choose" aria-labelledby="choose-title">
-  <h2 id="choose-title" class="label choose-h">sendm8 does two things</h2>
+  <h2 id="choose-title" class="h3 choose-h">sendm8 does two things</h2>
   <div class="choose-grid">
     {
       cards.map((c) => (
@@ -32,12 +31,10 @@ const cards = docsGroups.map((g) => {
           <span class="label choose-kind">
             {c.title} <span class="mono choose-path">{c.path}</span>
           </span>
-          <span class="choose-title">{c.heading}</span>
+          <span class="h3 choose-title">{c.heading}</span>
           <span class="choose-desc">{c.summary}</span>
           <span class="choose-desc">{c.uses}</span>
-          <span class="choose-link">
-            {c.link} <Icon name="arrow-right" size={16} />
-          </span>
+          <span class="choose-link">{c.link}</span>
         </a>
       ))
     }
@@ -46,67 +43,50 @@ const cards = docsGroups.map((g) => {
 
 <style>
   .choose {
-    padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+    padding-block: var(--s-7) var(--s-6);
   }
   .choose-h {
-    color: var(--fg-muted);
-    margin-bottom: var(--s-3);
+    margin-bottom: var(--s-5);
   }
   .choose-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-3);
+    gap: var(--s-6) clamp(2rem, 5vw, 5.5rem);
   }
   .choose-card {
     display: grid;
     align-content: start;
     gap: var(--s-2);
     min-width: 0;
-    padding: var(--s-5);
-    border: 2px solid var(--line-strong);
+    padding-top: var(--s-4);
+    border-top: 2px solid var(--fg);
     text-decoration: none;
-    transition:
-      transform var(--dur-1) var(--ease-out),
-      box-shadow var(--dur-1) var(--ease-out);
   }
-  .choose-card:hover {
-    transform: translate(-3px, -3px);
-    box-shadow: var(--shadow-label);
-  }
-  .choose-kind {
-    color: var(--signal-text);
-  }
-  .choose-path {
-    margin-left: 0.35rem;
-    color: var(--fg-subtle);
-    text-transform: none;
-    letter-spacing: 0;
-  }
-  .choose-title {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.35rem;
-    line-height: 1.1;
-  }
+  .choose-kind,
   .choose-desc {
-    font-size: var(--fs-sm);
     color: var(--fg-muted);
   }
-  .choose-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: var(--s-2);
-    font-weight: 600;
-    color: var(--signal-text);
+  .choose-path {
+    margin-inline-start: 0.35rem;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .choose-card:hover {
-      transform: none;
-    }
+  .choose-desc {
+    max-width: 34em;
+  }
+  .choose-link {
+    justify-self: start;
+    margin-top: var(--s-2);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  .choose-card:hover .choose-link {
+    text-decoration-thickness: 2px;
   }
   @media (max-width: 720px) {
+    .choose {
+      padding-top: var(--s-6);
+    }
     .choose-grid {
       grid-template-columns: minmax(0, 1fr);
     }

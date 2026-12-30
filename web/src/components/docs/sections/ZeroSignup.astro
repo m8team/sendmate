@@ -1,6 +1,6 @@
 ---
 /**
- * Bay 02, no signup: put your email in the URL and confirm it once.
+ * No signup: put your email in the URL and confirm it once.
  */
 import CodeBlock from '../../ui/CodeBlock.astro';
 import Callout from '../Callout.astro';
@@ -27,28 +27,28 @@ const zeroSignupCode = `
 
   <ol class="journey" role="list">
     <li>
-      <span class="j-no mono">1</span>
+      <span class="j-no">1</span>
       <div>
         <h3 class="h4">Someone submits the form</h3>
         <p>It might be you testing it. We store the submission safely, and the visitor sees the thank-you page as normal.</p>
       </div>
     </li>
     <li>
-      <span class="j-no mono">2</span>
+      <span class="j-no">2</span>
       <div>
         <h3 class="h4">We send one confirmation email</h3>
         <p>It goes to the address in the URL and asks whether you want submissions from this form. It comes from <code>notify@sendm8.com</code>.</p>
       </div>
     </li>
     <li>
-      <span class="j-no mono">3</span>
+      <span class="j-no">3</span>
       <div>
         <h3 class="h4">You click Confirm</h3>
         <p>The form goes live, and anything that arrived while we were waiting is delivered to you straight away.</p>
       </div>
     </li>
     <li>
-      <span class="j-no mono j-done">✓</span>
+      <span class="j-no">✓</span>
       <div>
         <h3 class="h4">Every submission after that just arrives</h3>
         <p>No more confirmation emails for that address.</p>
@@ -82,7 +82,7 @@ const zeroSignupCode = `
     </p>
     <p>
       We also count every way of writing your address as one inbox: <code>you+shop@example.com</code> and <code>you+blog@example.com</code> are both
-      you, and so are <code>y.o.u@gmail.com</code> and <code>you@googlemail.com</code>. One inbox gets at most {limits.confirmationsPerInboxPerDay}
+      you, and so are <code>y.o.u@gmail.com</code> and <code>you@googlemail.com</code>. One inbox gets at most {limits.confirmationsPerInboxPerDay}{' '}
       confirmation emails a day, and can have {limits.unconfirmedFormsPerInbox} new forms waiting for confirmation at once. Confirm those (or sign in)
       before you set up another; forms you’ve confirmed, and ones left unconfirmed for over 30 days, don’t count. Click <strong>No, this wasn’t me</strong> on any of them and we stop for all of them.
     </p>
@@ -91,7 +91,7 @@ const zeroSignupCode = `
   <div class="prose">
     <p>
       Zero-signup forms send email only. When you want Discord, Slack, webhooks or the dashboard inbox, <a href="/app/sign-in">sign in</a> with the same
-      email address, with GitHub, Google or a one-time code we email to it, and your existing forms move into your account automatically. That includes forms sent to a
+      email address, with GitHub, Google or a one-time code we email to it, and your existing forms move into your account automatically. That includes forms sent to a{' '}
       <code>+tag</code> of it, like <code>you+portfolio@example.com</code>, and for Gmail any spelling of it (dots, googlemail.com), and anything
       still waiting for confirmation is delivered then.
     </p>
@@ -111,46 +111,15 @@ const zeroSignupCode = `
     max-width: 100%;
   }
 
-  /* Zero-signup journey: a tracking timeline */
-  .journey {
-    position: relative;
-    max-width: 70ch;
-    padding: var(--s-2) 0 0;
-  }
-  .journey::before {
-    content: '';
-    position: absolute;
-    left: calc(1.1rem - 1px);
-    top: 1.5rem;
-    bottom: 1.5rem;
-    border-left: 2px dashed var(--line-strong);
-  }
-  .journey li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 2.2rem 1fr;
-    gap: var(--s-4);
-    padding-block: var(--s-3);
-  }
   .journey p {
     margin-top: 0.2rem;
     color: var(--fg-muted);
     font-size: var(--fs-sm);
   }
   .j-no {
-    display: grid;
-    place-items: center;
-    width: 2.2rem;
-    height: 2.2rem;
-    border: 2px solid var(--line-strong);
-    border-radius: 50%;
-    background: var(--bg);
+    position: absolute;
+    inset-inline-start: 0;
     font-weight: 600;
-    font-size: var(--fs-sm);
-  }
-  .j-done {
-    background: var(--ok);
-    border-color: var(--ok);
-    color: var(--bg);
+    line-height: 1.6;
   }
 </style>

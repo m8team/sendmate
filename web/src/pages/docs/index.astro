@@ -86,26 +86,24 @@ const breadcrumbLd = {
     padding-bottom: var(--section);
   }
 
-  /* ---------- Grid ---------- */
   .docs-grid {
     display: grid;
     grid-template-columns: 15rem minmax(0, 1fr);
     gap: clamp(2rem, 5vw, 5.5rem);
     align-items: start;
+    border-top: 1px solid var(--line);
   }
   .docs-body {
     min-width: 0;
-    padding-top: var(--s-7);
-    max-width: 56rem;
+    padding-top: var(--s-6);
+    max-width: 50rem;
   }
 
   @media (max-width: 1000px) {
     .docs-grid {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
-    }
-    .docs-body {
-      padding-top: var(--s-6);
+      border-top: 0;
     }
   }
 </style>

@@ -1,6 +1,6 @@
 ---
 /**
- * Docs navigation: a sticky sorting rack of section links on desktop,
+ * Docs navigation: a sticky list of section links on desktop,
  * and a sticky "Jump to" disclosure on small screens. A tiny scroll-spy marks the current section.
  */
 import Icon from '../ui/Icon.astro';
@@ -20,7 +20,7 @@ interface Props {
    */
   groups?: readonly { id: string; title: string; path?: string }[];
   editUrl: string;
-  /** Small label above the rack, e.g. "Docs". */
+  /** Small label above the list, e.g. "Docs". */
   heading?: string;
   /**
    * The section shown on THIS page, when each section is its own route (/docs/[id]).
@@ -30,13 +30,10 @@ interface Props {
   currentId?: string;
 }
 const { sections, groups, editUrl, heading = 'Docs', currentId } = Astro.props;
-const num = (i: number) => String(i + 1).padStart(2, '0');
 const hrefFor = (id: string) => (currentId ? `/docs/${id}/` : `#${id}`);
 const initial = Math.max(0, currentId ? sections.findIndex((s) => s.id === currentId) : 0);
-/** The lists to render: one per group, or one unlabelled list. Numbers run on across groups. */
-const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.filter((s) => s.group === g.id) })) : [{ group: undefined, items: sections }]).map(
-  (b) => ({ ...b, items: b.items.map((s) => ({ ...s, no: num(sections.indexOf(s)) })) }),
-);
+/** The lists to render: one per group, or one unlabelled list. */
+const blocks = groups?.length ? groups.map((g) => ({ group: g, items: sections.filter((s) => s.group === g.id) })) : [{ group: undefined, items: sections }];
 ---
 
 <aside class="dn" data-docs-nav>
@@ -44,11 +41,8 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
   <details class="dn-jump" data-docs-jump>
     <summary>
       <span class="label dn-jump-label">Jump to</span>
-      <span class="dn-jump-current">
-        <span class="mono dn-jump-no" data-docs-current-no>{num(initial)}</span>
-        <span data-docs-current>{sections[initial].title}</span>
-      </span>
-      <span class="dn-chev" aria-hidden="true"><Icon name="arrow-down" size={16} strokeWidth={2} /></span>
+      <span class="dn-jump-current" data-docs-current>{sections[initial].title}</span>
+      <span class="dn-chev" aria-hidden="true"><Icon name="arrow-down" size={16} /></span>
     </summary>
     <nav aria-label="Docs sections">
       <div class="dn-jump-list">
@@ -65,7 +59,6 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
                 {b.items.map((s) => (
                   <li>
                     <a href={hrefFor(s.id)} data-docs-link={s.id} data-title={s.title} aria-current={s.id === currentId ? 'location' : undefined}>
-                      <span class="mono">{s.no}</span>
                       {s.title}
                     </a>
                   </li>
@@ -94,8 +87,7 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
             {b.items.map((s) => (
               <li>
                 <a href={hrefFor(s.id)} data-docs-link={s.id} data-title={s.title} aria-current={s.id === currentId ? 'location' : undefined}>
-                  <span class="mono dn-no">{s.no}</span>
-                  <span>{s.title}</span>
+                  {s.title}
                 </a>
               </li>
             ))}
@@ -116,89 +108,69 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
 
 <style>
   .dn {
+    --dn-top: 4.25rem; /* the site header's height */
     position: sticky;
-    top: 4.25rem;
+    top: var(--dn-top);
     align-self: start;
     z-index: 5;
-  }
-
-  /* ---------- Desktop rack ---------- */
-  .dn-rack {
-    padding-top: var(--s-6);
-    max-height: calc(100dvh - 4.25rem);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    padding-bottom: var(--s-6);
-  }
-  .dn-head {
-    color: var(--fg-muted);
-    padding-bottom: var(--s-3);
-    border-bottom: var(--bw-strong) solid var(--line-strong);
   }
   .dn-group {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--s-2);
-    margin-top: var(--s-5);
-    padding-bottom: var(--s-2);
-    border-bottom: var(--bw-strong) solid var(--line-strong);
-    color: var(--signal-text);
-  }
-  .dn-head + .dn-group {
-    margin-top: var(--s-3);
+    font-weight: 600;
   }
   .dn-group-path {
-    color: var(--fg-subtle);
-    font-size: var(--fs-2xs);
-    letter-spacing: 0;
-    text-transform: none;
+    color: var(--fg-muted);
   }
-  .dn-list li {
-    border-bottom: 1px solid var(--line);
+
+  /* ---------- Desktop ---------- */
+  .dn-rack {
+    max-height: calc(100dvh - var(--dn-top));
+    /* Room for the current item's fill, which reaches past the text on both sides */
+    margin-inline: -0.75rem;
+    padding: var(--s-6) 0.75rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .dn-head {
+    color: var(--fg-muted);
+  }
+  .dn-rack .dn-group {
+    margin-top: var(--s-5);
+  }
+  .dn-list {
+    margin-top: var(--s-2);
   }
   .dn-list a {
-    position: relative;
-    display: grid;
-    grid-template-columns: 2rem 1fr;
-    align-items: baseline;
-    padding: 0.55rem 0.5rem 0.55rem 0;
+    display: block;
+    margin-inline: -0.75rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--r-2);
     font-size: var(--fs-sm);
-    line-height: 1.3;
+    line-height: 1.4;
     color: var(--fg-muted);
     text-decoration: none;
-    transition:
-      color var(--dur-1),
-      padding var(--dur-2) var(--ease-out);
-  }
-  .dn-no {
-    font-size: var(--fs-2xs);
-    color: var(--fg-subtle);
   }
   .dn-list a:hover {
     color: var(--fg);
   }
   .dn-list a[aria-current='location'] {
+    background: var(--pale);
     color: var(--fg);
     font-weight: 600;
-    padding-left: 0.7rem;
   }
-  .dn-list a[aria-current='location']::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.45rem;
-    bottom: 0.45rem;
-    width: 4px;
-    background: var(--signal);
-  }
-  .dn-list a[aria-current='location'] .dn-no {
-    color: var(--signal-text);
+  .dn-list a:focus-visible {
+    outline-offset: -2px;
   }
   .dn-foot {
     display: grid;
+    justify-items: start;
     gap: var(--s-2);
     margin-top: var(--s-5);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line);
     font-size: var(--fs-xs);
   }
   .dn-foot a {
@@ -226,15 +198,15 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
       position: relative;
       display: block;
       background: var(--bg);
-      border-block: var(--bw-strong) solid var(--line-strong);
+      border-block: 1px solid var(--line);
     }
     .dn-jump summary {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
+      align-items: baseline;
       gap: var(--s-3);
-      min-height: 3.1rem;
-      padding: 0.4rem var(--gutter);
+      padding: 0.75rem var(--gutter);
+      font-size: var(--fs-sm);
       cursor: pointer;
       list-style: none;
     }
@@ -243,39 +215,20 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
     }
     .dn-jump summary:focus-visible {
       outline-offset: -4px;
-      box-shadow: none;
     }
     .dn-jump-label {
-      padding: 0.25rem 0.45rem;
-      background: var(--fg);
-      color: var(--bg);
+      font-size: inherit;
+      color: var(--fg-muted);
     }
     .dn-jump-current {
-      display: flex;
-      gap: 0.5rem;
-      align-items: baseline;
       min-width: 0;
-      font-weight: 600;
-      font-size: var(--fs-sm);
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .dn-jump-current > span:last-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .dn-jump-no {
-      font-size: var(--fs-2xs);
-      color: var(--signal-text);
+      font-weight: 600;
     }
     .dn-chev {
-      display: grid;
-      place-items: center;
-      width: 2rem;
-      height: 2rem;
-      border: 1.5px solid var(--line-strong);
-      border-radius: 50%;
+      align-self: center;
       transition: transform var(--dur-2) var(--ease-out);
     }
     .dn-jump[open] .dn-chev {
@@ -283,49 +236,41 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
     }
     .dn-jump > nav {
       position: absolute;
-      left: 0;
-      right: 0;
+      inset-inline: 0;
       top: 100%;
       background: var(--bg);
-      border-bottom: var(--bw-strong) solid var(--line-strong);
+      border-block: 1px solid var(--line);
     }
     .dn-jump-list {
       max-height: min(60dvh, 30rem);
       overflow-y: auto;
-      padding: 0 var(--gutter) var(--s-3);
-      border-top: 1px dashed var(--line);
-      box-shadow: var(--shadow-paper);
+      padding: var(--s-4) var(--gutter);
     }
-    .dn-jump-list li + li {
-      border-top: 1px solid var(--line);
+    .dn-jump-list ol + .dn-group {
+      margin-top: var(--s-5);
     }
-    .dn-jump-list .dn-group {
-      margin-top: var(--s-4);
+    .dn-jump-list .dn-group + ol {
+      margin-top: var(--s-1);
     }
     .dn-jump-list a {
-      display: grid;
-      grid-template-columns: 2rem 1fr;
-      align-items: baseline;
-      padding-block: 0.7rem;
-      font-family: var(--font-display);
-      font-stretch: var(--stretch-semi);
-      font-weight: 800;
-      font-size: 1.15rem;
-      line-height: 1.15;
+      display: block;
+      margin-inline: -0.75rem;
+      padding: 0.625rem 0.75rem;
+      border-radius: var(--r-2);
+      line-height: 1.4;
       text-decoration: none;
     }
-    .dn-jump-list a .mono {
-      font-family: var(--font-mono);
-      font-stretch: 100%;
-      font-weight: 500;
-      font-size: var(--fs-2xs);
-      color: var(--fg-subtle);
+    .dn-jump-list a:focus-visible {
+      outline-offset: -2px;
     }
     .dn-jump-list a[aria-current='location'] {
-      color: var(--signal-text);
+      background: var(--pale);
+      font-weight: 600;
     }
-    .dn-jump-list a[aria-current='location'] .mono {
-      color: var(--signal-text);
+  }
+  @media (max-width: 767px) {
+    .dn {
+      --dn-top: 4rem;
     }
   }
 </style>
@@ -338,7 +283,6 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
     const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
     const jump = nav.querySelector<HTMLDetailsElement>('[data-docs-jump]');
     const currentText = nav.querySelector<HTMLElement>('[data-docs-current]');
-    const currentNo = nav.querySelector<HTMLElement>('[data-docs-current-no]');
     // Standalone /docs/[id] page: only one section lives in the DOM, so its nav
     // links point at other pages and the current item is already marked server-side.
     const standalone = sections.length < 2;
@@ -351,10 +295,8 @@ const blocks = (groups?.length ? groups.map((g) => ({ group: g, items: sections.
         if (a.dataset.docsLink === id) a.setAttribute('aria-current', 'location');
         else a.removeAttribute('aria-current');
       });
-      const i = ids.indexOf(id);
       const link = links.find((a) => a.dataset.docsLink === id);
       if (currentText && link) currentText.textContent = link.dataset.title ?? "";
-      if (currentNo && i >= 0) currentNo.textContent = String(i + 1).padStart(2, '0');
     };
 
     // Pick the last section whose top has passed a line 30% down the viewport.

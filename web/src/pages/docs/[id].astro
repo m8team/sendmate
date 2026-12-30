@@ -9,7 +9,6 @@
 import Marketing from '../../layouts/Marketing.astro';
 import DocsNav from '../../components/docs/DocsNav.astro';
 import DocsFooter from '../../components/docs/DocsFooter.astro';
-import Icon from '../../components/ui/Icon.astro';
 import BasicForm from '../../components/docs/sections/BasicForm.astro';
 import ZeroSignup from '../../components/docs/sections/ZeroSignup.astro';
 import SpecialFields from '../../components/docs/sections/SpecialFields.astro';
@@ -100,7 +99,6 @@ const breadcrumbLd = {
           {
             prev ? (
               <a class="pager-link pager-prev" href={`/docs/${prev.id}/`}>
-                <Icon name="arrow-right" size={18} class="pager-arrow" />
                 <span>
                   <span class="label muted">Previous</span>
                   <span class="pager-title">{prev.title}</span>
@@ -117,7 +115,6 @@ const breadcrumbLd = {
                   <span class="label muted">Next</span>
                   <span class="pager-title">{next.title}</span>
                 </span>
-                <Icon name="arrow-right" size={18} class="pager-arrow" />
               </a>
             )
           }
@@ -155,47 +152,33 @@ const breadcrumbLd = {
   .docs-body {
     min-width: 0;
     padding-top: var(--s-6);
-    max-width: 56rem;
+    max-width: 50rem;
   }
 
   .pager {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-3);
     margin-top: clamp(3rem, 6vw, 4.5rem);
   }
   .pager-link {
-    display: flex;
-    align-items: center;
-    gap: var(--s-3);
-    padding: var(--s-4);
-    border: 2px solid var(--line-strong);
-    text-decoration: none;
     min-width: 0;
+    padding: var(--s-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-3);
+    text-decoration: none;
   }
   .pager-link:hover {
-    box-shadow: var(--shadow-label);
-    transform: translate(-2px, -2px);
+    background: var(--pale);
   }
   .pager-title {
     display: block;
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: var(--lh-snug);
   }
   .pager-next {
     grid-column: 2;
-    justify-self: end;
-    text-align: right;
-    flex-direction: row-reverse;
-  }
-  .pager-link :global(.pager-arrow) {
-    flex: none;
-    color: var(--fg-muted);
-  }
-  .pager-prev :global(.pager-arrow) {
-    transform: scaleX(-1);
+    text-align: end;
   }
 
   @media (max-width: 1000px) {
@@ -206,10 +189,17 @@ const breadcrumbLd = {
     .docs-body {
       padding-top: var(--s-5);
     }
+    /* The bar right under it says where you are too, so they sit close together. */
+    .crumb {
+      margin-bottom: var(--s-4);
+    }
   }
   @media (max-width: 640px) {
     .pager {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pager > span:empty {
+      display: none;
     }
     .pager-next {
       grid-column: 1;

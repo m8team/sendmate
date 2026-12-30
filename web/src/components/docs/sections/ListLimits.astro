@@ -80,8 +80,9 @@ import { limits, fmt } from '../../../config/site';
   .wide {
     max-width: 100%;
   }
-  .table th[scope='row'] {
-    text-align: left;
-    vertical-align: top;
+  @media (max-width: 640px) {
+    .table th[scope='row'] {
+      white-space: normal;
+    }
   }
 </style>

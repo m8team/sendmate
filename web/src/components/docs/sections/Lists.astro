@@ -208,11 +208,11 @@ const rows = [
     max-width: 100%;
   }
   .compare th[scope='row'] {
-    text-align: left;
-    vertical-align: top;
-    font-weight: 650;
+    font-weight: 600;
   }
-  .compare td {
-    vertical-align: top;
+  @media (max-width: 640px) {
+    .compare th[scope='row'] {
+      white-space: normal;
+    }
   }
 </style>

@@ -1,6 +1,6 @@
 ---
 /**
- * Bay 10, connect your own Resend key (BYOK).
+ * Connect your own Resend key (BYOK).
  */
 import Callout from '../Callout.astro';
 import DocsSection from './DocsSection.astro';
@@ -10,7 +10,7 @@ const h = limits.digestHourUtc;
 const digestAt = `${h % 12 || 12}${h < 12 ? 'am' : 'pm'} UTC`;
 ---
 
-<DocsSection id="byok" kicker="Unlimited email">
+<DocsSection id="byok" strand="email" kicker="Unlimited email">
   <div class="prose">
     <p>
       Out of the box, notifications go through our shared sender, which sends up to {limits.emailsPerDay} instant emails a day per account (the rest arrive in your daily digest). Add your own{' '}
