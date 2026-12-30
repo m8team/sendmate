@@ -1,10 +1,51 @@
-@import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource-variable/instrument-sans/wdth.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
-@import '@fontsource/ibm-plex-mono/600.css';
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+/* Latin last: every subset has a space in it, and the last one that does is the one that loads. */
+@import '@fontsource/iosevka-charon-mono/cyrillic-400.css';
+@import '@fontsource/iosevka-charon-mono/latin-ext-400.css';
+@import '@fontsource/iosevka-charon-mono/latin-400.css';
 @import './tokens.css';
 @import './components.css';
+
+/* Stand-ins with the real fonts' widths and line heights, so nothing moves when those arrive.
+   Kept off Hebrew, Arabic and CJK, which fall through to the system fonts in the stack. */
+@font-face {
+  font-family: 'Schibsted Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  font-weight: 400 500;
+  size-adjust: 103.5%;
+  ascent-override: 94.7%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-058F, U+1E00-2BFF;
+}
+@font-face {
+  font-family: 'Schibsted Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  font-weight: 501 900;
+  size-adjust: 101%;
+  ascent-override: 97%;
+  descent-override: 25.7%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-058F, U+1E00-2BFF;
+}
+@font-face {
+  font-family: 'Iosevka Fallback';
+  src: local('Menlo'), local('Menlo-Regular'), local('DejaVu Sans Mono'), local('Liberation Mono');
+  size-adjust: 83.1%;
+  ascent-override: 121.6%;
+  descent-override: 31.3%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-058F, U+1E00-2BFF;
+}
+@font-face {
+  font-family: 'Iosevka Fallback Consolas';
+  src: local('Consolas');
+  size-adjust: 90.9%;
+  ascent-override: 111.1%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-058F, U+1E00-2BFF;
+}
 
 /* ==========================================================================
    Reset
@@ -87,29 +128,15 @@ a {
 a:hover {
   text-decoration-thickness: 2px;
 }
+:where(p, dd) a:where(:not([class])):hover {
+  background: var(--line);
+}
 ::selection {
   background: var(--selection);
-  color: var(--ink-900);
+  color: var(--on-selection);
 }
 [hidden] {
   display: none !important;
-}
-
-/* Paper grain. Restrained: sits over everything, never intercepts input. */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  pointer-events: none;
-  opacity: var(--grain-opacity);
-  mix-blend-mode: var(--grain-blend);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-@media print {
-  body::after {
-    display: none;
-  }
 }
 
 /* ==========================================================================
@@ -117,8 +144,7 @@ body::after {
    ========================================================================== */
 :focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--focus-halo);
+  outline-offset: 3px;
 }
 :focus:not(:focus-visible) {
   outline: none;
@@ -130,15 +156,16 @@ body::after {
   top: -100px;
   z-index: 200;
   padding: var(--s-3) var(--s-4);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
+  border-radius: var(--r-2);
+  background: var(--bar);
+  color: var(--on-bar);
   font-weight: 600;
   text-decoration: none;
 }
 .skip-link:focus {
-  top: var(--s-4);
+  top: var(--s-3);
+  outline-color: var(--on-bar);
+  outline-offset: -5px;
 }
 
 .sr-only {
@@ -170,31 +197,33 @@ body::after {
 .section {
   padding-block: var(--section);
 }
+.section.band-ink {
+  padding-block: var(--band);
+}
 
-/* Ink band: an inverse surface that re-points semantic tokens locally. */
+/* Dark band: an inverse surface that re-points semantic tokens locally. */
 .band-ink {
   --bg: var(--inv-bg);
+  --pale: var(--inv-bg-raised);
   --bg-raised: var(--inv-bg-raised);
-  --bg-sunk: #000;
+  --bg-sunk: var(--inv-bg-raised);
+  --bg-deep: var(--grey-700);
   --fg: var(--inv-fg);
   --fg-muted: var(--inv-fg-muted);
-  --fg-subtle: var(--ink-300);
+  --fg-subtle: var(--inv-fg-muted);
   --line: var(--inv-line);
-  --line-strong: var(--paper-100);
-  --signal: var(--red-400);
-  --signal-mark: var(--red-400);
-  --signal-text: var(--red-300);
-  --on-signal: var(--ink-900);
+  --line-strong: var(--grey-450);
+  --signal-text: var(--tomato-300);
+  --signal-wash: color-mix(in srgb, var(--tomato-500) 16%, transparent);
   --ok: var(--green-400);
   --warn: var(--amber-400);
-  --focus-ring: var(--paper-100);
-  --astro-code-token-keyword: var(--red-300);
-  --astro-code-token-constant: #8ccfdc;
-  --astro-code-token-string: #9fd8a4;
-  --astro-code-token-string-expression: #9fd8a4;
-  --astro-code-token-function: var(--yellow-300);
-  /* Comments default to --fg-subtle, which is too dim on ink for WCAG AA. */
-  --astro-code-token-comment: var(--inv-fg-muted);
+  --bar: var(--white);
+  --on-bar: var(--ink-900);
+  --bar-muted: var(--grey-500);
+  --bar-hover: var(--grey-200);
+  --bar-mark: var(--tomato-650);
+  --focus-ring: var(--white);
+  border-block: 1px solid var(--inv-edge);
   background: var(--bg);
   color: var(--fg);
   color-scheme: dark;
@@ -208,156 +237,135 @@ body::after {
 .h2,
 .h3 {
   font-family: var(--font-display);
-  font-weight: 850;
-  font-stretch: var(--stretch-condensed);
-  line-height: var(--lh-tight);
-  letter-spacing: -0.01em;
-  text-transform: none;
+  font-weight: 700;
+  line-height: var(--lh-heading);
+  letter-spacing: var(--track-heading);
 }
 .display {
   font-size: var(--fs-display);
-  font-weight: 900;
-  line-height: 0.82;
-  letter-spacing: -0.015em;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--track-display);
 }
 .h1 {
   font-size: var(--fs-h1);
+  line-height: 1.02;
 }
 .h2 {
   font-size: var(--fs-h2);
-  line-height: 0.9;
 }
 .h3 {
   font-size: var(--fs-h3);
-  line-height: 1;
-  font-weight: 800;
-  font-stretch: var(--stretch-semi);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--track-title);
 }
 .h4 {
   font-family: var(--font-display);
   font-size: var(--fs-h4);
-  font-weight: 750;
-  font-stretch: var(--stretch-semi);
-  line-height: 1.15;
+  font-weight: 600;
+  line-height: 1.35;
 }
 .lede {
   font-size: var(--fs-lg);
   line-height: 1.45;
+  color: var(--fg-muted);
+  max-width: 36em;
+}
+.lede :is(b, strong) {
+  font-weight: 500;
   color: var(--fg);
-  max-width: 38ch;
 }
 .muted {
   color: var(--fg-muted);
 }
 .prose {
-  max-width: 64ch;
+  max-width: 68ch;
 }
 .prose > * + * {
   margin-top: var(--s-4);
 }
+b,
+strong {
+  font-weight: 600;
+}
 
-/* Postal label text: mono, uppercase, tracked. For section numbers, meta, tracking codes. */
+/* Small text that names something: a field, a group of links, a figure. */
 .label {
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xs);
+  font-family: var(--font-text);
+  font-size: var(--fs-xs);
   font-weight: 500;
-  letter-spacing: var(--track-label);
-  text-transform: uppercase;
-  line-height: 1.3;
+  line-height: 1.4;
 }
 .label-lg {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
 }
+code,
+pre,
 .mono {
   font-family: var(--font-mono);
-  font-feature-settings: 'zero' 1;
+  font-variant-ligatures: none;
+  font-feature-settings: 'calt' 0;
 }
 .tabular {
   font-variant-numeric: tabular-nums;
 }
-/* Expanded caps: rubber stamps, dispatch headers */
-.caps-wide {
-  font-family: var(--font-display);
-  font-stretch: var(--stretch-expanded);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 
+/* The mono face is narrow, so in a line of text it's set a touch larger to match. */
 code:not(pre code) {
-  font-family: var(--font-mono);
-  font-size: 0.88em;
-  padding: 0.08em 0.35em;
-  background: var(--bg-sunk);
-  border: 1px solid var(--line);
-  border-radius: var(--r-1);
+  font-size: 1.06em;
   white-space: nowrap;
-}
-.band-ink code:not(pre code) {
-  background: var(--inv-bg-raised);
 }
 
 mark,
 .hl {
-  background: linear-gradient(transparent 12%, var(--accent) 12%, var(--accent) 88%, transparent 88%);
-  color: var(--on-accent);
-  padding-inline: 0.12em;
+  background: var(--signal-wash);
+  box-shadow: inset 0 -2px 0 var(--signal);
+  color: inherit;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
 
 .kbd {
   font-family: var(--font-mono);
-  font-size: 0.8em;
+  font-size: 0.9em;
   padding: 0.05em 0.4em;
   border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: var(--r-2);
+  border-radius: var(--r-1);
 }
 
 /* ==========================================================================
    Buttons
    ========================================================================== */
 .btn {
-  --btn-bg: var(--fg);
-  --btn-fg: var(--bg);
-  --btn-border: var(--fg);
-  --btn-shadow: var(--line-strong);
+  --btn-bg: var(--bar);
+  --btn-fg: var(--on-bar);
+  --btn-border: var(--bar);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6em;
-  min-height: 2.9rem;
-  padding: 0.7rem 1.15rem 0.72rem;
-  border: var(--bw-strong) solid var(--btn-border);
-  border-radius: var(--r-1);
+  gap: 0.5em;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border: 1px solid var(--btn-border);
+  border-radius: var(--r-2);
   background: var(--btn-bg);
   color: var(--btn-fg);
-  font-family: var(--font-display);
+  font-family: var(--font-text);
   font-size: 1rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-semi);
-  letter-spacing: 0.01em;
-  line-height: 1;
+  font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
   transition:
     transform var(--dur-1) var(--ease-out),
-    box-shadow var(--dur-1) var(--ease-out),
     background-color var(--dur-2) var(--ease-out),
-    color var(--dur-2) var(--ease-out);
-}
-.btn:hover {
-  text-decoration: none;
-  transform: translate(-2px, -2px);
-  box-shadow: 2px 2px 0 0 var(--btn-shadow);
+    border-color var(--dur-2) var(--ease-out);
 }
 .btn:active {
-  transform: translate(0, 0);
-  box-shadow: 0 0 0 0 var(--btn-shadow);
+  transform: scale(0.97);
 }
 .btn svg {
   width: 1.1em;
@@ -368,65 +376,83 @@ mark,
   --btn-bg: var(--signal);
   --btn-fg: var(--on-signal);
   --btn-border: var(--signal);
-  --btn-shadow: var(--fg);
 }
 .btn-outline {
   --btn-bg: transparent;
   --btn-fg: var(--fg);
-  --btn-border: var(--fg);
-}
-.btn-outline:hover {
-  --btn-bg: var(--bg-raised);
+  --btn-border: var(--line-strong);
 }
 .btn-ghost {
   --btn-bg: transparent;
   --btn-fg: var(--fg);
   --btn-border: transparent;
 }
-.btn-ghost:hover {
-  transform: none;
-  box-shadow: none;
-  --btn-border: var(--line);
-}
 .btn-danger {
   --btn-bg: transparent;
   --btn-fg: var(--signal-text);
-  --btn-border: var(--signal);
-  --btn-shadow: var(--signal);
+  --btn-border: var(--signal-text);
 }
-.btn-danger:hover {
-  --btn-bg: var(--signal);
-  --btn-fg: var(--on-signal);
+/* Touch screens keep :hover after a tap, which would leave the button lit. */
+@media (hover: hover) {
+  .btn:hover {
+    --btn-bg: var(--bar-hover);
+    --btn-border: var(--bar-hover);
+    text-decoration: none;
+  }
+  .btn-signal:hover {
+    --btn-bg: var(--signal-hover);
+    --btn-border: var(--signal-hover);
+  }
+  .btn-outline:hover {
+    --btn-bg: var(--pale);
+    --btn-border: var(--fg);
+  }
+  .btn-ghost:hover {
+    --btn-bg: var(--pale);
+    --btn-border: transparent;
+  }
+  .btn-danger:hover {
+    --btn-bg: var(--signal-wash);
+    --btn-border: var(--signal-text);
+  }
+}
+.btn-signal:active {
+  --btn-bg: var(--signal-press);
+  --btn-border: var(--signal-press);
+}
+:is(.btn-outline, .btn-ghost):active {
+  --btn-bg: var(--line);
 }
 .btn-lg {
-  min-height: 3.6rem;
-  padding: 1rem 1.5rem;
-  font-size: 1.2rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.375rem;
+  font-size: 1.0625rem;
 }
 .btn-sm {
   min-height: 2.25rem;
-  padding: 0.45rem 0.75rem;
-  font-size: 0.875rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.9375rem;
 }
 .btn-xs {
-  min-height: 1.9rem;
-  padding: 0.3rem 0.55rem;
-  font-size: 0.8rem;
-  border-width: 1px;
+  min-height: 2rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.875rem;
 }
 .btn[disabled],
 .btn[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
   transform: none;
-  box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn:hover {
+  .btn:active {
     transform: none;
-    box-shadow: none;
-    outline: 1px solid var(--btn-border);
-    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 359px) {
+  .btn {
+    white-space: normal;
   }
 }
 
@@ -434,20 +460,25 @@ mark,
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 1px solid var(--line);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   background: transparent;
   color: var(--fg);
 }
-.icon-btn:hover {
-  border-color: var(--fg);
-  background: var(--bg-raised);
+@media (hover: hover) {
+  .icon-btn:hover {
+    border-color: var(--fg);
+    background: var(--pale);
+  }
+}
+.icon-btn:active {
+  background: var(--line);
 }
 .icon-btn svg {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 /* ==========================================================================
@@ -458,11 +489,8 @@ mark,
   gap: var(--s-2);
 }
 .field-label {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--fg);
 }
 .field-hint {
@@ -481,17 +509,15 @@ mark,
 .textarea,
 .select {
   width: 100%;
-  min-height: 2.9rem;
-  padding: 0.65rem 0.8rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-1);
+  border-radius: var(--r-2);
   background: var(--bg-raised);
   color: var(--fg);
   font-size: var(--fs-md);
-  line-height: 1.35;
-  transition:
-    border-color var(--dur-1),
-    box-shadow var(--dur-1);
+  line-height: 1.4;
+  transition: border-color var(--dur-2) var(--ease-out);
 }
 .input::placeholder,
 .textarea::placeholder {
@@ -501,22 +527,22 @@ mark,
 .input:hover,
 .textarea:hover,
 .select:hover {
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  border-color: var(--fg);
 }
 .input:focus-visible,
 .textarea:focus-visible,
 .select:focus-visible {
+  border-color: var(--focus-ring);
   outline: 2px solid var(--focus-ring);
   outline-offset: 0;
-  box-shadow: 0 0 0 5px var(--focus-halo);
 }
 .input[aria-invalid='true'],
 .textarea[aria-invalid='true'] {
-  border-color: var(--signal);
-  box-shadow: inset 0 0 0 1px var(--signal);
+  border-color: var(--signal-text);
+  box-shadow: inset 0 0 0 1px var(--signal-text);
 }
 .input.mono {
-  font-size: var(--fs-sm);
+  font-size: 1.0625rem;
 }
 .textarea {
   min-height: 7rem;
@@ -525,49 +551,53 @@ mark,
 .select {
   appearance: none;
   padding-right: 2.4rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%235c564b' stroke-width='1.8'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23868b94' stroke-width='1.8'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.85rem center;
   background-size: 0.7rem;
 }
 
-/* Checkbox / radio: square, inked */
+/* Checkbox / radio */
 .check {
   appearance: none;
   flex: none;
   width: 1.2rem;
   height: 1.2rem;
   margin: 0;
-  border: 1.5px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-1);
   background: var(--bg-raised);
   display: inline-grid;
   place-content: center;
   cursor: pointer;
 }
+.check:hover {
+  border-color: var(--fg);
+}
 .check[type='radio'] {
   border-radius: 50%;
 }
 .check::before {
   content: '';
-  width: 0.62rem;
-  height: 0.62rem;
+  width: 0.7rem;
+  height: 0.7rem;
   transform: scale(0);
-  transition: transform var(--dur-1) var(--ease-thunk);
-  background: var(--fg);
-  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transition: transform var(--dur-1) var(--ease-out);
+  background: var(--bg);
+  clip-path: polygon(14% 44%, 0 58%, 40% 96%, 100% 22%, 86% 8%, 39% 68%);
 }
 .check[type='radio']::before {
-  clip-path: circle(50%);
+  clip-path: circle(32%);
 }
 .check:checked::before {
   transform: scale(1);
 }
 .check:checked {
   border-color: var(--fg);
+  background: var(--fg);
 }
 
-/* Toggle switch: a sliding "franking lever" */
+/* Toggle switch */
 .switch {
   appearance: none;
   position: relative;
@@ -575,19 +605,19 @@ mark,
   width: 2.75rem;
   height: 1.5rem;
   margin: 0;
-  border: 1.5px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-round);
-  background: var(--bg-sunk);
+  background: var(--bg-deep);
   cursor: pointer;
   transition: background-color var(--dur-2);
 }
 .switch::before {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: calc(1.5rem - 7px);
-  height: calc(1.5rem - 7px);
+  top: 3px;
+  left: 3px;
+  width: calc(1.5rem - 8px);
+  height: calc(1.5rem - 8px);
   border-radius: 50%;
   background: var(--fg);
   transition: transform var(--dur-2) var(--ease-out);
@@ -602,67 +632,24 @@ mark,
 }
 
 /* ==========================================================================
-   Mail-room primitives
+   Tags, rules and section headers
    ========================================================================== */
 
-/* Rubber stamp: double border, rotated, slightly uneven ink */
+/* Status tag: a coloured word on a wash of its own colour */
+.tag,
 .stamp {
-  --stamp-color: var(--signal-mark);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.3em 0.6em 0.26em;
-  border: 2.5px solid var(--stamp-color);
-  border-radius: var(--r-2);
-  box-shadow: inset 0 0 0 1.5px var(--bg), inset 0 0 0 3px var(--stamp-color);
-  color: var(--stamp-color);
-  font-family: var(--font-display);
-  font-stretch: var(--stretch-expanded);
-  font-weight: 850;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.06em;
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transform: rotate(var(--stamp-rotate, -4deg));
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 1.75'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
-}
-.stamp-ink {
-  --stamp-color: var(--fg);
-}
-.stamp-ok {
-  --stamp-color: var(--ok);
-}
-.stamp-warn {
-  --stamp-color: var(--warn);
-}
-.stamp-lg {
-  font-size: clamp(1.1rem, 2.4vw, 1.8rem);
-  border-width: 4px;
-  box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 5.5px var(--stamp-color);
-  padding: 0.35em 0.7em 0.3em;
-}
-.stamp-flat {
-  transform: none;
-}
-
-/* Status tag (app): readable first, stamped second */
-.tag {
   --tag-color: var(--fg-muted);
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
   padding: 0.2em 0.5em;
-  border: 1px solid currentColor;
   border-radius: var(--r-1);
+  background: color-mix(in srgb, var(--tag-color) 12%, transparent);
   color: var(--tag-color);
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
   font-size: var(--fs-2xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.2;
+  line-height: 1.3;
   white-space: nowrap;
 }
 .tag::before {
@@ -675,66 +662,41 @@ mark,
 .tag-ok {
   --tag-color: var(--ok);
 }
-.tag-signal {
+.tag-signal,
+.stamp {
   --tag-color: var(--signal-text);
 }
-.tag-warn {
+.tag-warn,
+.stamp-warn {
   --tag-color: var(--warn);
+}
+.stamp-ok {
+  --tag-color: var(--ok);
+}
+.stamp-ink {
+  --tag-color: var(--fg);
+}
+.stamp-lg {
+  font-size: var(--fs-md);
 }
 .tag-plain::before {
   display: none;
 }
 
-/* Priority label: yellow, black type */
+/* The word above a page title */
 .priority {
-  display: inline-block;
-  padding: 0.2em 0.5em 0.15em;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-display);
-  font-stretch: var(--stretch-expanded);
-  font-weight: 850;
-  font-size: var(--fs-2xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1.2;
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
 }
-
-/* Perforated edge: apply to a surface with --perf-bg set to the colour *behind* it */
-.perf-top,
-.perf-bottom,
-.perf-left,
-.perf-right {
-  --perf-size: 7px;
-  --perf-gap: 18px;
-}
-.perf-top {
-  -webkit-mask:
-    radial-gradient(circle at 50% 0, #0000 var(--perf-size), #000 calc(var(--perf-size) + 0.5px)) 50% 0 / var(--perf-gap) 51% repeat-x,
-    linear-gradient(#000 0 0) 0 100% / 100% 50% no-repeat;
-  mask:
-    radial-gradient(circle at 50% 0, #0000 var(--perf-size), #000 calc(var(--perf-size) + 0.5px)) 50% 0 / var(--perf-gap) 51% repeat-x,
-    linear-gradient(#000 0 0) 0 100% / 100% 50% no-repeat;
-}
-.perf-bottom {
-  -webkit-mask:
-    radial-gradient(circle at 50% 100%, #0000 var(--perf-size), #000 calc(var(--perf-size) + 0.5px)) 50% 100% / var(--perf-gap) 51% repeat-x,
-    linear-gradient(#000 0 0) 0 0 / 100% 50% no-repeat;
-  mask:
-    radial-gradient(circle at 50% 100%, #0000 var(--perf-size), #000 calc(var(--perf-size) + 0.5px)) 50% 100% / var(--perf-gap) 51% repeat-x,
-    linear-gradient(#000 0 0) 0 0 / 100% 50% no-repeat;
-}
-
-/* Dashed tear line */
-.tear {
-  height: 0;
-  border: 0;
-  border-top: 2px dashed var(--line);
-  position: relative;
+.caps-wide {
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 
 /* Hairline rules */
-.rule {
+.rule,
+.tear {
   height: 0;
   border: 0;
   border-top: 1px solid var(--line);
@@ -742,43 +704,20 @@ mark,
 .rule-strong {
   height: 0;
   border: 0;
-  border-top: var(--bw-strong) solid var(--line-strong);
+  border-top: 2px solid var(--fg);
 }
 
-/* Airmail edge: the one bit of nostalgia we allow ourselves */
-.airmail {
-  height: 8px;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--signal-mark) 0 14px,
-    transparent 14px 20px,
-    var(--fg) 20px 34px,
-    transparent 34px 40px
-  );
-}
-
-/* Section header: numbered bay + rule */
+/* The line above a section heading */
 .bay {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-2);
   color: var(--fg-muted);
 }
-.bay::after {
-  content: '';
-  flex: 1;
-  border-top: 1px solid var(--line);
-}
-.bay-no {
-  color: var(--fg);
-  font-weight: 600;
-}
 
-/* Registration mark (print detail) */
+.airmail,
 .reg {
-  width: 18px;
-  height: 18px;
-  color: var(--fg-subtle);
+  display: none;
 }
 
 /* Utility */
@@ -796,7 +735,7 @@ mark,
 }
 .link-signal {
   color: var(--signal-text);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -822,19 +761,15 @@ mark,
   unicode-bidi: plaintext;
 }
 
-/* Arabic letters join up, and our display and mono fonts have none of their own. The browser then borrows
-   Arabic glyphs from whatever font it finds, often a monospace one that draws them unjoined, while the
-   narrow display font still supplies the spaces, so words run together. Arabic pages put real Arabic
-   fonts in the stacks (headings take their spaces from them too; Plex Mono keeps the Latin and digits),
-   drop all tracking, and leave the Latin wordmark exactly as drawn. */
+/* Arabic letters join up, and our fonts have none of their own. The browser then borrows Arabic glyphs
+   from whatever font it finds, often a monospace one that draws them unjoined, while our font still
+   supplies the spaces, so words run together. Arabic pages put real Arabic fonts in the stacks (headings
+   take their spaces from them too; the mono face keeps the Latin and digits) and drop all tracking. */
 :root:lang(ar) {
   --font-arabic: 'Geeza Pro', 'Segoe UI', 'Noto Sans Arabic', 'Noto Naskh Arabic', Tahoma, sans-serif;
   --font-display: var(--font-arabic);
-  --font-mono: 'IBM Plex Mono', var(--font-arabic);
+  --font-mono: 'Iosevka Charon Mono', var(--font-arabic);
 }
-:lang(ar) .logo {
-  --font-display: 'Archivo Variable', 'Archivo', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
-}
-:lang(ar) :not(.logo, .logo *) {
+:lang(ar) * {
   letter-spacing: normal !important;
 }
