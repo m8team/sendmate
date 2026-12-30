@@ -26,10 +26,10 @@ const tries = [0, ...waits].map((wait, i) => {
       Each strand runs on its own, so a broken webhook never holds up the email. After {word(tries.length)} tries we stop, and the message waits in your
       dashboard with a retry button.
     </SectionHead>
-    <ol class="tries" role="list" style={`--waits:${waits.length}`} aria-label={`Example: one webhook delivery that succeeds on the ${ordinal(tries.length)} try`}>
+    <ol class="tries" role="list" data-play style={`--waits:${waits.length}`} aria-label={`Example: one webhook delivery that succeeds on the ${ordinal(tries.length)} try`}>
       {
-        tries.map((t) => (
-          <li class:list={[t.ok && 'ok']}>
+        tries.map((t, i) => (
+          <li class:list={[t.ok && 'ok']} style={`--i:${i}`}>
             <b>{t.hour}<i>:</i>{t.minute}</b>
             <span class="result">{t.ok ? <>Delivered <code>200</code></> : <>No luck <code>503</code></>}</span>
             <span class="after">{t.after}</span>
@@ -177,6 +177,47 @@ const tries = [0, ...waits].map((wait, i) => {
     .result,
     .after {
       font-size: 14px;
+    }
+  }
+  /* The tries run in order, each wait a little longer than the last, until one gets through. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-playing] li {
+      --shut: scaleX(0);
+      --at: calc(var(--i) * 130ms + var(--i) * var(--i) * 10ms);
+    }
+    [data-playing] li::before {
+      transform-origin: 0 0;
+      animation: retry-reach 0.16s linear var(--at) backwards;
+    }
+    [data-playing] li:not(.ok)::after {
+      animation: retry-fail var(--dur-1) var(--ease-out) calc(var(--at) + 0.14s) backwards;
+    }
+    [data-playing] .ok::before {
+      animation: retry-reach var(--dur-3) var(--ease-out) var(--at) backwards;
+    }
+    [data-playing] .ok::after {
+      animation: retry-name var(--dur-2) linear calc(var(--at) + 0.08s) backwards;
+    }
+    @keyframes retry-reach {
+      from {
+        transform: var(--shut);
+      }
+    }
+    @keyframes retry-fail {
+      from {
+        opacity: 0;
+        transform: scale(0.4);
+      }
+    }
+    @keyframes retry-name {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 767px) {
+    [data-playing] li:not(.ok) {
+      --shut: scaleY(0);
     }
   }
   @media (forced-colors: active) {

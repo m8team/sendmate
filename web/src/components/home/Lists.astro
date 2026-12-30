@@ -18,7 +18,7 @@ const signups = [
     >
   </SectionHead>
   <FormLine id="list-endpoint" base={`${site.url}/l/`} label="Your email, for the list endpoint" wide />
-  <div class="people">
+  <div class="people" data-play>
     <table>
       <caption class="sr-only">Example of a sign-up list</caption>
       <thead>
@@ -89,6 +89,25 @@ const signups = [
     padding: 14px 22px;
     color: var(--fg-muted);
     font-size: 16px;
+  }
+  /* Someone signs up: the others move down a place and the new one takes the top. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-playing] tbody td {
+      animation: move-down 0.45s cubic-bezier(0.5, 0, 0.2, 1) 0.2s backwards;
+    }
+    [data-playing] tbody tr:first-child td {
+      animation: sign-up var(--dur-3) var(--ease-out) 0.5s backwards;
+    }
+    @keyframes move-down {
+      from {
+        transform: translateY(-100%);
+      }
+    }
+    @keyframes sign-up {
+      from {
+        opacity: 0;
+      }
+    }
   }
   @media (max-width: 767px) {
     .people {
