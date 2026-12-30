@@ -31,13 +31,15 @@ const { class: className, withLabel = false } = Astro.props;
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.5rem 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.9rem;
     border: 1px solid var(--line);
-    border-radius: var(--r-1);
+    border-radius: var(--r-2);
     background: transparent;
   }
   .with-label:hover {
     border-color: var(--fg);
+    background: var(--pale);
   }
   .tt-icon {
     display: inline-grid;

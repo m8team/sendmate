@@ -21,7 +21,7 @@ const people = [
         <li>
           <a class="mb-person" href={p.href} rel="noopener">
             {p.photo ? (
-              <img class="mb-photo" src={p.photo} alt="" width="40" height="40" loading="lazy" decoding="async" />
+              <img class="mb-photo" src={p.photo} alt="" width="32" height="32" loading="lazy" decoding="async" />
             ) : (
               <span class="mb-photo mb-initial" aria-hidden="true">
                 {p.name[0]}
@@ -45,19 +45,19 @@ const people = [
     align-items: center;
     justify-content: space-between;
     gap: var(--s-4) var(--s-6);
-    padding-block: var(--s-5);
-    border-bottom: 1px solid var(--line);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
   }
   .mb-line {
-    flex: 1 1 32ch;
-    max-width: 52ch;
+    flex: 1 1 24rem;
+    max-width: 54ch;
     font-size: var(--fs-sm);
     font-weight: 400;
     color: var(--fg-muted);
+    text-wrap: pretty;
   }
   .mb-line a {
     color: var(--fg);
-    font-weight: 700;
   }
   .mb-people {
     display: flex;
@@ -67,38 +67,36 @@ const people = [
   .mb-person {
     display: flex;
     align-items: center;
-    gap: var(--s-2);
+    gap: 0.625rem;
     text-decoration: none;
-    color: var(--fg);
   }
   .mb-person:hover .mb-name {
     text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   .mb-photo {
     flex: none;
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    border: 1px solid var(--line-strong);
     object-fit: cover;
   }
   .mb-initial {
     display: grid;
     place-items: center;
-    background: var(--signal);
-    color: #fff;
-    font-weight: 800;
+    background: var(--pale);
+    font-weight: 600;
   }
   .mb-text {
     display: grid;
-    line-height: 1.25;
+    line-height: 1.3;
   }
   .mb-name {
-    font-weight: 700;
     font-size: var(--fs-sm);
+    font-weight: 600;
   }
   .mb-role {
-    font-size: var(--fs-xs);
+    font-size: var(--fs-2xs);
     color: var(--fg-muted);
   }
 </style>

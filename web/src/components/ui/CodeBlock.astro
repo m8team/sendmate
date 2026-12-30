@@ -8,7 +8,7 @@ interface Props {
   lang?: string;
   filename?: string;
   class?: string;
-  /** Highlight lines (1-based), marked with a yellow gutter */
+  /** Highlight lines (1-based), set in reverse, like the bar */
   highlight?: number[];
   compact?: boolean;
 }
@@ -28,7 +28,7 @@ const transformers: ShikiTransformer[] = highlight.length
 <figure class:list={['codeblock', compact && 'codeblock-compact', className]}>
   <figcaption class="cb-head">
     <span class="cb-name label label-lg">{filename ?? lang.toUpperCase()}</span>
-    <CopyButton target={`#${id}`} size="xs" variant="ghost" label="Copy code" />
+    <CopyButton target={`#${id}`} size="sm" label="Copy code" />
   </figcaption>
   <div class="cb-body" id={id}>
     <Code code={code.trim()} lang={lang as any} theme="css-variables" transformers={transformers} />
