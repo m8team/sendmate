@@ -21,7 +21,7 @@ import { en } from '../../../i18n/messages/en';
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    min-height: 2rem;
+    min-height: 2.25rem;
     padding: 0.3rem 0.6rem;
     border-radius: var(--r-2);
     color: var(--fg-muted);
@@ -29,17 +29,36 @@ import { en } from '../../../i18n/messages/en';
     font-weight: 500;
   }
   .rail-lang:hover {
-    background: var(--bg);
+    background: var(--pale);
     color: var(--fg);
   }
   .rail-lang select {
     flex: 1;
     min-width: 0;
+    /* A select insets its own text; this puts it back in line with the rows around it. */
+    margin-inline-start: -0.25rem;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     cursor: pointer;
+  }
+  /* The open menu is drawn by the system, which needs a solid ground to go with the text. */
+  .rail-lang option {
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .rail-lang:has(select:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+  .rail-lang select:focus-visible {
+    outline: none;
+  }
+  @media (max-width: 960px) {
+    .rail-lang {
+      min-height: 2.75rem;
+    }
   }
 </style>
 

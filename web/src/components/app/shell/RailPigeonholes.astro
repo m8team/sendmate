@@ -69,7 +69,8 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
     /* A grid column otherwise grows to fit a long name, past the rail's edge. */
     grid-template-columns: minmax(0, 1fr);
     gap: 1px;
-    margin: 1px 0 0 1.05rem;
+    margin-block-start: 1px;
+    margin-inline-start: 1.05rem;
     padding-inline-start: 0.4rem;
     border-inline-start: 1px solid var(--line);
   }
@@ -86,7 +87,7 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
     min-width: 0;
   }
   .hole:hover {
-    background: var(--bg);
+    background: var(--pale);
     color: var(--fg);
   }
   .hole[aria-current='page'],
@@ -95,31 +96,32 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
     font-weight: 600;
   }
   .hole[aria-current='page'] {
-    background: var(--bg);
+    background: var(--pale);
   }
   .hole-pages {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1px;
-    margin: 1px 0 var(--s-1) 0.6rem;
+    margin-block: 1px var(--s-1);
+    margin-inline-start: 0.6rem;
   }
   .hole-pages[hidden] {
     display: none;
   }
   .hole-page {
     display: block;
-    padding: 0.2rem 0.6rem;
+    padding: 0.3rem 0.6rem;
     border-radius: var(--r-2);
     font-size: var(--fs-xs);
     color: var(--fg-muted);
     text-decoration: none;
   }
   .hole-page:hover {
-    background: var(--bg);
+    background: var(--pale);
     color: var(--fg);
   }
   .hole-page[aria-current='page'] {
-    background: var(--bg);
+    background: var(--pale);
     color: var(--fg);
     font-weight: 600;
   }
@@ -167,7 +169,6 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
     flex: none;
     font-size: var(--fs-xs);
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
     color: var(--fg);
   }
   /* A list's people: a quiet figure, not a badge. Nothing on a list is waiting to be read. */
@@ -175,7 +176,6 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
     flex: none;
     font-size: var(--fs-2xs);
     font-weight: 400;
-    font-variant-numeric: tabular-nums;
     color: var(--fg-muted);
   }
   .hole-skel {
@@ -198,5 +198,14 @@ const main = isList ? { t: 'lists.people.title', text: en.lists.people.title } :
     font-weight: 600;
     text-decoration: underline;
     cursor: pointer;
+  }
+  @media (max-width: 960px) {
+    .hole {
+      min-height: 2.75rem;
+    }
+    .hole-page {
+      padding-block: 0.7rem;
+      font-size: var(--fs-sm);
+    }
   }
 </style>

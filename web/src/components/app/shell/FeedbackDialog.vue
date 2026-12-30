@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.6rem;
   width: 100%;
-  min-height: 2rem;
+  min-height: 2.25rem;
   padding: 0.3rem 0.6rem;
   border: 0;
   border-radius: var(--r-2);
@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .fb-open:hover {
-  background: var(--bg);
+  background: var(--pale);
   color: var(--fg);
 }
 .fb {
@@ -359,10 +359,9 @@ onBeforeUnmount(() => {
   border-radius: var(--r-3);
   background: var(--bg-raised);
   color: var(--fg);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.28);
 }
 .fb::backdrop {
-  background: color-mix(in srgb, var(--ink-900) 45%, transparent);
+  background: color-mix(in srgb, var(--inv-bg) 55%, transparent);
 }
 .fb[open] {
   animation: fb-in var(--dur-3) var(--ease-out);
@@ -374,7 +373,7 @@ onBeforeUnmount(() => {
   }
 }
 .fb-inner {
-  padding: var(--s-4);
+  padding: var(--s-5);
 }
 .fb-head {
   display: flex;
@@ -383,17 +382,18 @@ onBeforeUnmount(() => {
   gap: var(--s-3);
 }
 .fb-title {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: var(--track-title);
 }
 .fb-head .icon-btn {
-  margin-block-start: -0.25rem;
-  margin-inline-end: -0.25rem;
+  margin-block-start: -0.4rem;
+  margin-inline-end: -0.5rem;
   color: var(--fg-muted);
 }
 .fb-sub {
-  margin-top: var(--s-1);
+  margin-top: var(--s-2);
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
@@ -410,6 +410,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: var(--s-2);
+  min-height: 2.75rem;
   padding: var(--s-2) var(--s-3);
   font-size: var(--fs-sm);
   cursor: pointer;
@@ -485,7 +486,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .fb-reply .field-hint {
-  padding-inline-start: calc(1rem + var(--s-2));
+  padding-inline-start: calc(1.2rem + var(--s-2));
   overflow-wrap: anywhere;
 }
 .fb-sent {
@@ -551,6 +552,24 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--s-2);
   color: var(--ok);
+}
+@media (max-width: 960px) {
+  .fb-open {
+    min-height: 2.75rem;
+  }
+}
+/* The narrowest phones: the two kinds stack, and Yes, Maybe and No need the padding back. */
+@media (max-width: 360px) {
+  .fb-inner {
+    padding: var(--s-4);
+  }
+  .fb-kinds:not(.fb-pay) .fb-kind + .fb-kind {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+  .fb-pay .fb-kind {
+    padding-inline: var(--s-2);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .fb[open] {

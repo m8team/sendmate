@@ -1,8 +1,7 @@
 ---
 /**
- * Dashboard shell: a pigeonhole rail on the left, a working area on the right.
- * Utilitarian on purpose: the postal theme belongs to the marketing site. Same tokens,
- * plain words, dense layouts (styles/app.css).
+ * Dashboard shell: a rail of forms and lists at the start, a working area beside it.
+ * The site's own look at a tool's size: same tokens, plain words, dense layouts (styles/app.css).
  *
  * Everything user-specific (account, forms, unread counts, email usage) is fetched in the
  * browser from the API; the static build ships skeletons in its place.
@@ -52,12 +51,12 @@ const { title, active = 'forms', crumbs = [], bleed = false, titleKey } = Astro.
 
 <style>
   :global(.app-body) {
-    --app-topbar-h: 3rem;
+    --app-topbar-h: 3.5rem;
     background: var(--bg);
   }
   .app {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-columns: 16rem minmax(0, 1fr);
     min-height: 100dvh;
   }
   .work {
@@ -69,7 +68,7 @@ const { title, active = 'forms', crumbs = [], bleed = false, titleKey } = Astro.
     flex: 1;
     width: 100%;
     max-width: 72rem;
-    padding: var(--s-5) var(--app-gutter) var(--s-8);
+    padding: var(--s-6) var(--app-gutter) var(--s-8);
   }
   .work-main.is-bleed {
     max-width: none;
@@ -82,6 +81,9 @@ const { title, active = 'forms', crumbs = [], bleed = false, titleKey } = Astro.
   @media (max-width: 960px) {
     .app {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .work-main:not(.is-bleed) {
+      padding-top: var(--s-5);
     }
   }
 </style>
