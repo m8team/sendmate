@@ -776,3 +776,45 @@ mark,
 :lang(ar) * {
   letter-spacing: normal !important;
 }
+
+/* ---- Motion that plays once, on scroll (scripts/play-once.ts) ----------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-playing='wait'] *,
+  [data-playing='wait'] *::before,
+  [data-playing='wait'] *::after {
+    animation-play-state: paused !important;
+  }
+  /* The changed line of code is inked in from its start. The cover inverts what's under it, so the line
+     reads the whole time: dark on light before the edge passes, light on dark after. */
+  [data-playing] .hl-line {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+  }
+  [data-playing] .hl-line::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -1px;
+    background: #fbfcff;
+    mix-blend-mode: difference;
+    transform: scaleX(0);
+    transform-origin: 100% 0;
+    pointer-events: none;
+    animation: ink-in var(--dur-4) cubic-bezier(0.5, 0, 0.2, 1) 0.15s backwards;
+  }
+  [data-theme='dark'] [data-playing] .hl-line::after {
+    background: #e6e4e0;
+  }
+  @keyframes ink-in {
+    from {
+      transform: none;
+    }
+  }
+}
+@media print {
+  [data-playing] *,
+  [data-playing] *::before,
+  [data-playing] *::after {
+    animation: none !important;
+  }
+}
