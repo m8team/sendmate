@@ -1,23 +1,15 @@
 ---
 import Marketing from '../layouts/Marketing.astro';
 import Icon from '../components/ui/Icon.astro';
-import { changelog, type ChangelogTag } from '../config/changelog';
+import { changelog } from '../config/changelog';
 import { site } from '../config/site';
 
 const entries = [...changelog].sort((a, b) => b.date.localeCompare(a.date));
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const formatDate = (iso: string) => {
   const d = new Date(`${iso}T00:00:00Z`);
-  return { day: String(d.getUTCDate()).padStart(2, '0'), month: MONTHS[d.getUTCMonth()], year: String(d.getUTCFullYear()) };
-};
-
-const tagTone: Record<ChangelogTag, string> = {
-  Feature: 'signal',
-  Fix: 'warn',
-  Security: 'signal',
-  Docs: 'muted',
-  Perf: 'ok',
+  return { day: `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`, year: String(d.getUTCFullYear()) };
 };
 
 const description = 'What shipped on sendm8, in one place: features, fixes and the odd bit of housekeeping, newest first.';
@@ -27,13 +19,11 @@ const description = 'What shipped on sendm8, in one place: features, fixes and t
   <link slot="head" rel="alternate" type="application/rss+xml" title="sendm8 changelog" href="/changelog.xml" />
 
   <section class="wrap cl" aria-labelledby="cl-title">
-    <p class="bay label label-lg"><span class="bay-no">Log</span> What shipped</p>
-
     <div class="cl-head">
-      <h1 id="cl-title" class="h1">The changelog.</h1>
+      <h1 id="cl-title" class="display">The changelog.</h1>
       <div class="cl-intro">
         <p class="lede">{description}</p>
-        <a class="rss" href="/changelog.xml">
+        <a class="btn btn-outline" href="/changelog.xml">
           <Icon name="rss" size={16} strokeWidth={2} />
           Subscribe via RSS
         </a>
@@ -46,22 +36,15 @@ const description = 'What shipped on sendm8, in one place: features, fixes and t
           const d = formatDate(entry.date);
           return (
             <li class="cl-entry" id={entry.slug}>
-              <div class="cl-date mono" aria-hidden="true">
-                <span class="cl-day">{d.day}</span>
-                <span class="cl-month">{d.month}</span>
-                <span class="cl-year">{d.year}</span>
+              <div class="cl-meta">
+                <a class="cl-date" href={`#${entry.slug}`}>
+                  <time datetime={entry.date}>
+                    {d.day} <span>{d.year}</span>
+                  </time>
+                </a>
+                <p class="cl-tags">{entry.tags.join(', ')}</p>
               </div>
               <div class="cl-body">
-                <p class="cl-tags">
-                  {entry.tags.map((t) => (
-                    <span class={`label cl-tag t-${tagTone[t]}`}>{t}</span>
-                  ))}
-                  <a class="cl-perma label muted" href={`#${entry.slug}`}>
-                    <time datetime={entry.date}>
-                      {d.day} {d.month} {d.year}
-                    </time>
-                  </a>
-                </p>
                 <h2 class="cl-title">{entry.title}</h2>
                 <div class="prose">
                   {entry.body.map((p) => (
@@ -75,175 +58,122 @@ const description = 'What shipped on sendm8, in one place: features, fixes and t
       }
     </ol>
 
-    <p class="cl-foot label muted">
-      That’s everything so far. Something missing or wrong? <a class="link-signal" href={`${site.repo}/issues`}>Tell us on GitHub</a>.
+    <p class="cl-foot">
+      That’s everything so far. Something missing or wrong? <a href={`${site.repo}/issues`}>Tell us on GitHub</a>.
     </p>
   </section>
 </Marketing>
 
 <style>
   .cl {
-    padding-block: clamp(2.5rem, 6vw, 5rem) var(--section);
+    padding-block: clamp(1.75rem, 1.2rem + 2vw, 3rem) var(--section);
   }
   .cl-head {
-    margin-top: var(--s-5);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--s-5);
-    padding-bottom: clamp(2rem, 4vw, 3rem);
-    border-bottom: var(--bw-heavy) solid var(--line-strong);
+    display: grid;
+    grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr);
+    column-gap: var(--s-6);
+    align-items: last baseline;
+    margin-bottom: clamp(1.75rem, 1rem + 2.2vw, 3rem);
   }
-  .h1 {
-    font-family: var(--font-display);
-    font-stretch: 64%;
-    font-weight: 900;
-    font-size: clamp(3.4rem, 8vw, 6.5rem);
-    line-height: 0.86;
-    letter-spacing: -0.01em;
+  .display {
+    margin-inline-start: -0.04em;
   }
   .cl-intro {
     display: grid;
-    gap: var(--s-3);
-    max-width: 34ch;
-  }
-  .lede {
-    font-size: var(--fs-lg);
-    line-height: 1.45;
-    color: var(--fg-muted);
-  }
-  .rss {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    justify-self: start;
-    padding: 0.5rem 0.9rem;
-    border: 2px solid var(--line-strong);
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    font-weight: 600;
-    letter-spacing: var(--track-label);
-    text-transform: uppercase;
-  }
-  .rss:hover {
-    background: var(--fg);
-    color: var(--bg);
+    justify-items: start;
+    gap: var(--s-4);
   }
 
   .cl-list {
-    list-style: none;
-    padding: 0;
-    margin-top: clamp(2rem, 4vw, 3rem);
+    border-top: 2px solid var(--fg);
   }
   .cl-entry {
     display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    gap: clamp(1.25rem, 3vw, 3rem);
-    padding-block: clamp(2rem, 4vw, 3rem);
-    border-bottom: 1px dashed var(--line);
-    scroll-margin-top: 5rem;
-  }
-  .cl-entry:first-of-type {
-    padding-top: 0;
+    grid-template-columns: minmax(0, 1.62fr) minmax(0, 4.86fr);
+    column-gap: var(--s-5);
+    align-items: first baseline;
+    padding-block: clamp(1.25rem, 0.9rem + 1vw, 1.75rem);
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 1rem;
   }
   .cl-date {
-    display: grid;
-    align-content: start;
-    gap: 0.1rem;
-    padding-top: 0.3rem;
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
+    text-decoration: none;
+  }
+  .cl-date:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+  .cl-date span {
     color: var(--fg-muted);
+    font-weight: 400;
   }
-  .cl-day {
-    font-size: 2rem;
-    font-weight: 600;
-    line-height: 1;
-    color: var(--fg);
-  }
-  .cl-month,
-  .cl-year {
-    font-size: var(--fs-xs);
-    letter-spacing: var(--track-wide);
+  .cl-tags {
+    margin-top: 0.15rem;
+    color: var(--fg-muted);
   }
   .cl-body {
     min-width: 0;
   }
-  .cl-tags {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-2);
+  .cl-title {
+    max-width: 34em;
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
   }
-  .cl-tag {
-    padding: 0.2em 0.55em 0.15em;
-    border: 1.5px solid currentColor;
-  }
-  .cl-tag.t-signal {
-    color: var(--signal-text);
-  }
-  .cl-tag.t-warn {
-    color: var(--warn);
-  }
-  .cl-tag.t-ok {
-    color: var(--ok);
-  }
-  .cl-tag.t-muted {
+  .prose {
+    margin-top: var(--s-2);
+    max-width: 74ch;
     color: var(--fg-muted);
   }
-  .cl-perma {
-    margin-left: auto;
+  .prose > * + * {
+    margin-top: var(--s-3);
   }
-  .cl-perma:hover {
+  .prose :global(:is(a, strong, code)) {
     color: var(--fg);
   }
-  .cl-title {
-    margin-top: var(--s-3);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: clamp(1.4rem, 2.4vw, 1.9rem);
-    line-height: 1.15;
-  }
-  .cl-body .prose {
-    margin-top: var(--s-4);
-    max-width: 68ch;
-    font-size: 1.0625rem;
-    line-height: 1.7;
-    color: var(--fg-muted);
-  }
-  .cl-body .prose > * + * {
-    margin-top: 1em;
-  }
-  .cl-body .prose :global(a) {
-    color: var(--signal-text);
-    font-weight: 600;
-  }
-  .cl-body .prose :global(code) {
+  .prose :global(code) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
   .cl-foot {
-    margin-top: clamp(2rem, 4vw, 3rem);
+    margin-top: var(--s-5);
+    color: var(--fg-muted);
   }
   .cl-foot a {
-    color: var(--signal-text);
-    font-weight: 600;
+    color: var(--fg);
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 1000px) {
+    .cl-head {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--s-4);
+    }
+  }
+  @media (max-width: 767px) {
     .cl-entry {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--s-2);
+      row-gap: 0.35rem;
     }
-    .cl-date {
-      flex-direction: row;
+    .cl-meta {
       display: flex;
       align-items: baseline;
-      gap: 0.5rem;
+      justify-content: space-between;
+      gap: var(--s-3);
+      font-size: var(--fs-sm);
     }
-    .cl-perma {
-      display: none;
+    .cl-date {
+      font-size: inherit;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    .cl-tags {
+      margin-top: 0;
     }
   }
 </style>
