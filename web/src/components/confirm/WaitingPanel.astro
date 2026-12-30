@@ -1,0 +1,159 @@
+---
+/**
+ * What's waiting for the owner's say-so, with the field names shown and the values sealed.
+ * The confirm page's script swaps the status line and its tag (data-status, data-stamp).
+ */
+interface Props {
+  /** Tracking number of the first waiting submission. */
+  tracking: string;
+  waitingCount: number;
+  /** When the first one arrived, as HH:MM (UTC). */
+  since: string;
+  /** The page it was posted from. */
+  origin: string;
+  /** The form address without the scheme. */
+  endpoint: string;
+  /** Field names of the first submission. */
+  fields: string[];
+}
+const { tracking, waitingCount, since, origin, endpoint, fields } = Astro.props;
+const sealWidths = ['9rem', '13rem', '6rem', '11rem', '8rem'];
+---
+
+<aside class="waiting" aria-labelledby="waiting-title">
+  <h2 id="waiting-title" class="h3">Waiting for your say-so</h2>
+
+  <dl class="wt-rows">
+    <div>
+      <dt>Waiting</dt>
+      <dd><strong>{waitingCount} submission{waitingCount === 1 ? '' : 's'}</strong> since {since} UTC</dd>
+    </div>
+    <div>
+      <dt>Tracking</dt>
+      <dd class="mono">{tracking}</dd>
+    </div>
+    <div>
+      <dt>Posted from</dt>
+      <dd class="mono">{origin}</dd>
+    </div>
+    <div>
+      <dt>Form address</dt>
+      <dd class="mono">{endpoint}</dd>
+    </div>
+  </dl>
+
+  <div class="wt-fields">
+    <h3 class="wt-inside">What’s inside</h3>
+    <ul role="list">
+      {
+        fields.map((f, i) => (
+          <li>
+            <span class="mono">{f}</span>
+            <span class="wt-seal" style={`--w:${sealWidths[i % sealWidths.length]}`}>
+              <span class="sr-only">value sealed</span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="wt-hint">Field names only. The values stay sealed until you say yes.</p>
+  </div>
+
+  <div class="wt-status">
+    <p>
+      <span class="muted">Status</span>
+      <span data-status="ask">Held, not delivered</span>
+      <span data-status="yes" hidden>Released for delivery</span>
+      <span data-status="no" hidden>Binned, nothing delivered</span>
+    </p>
+    <div aria-hidden="true">
+      <span class="tag tag-warn" data-stamp="ask">Held</span>
+      <span class="tag tag-ok" data-stamp="yes" hidden>Confirmed</span>
+      <span class="tag" data-stamp="no" hidden>Refused</span>
+    </div>
+  </div>
+</aside>
+
+<style>
+  .waiting {
+    grid-area: waiting;
+    align-self: start;
+    border: 1px solid var(--line);
+    border-radius: var(--r-3);
+    background: var(--bg-raised);
+    font-size: var(--fs-sm);
+  }
+  .waiting > * {
+    padding: var(--s-4) var(--s-5);
+  }
+  .waiting > .h3 {
+    padding-block: 1.25rem;
+  }
+  .waiting > * + * {
+    border-top: 1px solid var(--line);
+  }
+  .wt-rows,
+  .wt-fields ul {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .wt-rows > div,
+  .wt-fields li {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--s-3);
+    align-items: baseline;
+  }
+  .wt-rows dt {
+    color: var(--fg-muted);
+  }
+  .wt-rows dd {
+    overflow-wrap: anywhere;
+  }
+  .waiting .mono {
+    font-size: 1.06em;
+  }
+  .wt-inside {
+    margin-bottom: var(--s-2);
+    font-size: inherit;
+    font-weight: 600;
+  }
+  .wt-fields li {
+    align-items: center;
+  }
+  .wt-seal {
+    width: min(var(--w), 100%);
+    height: 0.75rem;
+    border-radius: var(--r-1);
+    background: var(--bg-deep);
+  }
+  .wt-hint {
+    margin-top: var(--s-3);
+    color: var(--fg-muted);
+  }
+  .wt-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+  .wt-status .muted {
+    margin-inline-end: var(--s-2);
+  }
+
+  @media (max-width: 960px) {
+    .waiting {
+      margin-top: var(--s-7);
+      max-width: 40rem;
+    }
+  }
+  @media (max-width: 520px) {
+    .waiting > * {
+      padding-inline: var(--s-4);
+    }
+    .wt-rows > div,
+    .wt-fields li {
+      grid-template-columns: 6rem minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,6 +1,6 @@
 ---
 import System from '../layouts/System.astro';
-import HeldDocket from '../components/confirm/HeldDocket.astro';
+import WaitingPanel from '../components/confirm/WaitingPanel.astro';
 import ConfirmDecision from '../components/confirm/ConfirmDecision.astro';
 import { getForm, submissionsFor, endpointFor } from '../mocks';
 
@@ -17,18 +17,15 @@ const endpoint = endpointFor(form.id).replace('https://', '');
 <System title="Confirm your address" note="One-time confirmation" showThemeToggle>
   <div class="wrap cf" data-cf-root data-state="ask">
     <div class="cf-head">
-      <p class="cf-kicker">
-        <span class="priority">Your call</span>
-        <span class="label label-lg muted">Zero-signup form · asked once</span>
-      </p>
-      <h1 class="cf-h1">
+      <p class="label label-lg muted">Your call · Zero-signup form · asked once</p>
+      <h1 class="h1 cf-h1">
         Someone <span class="cf-aside">(probably you)</span> pointed a form at
         <span class="cf-addr">{local}@<wbr />{domain}.</span>
       </h1>
-      <p class="cf-ask">Want the submissions?</p>
+      <p class="h3 cf-ask">Want the submissions?</p>
     </div>
 
-    <HeldDocket tracking={first.tracking} waitingCount={waiting.length} since={since} origin={origin} endpoint={endpoint} fields={fields} />
+    <WaitingPanel tracking={first.tracking} waitingCount={waiting.length} since={since} origin={origin} endpoint={endpoint} fields={fields} />
 
     <ConfirmDecision formId={form.id} endpoint={endpoint} />
 
@@ -41,67 +38,39 @@ const endpoint = endpointFor(form.id).replace('https://', '');
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     grid-template-areas:
-      'head docket'
-      'act docket';
+      'head waiting'
+      'act waiting';
     grid-template-rows: auto 1fr;
-    column-gap: clamp(2rem, 6vw, 6.5rem);
-    padding-block: clamp(2rem, 6vw, 5rem) var(--s-9);
+    column-gap: clamp(2.5rem, 6vw, 6.5rem);
+    padding-block: clamp(2rem, 4.5vw, 4rem) var(--s-9);
   }
   .cf-head {
     grid-area: head;
   }
-  .cf-kicker {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-3);
-  }
   .cf-h1 {
-    margin-top: var(--s-5);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-condensed);
-    font-weight: 900;
-    font-size: clamp(2.5rem, 5.4vw, 5.2rem);
-    line-height: 0.9;
-    letter-spacing: -0.005em;
+    margin-top: var(--s-3);
     text-wrap: pretty;
   }
   .cf-aside {
-    font-weight: 500;
     color: var(--fg-muted);
   }
   .cf-addr {
     display: block;
-    margin-top: 0.08em;
-    color: var(--signal);
     overflow-wrap: anywhere;
   }
   .cf-ask {
     margin-top: var(--s-5);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 750;
-    font-size: var(--fs-h3);
-    line-height: 1.05;
-  }
-  [data-state='ask'] .cf-ask {
-    display: block;
   }
   .cf:not([data-state='ask']) .cf-ask {
     display: none;
   }
 
   @media (max-width: 960px) {
+    /* one column: the decision comes first, then what it's about */
     .cf {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'head' 'docket' 'act';
-      grid-template-rows: auto;
-    }
-  }
-  @media (max-width: 640px) {
-    /* on phones the decision comes first; the docket follows as the evidence */
-    .cf {
-      grid-template-areas: 'head' 'act' 'docket';
+      grid-template-areas: 'head' 'act' 'waiting';
+      grid-template-rows: none;
     }
   }
 </style>
@@ -111,7 +80,6 @@ const endpoint = endpointFor(form.id).replace('https://', '');
   const root = document.querySelector<HTMLElement>('[data-cf-root]');
   if (root) {
     const live = root.querySelector<HTMLElement>('[data-cf-live]')!;
-    const docket = root.querySelector<HTMLElement>('.docket')!;
     const messages: Record<State, string> = {
       ask: 'Back to the question. Nothing has been sent or blocked.',
       yes: 'Confirmed. Your waiting submission is on its way.',
@@ -122,20 +90,7 @@ const endpoint = endpointFor(form.id).replace('https://', '');
       root.dataset.state = state;
       root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== state));
       root.querySelectorAll<HTMLElement>('[data-status]').forEach((s) => (s.hidden = s.dataset.status !== state));
-      root.querySelectorAll<HTMLElement>('[data-stamp]').forEach((s) => {
-        const on = s.dataset.stamp === state;
-        s.hidden = !on;
-        s.classList.remove('is-thunk');
-        if (on && state !== 'ask') {
-          void s.offsetWidth;
-          s.classList.add('is-thunk');
-        }
-      });
-      if (state !== 'ask') {
-        docket.classList.remove('is-shake');
-        void docket.offsetWidth;
-        docket.classList.add('is-shake');
-      }
+      root.querySelectorAll<HTMLElement>('[data-stamp]').forEach((s) => (s.hidden = s.dataset.stamp !== state));
       live.textContent = messages[state];
       const focusTarget =
         state === 'ask'

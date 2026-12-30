@@ -27,22 +27,22 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
   <div class="wrap ty-wrap">
     <article class="ty" data-ty aria-labelledby="ty-title">
       <div class="ty-main">
-        <p class="ty-site label label-lg">
+        <p class="ty-site">
           <span class="ty-dot" aria-hidden="true"></span>
           <span data-ty-site>Message sent</span>
         </p>
-        <h1 id="ty-title" class="ty-h1"><span data-ty-strong>Thanks.</span> <span class="ty-h1-rest" data-ty-heading>Your message is on its way.</span></h1>
+        <h1 id="ty-title" class="ty-h1"><span data-ty-strong>Thanks.</span> <span data-ty-heading>Your message is on its way.</span></h1>
         <p class="ty-body" data-ty-body>It’s been passed on to whoever runs the site. If they need to get back to you, they’ll use the details you gave.</p>
-        <a class="ty-back" href="/" data-ty-back hidden>
+        <a class="btn btn-outline ty-back" href="/" data-ty-back hidden>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"></path></svg>
           <span data-ty-back-label>Back</span>
         </a>
         <p class="ty-owner" data-ty-owner hidden></p>
       </div>
 
-      <footer class="ty-stub">
-        <p class="ty-ref label">
-          <span><span data-ty-received-before>Received </span><span class="mono" data-ty-time>just now</span><span data-ty-received-after></span></span>
+      <footer class="ty-foot">
+        <p class="ty-ref">
+          <span><span data-ty-received-before>Received </span><span data-ty-time>just now</span><span data-ty-received-after></span></span>
           <span data-ty-ref-wrap hidden> · <span data-ty-ref-label>Ref</span> <span class="mono" data-ty-ref></span></span>
         </p>
         <p class="ty-links">
@@ -198,119 +198,111 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
   .ty-wrap {
     display: flex;
     justify-content: center;
-    padding-block: var(--s-7);
+    padding-block: var(--s-6);
   }
   .ty {
     --ty-accent: var(--fg);
+    --ty-mark: var(--ty-accent);
     width: 100%;
     max-width: 34rem;
-    /* sits a little above centre, like a note left on the desk */
+    /* sits a little above centre */
     margin-bottom: 8vh;
-    background: var(--bg-raised);
+    overflow: hidden;
     border: 1px solid var(--line);
-    border-top: 4px solid var(--ty-mark);
+    border-radius: var(--r-3);
+    background: var(--bg-raised);
   }
-  .ty {
-    --ty-mark: var(--ty-accent);
+  .ty::before {
+    content: '';
+    display: block;
+    height: 6px;
+    background: var(--ty-mark);
   }
   :global([data-theme='dark']) .ty {
     /* lift dark brand colours so the marks still read at night */
-    --ty-mark: color-mix(in srgb, var(--ty-accent) 62%, var(--paper-100));
+    --ty-mark: color-mix(in srgb, var(--ty-accent) 62%, var(--white));
   }
   .ty-main {
-    padding: clamp(1.5rem, 5vw, 2.75rem);
+    padding: clamp(1.5rem, 5vw, 2.5rem);
   }
   .ty-site {
     display: flex;
     align-items: center;
     gap: 0.6em;
-    color: var(--fg-muted);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
   }
   .ty-dot {
-    width: 0.6rem;
-    height: 0.6rem;
+    flex: none;
+    width: 0.75rem;
+    height: 0.75rem;
     border-radius: 50%;
     background: var(--ty-mark);
-    flex: none;
-  }
-  .ty-h1 [data-ty-strong] {
-    display: block;
+    /* an edge of its own, for a brand colour as pale as the panel */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 25%, transparent);
   }
   .ty-h1 {
     margin-top: var(--s-4);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 750;
-    font-size: clamp(1.6rem, 3.4vw, 2.1rem);
-    line-height: 1.08;
-    letter-spacing: -0.005em;
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: var(--track-title);
+  }
+  .ty-h1 [data-ty-strong] {
+    display: block;
   }
   .ty-body {
     margin-top: var(--s-3);
     color: var(--fg-muted);
     max-width: 44ch;
+    overflow-wrap: anywhere;
   }
   .ty-back {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: var(--s-6);
-    padding-block: 0.35rem;
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: var(--ty-mark);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.3em;
-  }
-  .ty-back:hover {
-    text-decoration-thickness: 3px;
-  }
-  .ty-back svg {
-    flex: none;
-    transition: transform var(--dur-2) var(--ease-out);
-  }
-  .ty-back:hover svg {
-    transform: translateX(-3px);
+    margin-top: var(--s-5);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   :global([dir='rtl']) .ty-back svg {
     scale: -1 1;
   }
   .ty-owner {
-    margin-top: var(--s-6);
+    margin-top: var(--s-5);
     font-size: var(--fs-sm);
     color: var(--fg-muted);
     max-width: 52ch;
   }
-  .ty-stub {
+  .ty-foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--s-2) var(--s-4);
-    padding: var(--s-3) clamp(1.5rem, 5vw, 2.75rem);
-    border-top: 1px dashed var(--line);
+    padding: var(--s-4) clamp(1.5rem, 5vw, 2.5rem);
+    border-top: 1px solid var(--line);
     font-size: var(--fs-xs);
     color: var(--fg-muted);
   }
-  .ty-ref {
-    color: var(--fg-muted);
-  }
   .ty-ref .mono {
+    font-size: 1.06em;
     color: var(--fg);
-    letter-spacing: 0.04em;
   }
   .ty-links {
     display: flex;
-    gap: var(--s-2);
-    margin-inline-start: auto;
+    flex-wrap: wrap;
+    gap: 0 var(--s-2);
   }
   .ty-links a {
-    color: var(--fg-muted);
+    white-space: nowrap;
     text-decoration: none;
   }
   .ty-links a:hover {
     color: var(--fg);
     text-decoration: underline;
+  }
+  .ty-powered .ty-brand {
+    font-weight: 700;
+    color: var(--fg);
   }
   .ty-lang {
     flex-basis: 100%;
@@ -338,21 +330,13 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
     gap: var(--s-1) var(--s-3);
     margin-top: var(--s-2);
   }
-  .ty-lang-list a {
-    color: var(--fg-muted);
-  }
-  .ty-lang-list a:hover,
-  .ty-lang-list a[aria-current] {
+  /* Added by the script, so without this file's scope */
+  .ty-lang-list :global(a:hover),
+  .ty-lang-list :global(a[aria-current]) {
     color: var(--fg);
   }
-  .ty-lang-list a[aria-current] {
+  .ty-lang-list :global(a[aria-current]) {
     font-weight: 600;
     text-decoration: none;
-  }
-  .ty-powered .ty-brand {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-condensed);
-    font-weight: 900;
-    font-size: 1.05em;
   }
 </style>
