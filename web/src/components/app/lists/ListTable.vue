@@ -36,9 +36,9 @@ defineProps<{ lists: Form[]; loading?: boolean }>();
           <a :href="formPath(l)" class="lt-link">{{ l.name }}</a>
           <span v-if="l.status !== 'active'" class="tag" :class="formStatusTag(l.status).cls">{{ formStatusTag(l.status).text }}</span>
         </p>
-        <p class="lt-endpoint mono">/l/{{ emailAddressOf(l.emailEndpoint) ?? l.id }}</p>
+        <p class="lt-endpoint mono"><bdi>/l/{{ emailAddressOf(l.emailEndpoint) ?? l.id }}</bdi></p>
       </div>
-      <p class="num tabular" role="cell">{{ formatCount(l.subscriberCount) }}</p>
+      <p class="num lt-people" role="cell">{{ formatCount(l.subscriberCount) }}</p>
       <span class="lt-copy" role="cell">
         <button type="button" class="icon-btn copy-btn" :data-copy="l.endpoint" :data-copy-toast="t.rack.row.endpointCopied" :aria-label="t.rack.row.copyEndpointFor({ name: l.name })" :title="t.rack.row.copyEndpoint">
           <span class="copy-idle"><Icon name="copy" :size="15" /></span>
@@ -63,16 +63,14 @@ defineProps<{ lists: Form[]; loading?: boolean }>();
   padding: 0 var(--s-4);
 }
 .lt-head {
-  min-height: 2.25rem;
-  background: var(--bg-sunk);
+  min-height: 2.75rem;
   border-bottom: 1px solid var(--line);
-  font-size: var(--fs-2xs);
-  font-weight: 500;
+  font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
 .lt-item {
   position: relative;
-  min-height: 3.5rem;
+  min-height: 4.25rem;
   padding-block: var(--s-3);
   border-bottom: 1px solid var(--line);
 }
@@ -96,6 +94,7 @@ defineProps<{ lists: Form[]; loading?: boolean }>();
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--fg);
   text-decoration: none;
@@ -124,6 +123,10 @@ defineProps<{ lists: Form[]; loading?: boolean }>();
 }
 .num {
   text-align: end;
+}
+.lt-people {
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 .num-skel {
   justify-self: end;

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import Icon from '../../ui/Icon.vue';
-import type { IconName } from '../../ui/icons';
+import ChannelMark from '../ChannelMark.vue';
+import type { ChannelType } from '../../../lib/api/types';
 
 /**
  * One place submissions can go: a switch row that opens the destination's settings underneath.
  */
 defineProps<{
-  icon: IconName;
+  channel: ChannelType;
   name: string;
   sub: string;
   /** Id for the sub line, so the switch can be described by it. */
@@ -21,7 +21,7 @@ const on = defineModel<boolean>({ required: true });
   <div class="dest" :class="{ on }">
     <label class="dest-head">
       <input v-model="on" type="checkbox" class="switch" :aria-describedby="subId" />
-      <span class="dest-icon" aria-hidden="true"><Icon :name="icon" :size="16" /></span>
+      <ChannelMark :type="channel" :off="!on" />
       <span class="dest-name">{{ name }}</span>
       <span :id="subId" class="dest-sub">{{ sub }}</span>
     </label>
@@ -40,17 +40,10 @@ const on = defineModel<boolean>({ required: true });
   display: flex;
   align-items: center;
   gap: var(--s-3);
+  min-height: 3rem;
   padding: var(--s-2) var(--s-3);
   cursor: pointer;
   flex-wrap: wrap;
-}
-.dest-icon {
-  display: inline-grid;
-  place-items: center;
-  color: var(--fg-muted);
-}
-.dest.on .dest-icon {
-  color: var(--fg);
 }
 .dest-name {
   font-weight: 600;
@@ -62,6 +55,7 @@ const on = defineModel<boolean>({ required: true });
 }
 .dest-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
   margin: 0;
   padding: var(--s-3);
@@ -71,6 +65,7 @@ const on = defineModel<boolean>({ required: true });
 }
 fieldset.dest-body :slotted(legend) {
   float: inline-start;
+  padding: 0;
   width: 100%;
   margin-bottom: var(--s-2);
 }

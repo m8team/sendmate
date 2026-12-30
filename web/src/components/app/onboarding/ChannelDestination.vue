@@ -13,7 +13,7 @@ const { chOn, chDraft, chErr, chLabel } = useOnboarding();
 <template>
   <DestinationCard
     v-model="chOn[ch]"
-    :icon="channelMeta[ch].icon"
+    :channel="ch"
     :name="channelMeta[ch].name"
     :sub="ch === 'webhook' ? t.onboarding.channel.webhookSub : ch === 'telegram' ? t.onboarding.channel.telegramSub : t.onboarding.channel.chatSub"
   >

@@ -55,24 +55,22 @@ defineProps<{ loading: boolean; rows: RackRow[]; now: number; hasLists?: boolean
 /* FormRow's root is also a .ft-row, so this grid reaches it. */
 .ft :deep(.ft-row) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5rem 8rem 9rem 2.5rem;
-  column-gap: var(--s-4);
+  grid-template-columns: minmax(0, 1fr) 4.5rem 8rem 8.5rem 2.5rem;
+  column-gap: var(--s-5);
   align-items: center;
   padding: 0 var(--s-4);
 }
 .ft-head {
-  min-height: 2.25rem;
-  background: var(--bg-sunk);
+  min-height: 2.75rem;
   border-bottom: 1px solid var(--line);
-  font-size: var(--fs-2xs);
-  font-weight: 500;
+  font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
 .num {
   text-align: end;
 }
 .ft-skel {
-  min-height: 3.5rem;
+  min-height: 4.25rem;
   border-bottom: 1px solid var(--line);
 }
 .ft-skel:last-child {
@@ -95,11 +93,13 @@ defineProps<{ loading: boolean; rows: RackRow[]; now: number; hasLists?: boolean
   justify-items: start;
   gap: var(--s-1);
   padding: var(--s-6) var(--s-5);
-  border: 1px dashed var(--line);
+  border: 1px solid var(--line);
   border-radius: var(--r-3);
 }
 .ft-empty-title {
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 .ft-empty-body {
   margin-bottom: var(--s-3);
@@ -117,8 +117,13 @@ defineProps<{ loading: boolean; rows: RackRow[]; now: number; hasLists?: boolean
 }
 
 @media (max-width: 760px) {
-  .ft :deep(.ft-head),
+  .ft :deep(.ft-head) {
+    display: none;
+  }
   .ft :deep(.ft-skel) {
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+  }
+  .ft-skel > :nth-child(n + 3) {
     display: none;
   }
 }

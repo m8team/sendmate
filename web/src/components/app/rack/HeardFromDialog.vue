@@ -181,7 +181,7 @@ function onBackdrop(e: MouseEvent) {
 }
 /* Outlined, so they read as things to tap rather than words. */
 .hf-name {
-  border-color: var(--line);
+  border-color: var(--line-strong);
 }
 .hf-name[aria-pressed='true'] {
   border-color: var(--fg);
@@ -198,10 +198,9 @@ function onBackdrop(e: MouseEvent) {
   border-radius: var(--r-3);
   background: var(--bg-raised);
   color: var(--fg);
-  box-shadow: 0 16px 48px rgb(0 0 0 / 0.28);
 }
 .hf::backdrop {
-  background: color-mix(in srgb, var(--ink-900) 45%, transparent);
+  background: color-mix(in srgb, var(--inv-bg) 55%, transparent);
 }
 .hf[open] {
   animation: hf-in var(--dur-3) var(--ease-out);
@@ -213,7 +212,7 @@ function onBackdrop(e: MouseEvent) {
   }
 }
 .hf-inner {
-  padding: var(--s-4);
+  padding: var(--s-5);
 }
 .hf-head {
   display: flex;
@@ -222,16 +221,18 @@ function onBackdrop(e: MouseEvent) {
   gap: var(--s-3);
 }
 .hf-title {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: var(--track-title);
 }
 .hf-head .icon-btn {
-  margin: -0.25rem -0.25rem 0 0;
+  margin-block-start: -0.4rem;
+  margin-inline-end: -0.5rem;
   color: var(--fg-muted);
 }
 .hf-sub {
-  margin-top: var(--s-1);
+  margin-top: var(--s-2);
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }

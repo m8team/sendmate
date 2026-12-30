@@ -8,7 +8,7 @@ const { emailOn, emailChoice, newEmail, newEmailError, addressesLoading, address
 </script>
 
 <template>
-  <DestinationCard v-model="emailOn" icon="mail" :name="t.onboarding.email.name" :sub="t.onboarding.email.sub" sub-id="ob-email-sub" body-tag="fieldset">
+  <DestinationCard v-model="emailOn" channel="email" :name="t.onboarding.email.name" :sub="t.onboarding.email.sub" sub-id="ob-email-sub" body-tag="fieldset">
     <legend class="field-label">{{ t.onboarding.email.sendTo }}</legend>
     <div class="pick" :aria-busy="addressesLoading ? 'true' : undefined">
       <div v-if="addressesLoading" class="pick-row is-disabled" aria-hidden="true">

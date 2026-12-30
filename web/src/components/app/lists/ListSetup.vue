@@ -21,9 +21,9 @@ const snippet = computed(() => signUpSnippet(props.endpoint, t.lists.setup.snipp
     </component>
     <div class="ls-body">
       <p class="ls-text" v-html="t.lists.setup.intro"></p>
-      <div class="endpoint" role="group" :aria-label="t.lists.setup.endpoint">
-        <span class="endpoint-url">{{ endpoint }}</span>
-        <button type="button" class="btn btn-ghost btn-sm copy-btn" :data-copy="endpoint" :data-copy-toast="t.inbox.topbar.endpointCopied">
+      <div class="codebar" role="group" :aria-label="t.lists.setup.endpoint">
+        <code>{{ endpoint }}</code>
+        <button type="button" class="btn copy-btn" :class="folded ? 'btn-outline' : 'btn-signal'" :data-copy="endpoint" :data-copy-toast="t.inbox.topbar.endpointCopied">
           <span class="copy-idle"><Icon name="copy" :size="16" /><span>{{ t.common.copy }}</span></span>
           <span class="copy-done" aria-hidden="true"><Icon name="check" :size="16" /><span>{{ t.common.copied }}</span></span>
         </button>
@@ -59,12 +59,12 @@ const snippet = computed(() => signUpSnippet(props.endpoint, t.lists.setup.snipp
 }
 /* Folded: a bordered row that opens on a click, with the browser's own open/closed marker. */
 .ls-fold {
-  padding: var(--s-3) var(--s-4);
+  padding: 0 var(--s-4);
   border: 1px solid var(--line);
   border-radius: var(--r-3);
 }
 .ls-fold > summary {
-  min-height: 1.75rem;
+  padding-block: var(--s-3);
   cursor: pointer;
 }
 .ls-fold > summary::marker {
@@ -73,6 +73,10 @@ const snippet = computed(() => signUpSnippet(props.endpoint, t.lists.setup.snipp
 .ls-fold > summary .app-section-title {
   display: inline;
   margin-inline-start: var(--s-1);
+}
+.ls-fold .ls-body {
+  margin-top: 0;
+  padding-bottom: var(--s-4);
 }
 .ls-fold:not([open]) .ls-body {
   display: none;

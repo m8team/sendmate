@@ -26,13 +26,26 @@ const b = en.inbox.topbar;
 >
   <Fragment slot="actions">
     <button type="button" class="btn btn-outline btn-sm copy-btn" data-form-endpoint data-copy-toast={b.endpointCopied} data-t-attr="data-copy-toast:inbox.topbar.endpointCopied" hidden>
-      <span class="copy-idle"><Icon name="copy" size={16} /> <span data-t="inbox.topbar.copyEndpoint">{b.copyEndpoint}</span></span>
-      <span class="copy-done" aria-hidden="true"><Icon name="check" size={16} /> <span data-t="common.copied">{en.common.copied}</span></span>
+      <span class="copy-idle"><Icon name="copy" size={16} /> <span class="hide-narrow" data-t="inbox.topbar.copyEndpoint">{b.copyEndpoint}</span></span>
+      <span class="copy-done" aria-hidden="true"><Icon name="check" size={16} /> <span class="hide-narrow" data-t="common.copied">{en.common.copied}</span></span>
     </button>
     <a class="btn btn-outline btn-sm" href="/app" data-form-href="/settings">
-      <Icon name="settings" size={16} /> <span data-t="inbox.topbar.settings">{b.settings}</span>
+      <Icon name="settings" size={16} /> <span class="hide-narrow" data-t="inbox.topbar.settings">{b.settings}</span>
     </a>
   </Fragment>
 
   <ListPage client:load />
 </App>
+
+<style>
+  @media (max-width: 720px) {
+    .hide-narrow {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+</style>
