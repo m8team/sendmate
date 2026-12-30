@@ -8,7 +8,6 @@
 import Marketing from '../layouts/Marketing.astro';
 import CodeBlock from '../components/ui/CodeBlock.astro';
 import Callout from '../components/docs/Callout.astro';
-import Icon from '../components/ui/Icon.astro';
 import { fmt, limits, site } from '../config/site';
 
 const LIST = `${site.url}/l/you@example.com`;
@@ -92,124 +91,144 @@ const faqLd = {
 >
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(faqLd)} />
 
-  <article class="wrap wl">
-    <header>
+  <article class="wrap">
+    <header class="hero">
       <p class="label label-lg muted">Sign-up lists</p>
-      <h1 class="wl-h1">A waitlist form with no backend.</h1>
+      <h1 class="display">A waitlist form with no backend.</h1>
       <p class="lede">
         Copy this sign-up form, change <code>you@example.com</code> to your address, and put it on any page. sendm8 keeps everyone who signs up, with
         their place on the list. When you’re ready to write to them, you export the list. No server, no database and no account.
       </p>
     </header>
 
-    <CodeBlock code={formCode} lang="html" filename="waitlist.html" highlight={[1, 2]} class="wl-code" />
+    <CodeBlock code={formCode} lang="html" filename="waitlist.html" highlight={[1, 2]} class="first-code" />
 
-    <div class="wl-cta">
-      <a class="btn btn-signal btn-lg" href="/app/lists">Or make a list in the dashboard <Icon name="arrow-right" /></a>
-      <a class="btn btn-ghost btn-lg" href="/docs/lists/">Read the docs</a>
+    <div class="cta">
+      <a class="btn btn-signal btn-lg" href="/app/lists">Or make a list in the dashboard</a>
+      <a class="btn btn-outline btn-lg" href="/docs/lists/">Read the docs</a>
     </div>
 
-    <div class="wl-body">
-      <h2 class="wl-h2">How it works</h2>
-      <ol class="prose wl-steps">
-        <li>
-          <strong>The sign-up form posts to sendm8.</strong> Your list’s endpoint is at <code>/l/</code>, so the form needs no code of yours behind it.
-        </li>
-        <li>
-          <strong>You confirm the list once.</strong> The first sign-up creates the list and emails you one link. Click it, say the list is yours, and it’s
-          live. Sign-ups that came in meanwhile are kept.
-        </li>
-        <li>
-          <strong>Each person gets a place.</strong> The first is number 1. Someone who signs up twice keeps their first place, so the list holds each
-          inbox once.
-        </li>
-        <li>
-          <strong>You see the list and take it with you.</strong> Sign in with the same address to see who signed up, remove anyone who asks, and export
-          the list as CSV. On days people sign up, you get one email with the count.
-        </li>
-      </ol>
+    <div class="rows">
+      <div class="row">
+        <h2 class="row-title">How it works</h2>
+        <div class="row-body">
+          <ol class="steps" role="list">
+            <li>
+              <strong>The sign-up form posts to sendm8.</strong> Your list’s endpoint is at <code>/l/</code>, so the form needs no code of yours behind it.
+            </li>
+            <li>
+              <strong>You confirm the list once.</strong> The first sign-up creates the list and emails you one link. Click it, say the list is yours, and it’s
+              live. Sign-ups that came in meanwhile are kept.
+            </li>
+            <li>
+              <strong>Each person gets a place.</strong> The first is number 1. Someone who signs up twice keeps their first place, so the list holds each
+              inbox once.
+            </li>
+            <li>
+              <strong>You see the list and take it with you.</strong> Sign in with the same address to see who signed up, remove anyone who asks, and export
+              the list as CSV. On days people sign up, you get one email with the count.
+            </li>
+          </ol>
 
-      <Callout title="sendm8 never emails the people on your list" kind="signal" icon="mail">
-        <p>
-          There’s no welcome email, no double opt-in and no newsletter editor. A sign-up form accepts any address, so if sendm8 wrote to it, anyone could
-          use your form to send email to strangers. Import the export into the tool you send with, such as Buttondown, Mailchimp or Resend: it sends your
-          emails and handles unsubscribes.
-        </p>
-      </Callout>
-
-      <h2 class="wl-h2">Show people their place</h2>
-      <div class="prose">
-        <p>
-          Send the sign-up with <code>fetch</code> and the response gives the person’s place on the list, so your page can say “You’re number 1,204”.
-          Without JavaScript, sendm8’s thank-you page shows it instead, or a hidden <code>_next</code> field sends people to your own page.
-        </p>
-      </div>
-      <CodeBlock code={placeCode} lang="js" filename="waitlist.js" highlight={[11]} />
-      <div class="prose">
-        <p>To show how many people have signed up, any page can read the list’s count. It’s cached for a minute.</p>
-      </div>
-      <CodeBlock code={countCode} lang="html" filename="count.html" highlight={[4]} />
-
-      <h2 class="wl-h2">For a newsletter: a record of consent</h2>
-      <div class="prose">
-        <p>
-          Add a checkbox that sends what the person agrees to as <code>_consent</code>. sendm8 keeps that wording with the time, the page they signed up on
-          and a one-way hash of their IP address, and it’s in the export.
-        </p>
-      </div>
-      <CodeBlock code={consentCode} lang="html" filename="newsletter.html" highlight={[2]} />
-      <div class="prose">
-        <p>
-          A list keeps the address, a <code>name</code> if you ask for one and up to 10 other fields. Fields that look like they ask for a password or a card
-          number are never kept, and nor are files.
-        </p>
+          <Callout title="sendm8 never emails the people on your list" icon="mail">
+            <p>
+              There’s no welcome email, no double opt-in and no newsletter editor. A sign-up form accepts any address, so if sendm8 wrote to it, anyone could
+              use your form to send email to strangers. Import the export into the tool you send with, such as Buttondown, Mailchimp or Resend: it sends your
+              emails and handles unsubscribes.
+            </p>
+          </Callout>
+        </div>
       </div>
 
-      <h2 class="wl-h2">Spam and fake sign-ups</h2>
-      <div class="prose">
-        <p>
-          The hidden <code>_gotcha</code> honeypot in the form above stops most bots, and they’re never told they failed. Each visitor can sign up{' '}
-          {limits.ratePerIpPerMinute} times a minute at most, and throwaway email addresses are refused. Signed in, you can limit the list to your own
-          domains and add a Cloudflare Turnstile widget. A bot can’t use your list to email anyone, because nobody on it is ever emailed.
-        </p>
+      <div class="row">
+        <h2 class="row-title">Show people their place</h2>
+        <div class="row-body">
+          <div class="prose">
+            <p>
+              Send the sign-up with <code>fetch</code> and the response gives the person’s place on the list, so your page can say “You’re number 1,204”.
+              Without JavaScript, sendm8’s thank-you page shows it instead, or a hidden <code>_next</code> field sends people to your own page.
+            </p>
+          </div>
+          <CodeBlock code={placeCode} lang="js" filename="waitlist.js" highlight={[11]} />
+          <div class="prose">
+            <p>To show how many people have signed up, any page can read the list’s count. It’s cached for a minute.</p>
+          </div>
+          <CodeBlock code={countCode} lang="html" filename="count.html" highlight={[4]} />
+        </div>
       </div>
 
-      <h2 class="wl-h2">Limits</h2>
-      <div class="table-wrap">
-        <table class="table">
-          <caption class="sr-only">How many people a list holds</caption>
-          <thead>
-            <tr>
-              <th scope="col">List</th>
-              <th scope="col">People on it</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">In your account</th>
-              <td>{fmt.n(limits.subscribersPerList)} per list, {fmt.n(limits.subscribersPerUser)} across all your lists</td>
-            </tr>
-            <tr>
-              <th scope="row">With your email in the URL</th>
-              <td>{fmt.n(limits.subscribersPerUnclaimedList)} once confirmed, {fmt.n(limits.subscribersPerUnconfirmedList)} before</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="prose">
-        <p>It’s free, and there isn’t a paid plan. <a href="/pricing/">Pricing</a> has the rest of the limits.</p>
+      <div class="row">
+        <h2 class="row-title">For a newsletter: a record of consent</h2>
+        <div class="row-body">
+          <div class="prose">
+            <p>
+              Add a checkbox that sends what the person agrees to as <code>_consent</code>. sendm8 keeps that wording with the time, the page they signed up on
+              and a one-way hash of their IP address, and it’s in the export.
+            </p>
+          </div>
+          <CodeBlock code={consentCode} lang="html" filename="newsletter.html" highlight={[2]} />
+          <div class="prose">
+            <p>
+              A list keeps the address, a <code>name</code> if you ask for one and up to 10 other fields. Fields that look like they ask for a password or a card
+              number are never kept, and nor are files.
+            </p>
+          </div>
+        </div>
       </div>
 
-      <Callout title="Want messages, not sign-ups?" kind="accent" icon="zap">
-        <p>
-          For a contact or enquiry form, where you read what people write, use a form instead: it posts to <code>/f/</code> and delivers each message to you
-          by email, Discord, Slack, Telegram or webhook. See <a href="/form-to-email/">form to email</a>.
-        </p>
-      </Callout>
+      <div class="row">
+        <h2 class="row-title">Spam and fake sign-ups</h2>
+        <div class="row-body">
+          <div class="prose">
+            <p>
+              The hidden <code>_gotcha</code> honeypot in the form above stops most bots, and they’re never told they failed. Each visitor can sign up{' '}
+              {limits.ratePerIpPerMinute} times a minute at most, and throwaway email addresses are refused. Signed in, you can limit the list to your own
+              domains and add a Cloudflare Turnstile widget. A bot can’t use your list to email anyone, because nobody on it is ever emailed.
+            </p>
+          </div>
+        </div>
+      </div>
 
-      <section aria-labelledby="wl-faq">
-        <h2 id="wl-faq" class="wl-h2">Questions</h2>
-        <dl class="faq">
+      <div class="row">
+        <h2 class="row-title">Limits</h2>
+        <div class="row-body">
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">How many people a list holds</caption>
+              <thead>
+                <tr>
+                  <th scope="col">List</th>
+                  <th scope="col">People on it</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">In your account</th>
+                  <td>{fmt.n(limits.subscribersPerList)} per list, {fmt.n(limits.subscribersPerUser)} across all your lists</td>
+                </tr>
+                <tr>
+                  <th scope="row">With your email in the URL</th>
+                  <td>{fmt.n(limits.subscribersPerUnclaimedList)} once confirmed, {fmt.n(limits.subscribersPerUnconfirmedList)} before</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="prose">
+            <p>It’s free, and there isn’t a paid plan. <a href="/pricing/">Pricing</a> has the rest of the limits.</p>
+          </div>
+
+          <Callout title="Want messages, not sign-ups?" kind="accent" icon="zap">
+            <p>
+              For a contact or enquiry form, where you read what people write, use a form instead: it posts to <code>/f/</code> and delivers each message to you
+              by email, Discord, Slack, Telegram or webhook. See <a href="/form-to-email/">form to email</a>.
+            </p>
+          </Callout>
+        </div>
+      </div>
+
+      <section class="row" aria-labelledby="wl-faq">
+        <h2 id="wl-faq" class="row-title">Questions</h2>
+        <dl class="row-body faq">
           {
             faq.map((f) => (
               <div class="faq-item">
@@ -225,81 +244,148 @@ const faqLd = {
 </Marketing>
 
 <style>
-  .wl {
-    padding-block: clamp(2.5rem, 6vw, 5rem);
+  .hero {
+    padding-top: clamp(2rem, 4.4vw, 4rem);
   }
-  .wl-h1 {
-    margin-top: var(--s-3);
-    max-width: 16ch;
-    font-family: var(--font-display);
-    font-stretch: 64%;
-    font-weight: 900;
-    font-size: clamp(2.8rem, 7vw, 5.5rem);
-    line-height: 0.9;
+  .hero .label-lg,
+  .crumb {
+    margin-bottom: var(--s-4);
   }
   .lede {
-    margin-top: var(--s-5);
-    max-width: 62ch;
-    font-size: var(--fs-lg);
-    line-height: 1.5;
-    color: var(--fg-muted);
+    margin-top: var(--s-4);
   }
-  :global(.wl-code) {
-    margin-top: var(--s-6);
-    max-width: 78ch;
+
+  :global(.first-code) {
+    margin-top: clamp(1.75rem, 3.4vw, 3rem);
   }
-  .wl-cta {
+
+  .cta {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
     margin-top: var(--s-5);
   }
-  .wl-body {
-    display: grid;
-    gap: var(--s-4);
-    max-width: 78ch;
-    margin-top: clamp(2.5rem, 5vw, 4rem);
-    padding-top: var(--s-5);
-    border-top: var(--bw-heavy) solid var(--line-strong);
+
+  .rows {
+    margin-top: clamp(3rem, 6vw, 5.5rem);
+    padding-bottom: var(--section);
   }
-  .wl-body > :global(*) {
-    min-width: 0;
-  }
-  .wl-h2 {
-    margin-top: var(--s-5);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 850;
-    font-size: clamp(1.5rem, 3vw, 2rem);
-  }
-  .wl-steps li + li {
-    margin-top: var(--s-3);
-  }
-  .table th[scope='row'] {
-    text-align: left;
-    vertical-align: top;
-  }
-  .faq {
-    margin-top: var(--s-4);
+  .row {
+    padding-block: clamp(1.75rem, 3vw, 2.75rem);
     border-top: 1px solid var(--line);
   }
+  .row:first-child {
+    border-top: 2px solid var(--fg);
+  }
+  .row-title {
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: var(--track-heading);
+  }
+  .row-body {
+    display: grid;
+    gap: var(--s-5);
+    min-width: 0;
+    margin-top: var(--s-4);
+  }
+  .row-body > :global(*) {
+    min-width: 0;
+  }
+
+  .steps {
+    counter-reset: step;
+    list-style: none;
+    max-width: 44em;
+    padding: 0;
+    color: var(--fg-muted);
+  }
+  .steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 0.9rem 0 0.9rem 2.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .steps li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .steps li:first-child::before {
+    top: 0;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    top: 0.9rem;
+    left: 0;
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .steps strong {
+    color: var(--fg);
+  }
+
+  .table th[scope='row'] {
+    padding-inline-start: 0;
+    color: var(--fg);
+    font-weight: 600;
+    vertical-align: top;
+    white-space: normal;
+  }
+  .table thead th:first-child {
+    padding-inline-start: 0;
+  }
+
+  .faq {
+    gap: 0;
+  }
   .faq-item {
-    padding-block: var(--s-4);
-    border-bottom: 1px dashed var(--line);
+    padding-block: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  .faq-item:first-child {
+    padding-top: 0;
+    border-top: 0;
   }
   .faq-q {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.1rem;
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    line-height: 1.35;
   }
   .faq-a {
+    max-width: 44em;
     margin-top: var(--s-2);
     color: var(--fg-muted);
-    line-height: 1.6;
+    overflow-wrap: anywhere;
   }
+
+  @media (min-width: 900px) {
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+      column-gap: var(--s-7);
+      align-items: last baseline;
+    }
+    .hero > .label-lg {
+      grid-column: 1 / -1;
+    }
+    .hero .lede {
+      margin-top: 0;
+      font-size: 1.1875rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      column-gap: var(--s-7);
+    }
+    .row-body {
+      margin-top: 0.3rem;
+    }
+  }
+
   @media (max-width: 520px) {
-    .wl-cta .btn {
+    .cta .btn {
       flex: 1 1 100%;
     }
   }

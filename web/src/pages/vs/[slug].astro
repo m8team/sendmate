@@ -1,13 +1,12 @@
 ---
 /**
  * One page per competitor in config/compare.ts: /vs/formspree, /vs/web3forms, /vs/formsubmit.
- * The facts (rows/cells) are shared with the homepage's Compare section so the two can't drift;
+ * The facts (rows/cells) are shared with the homepage's free-plan table so the two can't drift;
  * config/vs.ts holds the prose that's specific to each page.
  */
 import Marketing from '../../layouts/Marketing.astro';
 import Compare from '../../components/home/Compare.astro';
 import CodeBlock from '../../components/ui/CodeBlock.astro';
-import Icon from '../../components/ui/Icon.astro';
 import { competitors, fairPoints } from '../../config/compare';
 import { vsFor } from '../../config/vs';
 import { site, endpointHref } from '../../config/site';
@@ -49,32 +48,28 @@ const faqLd = {
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} />
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(faqLd)} />
 
-  <section class="wrap vs-hero" aria-labelledby="vs-title">
+  <section class="wrap hero" aria-labelledby="vs-title">
     <p class="crumb label muted">
       <a href="/#compare">Compare</a> <span aria-hidden="true">/</span> {competitor.name}
     </p>
-    <p class="bay label label-lg"><span class="bay-no">vs</span> {competitor.name}</p>
 
-    <h1 id="vs-title" class="h1">sendm8 vs <span class="muted">{h1Name}</span></h1>
+    <h1 id="vs-title" class="display">sendm8 vs {h1Name}</h1>
     <p class="lede">{content.intro}</p>
     <p class="checked label muted">
       Their facts last checked <time datetime={competitor.checkedOn}>{competitor.checkedOnLabel}</time>, from their own pricing and docs pages.
     </p>
 
-    <div class="vs-cta">
+    <div class="cta">
       <!-- Signed out, the endpoint needs no account, so it goes to the home page's line; signed in, to a new form (base.css, .auth-in / .auth-out). -->
-      <a class="btn btn-signal btn-lg auth-out" href={endpointHref}>Get your endpoint <Icon name="arrow-right" /></a>
-      <a class="btn btn-signal btn-lg auth-in" href="/app/onboarding">Get your endpoint <Icon name="arrow-right" /></a>
-      <a class="btn btn-ghost btn-lg" href="#table">See the full table</a>
+      <a class="btn btn-signal btn-lg auth-out" href={endpointHref}>Get your endpoint</a>
+      <a class="btn btn-signal btn-lg auth-in" href="/app/onboarding">Get your endpoint</a>
+      <a class="btn btn-outline btn-lg" href="#table">See the full table</a>
     </div>
 
-    <ul class="vs-hl" role="list">
+    <ul class="highlights" role="list">
       {
         content.highlights.map((h) => (
-          <li>
-            <Icon name="check" size={18} class="vs-hl-icon" />
-            <span>{h}</span>
-          </li>
+          <li>{h}</li>
         ))
       }
     </ul>
@@ -82,39 +77,50 @@ const faqLd = {
 
   <Compare
     id="table"
-    bayNo="01"
     kicker={`sendm8 vs ${competitor.name}`}
     titleMain="Side by side,"
     titleSub="free plan only."
-    competitors={[competitor]}
+    competitor={competitor}
     fairPoints={fairPoints.filter((p) => p.who === competitor.name)}
   />
 
-  <section class="wrap vs-pick" aria-labelledby="vs-pick-title">
-    <p class="bay label label-lg"><span class="bay-no">02</span> When they’re the better pick</p>
-    <h2 id="vs-pick-title" class="h2">Pick {competitor.name} instead if…</h2>
-    <ul class="pick" role="list">
-      {content.pickThemIf.map((p) => <li>{p}</li>)}
-    </ul>
+  <section class="wrap section" aria-labelledby="vs-pick-title">
+    <div class="two">
+      <div>
+        <p class="label label-lg muted">When they’re the better pick</p>
+        <h2 id="vs-pick-title" class="h2">Pick {competitor.name} instead if…</h2>
+      </div>
+      <ul class="list pick" role="list">
+        {content.pickThemIf.map((p) => <li>{p}</li>)}
+      </ul>
+    </div>
   </section>
 
-  <section class="wrap vs-switch" aria-labelledby="vs-switch-title">
-    <p class="bay label label-lg"><span class="bay-no">03</span> Switching</p>
-    <h2 id="vs-switch-title" class="h2">Moving from {competitor.name}.</h2>
-    <p class="switch-intro">{content.switching.intro}</p>
-    <div class="switch-code">
+  <section class="wrap section" aria-labelledby="vs-switch-title">
+    <div class="two">
+      <div>
+        <p class="label label-lg muted">Switching</p>
+        <h2 id="vs-switch-title" class="h2">Moving from {competitor.name}.</h2>
+      </div>
+      <p class="two-text">{content.switching.intro}</p>
+    </div>
+    <div class="codes">
       <CodeBlock {...content.switching.before} />
       <CodeBlock {...content.switching.after} />
     </div>
-    <ul class="switch-notes" role="list">
-      {content.switching.notes.map((n) => <li set:html={n} />)}
-    </ul>
-    <p><a class="link-signal" href={content.switching.cta.href}>{content.switching.cta.label} →</a></p>
-    {content.related?.map((r) => <p><a class="link-signal" href={r.href}>{r.label} →</a></p>)}
+    <div class="two after">
+      <ul class="list" role="list">
+        {content.switching.notes.map((n) => <li set:html={n} />)}
+      </ul>
+      <div class="links">
+        <p><a href={content.switching.cta.href}>{content.switching.cta.label}</a></p>
+        {content.related?.map((r) => <p><a href={r.href}>{r.label}</a></p>)}
+      </div>
+    </div>
   </section>
 
-  <section class="wrap vs-faq" aria-labelledby="vs-faq-title">
-    <p class="bay label label-lg"><span class="bay-no">04</span> Questions people actually ask</p>
+  <section class="wrap section" aria-labelledby="vs-faq-title">
+    <p class="label label-lg muted">Questions people actually ask</p>
     <h2 id="vs-faq-title" class="h2">Before you switch.</h2>
     <dl class="faq">
       {
@@ -128,160 +134,198 @@ const faqLd = {
     </dl>
   </section>
 
-  <section class="wrap vs-other">
+  <section class="wrap other">
     <p class="label muted">
       Comparing another service?{' '}
       {others.map((c, i) => (
         <>
           {i > 0 && ' · '}
-          <a class="link-signal" href={`/vs/${c.slug}/`}>sendm8 vs {c.name}</a>
+          <a href={`/vs/${c.slug}/`}>sendm8 vs {c.name}</a>
         </>
       ))}
     </p>
     <p class="label muted">
-      Or read our guide to <a class="link-signal" href="/guides/best-formspree-alternatives/">the best Formspree alternatives</a>.
+      Or read our guide to <a href="/guides/best-formspree-alternatives/">the best Formspree alternatives</a>.
     </p>
   </section>
 </Marketing>
 
 <style>
-  .vs-hero {
-    padding-top: clamp(2.5rem, 6vw, 5rem);
+  .hero {
+    padding-top: clamp(2rem, 4.4vw, 4rem);
   }
+  .hero .label-lg,
+  .crumb {
+    margin-bottom: var(--s-4);
+  }
+  .lede {
+    margin-top: var(--s-4);
+  }
+
   .crumb {
     display: flex;
     gap: var(--s-2);
-    margin-bottom: var(--s-4);
   }
   .crumb a {
-    color: var(--fg-muted);
+    color: inherit;
   }
   .crumb a:hover {
     color: var(--fg);
   }
-  .bay {
-    margin-top: var(--s-3);
-  }
-  .h1 {
-    margin-top: var(--s-4);
-    font-family: var(--font-display);
-    font-stretch: 64%;
-    font-weight: 900;
-    font-size: clamp(2.8rem, 7vw, 5.5rem);
-    line-height: 0.9;
-    letter-spacing: -0.01em;
-  }
-  .lede {
-    margin-top: var(--s-5);
-    max-width: 62ch;
-    font-size: var(--fs-lg);
-    line-height: 1.5;
-    color: var(--fg-muted);
-  }
-  .vs-cta {
+
+  .cta {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
     margin-top: var(--s-5);
   }
-  .vs-hl {
-    display: grid;
-    gap: var(--s-3);
-    max-width: 62ch;
-    margin-top: clamp(2rem, 4vw, 3rem);
-    padding-top: var(--s-5);
-    border-top: var(--bw-heavy) solid var(--line-strong);
-  }
-  .vs-hl li {
-    display: flex;
-    align-items: start;
-    gap: var(--s-3);
-    font-size: var(--fs-md);
-  }
-  .vs-hl :global(.vs-hl-icon) {
-    flex: none;
-    margin-top: 0.15em;
-    color: var(--ok);
-  }
 
   .checked {
-    margin-top: var(--s-3);
-  }
-  .vs-pick,
-  .vs-switch {
-    padding-top: clamp(3rem, 6vw, 5rem);
-  }
-  .pick,
-  .switch-notes {
-    display: grid;
-    gap: var(--s-3);
-    max-width: 70ch;
-    margin-top: var(--s-5);
-    padding-left: 1.2rem;
-    list-style: square;
-    line-height: 1.6;
-  }
-  .switch-intro {
-    margin-top: var(--s-4);
-    max-width: 62ch;
-    color: var(--fg-muted);
-    font-size: var(--fs-md);
-  }
-  .switch-code {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-4);
-    margin-top: var(--s-5);
-  }
-  .switch-code > :global(*) {
-    min-width: 0;
-  }
-  .vs-switch > p:not(.switch-intro) {
     margin-top: var(--s-4);
   }
-  @media (max-width: 860px) {
-    .switch-code {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .highlights {
+    display: grid;
+    gap: var(--s-4) var(--s-6);
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+  }
+  .highlights li {
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line);
+    font-weight: 500;
   }
 
-  .vs-faq {
-    padding-block: clamp(3rem, 6vw, 5rem);
-  }
-  .h2 {
+  .two .h2,
+  .label-lg + .h2 {
     margin-top: var(--s-3);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 850;
-    font-size: clamp(1.8rem, 4vw, 2.6rem);
   }
-  .faq {
-    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  .two-text {
+    margin-top: var(--s-4);
+  }
+  .codes {
     display: grid;
-    gap: 0;
-    max-width: 70ch;
+    gap: var(--s-4);
+    margin-top: clamp(1.75rem, 3.4vw, 3rem);
+  }
+  .codes > :global(*) {
+    min-width: 0;
+  }
+  .list li {
+    padding-block: var(--s-4);
     border-top: 1px solid var(--line);
+  }
+  .list li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .pick {
+    margin-top: var(--s-5);
+  }
+  .after {
+    margin-top: var(--s-6);
+  }
+  .links {
+    display: grid;
+    align-content: start;
+    gap: var(--s-3);
+    margin-top: var(--s-5);
+  }
+
+  .faq {
+    margin-top: clamp(1.75rem, 3.4vw, 3rem);
+    border-top: 2px solid var(--fg);
+    border-bottom: 1px solid var(--line);
   }
   .faq-item {
     padding-block: var(--s-5);
-    border-bottom: 1px dashed var(--line);
+  }
+  .faq-item + .faq-item {
+    border-top: 1px solid var(--line);
   }
   .faq-q {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.1rem;
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    line-height: 1.35;
   }
   .faq-a {
+    max-width: 44em;
     margin-top: var(--s-2);
     color: var(--fg-muted);
-    line-height: 1.6;
+    overflow-wrap: anywhere;
   }
 
-  .vs-other {
-    padding-bottom: clamp(3rem, 6vw, 5rem);
+  .other {
+    padding-bottom: var(--section);
   }
-  .vs-other p + p {
+  .other p + p {
     margin-top: var(--s-2);
+  }
+
+  @media (min-width: 900px) {
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+      column-gap: var(--s-7);
+      align-items: last baseline;
+    }
+    .hero > .label-lg,
+    .crumb {
+      grid-column: 1 / -1;
+    }
+    .hero .lede {
+      margin-top: 0;
+      font-size: 1.1875rem;
+    }
+
+    .hero .cta {
+      grid-area: 3 / 1;
+    }
+    .hero .checked {
+      grid-area: 3 / 2;
+      align-self: start;
+      margin-top: var(--s-5);
+    }
+    .highlights {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--s-7);
+    }
+    .two-text {
+      margin-top: 0;
+      align-self: last baseline;
+    }
+    .codes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pick {
+      margin-top: 2.2rem;
+    }
+    .after {
+      margin-top: var(--s-7);
+    }
+    .links {
+      margin-top: 0;
+    }
+
+    .faq-item {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--s-7);
+    }
+    .faq-a {
+      margin-top: 0;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .cta .btn {
+      flex: 1 1 100%;
+    }
   }
 </style>

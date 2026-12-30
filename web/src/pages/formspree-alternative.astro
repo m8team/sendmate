@@ -7,7 +7,6 @@ import { LIMITS } from '../config/limits';
 import Marketing from '../layouts/Marketing.astro';
 import Compare from '../components/home/Compare.astro';
 import CodeBlock from '../components/ui/CodeBlock.astro';
-import Icon from '../components/ui/Icon.astro';
 import { checkedOnLabel, competitors, fairPoints } from '../config/compare';
 import { vsFor } from '../config/vs';
 import { fmt, limits, site, endpointHref } from '../config/site';
@@ -56,80 +55,89 @@ const faqLd = {
 >
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(faqLd)} />
 
-  <section class="wrap fa-hero">
+  <section class="wrap hero">
     <p class="label label-lg muted">Formspree alternative</p>
-    <h1 class="fa-h1">A free, open-source Formspree alternative.</h1>
+    <h1 class="display">A free, open-source Formspree alternative.</h1>
     <p class="lede">
       Formspree is a solid service, but its free plan keeps 50 submissions a month, needs an account, and saves redirects, file uploads and webhooks for paid plans.
       sendm8 is a free, open-source form backend that does all of that at no cost, and you can switch by changing one URL.
     </p>
-    <div class="fa-cta">
+    <div class="cta">
       <!-- Signed out, the endpoint needs no account, so it goes to the home page's line; signed in, to a new form (base.css, .auth-in / .auth-out). -->
-      <a class="btn btn-signal btn-lg auth-out" href={endpointHref}>Get your endpoint <Icon name="arrow-right" /></a>
-      <a class="btn btn-signal btn-lg auth-in" href="/app/onboarding">Get your endpoint <Icon name="arrow-right" /></a>
-      <a class="btn btn-ghost btn-lg" href="#switch">How to switch</a>
+      <a class="btn btn-signal btn-lg auth-out" href={endpointHref}>Get your endpoint</a>
+      <a class="btn btn-signal btn-lg auth-in" href="/app/onboarding">Get your endpoint</a>
+      <a class="btn btn-outline btn-lg" href="#switch">How to switch</a>
     </div>
   </section>
 
   <Compare
     id="table"
-    bayNo="01"
     kicker="sendm8 vs Formspree"
     titleMain="Free plan,"
     titleSub="side by side."
-    competitors={[formspree]}
+    competitor={formspree}
     fairPoints={fairPoints.filter((p) => p.who === 'Formspree')}
   />
 
-  <section class="wrap fa-sec" id="switch" aria-labelledby="fa-switch">
-    <p class="bay label label-lg"><span class="bay-no">02</span> Switching</p>
-    <h2 id="fa-switch" class="h2">One line, usually.</h2>
-    <p class="fa-p">{vs.switching.intro}</p>
-    <div class="fa-code">
+  <section class="wrap section" id="switch" aria-labelledby="fa-switch">
+    <div class="two">
+      <div>
+        <p class="label label-lg muted">Switching</p>
+        <h2 id="fa-switch" class="h2">One line, usually.</h2>
+      </div>
+      <p class="two-text">{vs.switching.intro}</p>
+    </div>
+    <div class="codes">
       <CodeBlock {...vs.switching.before} />
       <CodeBlock {...vs.switching.after} />
     </div>
-    <ul class="fa-list" role="list">
-      {vs.switching.notes.map((n) => <li set:html={n} />)}
-    </ul>
-    <p class="fa-p">
-      Step by step, including JavaScript, React and a prompt for AI assistants: <a class="link-signal" href="/docs/formspree/">the Formspree migration guide</a>.
-      Every row of the comparison, with sources: <a class="link-signal" href="/vs/formspree/">sendm8 vs Formspree</a>.
-    </p>
+    <div class="two after">
+      <ul class="list" role="list">
+        {vs.switching.notes.map((n) => <li set:html={n} />)}
+      </ul>
+      <p>
+        Step by step, including JavaScript, React and a prompt for AI assistants: <a href="/docs/formspree/">the Formspree migration guide</a>.
+        Every row of the comparison, with sources: <a href="/vs/formspree/">sendm8 vs Formspree</a>.
+      </p>
+    </div>
   </section>
 
-  <section class="wrap fa-sec" aria-labelledby="fa-others">
-    <p class="bay label label-lg"><span class="bay-no">03</span> Other options</p>
-    <h2 id="fa-others" class="h2">Not sold on us? Fair enough.</h2>
-    <p class="fa-p">Other free Formspree alternatives, described from their own pricing pages:</p>
-    <dl class="fa-others">
+  <section class="wrap section" aria-labelledby="fa-others">
+    <div class="two">
+      <div>
+        <p class="label label-lg muted">Other options</p>
+        <h2 id="fa-others" class="h2">Not sold on us? Fair enough.</h2>
+      </div>
+      <p class="two-text">Other free Formspree alternatives, described from their own pricing pages:</p>
+    </div>
+    <dl class="faq">
       {
         others.map((o) => (
-          <div>
-            <dt>
-              <a class="link-signal" href={o.href}>
-                {o.name}
-              </a>
+          <div class="faq-item">
+            <dt class="faq-q">
+              <a href={o.href}>{o.name}</a>
             </dt>
-            <dd>{o.what}</dd>
+            <dd class="faq-a">{o.what}</dd>
           </div>
         ))
       }
     </dl>
-    <p class="label muted fa-checked">
+    <p class="label muted checked">
       Checked {checkedOnLabel}. The sources for each are linked on its comparison page.
     </p>
-    <p class="fa-p">
-      Netlify Forms, Tally and the open-source ones are in our guide to <a class="link-signal" href="/guides/best-formspree-alternatives/">the best Formspree alternatives</a>.
+    <p class="more">
+      Netlify Forms, Tally and the open-source ones are in our guide to <a href="/guides/best-formspree-alternatives/">the best Formspree alternatives</a>.
     </p>
-    <p class="fa-p">Pick Formspree itself if…</p>
-    <ul class="fa-list" role="list">
-      {vs.pickThemIf.map((p) => <li>{p}</li>)}
-    </ul>
+    <div class="two after">
+      <p class="h3">Pick Formspree itself if…</p>
+      <ul class="list" role="list">
+        {vs.pickThemIf.map((p) => <li>{p}</li>)}
+      </ul>
+    </div>
   </section>
 
-  <section class="wrap fa-sec fa-last" aria-labelledby="fa-faq">
-    <p class="bay label label-lg"><span class="bay-no">04</span> Questions</p>
+  <section class="wrap section" aria-labelledby="fa-faq">
+    <p class="label label-lg muted">Questions</p>
     <h2 id="fa-faq" class="h2">Before you switch.</h2>
     <dl class="faq">
       {
@@ -145,114 +153,137 @@ const faqLd = {
 </Marketing>
 
 <style>
-  .fa-hero {
-    padding-top: clamp(2.5rem, 6vw, 5rem);
+  .hero {
+    padding-top: clamp(2rem, 4.4vw, 4rem);
   }
-  .fa-h1 {
-    margin-top: var(--s-3);
-    max-width: 18ch;
-    font-family: var(--font-display);
-    font-stretch: 64%;
-    font-weight: 900;
-    font-size: clamp(2.8rem, 7vw, 5.5rem);
-    line-height: 0.9;
+  .hero .label-lg,
+  .crumb {
+    margin-bottom: var(--s-4);
   }
   .lede {
-    margin-top: var(--s-5);
-    max-width: 62ch;
-    font-size: var(--fs-lg);
-    line-height: 1.5;
-    color: var(--fg-muted);
+    margin-top: var(--s-4);
   }
-  .fa-cta {
+
+  .cta {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
     margin-top: var(--s-5);
   }
-  .fa-sec {
-    padding-top: clamp(3rem, 6vw, 5rem);
-  }
-  .fa-last {
-    padding-bottom: clamp(3rem, 6vw, 5rem);
-  }
-  .h2 {
+
+  .two .h2,
+  .label-lg + .h2 {
     margin-top: var(--s-3);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 850;
-    font-size: clamp(1.8rem, 4vw, 2.6rem);
   }
-  .fa-p {
+  .two-text {
     margin-top: var(--s-4);
-    max-width: 62ch;
-    font-size: var(--fs-md);
   }
-  .fa-code {
+  .codes {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-4);
-    margin-top: var(--s-5);
+    margin-top: clamp(1.75rem, 3.4vw, 3rem);
   }
-  .fa-code > :global(*) {
+  .codes > :global(*) {
     min-width: 0;
   }
-  .fa-list {
-    display: grid;
-    gap: var(--s-3);
-    max-width: 70ch;
-    margin-top: var(--s-4);
-    padding-left: 1.2rem;
-    list-style: square;
-    line-height: 1.6;
-  }
-  .fa-others {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: var(--s-5);
-    margin-top: var(--s-5);
-  }
-  .fa-others dt {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.1rem;
-  }
-  .fa-others dd {
-    margin-top: var(--s-2);
-    color: var(--fg-muted);
-    line-height: 1.55;
-  }
-  .fa-checked {
-    margin-top: var(--s-4);
-  }
-  .faq {
-    margin-top: var(--s-5);
-    max-width: 70ch;
+  .list li {
+    padding-block: var(--s-4);
     border-top: 1px solid var(--line);
   }
+  .list li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .after {
+    margin-top: var(--s-6);
+  }
+  .after > * + * {
+    margin-top: var(--s-5);
+  }
+  .checked {
+    margin-top: var(--s-4);
+  }
+  .more {
+    max-width: 44em;
+    margin-top: var(--s-4);
+  }
+
+  .faq {
+    margin-top: clamp(1.75rem, 3.4vw, 3rem);
+    border-top: 2px solid var(--fg);
+    border-bottom: 1px solid var(--line);
+  }
   .faq-item {
-    padding-block: var(--s-4);
-    border-bottom: 1px dashed var(--line);
+    padding-block: var(--s-5);
+  }
+  .faq-item + .faq-item {
+    border-top: 1px solid var(--line);
   }
   .faq-q {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.1rem;
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    line-height: 1.35;
   }
   .faq-a {
+    max-width: 44em;
     margin-top: var(--s-2);
     color: var(--fg-muted);
-    line-height: 1.6;
+    overflow-wrap: anywhere;
   }
-  @media (max-width: 860px) {
-    .fa-code {
-      grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: 900px) {
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+      column-gap: var(--s-7);
+      align-items: last baseline;
+    }
+    .hero > .label-lg,
+    .crumb {
+      grid-column: 1 / -1;
+    }
+    .hero .lede {
+      margin-top: 0;
+      font-size: 1.1875rem;
+    }
+
+    .hero .cta {
+      grid-column: 1 / -1;
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--s-7);
+    }
+    .two-text {
+      margin-top: 0;
+      align-self: last baseline;
+    }
+    .codes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .after {
+      margin-top: var(--s-7);
+    }
+    .after > * + * {
+      margin-top: 0;
+    }
+
+    .faq-item {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: var(--s-7);
+    }
+    .faq-a {
+      margin-top: 0;
     }
   }
+
   @media (max-width: 520px) {
-    .fa-cta .btn {
+    .cta .btn {
       flex: 1 1 100%;
     }
   }
