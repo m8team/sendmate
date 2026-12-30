@@ -18,7 +18,7 @@ const [noLimitBefore, noLimitAfter = ''] = t.account.usage.noLimit({ from: '\u00
 
     <div v-if="loading" class="usage-body" aria-hidden="true">
       <span class="skel" style="width: 40%; height: 0.9rem"></span>
-      <span class="skel" style="height: 6px"></span>
+      <span class="skel" style="height: 8px"></span>
     </div>
 
     <div v-else-if="healthy" class="usage-body">
@@ -26,7 +26,7 @@ const [noLimitBefore, noLimitAfter = ''] = t.account.usage.noLimit({ from: '\u00
     </div>
 
     <div v-else class="usage-body">
-      <p class="tabular">{{ t.account.usage.sentToday({ used, limit }) }}</p>
+      <p>{{ t.account.usage.sentToday({ used, limit }) }}</p>
       <div
         class="meter"
         :class="{ 'is-high': pct >= 80 }"

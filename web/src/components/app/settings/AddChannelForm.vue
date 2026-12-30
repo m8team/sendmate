@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../../ui/Icon.vue';
+import ChannelMark from '../ChannelMark.vue';
 import { channelMeta } from '../SettingsChannelRules';
 import ChannelEmailFields from './ChannelEmailFields.vue';
 import ChannelTelegramFields from './ChannelTelegramFields.vue';
@@ -18,7 +19,7 @@ const { addType, addTypes, addErr, addBusy, addLabel, addLabelDefault, cancelAdd
       <legend class="field-label">{{ t.settings.add.type }}</legend>
       <label v-for="ty in addTypes" :key="ty" class="addtype-opt" :class="{ on: addType === ty }">
         <input v-model="addType" type="radio" name="fs-addtype" :value="ty" class="sr-only" />
-        <Icon :name="channelMeta[ty].icon" :size="18" />
+        <ChannelMark :type="ty" />
         <span>{{ channelMeta[ty].name }}</span>
       </label>
     </fieldset>
@@ -72,13 +73,15 @@ const { addType, addTypes, addErr, addBusy, addLabel, addLabelDefault, cancelAdd
 .addtype legend {
   width: 100%;
   margin-bottom: var(--s-2);
+  padding: 0;
 }
 .addtype-opt {
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--line);
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem 0.35rem 0.45rem;
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-2);
   font-weight: 500;
   font-size: var(--fs-sm);
@@ -88,14 +91,13 @@ const { addType, addTypes, addErr, addBusy, addLabel, addLabelDefault, cancelAdd
   background: var(--bg-sunk);
 }
 .addtype-opt.on {
-  background: var(--bg-deep);
-  border-color: color-mix(in srgb, var(--fg) 35%, transparent);
-  font-weight: 600;
+  border-color: var(--fg);
+  background: var(--pale);
+  box-shadow: inset 0 0 0 1px var(--fg);
 }
 .addtype-opt:has(input:focus-visible) {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 5px var(--focus-halo);
+  outline-offset: 3px;
 }
 .addpanel-actions {
   display: flex;

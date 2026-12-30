@@ -24,8 +24,7 @@
   grid-row: 1;
 }
 .panel-head .h3 {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: 1.125rem;
 }
 .panel-head p {
   margin-top: var(--s-1);

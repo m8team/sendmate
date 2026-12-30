@@ -50,4 +50,12 @@ const { pickableAddresses, addEmailChoice, addNewEmail, addErr } = addChannel;
   padding: 0;
   border: 0;
 }
+.addtype-email legend {
+  margin-bottom: var(--s-2);
+  padding: 0;
+}
+.addtype-email > .option {
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
 </style>

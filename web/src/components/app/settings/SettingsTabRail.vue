@@ -45,6 +45,7 @@ const { tabs, tab, selectTab, onTabKey, tabHasError, chans, isList } = useFormSe
   align-items: center;
   gap: var(--s-2);
   margin-bottom: -1px;
+  min-height: 2.75rem;
   padding: var(--s-2) 0;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -63,18 +64,18 @@ const { tabs, tab, selectTab, onTabKey, tabHasError, chans, isList } = useFormSe
 }
 .fs-tab-count {
   font-size: var(--fs-2xs);
-  font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
 }
 .fs-tab-err {
   display: inline-grid;
   place-items: center;
-  width: 1rem;
-  height: 1rem;
+  width: 1.1rem;
+  height: 1.1rem;
   border-radius: 50%;
   background: var(--signal);
   color: var(--on-signal);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
+  line-height: 1;
   font-weight: 700;
 }
 .fs-tab.is-danger {

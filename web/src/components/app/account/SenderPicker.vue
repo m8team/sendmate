@@ -83,6 +83,7 @@ const { domains, domainsLoading, domainsRestricted, domainsError, fromName, loca
   min-width: 0;
 }
 .from legend {
+  padding: 0;
   margin-bottom: var(--s-2);
 }
 .from-row {

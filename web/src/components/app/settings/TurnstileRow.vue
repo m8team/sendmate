@@ -79,7 +79,7 @@ const showSecret = ref(false);
 <style scoped src="./secret-input.css"></style>
 <style scoped>
 .option-extra {
-  padding: var(--s-3);
+  padding: var(--s-4);
   border-top: 1px solid var(--line);
   background: var(--bg-sunk);
 }

@@ -175,10 +175,6 @@ async function deleteForm() {
 }
 .del-label :deep(.del-name) {
   font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  padding: 0.05em 0.35em;
-  border-radius: 3px;
-  background: var(--bg-sunk);
 }
 .del-btn {
   justify-self: start;

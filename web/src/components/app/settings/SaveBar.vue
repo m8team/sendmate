@@ -26,6 +26,13 @@ const { dirty, deleted, errors, saving, save, discard } = useFormSettings();
 
 <style scoped>
 .savebar {
+  /* On the bar everything is in reverse. */
+  --fg: var(--on-bar);
+  --bg: var(--bar);
+  --pale: var(--bar-hover);
+  --line: var(--bar-hover);
+  --fg-muted: var(--bar-muted);
+  --focus-ring: var(--on-bar);
   position: sticky;
   bottom: var(--s-4);
   z-index: 30;
@@ -35,16 +42,17 @@ const { dirty, deleted, errors, saving, save, discard } = useFormSettings();
   gap: var(--s-3);
   flex-wrap: wrap;
   margin-top: var(--s-5);
-  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
-  background: var(--bg-raised);
-  border: 1px solid var(--line);
+  padding: var(--s-2);
+  padding-inline-start: var(--s-4);
   border-radius: var(--r-3);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  background: var(--bar);
+  color: var(--on-bar);
 }
 .savebar-text {
   display: flex;
   align-items: center;
-  gap: var(--s-2);
+  flex-wrap: wrap;
+  gap: 0 var(--s-2);
   font-size: var(--fs-sm);
 }
 .savebar-sub {
@@ -54,9 +62,10 @@ const { dirty, deleted, errors, saving, save, discard } = useFormSettings();
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: var(--warn);
+  background: var(--signal);
 }
 .savebar-actions {
+  margin-inline-start: auto;
   display: flex;
   gap: var(--s-2);
 }
@@ -74,11 +83,6 @@ const { dirty, deleted, errors, saving, save, discard } = useFormSettings();
 @media (max-width: 860px) {
   .savebar {
     bottom: var(--s-3);
-  }
-}
-@media (max-width: 560px) {
-  .savebar-sub {
-    display: none;
   }
 }
 </style>

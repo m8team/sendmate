@@ -117,8 +117,8 @@ const emailTo = computed(() => new Intl.ListFormat(intlLocale, { type: 'unit' })
   padding: 0;
   border: 0;
   background: none;
-  color: var(--signal-text);
-  font-weight: 600;
+  color: var(--fg);
+  font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }

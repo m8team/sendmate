@@ -12,7 +12,7 @@
   display: flex;
   gap: var(--s-3);
   align-items: flex-start;
-  padding: var(--s-3);
+  padding: var(--s-3) var(--s-4);
   background: var(--bg);
   cursor: pointer;
 }
@@ -26,7 +26,7 @@
   background: var(--bg-sunk);
 }
 .option .check {
-  margin-top: 0.2rem;
+  margin-top: 0.1rem;
 }
 .option-body {
   display: grid;

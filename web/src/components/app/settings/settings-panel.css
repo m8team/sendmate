@@ -19,11 +19,15 @@
   white-space: nowrap;
 }
 .panel-head p {
-  padding-bottom: var(--s-4);
+  padding-top: var(--s-5);
   max-width: 60ch;
 }
-.panel-danger .panel-head .h3 {
-  color: var(--signal-text);
+/* The tabs' own hairline is the first rule of the panel. */
+.panel-head + .row {
+  border-top: 0;
+}
+.panel-head + :not(.row) {
+  margin-top: var(--s-4);
 }
 
 .row {
@@ -40,6 +44,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--s-2);
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.4;
 }
