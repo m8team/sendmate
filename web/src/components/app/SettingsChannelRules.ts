@@ -122,31 +122,5 @@ export function validateRedirect(url: string, allowed: string[]): string | undef
   return undefined;
 }
 
-/** Deterministic decorative bars for a string (same idea as brand/Barcode.astro). */
-export function barsFor(value: string) {
-  let seed = 0;
-  for (const ch of value) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
-  const rand = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 2 ** 32;
-  };
-  const bars: { x: number; w: number }[] = [];
-  let x = 0;
-  for (const w of [1, 1, 1]) {
-    bars.push({ x, w });
-    x += w * 2;
-  }
-  while (x < 150) {
-    const w = rand() < 0.62 ? 1 : rand() < 0.7 ? 2 : 3;
-    bars.push({ x, w });
-    x += w + (rand() < 0.6 ? 1 : 2);
-  }
-  for (const w of [1, 1, 1]) {
-    bars.push({ x, w });
-    x += w * 2;
-  }
-  return { bars, width: x };
-}
-
 /** "18:00 UTC" from limits.digestHourUtc */
 export const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00 UTC`;
