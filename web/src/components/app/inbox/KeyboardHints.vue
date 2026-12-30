@@ -18,7 +18,7 @@ import { t } from '../../../i18n';
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.8rem;
-  padding: 0.45rem var(--s-3);
+  padding: 0.6rem var(--s-4);
   border-top: 1px solid var(--line);
   font-size: var(--fs-2xs);
   color: var(--fg-muted);
@@ -26,7 +26,7 @@ import { t } from '../../../i18n';
 .keys .kbd {
   margin-inline-end: 0.15rem;
   color: var(--fg);
-  font-size: 0.65rem;
+  font-size: var(--fs-2xs);
 }
 @media (pointer: coarse) {
   .keys {

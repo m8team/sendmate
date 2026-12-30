@@ -194,7 +194,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
 
 <style scoped>
 .inbox {
-  --list-w: 24rem;
+  --list-w: 25rem;
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--app-topbar-h));
@@ -224,7 +224,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
 .tools {
   display: grid;
   gap: var(--s-2);
-  padding: var(--s-3) var(--s-3) 0;
+  padding: var(--s-3) var(--s-4) 0;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
@@ -249,7 +249,9 @@ onBeforeUnmount(() => window.clearInterval(clock));
   margin-bottom: var(--s-2);
 }
 .empty-title {
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 .empty-body {
   max-width: 34ch;
@@ -259,7 +261,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
 
 @media (max-width: 1100px) {
   .inbox {
-    --list-w: 20rem;
+    --list-w: 21rem;
   }
 }
 
@@ -309,6 +311,13 @@ onBeforeUnmount(() => window.clearInterval(clock));
 <style>
 html.inbox-detail-open {
   overflow: hidden;
+}
+/* The page transition makes the work area its own layer, which would leave the sheet under the topbar. */
+@media (max-width: 720px) {
+  html.inbox-detail-open .work-main {
+    position: relative;
+    z-index: calc(var(--z-overlay) + 2);
+  }
 }
 /* Once anything is selected, every row shows its checkbox (SubmissionRow hides them until hover). */
 .inbox.has-selection .row-check {

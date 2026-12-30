@@ -17,8 +17,11 @@ defineProps<{ icon: IconName; title: string }>();
 </template>
 
 <style scoped>
+/* A strip across the pane: its icon starts on the same line as the breadcrumb above it. */
 .banner {
-  margin: var(--s-3) var(--app-gutter) 0;
+  padding: var(--s-3) var(--app-gutter);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
 }
 .banner-body {
   display: flex;
@@ -34,9 +37,18 @@ defineProps<{ icon: IconName; title: string }>();
   flex: 1 1 28rem;
   margin: 0;
 }
-@media (max-width: 720px) {
-  .banner {
-    margin: var(--s-3) var(--app-gutter) 0;
+/* Only a title and its buttons: one line where there's room. */
+@media (min-width: 721px) {
+  .banner-line {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .banner-line .notice-icon {
+    grid-row: auto;
+    padding-top: 0;
+  }
+  .banner-line .banner-body {
+    grid-column: 3;
   }
 }
 </style>

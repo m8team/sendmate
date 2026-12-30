@@ -41,7 +41,8 @@ function onKey(e: KeyboardEvent) {
 <style scoped>
 .tabs {
   display: flex;
-  gap: 2px;
+  gap: 1px;
+  margin-inline: -0.4rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -53,12 +54,13 @@ function onKey(e: KeyboardEvent) {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.3rem 0.55rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.4rem;
   border: 0;
   border-radius: var(--r-2);
   background: transparent;
   color: var(--fg-muted);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
   font-weight: 500;
 }
 .tab:hover {
@@ -66,15 +68,19 @@ function onKey(e: KeyboardEvent) {
   background: var(--bg-sunk);
 }
 .tab[aria-selected='true'] {
-  background: var(--bg-deep);
+  background: var(--pale);
   color: var(--fg);
   font-weight: 600;
 }
 .tab-n {
   font-family: var(--font-text);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-2xs);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
+}
+@media (pointer: coarse) {
+  .tab {
+    min-height: 2.5rem;
+  }
 }
 </style>

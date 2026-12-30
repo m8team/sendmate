@@ -46,8 +46,8 @@ const emit = defineEmits<{ 'toggle-all': []; read: []; star: []; spam: []; delet
   align-items: center;
   gap: var(--s-2);
   min-height: 2.4rem;
-  margin: 0 calc(var(--s-3) * -1);
-  padding: 0.2rem var(--s-3) 0.2rem calc(var(--s-3) + 0.1rem);
+  margin-inline: calc(var(--s-4) * -1);
+  padding: 0.2rem 0.9rem;
   border-top: 1px solid var(--line);
   background: var(--bg-sunk);
 }
@@ -59,7 +59,6 @@ const emit = defineEmits<{ 'toggle-all': []; read: []; star: []; spam: []; delet
   font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .bulk {
   display: flex;
@@ -73,5 +72,11 @@ const emit = defineEmits<{ 'toggle-all': []; read: []; star: []; spam: []; delet
 }
 .bulk .btn-danger {
   --btn-border: transparent;
+}
+/* Phones: words only, so the four actions stay on one line. */
+@media (max-width: 720px) {
+  .bulk .btn svg {
+    display: none;
+  }
 }
 </style>

@@ -18,7 +18,7 @@ const label = computed(() => gaugeLabel(props.s));
   <div class="gauge" :class="`g-${v.tone}`" :style="{ '--score': s.spamScore, '--spam-line': SPAM_LINE }">
     <p class="g-read">
       <span class="g-verdict">{{ v.word }}</span>
-      <span class="g-num tabular">{{ s.spamScore.toFixed(2) }}</span>
+      <span class="g-num">{{ s.spamScore.toFixed(2) }}</span>
     </p>
     <div class="g-scale" role="img" :aria-label="label">
       <span class="g-fill"></span>
@@ -64,13 +64,14 @@ const label = computed(() => gaugeLabel(props.s));
 }
 .g-scale {
   position: relative;
-  height: 6px;
-  border-radius: var(--r-round);
+  height: 8px;
+  border-radius: var(--r-1);
   background: var(--bg-deep);
 }
 .g-fill {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset-block: 0;
+  inset-inline-start: 0;
   width: max(4px, calc(var(--score) * 100%));
   border-radius: inherit;
   background: var(--g-color);
@@ -79,9 +80,9 @@ const label = computed(() => gaugeLabel(props.s));
   position: absolute;
   top: -3px;
   bottom: -3px;
-  left: calc(var(--spam-line, 0.5) * 100% - 1px);
+  inset-inline-start: calc(var(--spam-line, 0.5) * 100% - 1px);
   width: 2px;
-  background: var(--fg-muted);
+  background: var(--fg);
 }
 .g-axis {
   display: flex;
@@ -106,10 +107,5 @@ const label = computed(() => gaugeLabel(props.s));
 .reasons li svg {
   color: var(--signal-text);
   transform: translateY(2px);
-}
-.reasons-none {
-  margin-top: var(--s-2);
-  font-size: var(--fs-sm);
-  color: var(--fg-muted);
 }
 </style>

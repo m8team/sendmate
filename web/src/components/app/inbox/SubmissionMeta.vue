@@ -47,13 +47,12 @@ defineProps<{ s: Submission }>();
   align-items: baseline;
 }
 .meta dt {
-  font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
 .meta dd {
   overflow-wrap: anywhere;
 }
 .meta dd.mono {
-  font-size: var(--fs-xs);
+  font-size: 1em;
 }
 </style>

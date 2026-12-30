@@ -38,11 +38,12 @@ const specialFields = computed(() => Object.entries(props.s.special).filter(([, 
   min-width: 0;
 }
 dt {
-  font-size: var(--fs-2xs);
+  font-size: var(--fs-xs);
   color: var(--fg-muted);
   overflow-wrap: anywhere;
 }
 .val {
+  font-size: var(--fs-md);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.55;
@@ -53,7 +54,6 @@ dt {
 /* held values read "[held for review]": set them like a code, not like prose */
 .val-held {
   font-family: var(--font-mono);
-  font-size: var(--fs-xs);
   color: var(--warn);
 }
 </style>

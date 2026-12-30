@@ -8,7 +8,7 @@ const emit = defineEmits<{ review: []; dismiss: [] }>();
 </script>
 
 <template>
-  <InboxBanner class="banner-slim" icon="shield" :title="note">
+  <InboxBanner class="banner-line" icon="shield" :title="note">
     <div class="banner-act">
       <button type="button" class="btn btn-outline btn-sm" @click="emit('review')">{{ t.inbox.banners.reviewSpam }}</button>
       <button type="button" class="btn btn-ghost btn-sm" @click="emit('dismiss')">{{ t.inbox.banners.dismiss }}</button>

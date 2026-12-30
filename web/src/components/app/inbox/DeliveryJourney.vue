@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue';
 import Icon from '../../ui/Icon.vue';
+import ChannelMark from '../ChannelMark.vue';
 import type { Channel, Form, Submission } from '../../../lib/api/types';
 import { TONE_ICON, journeySteps } from './journey';
 import { t } from '../../../i18n';
@@ -35,6 +36,9 @@ const steps = computed(() =>
   }).filter((st) => !BEFORE_DELIVERY.has(st.key)),
 );
 
+/** Which channel a step is for, for its colour. A step that isn't a delivery has none. */
+const channelOf = (key: string) => props.s.deliveries.find((d) => d.channelId === key)?.type ?? null;
+
 /** Why nothing went out, for submissions that never reach the delivery stage. */
 const stopped = computed(() => {
   if (props.s.status === 'spam') return t.inbox.journey.stoppedSpam;
@@ -52,7 +56,8 @@ const firstRetryable = computed(() => retryable.value[0]?.key ?? null);
   <p v-if="stopped" class="stopped">{{ stopped }}</p>
   <ul v-else role="list" class="dl">
     <li v-for="st in steps" :key="st.key" class="drow" :class="`t-${st.tone}`">
-      <span class="dnode" aria-hidden="true"><Icon :name="TONE_ICON[st.tone]" :size="12" :stroke-width="2.5" /></span>
+      <ChannelMark v-if="channelOf(st.key)" :type="channelOf(st.key)!" />
+      <span v-else class="dnode" aria-hidden="true"><Icon :name="TONE_ICON[st.tone]" :size="12" :stroke-width="2.5" /></span>
       <div class="dbody">
         <p class="dhead">
           <span class="dtitle">{{ st.title }}</span>
@@ -78,21 +83,20 @@ const firstRetryable = computed(() => retryable.value[0]?.key ?? null);
 }
 .dl {
   display: grid;
-  gap: var(--s-3);
+  gap: var(--s-4);
 }
 .drow {
   display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr);
+  grid-template-columns: 1.5rem minmax(0, 1fr);
   column-gap: var(--s-3);
   align-items: start;
 }
 .dnode {
   display: grid;
   place-items: center;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin-top: 0.05rem;
-  border-radius: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--r-1);
   background: var(--ok-wash);
   color: var(--ok);
 }
@@ -119,12 +123,13 @@ const firstRetryable = computed(() => retryable.value[0]?.key ?? null);
   gap: var(--s-1) var(--s-2);
 }
 .dtitle {
+  min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .dtime {
   margin-inline-start: auto;
   font-size: var(--fs-2xs);
-  font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
   white-space: nowrap;
 }
@@ -138,6 +143,13 @@ const firstRetryable = computed(() => retryable.value[0]?.key ?? null);
 }
 .dact {
   margin-top: var(--s-2);
+}
+/* Narrow detail pane: the time gets a line of its own under the name. */
+@container det (max-width: 30rem) {
+  .dtime {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
 }
 .spin {
   animation: spin 900ms linear infinite;

@@ -133,7 +133,9 @@ const empty = computed(() => emptyCopy(props.filter, props.appliedQuery, props.e
   padding: var(--s-6) var(--s-4);
 }
 .empty-title {
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 .empty-body {
   max-width: 34ch;
