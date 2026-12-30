@@ -62,13 +62,13 @@ const YOUR_TROUBLE =
 const CALL_TO_ACT = /\b(click(ing)?|tap|follow|visit|log ?in|sign ?in|go to|appeal|act now|complete|upgrade|renew|update|verify|confirm|validate|unlock|restore|re-?activate|resolve)\b/;
 
 /** A web address, with or without its scheme ("bit.ly/2ab" is still a link in most mail apps). */
-const LINK = /https?:\/\/|\bwww\.|\b[a-z0-9-]+\.[a-z]{2,}\/[a-z0-9]/;
+export const LINK = /https?:\/\/|\bwww\.|\b[a-z0-9-]+\.[a-z]{2,}\/[a-z0-9]/;
 
 /** More than any lure needs, so a long message costs no more than a short one. */
 const MAX_CHARS = 20_000;
 
 /** Lower case, one line, without accents or the invisible characters used to split words past a filter. */
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .slice(0, MAX_CHARS)
     .normalize("NFKD")

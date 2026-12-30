@@ -2,6 +2,7 @@ import { DISPOSABLE_LIST } from "./disposable-domains";
 import type { FormSettings, SpamReason, SubmissionStatus } from "@sendm8/shared";
 import type { ParsedSubmission } from "./parse";
 import { CARD_DETAILS, cardDetails } from "./card-details";
+import { cryptoLure } from "./crypto-lure";
 import { PHISHING_LURE, phishingLure } from "./phishing-lure";
 
 export interface SpamVerdict {
@@ -358,7 +359,7 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
 
   // The other way round: a message that is itself the phishing, sent to whoever the address belongs to.
   // Only on a new no-account endpoint, which anyone can open for anyone, and where the AI check never bins.
-  if (opts.newEndpoint && !opts.reviewed && phishingLure(parsed)) {
+  if (opts.newEndpoint && !opts.reviewed && (phishingLure(parsed) || cryptoLure(parsed))) {
     return { status: "held", score: 0, reasons: [PHISHING_LURE], drop: false };
   }
 
