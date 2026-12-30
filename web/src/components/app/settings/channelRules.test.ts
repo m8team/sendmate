@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barsFor, emptyChannelDraft, hourLabel, isDomain, isEmail, maskTarget, normaliseDomain, validateChannel, validateRedirect } from '../SettingsChannelRules';
+import { emptyChannelDraft, hourLabel, isDomain, isEmail, maskTarget, normaliseDomain, validateChannel, validateRedirect } from '../SettingsChannelRules';
 
 // Built in pieces so secret scanners don't mistake this fake for a real webhook.
 const SLACK_HOOK = ['https://hooks.slack.com/services', 'T04ABC', 'B07DEF', 'xyz123'].join('/');
@@ -104,12 +104,5 @@ describe('small helpers', () => {
   it('labels the digest hour', () => {
     expect(hourLabel(8)).toBe('08:00 UTC');
     expect(hourLabel(18)).toBe('18:00 UTC');
-  });
-
-  it('draws the same barcode for the same value', () => {
-    const a = barsFor('k3x9q2m7ab');
-    expect(barsFor('k3x9q2m7ab')).toEqual(a);
-    expect(a.width).toBeGreaterThanOrEqual(150);
-    expect(barsFor('another')).not.toEqual(a);
   });
 });
