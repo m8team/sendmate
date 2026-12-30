@@ -100,14 +100,24 @@ class FieldCollector {
 
   result(): ParsedSubmission {
     const parsed: ParsedSubmission = { fields: this.fields, special: this.special, droppedFiles: this.droppedFiles, files: this.files };
+    this.dropBlankReplyTo();
     const alias = "_replyto" in this.special ? undefined : REPLY_TO_ALIASES.find((name) => name in this.fields);
     if (alias) {
       // Moved, as `_replyto` would have been: the first value is the address, and it isn't a message field.
       this.special._replyto = [this.fields[alias]!].flat()[0]!;
       delete this.fields[alias];
       parsed.replyToAlias = alias;
+      this.dropBlankReplyTo();
     }
     return parsed;
+  }
+
+  /**
+   * A blank `_replyto` counts as not sent. Pages carry one as a hidden input for a script to fill, and left in
+   * it hid the `email` field from every check on the sender's address: known bots, blocked and throwaway ones.
+   */
+  private dropBlankReplyTo() {
+    if (this.special._replyto?.trim() === "") delete this.special._replyto;
   }
 }
 

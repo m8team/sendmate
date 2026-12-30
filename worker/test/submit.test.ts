@@ -86,6 +86,16 @@ describe("POST /f/:formId", () => {
     expect(await bad.json()).toMatchObject({ ok: false, errors: [{ field: "replyTo", code: "invalid_email" }] });
   });
 
+  it("treats a blank _replyto as not sent", async () => {
+    const form = await createForm();
+    await postJson(form.id, { message: "Alias", _replyto: "", replyTo: "lead@cafe.co" });
+    await postJson(form.id, { message: "Spaces", _replyto: "  ", email: "sam@cafe.co" });
+    await postJson(form.id, { message: "Blank alias", reply_to: " ", email: "sam@cafe.co" });
+    const rows = (await listSubmissions(form.id)).sort((a, b) => a.id.localeCompare(b.id));
+
+    expect(rows.map((row) => row.meta.special)).toEqual([{ _replyto: "lead@cafe.co" }, {}, {}]);
+  });
+
   it("refuses _next redirects to other sites (no open redirect)", async () => {
     const form = await createForm();
     const res = await postForm(form.id, { email: "a@b.co", _next: "https://evil.example/phish" }, { origin: "https://mysite.com" });

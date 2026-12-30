@@ -507,6 +507,7 @@ describe("admin API", () => {
 
     await api("/admin/blocklist", { method: "POST", body: { type: "email", value: "Troll@Example.com" }, headers });
     expect((await postJson(form.id, { _replyto: "troll@example.com" })).status).toBe(403);
+    expect((await postJson(form.id, { _replyto: "", email: "troll@example.com" })).status).toBe(403);
     expect((await postJson(form.id, { email: "friend@example.com" })).status).toBe(200);
 
     const list = await api<Data<BlocklistEntryDto[]>>("/admin/blocklist", { headers });

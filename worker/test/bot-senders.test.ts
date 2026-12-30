@@ -63,6 +63,14 @@ describe("a bot's address on other forms", () => {
     expect((await send(second.id, { _replyto: BOT, message: "Hi, I wanted to know your price." })).meta.spamReasons).toEqual(["bot_sender"]);
   });
 
+  it("reads the address from email when the page's hidden _replyto is blank", async () => {
+    const [first, second] = [await createForm(), await createForm()];
+    await record(BOT, first.id);
+    expect((await send(second.id, { _replyto: "", ...short(BOT) })).meta.spamReasons).toEqual(["bot_sender"]);
+    // A real visitor on the same page is still let through.
+    expect((await send(second.id, { _replyto: "", ...short("alex@site.co") })).status).toBe("ok");
+  });
+
   it("leaves other senders, and the form that caught it, to the usual checks", async () => {
     const [first, second] = [await createForm(), await createForm()];
     await record(BOT, first.id);
