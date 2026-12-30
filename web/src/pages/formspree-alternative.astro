@@ -89,7 +89,9 @@ const faqLd = {
     </div>
     <div class="codes">
       <CodeBlock {...vs.switching.before} />
-      <CodeBlock {...vs.switching.after} />
+      <div class="new" data-play>
+        <CodeBlock {...vs.switching.after} />
+      </div>
     </div>
     <div class="two after">
       <ul class="list" role="list">
@@ -152,6 +154,10 @@ const faqLd = {
   </section>
 </Marketing>
 
+<script>
+  import '../scripts/play-once';
+</script>
+
 <style>
   .hero {
     padding-top: clamp(2rem, 4.4vw, 4rem);
@@ -185,6 +191,10 @@ const faqLd = {
   }
   .codes > :global(*) {
     min-width: 0;
+  }
+  .new {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .list li {
     padding-block: var(--s-4);
