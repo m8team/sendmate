@@ -17,8 +17,8 @@ interface PageOptions {
 
 /**
  * Server-rendered pages: the confirm pages owners see, and the captcha check, error and expiry pages a
- * site's visitors see. Styled like the dashboard and the emails: the same paper and ink, plain type,
- * 1px rules, one red button. They stay quiet and fast, with no web fonts or scripts of their own.
+ * site's visitors see. Styled like the site and the dashboard: black on white (the reverse at night),
+ * 1px rules, one tomato button. They stay quiet and fast, with no web fonts or scripts of their own.
  */
 export function renderPage({ title, heading, body, status = 200, head = "", locale = DEFAULT_LOCALE, switcher }: PageOptions): Response {
   const t = messagesFor(locale).page;
@@ -38,34 +38,36 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
 <title>${escapeHtml(title)}</title>
 <style>
   :root { color-scheme: light dark;
-    --bg: #f2ede2; --card: #faf7f0; --sunk: #e8e1d3; --ink: #16140f; --muted: #5c564b; --line: #d6d2ca;
-    --signal: #cc3117; --on-signal: #fff8ee; --signal-text: #b32a10; --mark: #e23b1e; }
+    --bg: #fff; --card: #fff; --pale: #f5f6f7; --ink: #101114; --muted: #5a5f68; --line: #dfe1e5; --edge: #868b94;
+    --signal: #ff5533; --signal-hover: #ff7a5c; --signal-press: #e8492a; --on-signal: #101114; --signal-text: #bf3414; }
   @media (prefers-color-scheme: dark) { :root {
-    --bg: #16140f; --card: #1b1914; --sunk: #0d0c09; --ink: #f2ede2; --muted: #a39b8c; --line: #3b362d;
-    --signal: #ff5a38; --on-signal: #16140f; --signal-text: #ff8a6e; } }
+    --bg: #101114; --card: #191b1f; --pale: #1f2126; --ink: #fff; --muted: #a4a9b2; --line: #33363d; --edge: #7d828c;
+    --signal-text: #ff8a70; } }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
+  body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px 16px;
          background: var(--bg); color: var(--ink);
          font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif; }
   main { width: 100%; max-width: 32rem; }
-  .logo { display: inline-block; margin: 0 0 16px 4px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; line-height: 1; }
-  .logo b { display: inline-block; width: 16px; height: 16px; overflow: hidden; margin-inline-start: 1px; border-radius: 3px;
-            background: var(--mark); color: #fff8ee; font-size: 12px; line-height: 16px; text-align: center; vertical-align: baseline; }
-  [dir="rtl"] .logo { margin: 0 4px 16px 0; }
-  .card { padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
-  h1 { margin: 0 0 12px; font-size: 22px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; }
+  .logo { display: inline-block; margin: 0 0 16px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 21px; letter-spacing: -0.03em; line-height: 1; }
+  .logo b { display: inline-block; width: 18px; height: 18px; overflow: hidden; margin-inline-start: 2px; border-radius: 3px;
+            background: var(--signal); color: #fff; font-size: 14px; line-height: 18px; letter-spacing: 0; text-align: center; vertical-align: baseline; }
+  .card { padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: break-word; }
   :lang(ar) h1 { letter-spacing: normal; }
-  p { margin: 0 0 14px; }
+  p { margin: 0 0 14px; overflow-wrap: break-word; }
+  .card > :last-child { margin-bottom: 0; }
   .muted { color: var(--muted); font-size: 14px; }
   .alert { color: var(--signal-text); font-weight: 600; }
-  a { color: inherit; }
-  .tag { display: inline-block; margin: 0 0 12px; padding: 2px 7px; border-radius: 4px; background: var(--sunk); color: var(--muted); font-size: 12px; font-weight: 600; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .tag { display: inline-block; margin: 0 0 12px; padding: 2px 7px; border-radius: 4px; background: var(--pale); color: var(--muted); font-size: 13px; font-weight: 600; }
   .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
   .actions + p { margin-top: 14px; }
-  .btn { display: inline-block; padding: 11px 18px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink);
-         font: 600 15px/1 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; min-height: 44px; padding: 8px 18px; border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: var(--ink);
+         font: inherit; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
+  .btn:active { background: var(--line); }
   .btn-primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
-  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   /* The confirmed page's optional question: below the main action, quieter than it. */
   .ask { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
   /* On the page after an answer the extra comes straight under the thanks, and its two forms read as one. */
@@ -75,16 +77,21 @@ export function renderPage({ title, heading, body, status = 200, head = "", loca
   .ask legend, .ask label { display: block; margin-bottom: 10px; padding: 0; font-size: 15px; font-weight: 600; }
   .ask legend .muted, .ask label .muted { font-weight: 400; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--ink);
-          font: 500 14px/1.3 inherit; font-family: inherit; text-align: start; cursor: pointer; }
-  .chip:hover { background: var(--sunk); }
-  .chip:focus-visible, .input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .chip { min-height: 40px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: var(--ink);
+          font: inherit; font-size: 14px; font-weight: 500; line-height: 1.3; text-align: start; cursor: pointer; }
+  .chip:active { background: var(--line); }
+  /* Touch screens keep :hover after a tap, which would leave the button lit. */
+  @media (hover: hover) {
+    .btn:hover, .chip:hover { background: var(--pale); border-color: var(--ink); }
+    .btn-primary:hover { background: var(--signal-hover); border-color: var(--signal-hover); }
+  }
+  .btn-primary:active { background: var(--signal-press); border-color: var(--signal-press); }
   .ask-row { display: flex; gap: 8px; }
-  .input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; }
-  .ask .btn { padding: 10px 14px; }
+  .input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--card); color: var(--ink); font: inherit; }
+  .input:focus-visible { outline-offset: 0; }
   .last { margin: 20px 0 0; }
-  footer { margin: 16px 4px 0; font-size: 12px; color: var(--muted); }
-  .langs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 16px 4px 0; font-size: 13px; color: var(--muted); }
+  footer { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+  .langs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 16px 0 0; font-size: 13px; color: var(--muted); }
   .langs span { color: var(--ink); font-weight: 600; }
 </style>
 ${head}
@@ -112,7 +119,7 @@ export function stamp(label: string): string {
   return `<span class="tag">${escapeHtml(label)}</span>`;
 }
 
-/** A form button, red for the one primary action on the page. */
+/** A form button, tomato for the one primary action on the page. */
 export function pageButton(label: string, attrs: string, primary = false): string {
   return `<button type="submit" class="btn${primary ? " btn-primary" : ""}" ${attrs}>${escapeHtml(label)}</button>`;
 }
