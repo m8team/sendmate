@@ -1,6 +1,6 @@
 ---
 /**
- * Bay 04, AJAX / fetch: JSON in, JSON out, and the status codes.
+ * AJAX / fetch: JSON in, JSON out, and the status codes.
  */
 import CodeBlock from '../../ui/CodeBlock.astro';
 import CodeTabs from '../../ui/CodeTabs.astro';
@@ -143,7 +143,7 @@ const statusRows = [
     </p>
     <p>
       Only a request that asks for HTML gets a redirect: a browser’s own form post, whose <code>Accept</code> header includes <code>text/html</code>.
-      Anything else gets JSON, so <code>curl</code>, a server’s HTTP client or a script sees the answer even with no <code>Accept</code> header. Still send
+      Anything else gets JSON, so <code>curl</code>, a server’s HTTP client or a script sees the answer even with no <code>Accept</code> header. Still send{' '}
       <code>Accept: application/json</code>: without it, a post that looks suspicious is sent to the Turnstile challenge page, which only a person in a
       browser can pass.
     </p>
@@ -177,11 +177,11 @@ const statusRows = [
   </div>
   <div class="prose">
     <p>
-      <code>ok</code> is always there, so checking it is enough. The <code>id</code> is the submission’s id in your dashboard. On an
-      <a href="/docs/zero-signup/">email endpoint</a> that hasn’t been confirmed yet, there’s also <code>"pending": "confirmation"</code> and a
-      <code>message</code> saying when the confirmation link was emailed: the submission is stored, but nothing is delivered until it’s clicked. It also has a
-      <code>status_url</code>, a private link for that form: a <code>GET</code> on it returns <code>status</code> (<code>"pending"</code>, then
-      <code>"active"</code> once the owner confirms, or <code>"declined"</code>; rarely <code>"paused"</code>, <code>"disabled"</code> or
+      <code>ok</code> is always there, so checking it is enough. The <code>id</code> is the submission’s id in your dashboard. On an{' '}
+      <a href="/docs/zero-signup/">email endpoint</a> that hasn’t been confirmed yet, there’s also <code>"pending": "confirmation"</code> and a{' '}
+      <code>message</code> saying when the confirmation link was emailed: the submission is stored, but nothing is delivered until it’s clicked. It also has a{' '}
+      <code>status_url</code>, a private link for that form: a <code>GET</code> on it returns <code>status</code> (<code>"pending"</code>, then{' '}
+      <code>"active"</code> once the owner confirms, or <code>"declined"</code>; rarely <code>"paused"</code>, <code>"disabled"</code> or{' '}
       <code>"deleted"</code>), <code>confirmation_sent_at</code>, <code>can_resend_at</code> and <code>confirmation_bounced</code>, and stops
       working after 7 days. When <code>confirmation_bounced</code> is <code>true</code>, the confirmation email couldn’t be delivered, so the address is
       probably mistyped. On failure, <code>error.message</code> is a plain-English sentence you can show to your visitor as it is, and <code>error.code</code> (like <code>quota_exceeded</code> or <code>rate_limited</code>) stays the same for your code to check.
@@ -235,7 +235,7 @@ const statusRows = [
     </p>
   </div>
 
-  <div class="table-wrap wide status-table">
+  <div class="table-wrap wide">
     <table class="table">
       <caption class="sr-only">HTTP status codes</caption>
       <thead>
@@ -248,7 +248,7 @@ const statusRows = [
         {
           statusRows.map((r) => (
             <tr>
-              <th scope="row" class:list={['mono', 'status-code', r.code.startsWith('2') || r.code.startsWith('3') ? 'is-ok' : 'is-err']}>
+              <th scope="row" class="mono status-code">
                 {r.code}
               </th>
               <td>{r.means}</td>
@@ -271,48 +271,12 @@ const statusRows = [
   .wide {
     max-width: 100%;
   }
-
-  .status-table {
-    border-top: 2px solid var(--line-strong);
-  }
-  .status-table th[scope='row'] {
-    padding: 0.8rem 0.75rem;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-    text-align: left;
-    white-space: nowrap;
-  }
   .status-code {
-    font-size: var(--fs-sm) !important;
-    font-weight: 600;
     width: 5rem;
   }
-  .status-code.is-ok {
-    color: var(--ok);
-  }
-  .status-code.is-err {
-    color: var(--signal-text);
-  }
-
-  /* Responses */
-  .responses {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-4);
-  }
-  .resp-label {
-    margin-bottom: var(--s-2);
-  }
-
   @media (max-width: 640px) {
-    .status-table th[scope='row'] {
+    .status-code {
       width: 3.5rem;
-      padding-left: 0;
-    }
-  }
-  @media (max-width: 720px) {
-    .responses {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

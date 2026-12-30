@@ -1,6 +1,6 @@
 ---
 /**
- * Docs intro: the poster headline and "the short version" endpoint to copy. DocsChoose, under it, sets out
+ * Docs intro: the headline and "the short version", the one line to copy. DocsChoose, under it, sets out
  * the two things sendm8 does.
  */
 import CopyButton from '../ui/CopyButton.astro';
@@ -8,101 +8,79 @@ import { site } from '../../config/site';
 ---
 
 <header class="docs-hero">
-  <p class="docs-kicker">
-    <span class="priority">Docs</span>
-    <span class="label label-lg muted">Forms and sign-up lists · 1 minute to set up either</span>
-  </p>
-  <h1 class="docs-h1">From form <br />to inbox.</h1>
-  <div class="docs-intro">
-    <p class="docs-lede">
+  <p class="label muted">Docs</p>
+  <div class="docs-top">
+    <h1 class="h1">From form <br />to inbox.</h1>
+    <p class="lede">
       sendm8 is a URL you put in a form’s <code>action</code>: <code>/f/</code> for a form that sends you what people write, or <code>/l/</code> for a
       sign-up list. Everything else here is optional extras. If you only read one thing, read the first section of the part you need.
     </p>
-    <div class="short">
-      <p class="label short-label">The short version</p>
-      <div class="endpoint">
-        <code class="endpoint-url"
-          ><span class="ep-base">&lt;form action="{site.endpointBase}</span><span class="ep-id">you@example.com</span><span class="ep-base">" method="POST"&gt;</span></code
-        >
-        <CopyButton text={`<form action="${site.endpointBase}you@example.com" method="POST">`} label="Copy" variant="outline" size="sm" />
-      </div>
-      <p class="short-hint">Swap in your email, submit once, click the link we send you. Done.</p>
-      <p class="short-hint">Collecting sign-ups for a waitlist? Use <code>/l/</code> instead of <code>/f/</code>: see <a href="/docs/lists/">Add a sign-up list</a>.</p>
-      <p class="short-hint">Using an AI assistant? Give it <a href="/llms.txt">sendm8.com/llms.txt</a>: these docs as Markdown.</p>
-    </div>
+  </div>
+  <div class="short-head">
+    <p class="short-label">The short version</p>
+    <p class="muted">Forms and sign-up lists · 1 minute to set up either</p>
+  </div>
+  <div class="codebar">
+    <code
+      ><span class="muted">&lt;form action="</span>{site.endpointBase}<wbr /><mark>you@example.com</mark><span class="muted">" method="POST"&gt;</span></code
+    >
+    <CopyButton text={`<form action="${site.endpointBase}you@example.com" method="POST">`} label="Copy" variant="signal" size="md" />
+  </div>
+  <div class="short-hints">
+    <p>Swap in your email, submit once, click the link we send you. Done.</p>
+    <p>Collecting sign-ups for a waitlist? Use <code>/l/</code> instead of <code>/f/</code>: see <a href="/docs/lists/">Add a sign-up list</a>.</p>
+    <p>Using an AI assistant? Give it <a href="/llms.txt">sendm8.com/llms.txt</a>: these docs as Markdown.</p>
   </div>
 </header>
 
 <style>
   .docs-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    grid-template-areas: 'kicker kicker' 'title intro';
-    column-gap: clamp(2rem, 5vw, 5rem);
-    align-items: end;
-    padding-block: clamp(2.5rem, 6vw, 5rem) clamp(2rem, 4vw, 3.5rem);
+    padding-top: var(--s-6);
   }
-  .docs-kicker {
-    grid-area: kicker;
+  .docs-top {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-4) clamp(2rem, 5vw, 5.5rem);
+    align-items: end;
+    margin-top: var(--s-4);
+  }
+  .short-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-3);
-  }
-  .docs-h1 {
-    grid-area: title;
-    margin-top: var(--s-5);
-    font-family: var(--font-display);
-    font-stretch: 64%;
-    font-weight: 900;
-    font-size: clamp(4.1rem, 10vw, 9.5rem);
-    line-height: 0.82;
-    letter-spacing: -0.01em;
-  }
-  .docs-intro {
-    grid-area: intro;
-    min-width: 0;
-    display: grid;
-    gap: var(--s-5);
-  }
-  .docs-lede {
-    font-size: var(--fs-lg);
-    line-height: 1.45;
-    max-width: 44ch;
-  }
-  .short {
-    min-width: 0;
-    padding: var(--s-4);
-    border: 2px solid var(--line-strong);
-    background: var(--bg-raised);
-    box-shadow: var(--shadow-label);
+    justify-content: space-between;
+    gap: 0 var(--s-5);
+    margin-block: clamp(2rem, 4vw, 3rem) var(--s-3);
+    font-size: var(--fs-sm);
   }
   .short-label {
-    margin-bottom: var(--s-2);
-    color: var(--signal-text);
-  }
-  .short-hint {
-    margin-top: var(--s-2);
-    font-size: var(--fs-xs);
-    color: var(--fg-muted);
-  }
-  .short-hint a {
-    color: var(--signal-text);
     font-weight: 600;
   }
+  .short-hints {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-3) var(--s-6);
+    margin-top: var(--s-4);
+    font-size: var(--fs-sm);
+    color: var(--fg-muted);
+  }
+  .short-hints a {
+    color: var(--fg);
+  }
 
-  @media (max-width: 1000px) {
-    .docs-hero {
-      grid-template-columns: 1fr;
-      grid-template-areas: 'kicker' 'title' 'intro';
-      row-gap: var(--s-5);
+  .codebar mark {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 767px) {
+    /* Small enough for the whole address to stay on one line on most phones */
+    .codebar code {
+      font-size: clamp(0.8125rem, 3.85vw, 1.0625rem);
     }
-    .docs-hero {
-      border-bottom: 0;
-      padding-bottom: var(--s-5);
-    }
-    .docs-h1 {
-      font-size: clamp(4.1rem, 19vw, 7rem);
+  }
+  @media (max-width: 860px) {
+    .docs-top,
+    .short-hints {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

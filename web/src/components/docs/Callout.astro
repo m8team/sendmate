@@ -1,6 +1,6 @@
 ---
 /**
- * Postal notice callout built on the shared .notice classes.
+ * Callout: a pale box with an icon and a title, built on the shared .notice classes.
  */
 import Icon from '../ui/Icon.astro';
 import type { IconName } from '../ui/icons';
@@ -23,7 +23,7 @@ const cls = kind === 'info' ? '' : `notice-${kind}`;
 
 <style>
   .callout {
-    max-width: 70ch;
+    max-width: 68ch;
   }
   .callout :global(code) {
     white-space: normal;

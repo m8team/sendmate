@@ -1,23 +1,25 @@
 ---
 /**
- * Numbered section heading with a copyable "#" anchor link.
+ * Section heading with a copyable "#" anchor link.
  */
 interface Props {
   id: string;
   no: number;
   title: string;
   kicker?: string;
+  /** The channel the section is about: its colour marks the line above the title. */
+  strand?: 'email' | 'discord' | 'webhook';
 }
-const { id, no, title, kicker } = Astro.props;
-const num = String(no).padStart(2, '0');
+const { id, no, title, kicker, strand } = Astro.props;
 // On the section's own page (/docs/<id>/) this is the page heading; on the combined /docs page it's one of many.
 const Tag = Astro.url.pathname.replace(/\/+$/, '') === `/docs/${id}` ? 'h1' : 'h2';
 ---
 
-<header class="dh">
+<header class:list={['dh', Tag === 'h1' && 'dh-page']}>
   <p class="dh-kicker label">
-    <span class="dh-no">Bay {num}</span>
-    {kicker && <span class="dh-sep" aria-hidden="true">·</span>}
+    {strand && <span class="dh-strand" style={`background: var(--strand-${strand})`} aria-hidden="true" />}
+    <span>Section {no}</span>
+    {kicker && <span aria-hidden="true">·</span>}
     {kicker && <span>{kicker}</span>}
   </p>
   <div class="dh-row">
@@ -29,66 +31,69 @@ const Tag = Astro.url.pathname.replace(/\/+$/, '') === `/docs/${id}` ? 'h1' : 'h
 
 <style>
   .dh {
-    position: relative;
-    padding-top: var(--s-4);
-    border-top: var(--bw-heavy) solid var(--line-strong);
+    padding-top: var(--s-6);
+    border-top: 1px solid var(--line);
     margin-bottom: var(--s-5);
+  }
+  .dh-page {
+    padding-top: 0;
+    border-top: 0;
   }
   .dh-kicker {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
     color: var(--fg-muted);
   }
-  .dh-no {
-    color: var(--signal-text);
-    font-weight: 600;
+  .dh-strand {
+    width: 1.5rem;
+    height: 0.5rem;
+    border-radius: 2px;
   }
-  /* The row carries the size, so the anchor's 0.55em is still relative to the title. */
+  /* The row carries the size, so the anchor's 0.7em is relative to the title. */
   .dh-row {
-    position: relative;
-    margin-top: var(--s-3);
-    font-size: clamp(2.3rem, 4.2vw, 3.6rem);
+    display: flex;
+    align-items: baseline;
+    gap: 0.4em;
+    margin-top: var(--s-2);
+    font-size: var(--fs-title);
+  }
+  .dh-page .dh-row {
+    font-size: var(--fs-h1);
   }
   .dh-title {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-condensed);
-    font-weight: 900;
+    min-width: 0;
     font-size: 1em;
-    line-height: 0.92;
-    letter-spacing: -0.005em;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: var(--track-title);
+  }
+  .dh-page .dh-title {
+    line-height: 1.02;
+    letter-spacing: var(--track-heading);
   }
   .dh-anchor {
-    position: absolute;
-    right: 100%;
-    top: 0;
-    padding-right: 0.6rem;
+    order: 1;
+    flex: none;
+    padding-inline: 0.25em;
     font-family: var(--font-mono);
-    font-weight: 500;
-    font-stretch: 100%;
-    font-size: 0.55em;
-    line-height: 1.7;
-    color: var(--fg-subtle);
+    font-size: 0.7em;
+    line-height: 1.4;
+    color: var(--fg-muted);
     text-decoration: none;
-    opacity: 0;
-    transition: opacity var(--dur-1);
-  }
-  .dh-row:hover .dh-anchor,
-  .dh-anchor:focus-visible {
-    opacity: 1;
   }
   .dh-anchor:hover {
-    color: var(--signal-text);
+    color: var(--fg);
   }
-  @media (max-width: 1240px) {
-    .dh-row {
-      display: flex;
-      align-items: flex-start;
-    }
+  @media (hover: hover) {
     .dh-anchor {
-      position: static;
-      flex: none;
+      opacity: 0;
+      transition: opacity var(--dur-1);
+    }
+    .dh-row:hover .dh-anchor,
+    .dh-anchor:focus-visible {
       opacity: 1;
-      padding-right: 0.3rem;
     }
   }
 </style>

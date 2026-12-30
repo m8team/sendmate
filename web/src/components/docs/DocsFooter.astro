@@ -19,89 +19,65 @@ const next =
 ---
 
 <footer class="docs-foot">
-  <p class="label muted">{group ? 'You’ve reached the end of this section' : 'You’ve reached the end of the docs'}</p>
+  <p class="docs-end">{group ? 'You’ve reached the end of this section' : 'You’ve reached the end of the docs'}</p>
   <div class="next">
-    <a class="next-card next-main" href={next.href}>
+    <a class="next-card" href={next.href}>
       <span class="label">Next</span>
       <span class="next-title">{next.title}</span>
       <span class="next-desc">{next.desc}</span>
-      <Icon name="arrow-right" size={24} class="next-arrow" />
     </a>
     <a class="next-card" href="/pricing/">
       <span class="label">Also</span>
       <span class="next-title">Pricing & fair use</span>
       <span class="next-desc">One free plan, and what happens at each limit.</span>
-      <Icon name="arrow-right" size={24} class="next-arrow" />
     </a>
     <a class="next-card" href="/#self-host">
       <span class="label">Also</span>
       <span class="next-title">Self-host sendm8</span>
       <span class="next-desc">Run your own copy on Cloudflare in one click.</span>
-      <Icon name="arrow-right" size={24} class="next-arrow" />
     </a>
   </div>
   <div class="foot-meta">
     <a href={editUrl} rel="noopener" target="_blank"><Icon name="github" size={16} /> Edit this page on GitHub</a>
-    <span class="mono muted">Last updated 20 Dec 2026</span>
-    <a href="#main">Back to top ↑</a>
+    <span class="muted">Last updated 20 Dec 2026</span>
+    <a href="#main">Back to top</a>
   </div>
 </footer>
 
 <style>
   .docs-foot {
-    margin-top: clamp(4rem, 8vw, 6.5rem);
-    padding-top: var(--s-5);
-    border-top: var(--bw-heavy) solid var(--line-strong);
+    margin-top: clamp(3.5rem, 7vw, 5.5rem);
   }
-  .next {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--s-3);
-    margin-top: var(--s-4);
+  .docs-end {
+    padding-bottom: var(--s-4);
+    border-bottom: 2px solid var(--fg);
+    font-weight: 600;
   }
   .next-card {
-    position: relative;
     display: grid;
-    align-content: start;
-    gap: var(--s-2);
-    padding: var(--s-5) var(--s-5) var(--s-7);
-    border: 2px solid var(--line-strong);
+    grid-template-columns: 3.5rem minmax(0, 5fr) minmax(0, 6fr);
+    align-items: baseline;
+    gap: var(--s-1) var(--s-4);
+    padding-block: var(--s-4);
+    border-bottom: 1px solid var(--line);
     text-decoration: none;
-    transition:
-      transform var(--dur-1) var(--ease-out),
-      box-shadow var(--dur-1) var(--ease-out);
   }
-  .next-card:hover {
-    transform: translate(-3px, -3px);
-    box-shadow: var(--shadow-label);
-  }
-  .next-card .label {
+  .next-card .label,
+  .next-desc {
     color: var(--fg-muted);
   }
   .next-title {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.35rem;
-    line-height: 1.1;
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    line-height: var(--lh-snug);
+  }
+  .next-card:hover .next-title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
   }
   .next-desc {
     font-size: var(--fs-sm);
-    color: var(--fg-muted);
-  }
-  .next-card :global(.next-arrow) {
-    position: absolute;
-    right: var(--s-4);
-    bottom: var(--s-4);
-  }
-  .next-main {
-    background: var(--signal);
-    border-color: var(--signal);
-    color: var(--on-signal);
-  }
-  .next-main .label,
-  .next-main .next-desc {
-    color: var(--on-signal);
   }
   .foot-meta {
     display: flex;
@@ -109,7 +85,7 @@ const next =
     justify-content: space-between;
     align-items: center;
     gap: var(--s-3) var(--s-5);
-    margin-top: var(--s-6);
+    margin-top: var(--s-5);
     font-size: var(--fs-sm);
   }
   .foot-meta a {
@@ -117,13 +93,13 @@ const next =
     align-items: center;
     gap: 0.45rem;
   }
-  .foot-meta .mono {
-    font-size: var(--fs-xs);
-  }
 
   @media (max-width: 720px) {
-    .next {
-      grid-template-columns: minmax(0, 1fr);
+    .next-card {
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+    }
+    .next-desc {
+      grid-column: 2;
     }
   }
 </style>

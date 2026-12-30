@@ -228,8 +228,8 @@ const errorRows = [
   </div>
 
   <h3 class="ds-h3" id="list-responses-errors">Errors</h3>
-  <div class="table-wrap wide status-table">
-    <table class="table">
+  <div class="table-wrap wide">
+    <table class="table table-stack errors">
       <caption class="sr-only">Sign-up errors</caption>
       <thead>
         <tr>
@@ -268,42 +268,10 @@ const errorRows = [
   .wide {
     max-width: 100%;
   }
-
-  .status-table {
-    border-top: 2px solid var(--line-strong);
-  }
-  .status-table th[scope='row'] {
-    padding: 0.8rem 0.75rem;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-    text-align: left;
-    white-space: nowrap;
-  }
   .status-code {
-    font-size: var(--fs-sm) !important;
-    font-weight: 600;
     width: 5rem;
-    color: var(--signal-text);
   }
-
-  .responses {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-4);
-  }
-  .resp-label {
-    margin-bottom: var(--s-2);
-  }
-
-  @media (max-width: 640px) {
-    .status-table th[scope='row'] {
-      width: 3.5rem;
-      padding-left: 0;
-    }
-  }
-  @media (max-width: 720px) {
-    .responses {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  :global(.ds) .errors td:nth-child(2) code {
+    white-space: nowrap;
   }
 </style>

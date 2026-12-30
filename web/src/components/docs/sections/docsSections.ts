@@ -1,5 +1,5 @@
 /**
- * The docs' sections, in order. Drives the sidebar, the "Bay 01" numbers, the anchors, and the
+ * The docs' sections, in order. Drives the sidebar, the section numbers, the anchors, and the
  * Markdown docs for AI assistants (/llms.txt), where `summary` describes each section.
  *
  * sendm8 does two different things, so the sections come in two groups: forms (/f/), which deliver
@@ -64,7 +64,7 @@ export const docsSections = [
 
 export type DocsSectionId = (typeof docsSections)[number]['id'];
 
-/** Id, bay number and title for a section heading. */
+/** Id, number and title for a section heading. */
 export const sec = (id: DocsSectionId) => {
   const i = docsSections.findIndex((s) => s.id === id);
   return { id, no: i + 1, title: docsSections[i].title };

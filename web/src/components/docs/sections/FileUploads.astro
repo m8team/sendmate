@@ -1,6 +1,6 @@
 ---
 /**
- * Bay 08, file uploads: multipart forms and the size caps.
+ * File uploads: multipart forms and the size caps.
  */
 import CodeBlock from '../../ui/CodeBlock.astro';
 import DocsSection from './DocsSection.astro';
@@ -62,36 +62,17 @@ const uploadCode = `
   .caps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-block: 2px solid var(--line-strong);
-  }
-  .caps div {
-    padding: var(--s-4) var(--s-4) var(--s-4) 0;
-  }
-  .caps div + div {
-    padding-left: var(--s-4);
-    border-left: 1px solid var(--line);
+    gap: var(--s-4);
+    padding-block: var(--s-4);
+    border-block: 1px solid var(--line);
   }
   .caps dt {
     color: var(--fg-muted);
   }
   .caps dd {
-    margin: var(--s-1) 0 0;
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-condensed);
-    font-weight: 900;
-    font-size: clamp(2.4rem, 5vw, 3.6rem);
-    line-height: 0.9;
-  }
-
-  @media (max-width: 480px) {
-    .caps {
-      grid-template-columns: 1fr 1fr;
-    }
-    .caps div + div:last-child {
-      grid-column: 1 / -1;
-      padding-left: 0;
-      border-left: 0;
-      border-top: 1px solid var(--line);
-    }
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
   }
 </style>

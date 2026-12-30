@@ -1,6 +1,6 @@
 ---
 /**
- * Bay 12, moving from Formspree: what changes, @sendm8/react for React apps, plain fetch, and a prompt for AI assistants.
+ * Moving from Formspree: what changes, @sendm8/react for React apps, plain fetch, and a prompt for AI assistants.
  */
 import CodeBlock from '../../ui/CodeBlock.astro';
 import CodeTabs from '../../ui/CodeTabs.astro';
@@ -92,11 +92,11 @@ Endpoint mapping (Formspree → sendm8):
   <div class="prose">
     <p>
       sendm8 reads Formspree’s usual field names (<code>email</code>, <code>_replyto</code>, <code>_gotcha</code> and friends), so a plain HTML form
-      usually moves with a one-line change: the <code>action</code> URL. If yours sets the subject with a plain <code>subject</code> field, rename it
+      usually moves with a one-line change: the <code>action</code> URL. If yours sets the subject with a plain <code>subject</code> field, rename it{' '}
       <code>_subject</code>. Code that sends forms with JavaScript needs a small change to how it reads errors.
     </p>
     <p>
-      Still deciding? <a href="/vs/formspree/">sendm8 vs Formspree</a> compares the free plans side by side, and
+      Still deciding? <a href="/vs/formspree/">sendm8 vs Formspree</a> compares the free plans side by side, and{' '}
       <a href="/formspree-alternative/">Formspree alternatives</a> covers the other options too.
     </p>
   </div>
@@ -121,7 +121,7 @@ Endpoint mapping (Formspree → sendm8):
 
   <h3 class="ds-h3" id="formspree-mapping">What maps to what</h3>
   <div class="table-wrap wide">
-    <table class="table">
+    <table class="table table-stack">
       <caption class="sr-only">Formspree features and their sendm8 equivalents</caption>
       <thead>
         <tr>
@@ -165,7 +165,7 @@ Endpoint mapping (Formspree → sendm8):
   <h3 class="ds-h3" id="formspree-code">React and JavaScript</h3>
   <div class="prose">
     <p>
-      In a React app, swap <code>@formspree/react</code> for <a href="https://www.npmjs.com/package/@sendm8/react"><code>@sendm8/react</code></a>. It has the same
+      In a React app, swap <code>@formspree/react</code> for <a href="https://www.npmjs.com/package/@sendm8/react"><code>@sendm8/react</code></a>. It has the same{' '}
       <code>useForm</code> and <code>ValidationError</code>, so the import and the form id are the only changes. Field errors work the same, and every failure also comes with
       one error for the whole form (some, like the monthly limit, aren’t about a field), so keep a <code>&lt;ValidationError&gt;</code> without
       a <code>field</code> somewhere in the form too.

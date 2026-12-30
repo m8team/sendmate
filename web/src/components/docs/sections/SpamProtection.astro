@@ -87,16 +87,16 @@ const turnstileCode = `
 
   <div class="modes wide">
     <div class="mode">
-      <p class="label mode-for">For plain HTML forms</p>
+      <p class="label">For plain HTML forms</p>
       <h4 class="h4">Challenge page</h4>
       <p>
         No setup. Turn it on in <strong>Form settings → Spam</strong>. When a submission looks borderline, the visitor is sent to a short check on{' '}
         <code>sendm8.com/c/…</code>. Once they pass, the submission goes through and they carry on to your thank-you page.
       </p>
-      <a class="link-signal" href="/c/demo">See the challenge page</a>
+      <a href="/c/demo">See the challenge page</a>
     </div>
     <div class="mode">
-      <p class="label mode-for">For AJAX forms</p>
+      <p class="label">For AJAX forms</p>
       <h4 class="h4">Bring your own Turnstile</h4>
       <p>
         AJAX can’t follow a redirect to a challenge, so put the widget on your own form instead. We check the token it adds with your secret key.
@@ -156,26 +156,22 @@ const turnstileCode = `
   .modes {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    border: 2px solid var(--line-strong);
+    border: 1px solid var(--line);
+    border-radius: var(--r-3);
   }
   .mode {
     display: grid;
     align-content: start;
+    justify-items: start;
     gap: var(--s-2);
     padding: var(--s-5);
     font-size: var(--fs-sm);
   }
   .mode + .mode {
-    border-left: 2px dashed var(--line);
+    border-inline-start: 1px solid var(--line);
   }
-  .mode p:not(.label) {
+  .mode p {
     color: var(--fg-muted);
-  }
-  .mode-for {
-    color: var(--signal-text);
-  }
-  .mode a {
-    font-size: var(--fs-sm);
   }
 
   @media (max-width: 720px) {
@@ -183,8 +179,8 @@ const turnstileCode = `
       grid-template-columns: minmax(0, 1fr);
     }
     .mode + .mode {
-      border-left: 0;
-      border-top: 2px dashed var(--line);
+      border-inline-start: 0;
+      border-top: 1px solid var(--line);
     }
   }
 </style>
