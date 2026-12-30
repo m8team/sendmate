@@ -125,12 +125,13 @@ const subtitle = computed(() => (lists.value.length ? listsSubtitle(lists.value)
   justify-items: start;
   gap: var(--s-1);
   padding: var(--s-6) var(--s-5);
-  border: 1px dashed var(--line);
+  border: 1px solid var(--line);
   border-radius: var(--r-3);
 }
 .lr-empty-title {
-  font-size: inherit;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 .lr-empty-body {
   max-width: 40rem;

@@ -43,7 +43,7 @@ const { stepState } = useOnboarding();
   background: var(--bg);
 }
 .step.is-current {
-  border-color: color-mix(in srgb, var(--fg) 30%, transparent);
+  border-color: var(--fg);
 }
 .step-head {
   display: flex;
@@ -55,17 +55,17 @@ const { stepState } = useOnboarding();
   flex: none;
   display: grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--r-1);
   background: var(--bg-sunk);
   font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--fg-muted);
 }
 .step.is-current .step-no {
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--bar);
+  color: var(--on-bar);
 }
 .step.is-done .step-no {
   background: var(--ok-wash);
@@ -76,9 +76,10 @@ const { stepState } = useOnboarding();
   min-width: 0;
 }
 .step-title {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
   line-height: 1.4;
+  letter-spacing: var(--track-title);
 }
 .step.is-todo .step-title {
   color: var(--fg-muted);
@@ -99,6 +100,7 @@ const { stepState } = useOnboarding();
 /* The step's own form, passed in through the slot */
 :slotted(.step-body) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-4);
   padding: var(--s-4);
   border-top: 1px solid var(--line);
@@ -115,9 +117,6 @@ const { stepState } = useOnboarding();
 }
 
 @media (max-width: 560px) {
-  :slotted(.step-body) {
-    padding: var(--s-3);
-  }
   :slotted(.step-actions .btn) {
     flex: 1;
   }

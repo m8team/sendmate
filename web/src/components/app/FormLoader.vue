@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .fl-inbox {
   display: grid;
-  grid-template-columns: 24rem minmax(0, 1fr);
+  grid-template-columns: 25rem minmax(0, 1fr);
   height: calc(100dvh - var(--app-topbar-h));
 }
 .fl-list,
@@ -170,7 +170,7 @@ onBeforeUnmount(() => {
   display: grid;
   align-content: start;
   gap: var(--s-2);
-  padding: var(--s-3);
+  padding: var(--s-3) var(--s-4);
 }
 .fl-list {
   border-inline-end: 1px solid var(--line);
@@ -192,8 +192,10 @@ onBeforeUnmount(() => {
   padding: var(--s-7) var(--app-gutter);
 }
 .fl-title {
-  font-size: 1.25rem;
-  font-weight: 650;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: var(--track-heading);
 }
 .fl-body-text {
   margin-bottom: var(--s-2);

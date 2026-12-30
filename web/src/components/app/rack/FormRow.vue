@@ -24,7 +24,7 @@ defineProps<{ row: RackRow; now: number }>();
       <p v-if="row.f.status === 'pending_confirmation'" class="fr-note">{{ row.address ? t.rack.row.pending({ address: row.address }) : t.rack.row.pendingNoAddress }}</p>
       <p v-else-if="row.f.status === 'paused'" class="fr-note">{{ t.rack.row.paused }}</p>
       <p v-else-if="row.f.status === 'disabled'" class="fr-note">{{ row.f.flag ? t.rack.row.disabledFlag({ flag: row.f.flag }) : t.rack.row.disabled }}</p>
-      <p v-else class="fr-endpoint mono">/f/{{ row.address ?? row.f.id }}</p>
+      <p v-else class="fr-endpoint mono"><bdi>/f/{{ row.address ?? row.f.id }}</bdi></p>
     </div>
 
     <p class="num fr-unread" role="cell">
@@ -33,7 +33,7 @@ defineProps<{ row: RackRow; now: number }>();
     </p>
 
     <p class="num fr-month" role="cell" :class="{ 'is-high': row.pct > 80 }">
-      <span class="tabular">{{ fmtN(row.f.monthCount) }}</span><span class="muted tabular"> / {{ fmtN(row.f.monthlyLimit) }}</span><span class="fr-sfx">{{ t.rack.row.monthSuffix }}</span>
+      <span>{{ fmtN(row.f.monthCount) }}</span><span class="muted"> / {{ fmtN(row.f.monthlyLimit) }}</span><span class="fr-sfx">{{ t.rack.row.monthSuffix }}</span>
     </p>
 
     <p class="fr-last" role="cell">
@@ -53,7 +53,7 @@ defineProps<{ row: RackRow; now: number }>();
 <style scoped>
 .fr {
   position: relative;
-  min-height: 3.5rem;
+  min-height: 4.25rem;
   padding-block: var(--s-3) !important;
   border-bottom: 1px solid var(--line);
   transition: background-color var(--dur-1);
@@ -78,6 +78,7 @@ defineProps<{ row: RackRow; now: number }>();
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--fg);
   text-decoration: none;
@@ -117,7 +118,9 @@ defineProps<{ row: RackRow; now: number }>();
   text-align: end;
 }
 .fr-unread b {
-  font-weight: 650;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
 }
 .fr-month.is-high {
   color: var(--signal-text);
@@ -127,6 +130,7 @@ defineProps<{ row: RackRow; now: number }>();
 }
 .fr-sfx {
   display: none;
+  color: var(--fg-muted);
 }
 .fr-copy {
   position: relative;
@@ -164,10 +168,20 @@ defineProps<{ row: RackRow; now: number }>();
     white-space: nowrap;
   }
   .fr-unread b {
+    font-size: inherit;
+    line-height: inherit;
     color: var(--fg);
+  }
+  .fr-last {
+    grid-column: 3 / -1;
   }
   .fr-sfx {
     display: inline;
+  }
+}
+@media (max-width: 360px) {
+  .fr {
+    column-gap: var(--s-2) !important;
   }
 }
 </style>

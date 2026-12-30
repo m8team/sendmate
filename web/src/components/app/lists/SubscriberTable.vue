@@ -103,7 +103,6 @@ const now = Date.now();
 }
 .st-search {
   width: min(18rem, 100%);
-  font-size: var(--fs-sm);
 }
 .st-skel {
   display: grid;
@@ -132,8 +131,7 @@ const now = Date.now();
 .st-pos {
   width: 1%;
   text-align: end;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-muted);
+  font-weight: 700;
   white-space: nowrap;
 }
 .st-when,
@@ -148,6 +146,7 @@ const now = Date.now();
   text-align: end;
 }
 .st-act .icon-btn {
+  margin-block: -0.4rem;
   color: var(--fg-muted);
 }
 .st-act .icon-btn:hover {
@@ -161,6 +160,38 @@ const now = Date.now();
   .st-pos,
   .st-source {
     display: none;
+  }
+  .table {
+    font-size: var(--fs-xs);
+  }
+  .table :is(th, td) {
+    padding-inline: var(--s-2);
+  }
+  .table :is(th, td):nth-child(2) {
+    padding-inline-start: 0;
+  }
+  .st-who {
+    min-width: 9.5rem;
+  }
+  /* Stays in reach when a long name pushes the table wider than the screen. */
+  .table .st-act {
+    position: sticky;
+    inset-inline-end: 0;
+    padding-inline: 0;
+    background: var(--bg);
+  }
+}
+@media (max-width: 360px) {
+  /* The delete column runs a little into the page margin, so the time isn't cut. */
+  .table-wrap {
+    margin-inline-end: calc(var(--s-3) * -1);
+  }
+  .table :is(th, td) {
+    padding-inline: var(--s-1);
+    white-space: normal;
+  }
+  .st-who {
+    min-width: 9.75rem;
   }
 }
 </style>

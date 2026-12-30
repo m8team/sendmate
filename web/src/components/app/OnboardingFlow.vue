@@ -19,6 +19,7 @@ provideOnboarding();
 <style scoped>
 .ob {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
   max-width: 46rem;
 }

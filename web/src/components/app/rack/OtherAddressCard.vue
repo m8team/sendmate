@@ -66,7 +66,7 @@ async function add() {
           :aria-invalid="error ? 'true' : undefined"
           :aria-describedby="error ? 'oa-err' : undefined"
         />
-        <button type="submit" class="btn btn-outline btn-sm" :aria-disabled="busy ? 'true' : undefined">{{ busy ? t.rack.otherAddress.sending : t.rack.otherAddress.send }}</button>
+        <button type="submit" class="btn btn-outline" :aria-disabled="busy ? 'true' : undefined">{{ busy ? t.rack.otherAddress.sending : t.rack.otherAddress.send }}</button>
       </form>
       <p v-if="error" id="oa-err" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
     </template>
@@ -81,8 +81,9 @@ async function add() {
   margin-top: var(--s-6);
 }
 .oa-title {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 .oa-body {
   color: var(--fg-muted);

@@ -50,7 +50,6 @@ const edit = computed(() => (step.value !== 2 && reached.value >= 2 ? { label: t
 <style scoped>
 .dest-group {
   margin-top: var(--s-2);
-  font-size: var(--fs-xs);
   font-weight: 600;
 }
 </style>

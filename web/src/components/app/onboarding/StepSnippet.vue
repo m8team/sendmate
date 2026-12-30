@@ -16,9 +16,9 @@ const open = computed(() => (step.value !== 3 && reached.value >= 3 ? { label: t
     <div v-if="step === 3" class="step-body">
       <p class="step-intro" v-html="t.onboarding.snippet.intro"></p>
 
-      <div class="endpoint ob-endpoint">
-        <span class="endpoint-url"><span class="ep-base">{{ endpointBase }}</span><span class="ep-id">{{ formId }}</span></span>
-        <button type="button" class="btn btn-ghost btn-sm copy-btn" :data-copy="endpoint" :data-copy-toast="t.onboarding.snippet.endpointCopied">
+      <div class="codebar">
+        <code><span class="muted">{{ endpointBase }}</span><mark>{{ formId }}</mark></code>
+        <button type="button" class="btn copy-btn" :class="test === 'delivered' ? 'btn-outline' : 'btn-signal'" :data-copy="endpoint" :data-copy-toast="t.onboarding.snippet.endpointCopied">
           <span class="copy-idle"><Icon name="copy" :size="16" /><span>{{ t.common.copy }}</span></span>
           <span class="copy-done" aria-hidden="true"><Icon name="check" :size="16" /><span>{{ t.common.copied }}</span></span>
         </button>
@@ -66,7 +66,7 @@ const open = computed(() => (step.value !== 3 && reached.value >= 3 ? { label: t
         <div id="ob-panel" class="cb-panel" role="tabpanel" :aria-labelledby="`ob-tab-${tabIndex}`" tabindex="0">
           <p class="cb-file label">{{ activeTab.filename }}</p>
           <div class="cb-body">
-            <pre><code>{{ codeParts.before }}<mark class="ob-url">{{ codeParts.url }}</mark>{{ codeParts.after }}</code></pre>
+            <pre><code>{{ codeParts.before }}<mark>{{ codeParts.url }}</mark>{{ codeParts.after }}</code></pre>
           </div>
         </div>
       </div>
@@ -96,11 +96,6 @@ const open = computed(() => (step.value !== 3 && reached.value >= 3 ? { label: t
 .ob-code pre {
   white-space: pre;
 }
-.ob-url {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
-  color: var(--fg);
-  padding: 0 0.1em;
-}
 .ob-test {
   display: flex;
   align-items: center;
@@ -125,8 +120,9 @@ const open = computed(() => (step.value !== 3 && reached.value >= 3 ? { label: t
   gap: var(--s-2);
 }
 .ob-secret-row code {
+  min-width: 0;
+  white-space: normal;
   overflow-wrap: anywhere;
-  font-size: var(--fs-xs);
 }
 
 @media (max-width: 560px) {
