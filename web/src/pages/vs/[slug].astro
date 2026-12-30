@@ -29,7 +29,7 @@ const breadcrumbLd = {
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'sendm8', item: site.url },
-    { '@type': 'ListItem', position: 2, name: 'Compare', item: `${site.url}/#compare` },
+    { '@type': 'ListItem', position: 2, name: 'Compare', item: `${site.url}/formspree-alternative/` },
     { '@type': 'ListItem', position: 3, name: `sendm8 vs ${competitor.name}`, item: `${site.url}/vs/${slug}/` },
   ],
 };
@@ -50,7 +50,7 @@ const faqLd = {
 
   <section class="wrap hero" aria-labelledby="vs-title">
     <p class="crumb label muted">
-      <a href="/#compare">Compare</a> <span aria-hidden="true">/</span> {competitor.name}
+      <a href="/formspree-alternative/">Compare</a> <span aria-hidden="true">/</span> {competitor.name}
     </p>
 
     <h1 id="vs-title" class="display">sendm8 vs {h1Name}</h1>

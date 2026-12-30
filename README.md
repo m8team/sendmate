@@ -181,7 +181,7 @@ The full walkthrough is in [docs/self-hosting.md](docs/self-hosting.md), and the
   <img align="right" src=".github/assets/stamp-trash-light.png" alt="No trash talk" width="240">
 </picture>
 
-Free plans only, taken from each service’s own pricing page and docs. Checked 15 Sep 2026, with sources at [sendm8.com/#compare](https://sendm8.com/#compare). Plans change, so if something’s out of date, [tell us](https://github.com/m8team/sendmate/issues) and we’ll fix it.
+Free plans only, taken from each service’s own pricing page and docs. Checked 15 Sep 2026, with sources at [sendm8.com/guides/best-formspree-alternatives](https://sendm8.com/guides/best-formspree-alternatives/). Plans change, so if something’s out of date, [tell us](https://github.com/m8team/sendmate/issues) and we’ll fix it.
 
 | Free plan | **sendm8** | Formspree | Web3Forms | FormSubmit |
 |---|---|---|---|---|
