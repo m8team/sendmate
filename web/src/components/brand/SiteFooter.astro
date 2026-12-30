@@ -1,16 +1,16 @@
 ---
 import Logo from './Logo.astro';
-import Postmark from './Postmark.astro';
 import MadeBy from './MadeBy.astro';
-import Icon from '../ui/Icon.astro';
 import CopyButton from '../ui/CopyButton.astro';
 import { site } from '../../config/site';
-import { MONTHS } from '../../mocks';
 import { competitors } from '../../config/compare';
 
-const built = new Date();
-const day = `${String(built.getDate()).padStart(2, '0')} ${MONTHS[built.getMonth()].toUpperCase()}`;
-const year = String(built.getFullYear());
+interface Props {
+  /** The "Got a form?" line and endpoint above the links. Off on a page that ends with its own. */
+  closing?: boolean;
+}
+const { closing = true } = Astro.props;
+const year = new Date().getFullYear();
 
 const cols = [
   {
@@ -66,29 +66,36 @@ const cols = [
 ];
 ---
 
-<footer class="site-footer band-ink">
-  <div class="wrap sf-top">
-    <div class="sf-pitch">
-      <p class="label sf-kicker">Last stop</p>
-      <p class="sf-line">Got a form? <span>Send it, mate.</span></p>
-      <div class="endpoint sf-endpoint">
-        <code class="endpoint-url"><span class="ep-base">{site.endpointBase}</span><span class="ep-id">you@example.com</span></code>
-        <CopyButton text={`${site.endpointBase}you@example.com`} label="Copy" variant="outline" size="sm" />
+{
+  closing && (
+    <section class="wrap closing" aria-label="Get an endpoint">
+      <p class="closing-line">
+        Got a form? <span>Send it, mate.</span>
+      </p>
+      <div class="codebar closing-bar">
+        <code><span class="muted">{site.endpointBase}</span><mark>you@example.com</mark></code>
+        <CopyButton text={`${site.endpointBase}you@example.com`} label="Copy" variant="signal" size="md" />
       </div>
-      <p class="sf-hint muted">Swap in your email, paste it into your form's <code>action</code>, and that's the whole setup.</p>
-    </div>
+      <p class="closing-hint muted">
+        Swap in your email, paste it into your form's <code>action</code>, and that's the whole setup.
+      </p>
+    </section>
+  )
+}
 
+<footer class="wrap site-footer">
+  <Logo />
+  <div class="sf-main">
     <nav class="sf-cols" aria-label="Footer">
       {
         cols.map((col) => (
-          <div class="sf-col">
-            <h2 class="label">{col.title}</h2>
+          <div>
+            <h2 class="sf-title">{col.title}</h2>
             <ul role="list">
               {col.links.map((l) => (
                 <li>
                   <a href={l.href} {...('external' in l && l.external ? { rel: 'noopener', target: '_blank' } : {})}>
                     {l.label}
-                    {'external' in l && l.external && <Icon name="arrow-up-right" size={12} strokeWidth={2} />}
                   </a>
                 </li>
               ))}
@@ -97,167 +104,112 @@ const cols = [
         ))
       }
     </nav>
-  </div>
-
-  <div class="wrap sf-mid">
-    <Postmark top="SORTING OFFICE" bottom="PAID BY NOBODY" center={day} sub={year} size={96} tone="signal" class="sf-postmark" />
-    <ul class="sf-notes" role="list">
-      <li>No tracking pixels in our emails. Only tracking numbers.</li>
-      <li>No “free tier” countdown. No card on file. No sales team to escape.</li>
-      <li>Built on Cloudflare's free plan, and stubborn about staying there.</li>
-    </ul>
-  </div>
-
-  <div class="wrap">
     <MadeBy />
-  </div>
-
-  <div class="sf-giant" aria-hidden="true">
-    <span>sendm8</span>
-  </div>
-
-  <div class="wrap sf-base">
-    <Logo size="sm" />
-    <p class="label">© {year} sendm8 contributors · {site.license} · Return address: {site.repoShort}</p>
+    <div class="sf-notes muted">
+      <p>
+        No tracking pixels in our emails. Only tracking numbers. No “free tier” countdown. No card on file. No sales team to escape. Built on Cloudflare's free
+        plan, and stubborn about staying there.
+      </p>
+      <p>© {year} sendm8 contributors · {site.license} · {site.repoShort}</p>
+    </div>
   </div>
 </footer>
 
 <style>
-  .sf-top > *,
-  .sf-cols > * {
-    min-width: 0;
+  .closing {
+    padding-top: calc(var(--section) + var(--s-6));
+  }
+  .closing-line {
+    margin-inline-start: -0.05em;
+    font-size: var(--fs-mega);
+    font-weight: 700;
+    line-height: var(--lh-tight);
+    letter-spacing: var(--track-display);
+  }
+  .closing-line span {
+    display: inline-block;
+  }
+  .closing-bar {
+    margin-top: clamp(1.5rem, 1rem + 1.5vw, 2.5rem);
+  }
+  @media (min-width: 768px) {
+    .closing-bar {
+      width: max-content;
+    }
+  }
+  .closing-hint {
+    margin-top: var(--s-4);
+    max-width: 36em;
   }
   .site-footer {
     position: relative;
-    overflow: hidden;
-    padding-top: var(--s-9);
-  }
-  .sf-top {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: var(--s-8);
-  }
-  .sf-kicker {
-    color: var(--signal-text);
-    margin-bottom: var(--s-3);
-  }
-  .sf-line {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-condensed);
-    font-weight: 900;
-    font-size: clamp(2.8rem, 6.4vw, 6rem);
-    line-height: 0.86;
-    letter-spacing: -0.01em;
-  }
-  .sf-line span {
-    display: block;
-    color: var(--signal);
-  }
-  .sf-endpoint {
-    margin-top: var(--s-6);
-    max-width: 34rem;
-  }
-  .sf-hint code {
-    white-space: normal;
-  }
-  .sf-hint {
-    margin-top: var(--s-3);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 4.4fr);
+    gap: var(--s-5) var(--s-6);
+    margin-top: calc(var(--section) + var(--s-7));
+    padding-block: var(--s-6) var(--s-7);
     font-size: var(--fs-sm);
-    max-width: 40ch;
+  }
+  .site-footer::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: var(--gutter);
+    border-top: 1px solid var(--line);
+  }
+  .site-footer > :global(.logo) {
+    justify-self: start;
+    align-self: start;
+  }
+  .sf-main {
+    display: grid;
+    gap: var(--s-6);
+    min-width: 0;
   }
   .sf-cols {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: var(--s-6) var(--s-5);
-    align-content: start;
   }
-  .sf-col h2 {
-    color: var(--fg-muted);
-    padding-bottom: var(--s-2);
-    margin-bottom: var(--s-3);
-    border-bottom: 1px solid var(--line);
+  .sf-title {
+    margin-bottom: var(--s-2);
+    font-size: inherit;
+    font-weight: 600;
   }
-  .sf-col ul {
-    display: grid;
-    gap: var(--s-2);
-  }
-  .sf-col a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: var(--fs-sm);
+  .sf-cols a {
+    display: inline-block;
+    padding-block: 0.25rem;
+    line-height: 1.4;
     text-decoration: none;
   }
-  .sf-col a:hover {
+  .sf-cols a:hover {
     text-decoration: underline;
-    color: var(--signal-text);
+    text-underline-offset: 0.2em;
   }
-  .sf-mid {
-    display: flex;
-    align-items: center;
-    gap: var(--s-6);
-    margin-top: var(--s-8);
-    padding-block: var(--s-5);
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  .sf-mid :global(.sf-postmark) {
-    flex: none;
-    width: min(240px, 50vw);
+  .sf-cols a:active {
+    color: var(--fg-muted);
   }
   .sf-notes {
     display: grid;
     gap: var(--s-2);
-    font-family: var(--font-mono);
-    font-size: var(--fs-xs);
-    color: var(--fg-muted);
+    max-width: 74ch;
   }
-  .sf-notes li::before {
-    content: '✕ ';
-    color: var(--signal-text);
-  }
-  .sf-giant {
-    margin-top: var(--s-6);
-    line-height: 0.74;
-    height: clamp(5rem, 20vw, 20rem);
-    overflow: hidden;
-    user-select: none;
-  }
-  .sf-giant span {
-    display: block;
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-condensed);
-    font-weight: 900;
-    font-size: clamp(8rem, 36vw, 38rem);
-    letter-spacing: -0.03em;
-    text-align: center;
-    color: transparent;
-    -webkit-text-stroke: 1.5px var(--line-strong);
-    opacity: 0.22;
-    transform: translateY(-2%);
-  }
-  .sf-base {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-4);
-    flex-wrap: wrap;
-    padding-block: var(--s-4) var(--s-5);
-    border-top: 1px solid var(--line);
-    background: var(--bg);
-  }
-  .sf-base .label {
-    color: var(--fg-muted);
-  }
-  @media (max-width: 900px) {
-    .sf-top {
-      grid-template-columns: 1fr;
-      gap: var(--s-7);
+  @media (max-width: 1119px) {
+    .sf-cols {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .sf-mid {
-      flex-direction: column;
-      align-items: flex-start;
+  }
+  @media (max-width: 767px) {
+    .site-footer {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: var(--s-5) var(--s-6);
+    }
+    .sf-cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s-5) var(--s-4);
+    }
+    .sf-cols a {
+      padding-block: 0.6rem;
     }
   }
 </style>

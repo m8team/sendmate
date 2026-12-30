@@ -8,8 +8,10 @@ interface Props {
   bareTitle?: boolean;
   description?: string;
   noindex?: boolean;
+  /** The footer's "Got a form?" block. Turn it off on a page that ends with its own. */
+  closing?: boolean;
 }
-const { title, bareTitle = false, description, noindex = false } = Astro.props;
+const { title, bareTitle = false, description, noindex = false, closing = true } = Astro.props;
 ---
 
 <Base title={title} bareTitle={bareTitle} description={description} noindex={noindex}>
@@ -18,5 +20,5 @@ const { title, bareTitle = false, description, noindex = false } = Astro.props;
   <main id="main" tabindex="-1">
     <slot />
   </main>
-  <SiteFooter />
+  <SiteFooter closing={closing} />
 </Base>
