@@ -6,8 +6,8 @@
 import Marketing from '../../layouts/Marketing.astro';
 import CodeBlock from '../../components/ui/CodeBlock.astro';
 import Callout from '../../components/docs/Callout.astro';
-import Icon from '../../components/ui/Icon.astro';
 import { guides, guideFor } from '../../config/guides';
+import type { GuideBlock } from '../../config/guides/types';
 import { competitors } from '../../config/compare';
 import { docsSections } from '../../components/docs/sections/docsSections';
 import { site, endpointHref } from '../../config/site';
@@ -18,6 +18,12 @@ export function getStaticPaths() {
 
 const { slug } = Astro.params as { slug: string };
 const guide = guideFor(slug)!;
+/** Each h2 with the blocks under it. */
+const sections: { title: string; blocks: Exclude<GuideBlock, { h2: string }>[] }[] = [];
+for (const b of guide.blocks) {
+  if ('h2' in b) sections.push({ title: b.h2, blocks: [] });
+  else sections.at(-1)!.blocks.push(b);
+}
 const siblings = guides.filter((g) => g.kind === guide.kind && g.slug !== slug);
 const docs = guide.related.docs.map((id) => docsSections.find((s) => s.id === id)!);
 const vs = guide.related.vs.map((s) => competitors.find((c) => c.slug === s)!).filter(Boolean);
@@ -43,48 +49,53 @@ const faqLd = {
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(breadcrumbLd)} />
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(faqLd)} />
 
-  <article class="wrap guide">
-    <header class="guide-hero">
+  <article class="wrap">
+    <header class="hero">
       <p class="crumb label muted">
         <a href="/guides/">Guides</a> <span aria-hidden="true">/</span> {guide.name}
       </p>
-      <h1 class="guide-h1">{guide.h1}</h1>
+      <h1 class="h1">{guide.h1}</h1>
       <p class="lede">{guide.intro}</p>
     </header>
 
-    <div class="guide-body">
+    <div class="rows">
       {
-        guide.blocks.map((b) =>
-          'h2' in b ? (
-            <h2 class="guide-h2">{b.h2}</h2>
-          ) : 'p' in b ? (
-            <div class="prose">
-              <p set:html={b.p} />
+        sections.map((section) => (
+          <div class="row">
+            <h2 class="row-title">{section.title}</h2>
+            <div class="row-body">
+              {section.blocks.map((b) =>
+                'p' in b ? (
+                  <div class="prose">
+                    <p set:html={b.p} />
+                  </div>
+                ) : 'steps' in b ? (
+                  <ol class="steps" role="list">
+                    {b.steps.map((s, i) => (
+                      <li>
+                        <span class="step-no" aria-hidden="true">
+                          {i + 1}
+                        </span>
+                        <span set:html={s} />
+                      </li>
+                    ))}
+                  </ol>
+                ) : 'code' in b ? (
+                  <CodeBlock code={b.code} lang={b.lang} filename={b.filename} highlight={b.highlight} />
+                ) : (
+                  <Callout title={b.title} kind={b.kind ?? 'info'}>
+                    <p set:html={b.note} />
+                  </Callout>
+                ),
+              )}
             </div>
-          ) : 'steps' in b ? (
-            <ol class="steps prose" role="list">
-              {b.steps.map((s, i) => (
-                <li>
-                  <span class="step-no mono" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <span set:html={s} />
-                </li>
-              ))}
-            </ol>
-          ) : 'code' in b ? (
-            <CodeBlock code={b.code} lang={b.lang} filename={b.filename} highlight={b.highlight} class="guide-code" />
-          ) : (
-            <Callout title={b.title} kind={b.kind ?? 'info'}>
-              <p set:html={b.note} />
-            </Callout>
-          ),
-        )
+          </div>
+        ))
       }
 
-      <section class="guide-faq" aria-labelledby="faq-title">
-        <h2 id="faq-title" class="guide-h2">Questions</h2>
-        <dl class="faq">
+      <section class="row" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="row-title">Questions</h2>
+        <dl class="row-body faq">
           {
             guide.faq.map((f) => (
               <div class="faq-item">
@@ -98,12 +109,12 @@ const faqLd = {
 
       <nav class="guide-more" aria-label="Related">
         <div>
-          <h2 class="label">In the docs</h2>
+          <h2 class="label muted">In the docs</h2>
           <ul role="list">
             {
               docs.map((d) => (
                 <li>
-                  <a class="link-signal" href={`/docs/${d.id}/`}>
+                  <a href={`/docs/${d.id}/`}>
                     {d.title}
                   </a>
                 </li>
@@ -112,27 +123,27 @@ const faqLd = {
           </ul>
         </div>
         <div>
-          <h2 class="label">Coming from elsewhere?</h2>
+          <h2 class="label muted">Coming from elsewhere?</h2>
           <ul role="list">
             {
               vs.map((c) => (
                 <li>
-                  <a class="link-signal" href={`/vs/${c.slug}/`}>
+                  <a href={`/vs/${c.slug}/`}>
                     sendm8 vs {c.name}
                   </a>
                 </li>
               ))
             }
-            <li><a class="link-signal" href="/formspree-alternative/">A free Formspree alternative</a></li>
+            <li><a href="/formspree-alternative/">A free Formspree alternative</a></li>
           </ul>
         </div>
         <div>
-          <h2 class="label">{guide.kind === 'platform' ? 'Other platforms' : 'Other destinations'}</h2>
+          <h2 class="label muted">{guide.kind === 'platform' ? 'Other platforms' : 'Other destinations'}</h2>
           <ul role="list">
             {
               siblings.map((g) => (
                 <li>
-                  <a class="link-signal" href={`/guides/${g.slug}/`}>
+                  <a href={`/guides/${g.slug}/`}>
                     {g.name}
                   </a>
                 </li>
@@ -142,116 +153,116 @@ const faqLd = {
         </div>
       </nav>
 
-      <div class="guide-cta">
+      <div class="cta">
         <!-- Signed out, the endpoint needs no account, so it goes to the home page's line; signed in, to a new form (base.css, .auth-in / .auth-out). -->
-        <a class="btn btn-signal btn-lg auth-out" href={endpointHref}>Get your endpoint <Icon name="arrow-right" /></a>
-        <a class="btn btn-signal btn-lg auth-in" href="/app/onboarding">Get your endpoint <Icon name="arrow-right" /></a>
-        <a class="btn btn-ghost btn-lg" href="/form-to-email/">Just want form to email?</a>
+        <a class="btn btn-outline btn-lg auth-out" href={endpointHref}>Get your endpoint</a>
+        <a class="btn btn-outline btn-lg auth-in" href="/app/onboarding">Get your endpoint</a>
+        <a class="btn btn-outline btn-lg" href="/form-to-email/">Just want form to email?</a>
       </div>
     </div>
   </article>
 </Marketing>
 
 <style>
-  .guide {
-    padding-block: clamp(2.5rem, 6vw, 5rem);
+  .hero {
+    padding-top: clamp(2rem, 4.4vw, 4rem);
   }
+  .hero .label-lg,
+  .crumb {
+    margin-bottom: var(--s-4);
+  }
+  .lede {
+    margin-top: var(--s-4);
+  }
+
   .crumb {
     display: flex;
     gap: var(--s-2);
-    margin-bottom: var(--s-4);
   }
   .crumb a {
-    color: var(--fg-muted);
+    color: inherit;
   }
   .crumb a:hover {
     color: var(--fg);
   }
-  .guide-h1 {
-    max-width: 18ch;
-    font-family: var(--font-display);
-    font-stretch: 64%;
-    font-weight: 900;
-    font-size: clamp(2.6rem, 6.4vw, 5rem);
-    line-height: 0.92;
-    letter-spacing: -0.01em;
+
+  .rows {
+    margin-top: clamp(3rem, 6vw, 5.5rem);
+    padding-bottom: var(--section);
   }
-  .lede {
-    margin-top: var(--s-5);
-    max-width: 62ch;
-    font-size: var(--fs-lg);
-    line-height: 1.5;
-    color: var(--fg-muted);
+  .row {
+    padding-block: clamp(1.75rem, 3vw, 2.75rem);
+    border-top: 1px solid var(--line);
   }
-  .guide-body {
+  .row:first-child {
+    border-top: 2px solid var(--fg);
+  }
+  .row-title {
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: var(--track-heading);
+  }
+  .row-body {
     display: grid;
-    gap: var(--s-4);
-    max-width: 78ch;
-    margin-top: clamp(2rem, 4vw, 3rem);
-    padding-top: var(--s-5);
-    border-top: var(--bw-heavy) solid var(--line-strong);
+    gap: var(--s-5);
+    min-width: 0;
+    margin-top: var(--s-4);
   }
-  .guide-body > :global(*) {
+  .row-body > :global(*) {
     min-width: 0;
   }
+
   /* Long inline URLs (endpoints, the Telegram getUpdates link) wrap instead of widening the page. */
-  .guide-body :global(:not(pre) > code) {
+  .rows :global(:not(pre) > code) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .guide-h2 {
-    margin-top: var(--s-5);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 850;
-    font-size: clamp(1.5rem, 3vw, 2rem);
-  }
   .steps {
-    display: grid;
-    gap: var(--s-3);
-    padding: 0;
+    max-width: 44em;
   }
   .steps li {
     display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr);
-    gap: var(--s-3);
-    align-items: start;
-  }
-  .step-no {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border: 2px solid var(--line-strong);
-    border-radius: 50%;
-    font-weight: 600;
-    font-size: var(--fs-sm);
-  }
-  .faq {
-    margin-top: var(--s-4);
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    padding-block: 0.9rem;
     border-top: 1px solid var(--line);
   }
+  .steps li:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .step-no {
+    font-weight: 600;
+  }
+  .faq {
+    gap: 0;
+  }
+
   .faq-item {
-    padding-block: var(--s-4);
-    border-bottom: 1px dashed var(--line);
+    padding-block: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  .faq-item:first-child {
+    padding-top: 0;
+    border-top: 0;
   }
   .faq-q {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.1rem;
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    line-height: 1.35;
   }
   .faq-a {
+    max-width: 44em;
     margin-top: var(--s-2);
     color: var(--fg-muted);
-    line-height: 1.6;
+    overflow-wrap: anywhere;
   }
+
   .guide-more {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: var(--s-5);
-    margin-top: var(--s-6);
-    padding-top: var(--s-5);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--s-6);
+    padding-top: clamp(1.75rem, 3vw, 2.75rem);
     border-top: 1px solid var(--line);
   }
   .guide-more ul {
@@ -259,14 +270,47 @@ const faqLd = {
     gap: var(--s-2);
     margin-top: var(--s-3);
   }
-  .guide-cta {
+  .guide-more > :last-child ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cta {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
-    margin-top: var(--s-6);
+    margin-top: clamp(2.5rem, 4vw, 3.5rem);
   }
+
+  @media (min-width: 900px) {
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+      column-gap: var(--s-7);
+      align-items: last baseline;
+    }
+    .crumb {
+      grid-column: 1 / -1;
+    }
+    .hero .lede {
+      margin-top: 0;
+      font-size: 1.1875rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      column-gap: var(--s-7);
+    }
+    .row-body {
+      margin-top: 0.3rem;
+    }
+    .guide-more {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 520px) {
-    .guide-cta .btn {
+    .cta .btn {
       flex: 1 1 100%;
     }
   }

@@ -15,22 +15,24 @@ const groups = [
   title="Guides: contact forms for static sites"
   description="Step-by-step guides to adding a working contact form to GitHub Pages, Astro, Hugo, Jekyll, Eleventy and Next.js, and sending it to Discord, Slack or Telegram."
 >
-  <section class="wrap gi">
-    <p class="label label-lg muted">Guides</p>
-    <h1 class="gi-h1">Forms for sites with no server.</h1>
-    <p class="lede">
-      Each guide has a form you can paste in and test straight away, then the details for that platform or destination. New to sendm8? Start with
-      <a class="link-signal" href="/form-to-email/">form to email</a>.
-    </p>
+  <section class="wrap">
+    <header class="hero">
+      <p class="label label-lg muted">Guides</p>
+      <h1 class="display">Forms for sites with no server.</h1>
+      <p class="lede">
+        Each guide has a form you can paste in and test straight away, then the details for that platform or destination. New to sendm8? Start with{' '}
+        <a href="/form-to-email/">form to email</a>.
+      </p>
+    </header>
 
-    <div class="gi-groups">
+    <div class="rows">
       {
         groups.map((g) => (
-          <section aria-labelledby={`gi-${g.kind}`}>
-            <h2 id={`gi-${g.kind}`} class="gi-h2">
+          <section class="row" aria-labelledby={`gi-${g.kind}`}>
+            <h2 id={`gi-${g.kind}`} class="row-title">
               {g.title}
             </h2>
-            <ul role="list" class="gi-list">
+            <ul role="list" class="row-body gi-list">
               {guides
                 .filter((x) => x.kind === g.kind)
                 .map((x) => (
@@ -45,9 +47,9 @@ const groups = [
           </section>
         ))
       }
-      <section aria-labelledby="gi-compare">
-        <h2 id="gi-compare" class="gi-h2">Compare</h2>
-        <ul role="list" class="gi-list">
+      <section class="row" aria-labelledby="gi-compare">
+        <h2 id="gi-compare" class="row-title">Compare</h2>
+        <ul role="list" class="row-body gi-list">
           <li>
             <a href="/guides/best-formspree-alternatives/">
               <span class="gi-name">The best Formspree alternatives</span>
@@ -61,58 +63,98 @@ const groups = [
 </Marketing>
 
 <style>
-  .gi {
-    padding-block: clamp(2.5rem, 6vw, 5rem);
+  .hero {
+    padding-top: clamp(2rem, 4.4vw, 4rem);
   }
-  .gi-h1 {
-    margin-top: var(--s-3);
-    font-family: var(--font-display);
-    font-stretch: 64%;
-    font-weight: 900;
-    font-size: clamp(2.8rem, 7vw, 5.5rem);
-    line-height: 0.9;
+  .hero .label-lg,
+  .crumb {
+    margin-bottom: var(--s-4);
   }
   .lede {
-    margin-top: var(--s-5);
-    max-width: 62ch;
-    font-size: var(--fs-lg);
-    line-height: 1.5;
-    color: var(--fg-muted);
+    margin-top: var(--s-4);
   }
-  .gi-groups {
+
+  .rows {
+    margin-top: clamp(3rem, 6vw, 5.5rem);
+    padding-bottom: var(--section);
+  }
+  .row {
+    padding-block: clamp(1.75rem, 3vw, 2.75rem);
+    border-top: 1px solid var(--line);
+  }
+  .row:first-child {
+    border-top: 2px solid var(--fg);
+  }
+  .row-title {
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: var(--track-heading);
+  }
+  .row-body {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-    gap: clamp(2rem, 4vw, 3.5rem);
-    margin-top: clamp(2rem, 4vw, 3rem);
+    gap: var(--s-5);
+    min-width: 0;
+    margin-top: var(--s-4);
   }
-  .gi-h2 {
-    padding-bottom: var(--s-3);
-    border-bottom: var(--bw-heavy) solid var(--line-strong);
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 850;
-    font-size: clamp(1.4rem, 3vw, 1.9rem);
+  .row-body > :global(*) {
+    min-width: 0;
+  }
+
+  .gi-list {
+    gap: var(--s-5) var(--s-6);
   }
   .gi-list a {
     display: grid;
     gap: var(--s-1);
-    padding-block: var(--s-4);
-    border-bottom: 1px dashed var(--line);
-    color: inherit;
     text-decoration: none;
   }
-  .gi-list a:hover .gi-name {
-    color: var(--signal-text);
-  }
   .gi-name {
-    font-family: var(--font-display);
-    font-stretch: var(--stretch-semi);
-    font-weight: 800;
-    font-size: 1.15rem;
+    justify-self: start;
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  .gi-list a:hover .gi-name {
+    text-decoration-thickness: 2px;
   }
   .gi-desc {
     color: var(--fg-muted);
     font-size: var(--fs-sm);
     line-height: 1.5;
+  }
+
+  @media (min-width: 900px) {
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+      column-gap: var(--s-7);
+      align-items: last baseline;
+    }
+    .hero > .label-lg {
+      grid-column: 1 / -1;
+    }
+    .hero .lede {
+      margin-top: 0;
+      font-size: 1.1875rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      column-gap: var(--s-7);
+    }
+    .row-body {
+      margin-top: 0.3rem;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .gi-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>
