@@ -11,23 +11,25 @@
   margin-bottom: var(--s-3);
 }
 .office-title {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  letter-spacing: var(--track-title);
+  line-height: var(--lh-snug);
 }
 .office-table {
   margin-top: var(--s-4);
 }
 .office-table caption {
   padding: 0 0 var(--s-2);
-  text-align: left;
+  text-align: start;
   color: var(--fg-muted);
 }
 .num {
-  text-align: right;
+  text-align: end;
 }
 .office-empty {
   padding: var(--s-4);
-  border: 1px dashed var(--line);
+  border: 1px solid var(--line);
   border-radius: var(--r-3);
   color: var(--fg-muted);
 }
@@ -84,17 +86,15 @@
   .office-stack td[data-label]::before {
     content: attr(data-label) " ";
     color: var(--fg-muted);
-    font-family: var(--font-mono);
-    font-size: var(--fs-2xs);
-    letter-spacing: var(--track-label);
-    text-transform: uppercase;
+    font-family: var(--font-text);
+    font-size: var(--fs-xs);
+    font-weight: 400;
   }
 }
 
-/* "List" on a row: a sign-up list, not a form. Filled, so it stands out from the outlined tags beside it. */
+/* "List" on a row: a sign-up list, not a form. Set in ink, so it stands out from the grey tags beside it. */
 .tag-kind-list {
   --tag-color: var(--fg);
-  background: var(--bg-sunk);
 }
 .tag-kind-list::before {
   display: none;

@@ -70,7 +70,7 @@ onMounted(() => {
         <h2 id="ud-about" class="office-title">Account</h2>
         <dl class="kv">
           <dt>Email</dt>
-          <dd class="mono">{{ detail.user.email }} <span v-if="!detail.user.emailVerified" class="tag tag-warn">Unverified</span></dd>
+          <dd>{{ detail.user.email }} <span v-if="!detail.user.emailVerified" class="tag tag-warn">Unverified</span></dd>
           <dt>Status</dt>
           <dd>
             <span v-if="detail.suspension" class="tag tag-signal">Suspended {{ ago(detail.suspension.createdAt, clock) }}</span>
@@ -90,7 +90,7 @@ onMounted(() => {
           <dt>Other addresses</dt>
           <dd>
             <span v-if="!detail.addresses.length" class="muted">None</span>
-            <span v-for="a in detail.addresses" :key="a.email" class="ud-address mono">{{ a.email }}<span v-if="!a.verifiedAt" class="muted"> (unverified)</span></span>
+            <span v-for="a in detail.addresses" :key="a.email" class="ud-address">{{ a.email }}<span v-if="!a.verifiedAt" class="muted"> (unverified)</span></span>
           </dd>
         </dl>
         <div class="ud-actions">
@@ -152,7 +152,7 @@ onMounted(() => {
 
       <section class="office-section" aria-labelledby="ud-lists">
         <h2 id="ud-lists" class="office-title">Lists ({{ listRows.length }})</h2>
-        <p v-if="listRows.length" class="ud-total tabular">
+        <p v-if="listRows.length" class="ud-total">
           {{ ofCap(detail.lists.people, detail.lists.cap) }} people across their lists, the most an account’s lists can hold together<span
             v-if="fillLevel(detail.lists.people, detail.lists.cap) !== 'ok'"
             class="tag ud-fill"

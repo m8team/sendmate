@@ -69,7 +69,7 @@ function onKey(event: KeyboardEvent) {
         :style="{ left: `${c.x}%`, top: `${c.y}%`, width: `max(6px, ${c.size}cqw)` }"
       ></span>
       <div v-if="shown" class="wm-tip" :class="{ 'is-below': shown.y < 30 }" role="status" :style="{ left: `${shown.x}%`, top: `${shown.y}%`, '--shift': `${-shown.x}%` }">
-        <strong class="tabular">{{ n(shown.value) }}</strong> {{ shown.name }} <span>{{ share(shown.value) }}</span>
+        <strong>{{ n(shown.value) }}</strong> {{ shown.name }} <span>{{ share(shown.value) }}</span>
       </div>
     </div>
     <details class="wm-data">
@@ -129,7 +129,7 @@ function onKey(event: KeyboardEvent) {
 }
 .wm-circle.is-active {
   z-index: 1;
-  background: var(--series-1);
+  background: var(--signal);
   box-shadow: 0 0 0 2px var(--fg);
 }
 .wm-tip {
@@ -138,10 +138,9 @@ function onKey(event: KeyboardEvent) {
   /* Shifted by its own place across the map, so it never runs off either side. */
   transform: translate(var(--shift), calc(-100% - 1.6rem));
   padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-2);
   background: var(--bg-raised);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
   font-size: var(--fs-xs);
   white-space: nowrap;
   pointer-events: none;
@@ -170,6 +169,6 @@ function onKey(event: KeyboardEvent) {
   text-transform: uppercase;
 }
 .num {
-  text-align: right;
+  text-align: end;
 }
 </style>

@@ -86,8 +86,9 @@ async function set(on: boolean) {
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 .es-state {
   display: flex;

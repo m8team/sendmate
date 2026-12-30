@@ -36,8 +36,8 @@ const top = computed(() => {
 });
 const ticks = computed(() => [0, top.value / 2, top.value]);
 
-/** Label about six columns along the axis, always including the last. */
-const labelEvery = computed(() => Math.max(1, Math.ceil(props.rows.length / 6)));
+/** Label about four columns along the axis, always including the last. */
+const labelEvery = computed(() => Math.max(1, Math.ceil(props.rows.length / 4)));
 const showLabel = (i: number) => (props.rows.length - 1 - i) % labelEvery.value === 0;
 
 const active = ref<number | null>(null);
@@ -68,7 +68,7 @@ function onKey(event: KeyboardEvent) {
     <div class="cols-plot" :style="{ height: `${height}px` }">
       <div class="cols-grid" aria-hidden="true">
         <span v-for="t in ticks" :key="t" class="cols-tick" :style="{ bottom: `${(t / top) * 100}%` }">
-          <span class="cols-tick-label tabular">{{ n(t) }}</span>
+          <span class="cols-tick-label">{{ n(t) }}</span>
         </span>
       </div>
       <div
@@ -101,7 +101,7 @@ function onKey(event: KeyboardEvent) {
       <div v-if="activeRow" class="cols-tip" role="status" :style="{ left: `${tipLeft}%` }">
         <p class="cols-tip-when">{{ format(activeRow.key) }}</p>
         <p v-for="(s, j) in series" :key="s.name" class="cols-tip-row">
-          <i :style="{ background: s.color }"></i><strong class="tabular">{{ n(activeRow.values[j] ?? 0) }}</strong>
+          <i :style="{ background: s.color }"></i><strong>{{ n(activeRow.values[j] ?? 0) }}</strong>
           <span>{{ s.name }}</span>
         </p>
       </div>
@@ -123,7 +123,7 @@ function onKey(event: KeyboardEvent) {
           </thead>
           <tbody>
             <tr v-for="row in [...rows].reverse()" :key="row.key">
-              <th scope="row" class="mono">{{ format(row.key) }}</th>
+              <th scope="row">{{ format(row.key) }}</th>
               <td v-for="(s, j) in series" :key="s.name" class="num tabular">{{ n(row.values[j] ?? 0) }}</td>
             </tr>
           </tbody>
@@ -164,14 +164,15 @@ function onKey(event: KeyboardEvent) {
 .cols-key i,
 .cols-tip-row i {
   display: inline-block;
+  flex: none;
   width: 0.6rem;
   height: 0.6rem;
   border-radius: 2px;
 }
-.cols-tip-row i {
-  width: 0.75rem;
-  height: 2px;
-  border-radius: 1px;
+/* Time runs left to right in every language, like the trend lines. */
+.cols-plot,
+.cols-axis {
+  direction: ltr;
 }
 .cols-plot {
   position: relative;
@@ -194,7 +195,7 @@ function onKey(event: KeyboardEvent) {
   position: absolute;
   right: calc(100% + 0.4rem);
   top: -0.55rem;
-  font-size: 0.6875rem;
+  font-size: var(--fs-2xs);
   color: var(--fg-muted);
   white-space: nowrap;
 }
@@ -215,8 +216,8 @@ function onKey(event: KeyboardEvent) {
   cursor: default;
 }
 .cols-slot.is-active {
-  background: color-mix(in srgb, var(--fg) 6%, transparent);
-  border-radius: 3px;
+  background: var(--bg-deep);
+  border-radius: 2px;
 }
 .cols-bar {
   display: flex;
@@ -225,7 +226,7 @@ function onKey(event: KeyboardEvent) {
   width: min(24px, 100%);
   min-height: 0;
   /* The top of the stack is the data end: rounded. The baseline end stays square. */
-  border-radius: 4px 4px 0 0;
+  border-radius: 2px 2px 0 0;
   overflow: hidden;
 }
 .cols-seg {
@@ -239,10 +240,9 @@ function onKey(event: KeyboardEvent) {
   z-index: 2;
   min-width: 8.5rem;
   padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-2);
   background: var(--bg-raised);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
   font-size: var(--fs-xs);
   pointer-events: none;
   white-space: nowrap;
@@ -263,7 +263,7 @@ function onKey(event: KeyboardEvent) {
   display: flex;
   gap: 2px;
   margin: 0.35rem 0 0 2.25rem;
-  font-size: 0.6875rem;
+  font-size: var(--fs-2xs);
   color: var(--fg-muted);
 }
 .cols-axis span {
@@ -294,6 +294,6 @@ function onKey(event: KeyboardEvent) {
   margin-top: var(--s-2);
 }
 .num {
-  text-align: right;
+  text-align: end;
 }
 </style>

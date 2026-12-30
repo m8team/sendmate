@@ -73,7 +73,7 @@ onMounted(() => {
         <option value="no">No account</option>
         <option value="yes">In an account</option>
       </select>
-      <button type="submit" class="btn btn-sm"><Icon name="search" :size="16" /> Search</button>
+      <button type="submit" class="btn btn-outline btn-sm"><Icon name="search" :size="16" /> Search</button>
     </form>
 
     <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
@@ -84,7 +84,7 @@ onMounted(() => {
     <ul v-else role="list" class="fs-list" :class="{ 'is-loading': loading }">
       <li v-for="f in rows" :key="f.id">
         <a :href="formLink(f.id)" class="fs-row">
-          <span class="fs-owner mono">{{ f.owner ?? 'No owner' }}</span>
+          <span class="fs-owner">{{ f.owner ?? 'No owner' }}</span>
           <span class="fs-meta">
             <span class="tag" :class="formStatusTag[f.status]">{{ FORM_STATUS_LABELS[f.status] }}</span>
             <span class="tag tag-plain">{{ f.userId ? 'Account' : 'No account' }}</span>

@@ -137,7 +137,7 @@ onMounted(load);
               <tbody>
                 <tr v-for="l in t.rows" :key="l.id">
                   <td class="pv-who">
-                    <a class="mono pv-mail" :href="formLink(l.id)">{{ l.owner ?? '—' }}</a><span v-if="l.account" class="pv-tag">account</span>
+                    <a class="pv-mail" :href="formLink(l.id)">{{ l.owner ?? '—' }}</a><span v-if="l.account" class="pv-tag">account</span>
                     <span class="pv-site">{{ l.site ?? 'no site named' }}</span>
                   </td>
                   <td v-if="t.figure" class="num tabular" :data-label="t.figure">{{ n(l.signUps ?? 0) }}</td>
@@ -169,7 +169,7 @@ onMounted(load);
               <tbody>
                 <tr v-for="l in pulse.recent" :key="l.id">
                   <td class="pv-who">
-                    <a class="mono pv-mail" :href="formLink(l.id)">{{ l.owner ?? '—' }}</a><span v-if="l.account" class="pv-tag">account</span>
+                    <a class="pv-mail" :href="formLink(l.id)">{{ l.owner ?? '—' }}</a><span v-if="l.account" class="pv-tag">account</span>
                     <span class="pv-site">{{ l.site ?? 'no sign-ups yet' }}</span>
                   </td>
                   <td data-label="Status"><span class="pv-status" :class="`is-${l.status}`">{{ FORM_STATUS_LABELS[l.status] ?? l.status }}</span></td>

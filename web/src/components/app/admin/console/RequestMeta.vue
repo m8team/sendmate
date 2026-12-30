@@ -107,6 +107,7 @@ async function copy(value: string) {
 .rm-copy {
   width: 1.75rem;
   height: 1.75rem;
+  margin-block: -0.5rem;
 }
 /* Wide screens: two columns of details, so a feed row stays short. */
 @media (min-width: 900px) {

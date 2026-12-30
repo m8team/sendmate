@@ -48,7 +48,7 @@ onMounted(() => {
     <form class="us-search" role="search" @submit.prevent="load()">
       <label class="sr-only" for="us-q">Search users</label>
       <input id="us-q" v-model="q" type="search" class="input" placeholder="name@example.com" autocomplete="off" spellcheck="false" />
-      <button type="submit" class="btn btn-sm"><Icon name="search" :size="16" /> Search</button>
+      <button type="submit" class="btn btn-outline btn-sm"><Icon name="search" :size="16" /> Search</button>
     </form>
     <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
     <div v-else-if="loading && !rows.length" class="skel" style="height: 12rem" aria-hidden="true"></div>
@@ -56,7 +56,7 @@ onMounted(() => {
     <ul v-else role="list" class="us-list" :class="{ 'is-loading': loading }">
       <li v-for="u in rows" :key="u.id">
         <a :href="userLink(u.id)" class="us-row">
-          <span class="us-email mono">{{ u.email }}</span>
+          <span class="us-email">{{ u.email }}</span>
           <span class="us-meta">
             <span>{{ u.name }}</span>
             <span v-if="u.suspended" class="tag tag-signal">Suspended</span>

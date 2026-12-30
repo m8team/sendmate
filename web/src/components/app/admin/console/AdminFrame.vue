@@ -65,7 +65,7 @@ onMounted(async () => {
   <div class="console">
     <header class="app-head console-head">
       <div>
-        <h1 class="app-title">{{ title }}</h1>
+        <h1 class="app-title" :class="{ 'is-address': title.includes('@') }">{{ title }}</h1>
         <p v-if="sub" class="app-sub">{{ sub }}</p>
       </div>
       <slot name="actions" />
@@ -73,7 +73,7 @@ onMounted(async () => {
 
     <nav ref="nav" class="console-nav" aria-label="Admin">
       <a v-for="item in NAV" :key="item.key" :href="item.href" class="console-tab" :aria-current="item.key === page ? 'page' : undefined">
-        {{ item.label }}<span v-if="count(item.key)" class="console-count tabular" :aria-label="`${count(item.key)} open`">{{ count(item.key) }}</span>
+        {{ item.label }}<span v-if="count(item.key)" class="console-count" :aria-label="`${count(item.key)} open`">{{ count(item.key) }}</span>
       </a>
     </nav>
 
@@ -134,6 +134,14 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* What the charts draw with: ink first, tomato for the one series to watch, grey for a second kind. */
+.console {
+  --series-1: var(--fg);
+  --series-2: var(--signal);
+  --series-3: var(--line-strong);
+  --chart-grid: var(--line);
+  --chart-axis: var(--line-strong);
+}
 .console-head {
   margin-bottom: var(--s-3);
 }
@@ -143,9 +151,10 @@ onMounted(async () => {
   top: var(--app-topbar-h);
   z-index: 2;
   display: flex;
-  gap: 2px;
+  gap: var(--s-1);
   margin: 0 calc(var(--app-gutter) * -1) var(--s-5);
-  padding: var(--s-2) 0 var(--s-2) var(--app-gutter);
+  padding: 0;
+  padding-inline-start: calc(var(--app-gutter) - 0.75rem);
   overflow-x: auto;
   scrollbar-width: none;
   background: var(--bg);
@@ -154,7 +163,7 @@ onMounted(async () => {
 /* A scrolling row drops its end padding, so a spacer keeps the last tab clear of the screen's edge. */
 .console-nav::after {
   content: '';
-  flex: 0 0 calc(var(--app-gutter) - 2px);
+  flex: 0 0 calc(var(--app-gutter) - var(--s-1));
 }
 .console-nav::-webkit-scrollbar {
   display: none;
@@ -164,29 +173,30 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: 0.3rem 0.75rem;
-  border-radius: var(--r-2);
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--fg-muted);
   text-decoration: none;
 }
+.console-tab:focus-visible {
+  outline-offset: -2px;
+}
 .console-tab:hover {
-  background: var(--bg-sunk);
   color: var(--fg);
 }
 .console-tab[aria-current='page'] {
-  background: var(--fg);
-  color: var(--bg);
+  box-shadow: inset 0 -2px 0 var(--fg);
+  color: var(--fg);
   font-weight: 600;
 }
 .console-count {
   min-width: 1.25rem;
   padding: 0 0.3rem;
-  border-radius: 999px;
+  border-radius: var(--r-1);
   background: var(--signal);
-  color: #fff;
+  color: var(--on-signal);
   font-size: var(--fs-2xs);
   font-weight: 600;
   text-align: center;
@@ -196,7 +206,7 @@ onMounted(async () => {
   .console-nav {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding-inline-end: var(--app-gutter);
+    padding-inline: var(--app-gutter);
     overflow: visible;
   }
   .console-nav::after {
@@ -208,11 +218,34 @@ onMounted(async () => {
     padding-inline: 0.25rem;
   }
 }
+@media (max-width: 360px) {
+  .console-tab {
+    gap: 0.25rem;
+    padding-inline: 0;
+    font-size: var(--fs-2xs);
+  }
+}
 .console-banner {
   margin-bottom: var(--s-4);
 }
 .console-skel {
   display: grid;
   gap: var(--s-3);
+}
+/* On a phone every control is tall enough for a thumb. */
+@media (max-width: 720px) {
+  .app-title.is-address {
+    font-size: 1.25rem;
+  }
+  .console :deep(:is(.btn, .select, .input, .pv-range-btn)) {
+    min-height: 2.75rem;
+  }
+  .console :deep(.icon-btn) {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .console :deep(summary) {
+    padding-block: var(--s-3);
+  }
 }
 </style>

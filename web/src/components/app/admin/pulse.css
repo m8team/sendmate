@@ -1,17 +1,4 @@
 /* The overview's Pulse and Lists sections: range buttons, tiles, charts and small tables. Loaded scoped by each. */
-/* Chart colours: validated for colour-blind separation on the paper and ink surfaces (light and dark). */
-.pulse {
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --chart-grid: color-mix(in srgb, var(--fg) 9%, transparent);
-  --chart-axis: color-mix(in srgb, var(--fg) 28%, transparent);
-}
-:global(:root[data-theme='dark']) .pulse {
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
-}
 .pv-controls {
   display: flex;
   align-items: center;
@@ -26,7 +13,7 @@
 .pv-range-btn {
   padding: 0.2rem 0.6rem;
   border: 0;
-  border-radius: calc(var(--r-2) - 2px);
+  border-radius: var(--r-1);
   background: none;
   color: var(--fg-muted);
   font-size: var(--fs-xs);
@@ -46,7 +33,6 @@
   opacity: 0.55;
 }
 .pv-period {
-  margin-top: calc(var(--s-3) * -1);
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
@@ -77,12 +63,14 @@
   flex-wrap: wrap;
   gap: 0.2rem 0.5rem;
   font-size: 1.5rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: var(--track-title);
   line-height: 1.2;
 }
 .pv-delta {
   font-size: var(--fs-xs);
   font-weight: 600;
+  letter-spacing: 0;
 }
 .pv-delta.is-good {
   color: var(--ok);
@@ -123,13 +111,16 @@
 }
 .pv-table td,
 .pv-table th {
-  padding-block: 0.4rem;
+  padding: 0.4rem 0.5rem;
 }
 .pv-who {
-  display: grid;
-  gap: 0.1rem;
-  min-width: 0;
+  min-width: 10.5rem;
   max-width: 18rem;
+}
+.pv-who > * {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
 }
 .pv-name {
   font-weight: 600;
@@ -148,20 +139,20 @@
   color: var(--fg-muted);
 }
 .pv-clip {
-  max-width: 9rem;
+  max-width: 6rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .pv-tag {
-  justify-self: start;
-  padding: 0 0.3rem;
+  margin-block: 0.15rem;
+  padding: 0 0.35rem;
   border: 1px solid var(--line);
-  border-radius: 3px;
-  font-family: var(--font-text);
-  font-size: 0.625rem;
+  border-radius: var(--r-1);
+  font-size: var(--fs-2xs);
   color: var(--fg-muted);
 }
+.pv-table td.num,
 .pv-status {
   white-space: nowrap;
 }
@@ -173,7 +164,7 @@
 }
 @media (max-width: 640px) {
   .pv-table td.pv-who {
-    display: grid;
+    min-width: 0;
     max-width: none;
   }
   .pv-site {

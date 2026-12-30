@@ -86,7 +86,7 @@ onMounted(load);
           <tbody>
             <tr v-for="row in refused.forms" :key="`${row.formId}:${row.code}:${row.kind}`">
               <th scope="row" class="refused-form">
-                <a class="mono" :href="formLink(row.formId)">{{ row.owner ?? row.name }}</a>
+                <a :href="formLink(row.formId)">{{ row.owner ?? row.name }}</a>
                 <span class="mono refused-id">{{ row.formId }}{{ row.hasAccount ? '' : ' · no account' }}</span>
               </th>
               <td class="mono" data-label="Code">{{ row.code }}</td>
@@ -109,18 +109,17 @@ onMounted(load);
 <style scoped>
 .refused-table th,
 .refused-table td {
+  padding-inline: 0.3rem;
+  font-size: var(--fs-xs);
   white-space: nowrap;
 }
 .refused-code {
-  font-weight: 500;
-  text-align: left;
+  color: var(--fg);
 }
 .refused-sub {
   margin: var(--s-5) 0 var(--s-2);
 }
 .refused-form {
-  font-weight: 500;
-  text-align: left;
   overflow-wrap: anywhere;
 }
 .refused-id {
