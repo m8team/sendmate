@@ -109,14 +109,16 @@ const emit = defineEmits<{
 }
 .blk {
   display: grid;
-  gap: var(--s-3);
+  gap: var(--s-4);
   min-width: 0;
   padding-top: var(--s-5);
   border-top: 1px solid var(--line);
 }
 .blk-h {
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: var(--track-title);
 }
 
 /* ---- Mobile: full-screen detail with a back bar ------------------------ */

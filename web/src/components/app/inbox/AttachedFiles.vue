@@ -14,11 +14,11 @@ defineProps<{ files: SubmissionFile[]; dropped: string[] }>();
       <a class="file" :href="f.url" :download="f.name">
         <span class="file-ico" aria-hidden="true"><Icon name="paperclip" :size="18" /></span>
         <span class="file-name">{{ f.name }} <Icon name="download" :size="14" /></span>
-        <span class="mono file-meta">{{ t.inbox.detail.fileMeta({ size: fileSize(f.size), type: f.type.split('/')[1]?.toUpperCase() || t.inbox.detail.fileTypeUnknown, field: f.field }) }}</span>
+        <span class="file-meta">{{ t.inbox.detail.fileMeta({ size: fileSize(f.size), type: f.type.split('/')[1]?.toUpperCase() || t.inbox.detail.fileTypeUnknown, field: f.field }) }}</span>
       </a>
     </li>
   </ul>
-  <p v-if="dropped.length" class="dropped mono">{{ t.inbox.detail.filesDropped({ names: dropped.join(', ') }) }}</p>
+  <p v-if="dropped.length" class="dropped">{{ t.inbox.detail.filesDropped({ names: dropped.join(', ') }) }}</p>
 </template>
 
 <style scoped>
@@ -52,10 +52,10 @@ a.file {
   color: var(--fg);
 }
 a.file:hover {
-  border-style: solid;
-  background: var(--bg);
+  border-color: var(--fg);
 }
 .file-name :deep(svg) {
+  display: inline-block;
   vertical-align: -2px;
   color: var(--fg-muted);
 }

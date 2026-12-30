@@ -63,7 +63,7 @@ const mailto = computed(() => (email.value ? replyMailto(props.s, email.value, w
 <style scoped>
 .sh {
   display: grid;
-  gap: var(--s-1);
+  gap: var(--s-2);
 }
 .sh-top {
   display: flex;
@@ -73,9 +73,10 @@ const mailto = computed(() => (email.value ? replyMailto(props.s, email.value, w
 }
 .sh-name {
   min-width: 0;
-  font-size: 1.25rem;
-  font-weight: 650;
-  line-height: 1.25;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: var(--track-heading);
   overflow-wrap: anywhere;
 }
 .sh-name:focus,
@@ -104,14 +105,13 @@ const mailto = computed(() => (email.value ? replyMailto(props.s, email.value, w
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-2);
-  margin-top: var(--s-3);
+  margin-top: var(--s-2);
 }
 .sh-spacer {
   flex: 1;
 }
 .act[aria-pressed='true'] .act-star {
-  fill: var(--accent);
-  stroke: color-mix(in srgb, var(--accent) 60%, var(--fg));
+  fill: currentColor;
 }
 .sh-delete:hover {
   --btn-fg: var(--signal-text);
@@ -126,6 +126,12 @@ const mailto = computed(() => (email.value ? replyMailto(props.s, email.value, w
 @container det (max-width: 30rem) {
   .sh-spacer {
     display: none;
+  }
+  .sh-actions {
+    gap: var(--s-1);
+  }
+  .sh-actions .btn {
+    padding-inline: 0.65rem;
   }
   .sh-long {
     display: none;

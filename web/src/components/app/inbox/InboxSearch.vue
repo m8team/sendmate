@@ -47,9 +47,8 @@ defineExpose({ input, clear });
   pointer-events: none;
 }
 .search-input {
-  padding-inline-start: 2rem;
+  padding-inline-start: 2.1rem;
   padding-inline-end: 2.2rem;
-  font-size: var(--fs-sm);
 }
 .search-input::-webkit-search-cancel-button {
   display: none;
@@ -73,6 +72,7 @@ defineExpose({ input, clear });
   border: 0;
   background: transparent;
   color: var(--fg-muted);
+  border-radius: var(--r-1);
 }
 .search-clear:hover {
   color: var(--fg);

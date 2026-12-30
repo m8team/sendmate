@@ -58,13 +58,22 @@ const chip = computed(() => rowChip(props.s));
 }
 .row.is-open {
   background: var(--bg-sunk);
-  box-shadow: inset 2px 0 0 var(--fg);
+}
+/* The open row is marked at the page's own start side. */
+.row.is-open::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--fg);
 }
 .row.is-sel {
   background: color-mix(in srgb, var(--fg) 7%, var(--bg));
 }
 .row-check {
-  margin: 0.9rem 0 0 0.8rem;
+  margin-block-start: 0.8rem;
+  margin-inline-start: 0.9rem;
   position: relative;
   z-index: 1;
 }
@@ -84,14 +93,16 @@ const chip = computed(() => rowChip(props.s));
   .row-check {
     width: 1.5rem;
     height: 1.5rem;
-    margin: 0.65rem 0 0 0.7rem;
+    margin-block-start: 0.65rem;
+    margin-inline-start: 0.7rem;
   }
 }
 .row-main {
   display: grid;
   gap: 0.15rem;
   min-width: 0;
-  padding: var(--s-3) var(--s-1) var(--s-3) var(--s-2);
+  padding-block: var(--s-3);
+  padding-inline: 0.6rem var(--s-1);
   border: 0;
   background: transparent;
   text-align: start;
@@ -99,7 +110,6 @@ const chip = computed(() => rowChip(props.s));
 }
 .row-main:focus-visible {
   outline-offset: -2px;
-  box-shadow: inset 0 0 0 4px var(--focus-halo);
 }
 .row-top {
   display: flex;
@@ -118,13 +128,12 @@ const chip = computed(() => rowChip(props.s));
   color: var(--fg-muted);
 }
 .is-unread .row-from {
-  font-weight: 650;
+  font-weight: 700;
   color: var(--fg);
 }
 .row-time {
   flex: none;
-  font-size: var(--fs-xs);
-  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-2xs);
   color: var(--fg-muted);
 }
 .row-prev {
@@ -155,8 +164,8 @@ const chip = computed(() => rowChip(props.s));
   color: var(--fg-muted);
 }
 .chip {
-  padding: 0 0.35rem;
-  border-radius: var(--r-2);
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--r-1);
   font-size: var(--fs-2xs);
   font-weight: 600;
   line-height: 1.5;
@@ -167,7 +176,7 @@ const chip = computed(() => rowChip(props.s));
   background: var(--signal-wash);
 }
 .chip-held {
-  /* Nudged toward the text colour: darker on paper, lighter at night, so it clears AA on every row state. */
+  /* Nudged toward the text colour: darker by day, lighter at night, so it clears AA on every row state. */
   color: color-mix(in srgb, var(--warn) 78%, var(--fg));
   background: var(--warn-wash);
 }
@@ -176,7 +185,8 @@ const chip = computed(() => rowChip(props.s));
   place-items: center;
   width: 2rem;
   height: 2rem;
-  margin: 0.4rem var(--s-1) 0 0;
+  margin-block-start: 0.4rem;
+  margin-inline-end: var(--s-2);
   border: 0;
   border-radius: var(--r-2);
   background: transparent;
@@ -189,14 +199,15 @@ const chip = computed(() => rowChip(props.s));
   color: var(--fg);
 }
 .row-star[aria-pressed='true'] svg {
-  fill: var(--accent);
-  stroke: color-mix(in srgb, var(--accent) 60%, var(--fg));
+  fill: currentColor;
 }
 
 @media (max-width: 720px) {
   .row.is-open {
-    box-shadow: none;
     background: transparent;
+  }
+  .row.is-open::before {
+    display: none;
   }
   .row-main {
     padding-block: 0.8rem;
