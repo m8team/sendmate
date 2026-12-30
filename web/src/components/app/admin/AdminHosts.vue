@@ -115,8 +115,7 @@ onMounted(load);
 <style scoped src="./admin-section.css"></style>
 <style scoped>
 .hosts-name {
-  font-weight: 500;
-  text-align: left;
+  color: var(--fg);
 }
 tfoot th,
 tfoot td {

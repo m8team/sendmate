@@ -268,7 +268,7 @@ onMounted(() => {
       <form v-if="showFilters" id="lv-filters" class="office-panel lv-filters" novalidate @submit.prevent="applyDraft">
         <div class="field">
           <label class="field-label" for="lv-owner">Owner email or domain</label>
-          <input id="lv-owner" v-model="draft.owner" class="input mono" autocomplete="off" spellcheck="false" inputmode="email" placeholder="name@gmail.com or gmail.com" />
+          <input id="lv-owner" v-model="draft.owner" class="input" autocomplete="off" spellcheck="false" inputmode="email" placeholder="name@gmail.com or gmail.com" />
           <p class="field-hint">An address matches its whole inbox: every +tag, and dots for Gmail.</p>
         </div>
         <div class="field">
@@ -277,11 +277,11 @@ onMounted(() => {
         </div>
         <div v-if="view !== 'signups'" class="field">
           <label class="field-label" for="lv-country">Country</label>
-          <input id="lv-country" v-model="draft.country" class="input mono" autocomplete="off" maxlength="2" placeholder="GB, T1 (Tor)" />
+          <input id="lv-country" v-model="draft.country" class="input" autocomplete="off" maxlength="2" placeholder="GB, T1 (Tor)" />
         </div>
         <div class="field">
           <label class="field-label" for="lv-site">Site</label>
-          <input id="lv-site" v-model="draft.site" class="input mono" autocomplete="off" spellcheck="false" inputmode="url" placeholder="example.com" />
+          <input id="lv-site" v-model="draft.site" class="input" autocomplete="off" spellcheck="false" inputmode="url" placeholder="example.com" />
         </div>
         <div class="field">
           <label class="field-label" for="lv-status">{{ view === 'signups' ? 'List status' : 'Status' }}</label>
@@ -308,13 +308,13 @@ onMounted(() => {
         </div>
         <div class="cluster lv-filter-actions">
           <button type="button" class="btn btn-ghost btn-sm" @click="showFilters = false">Cancel</button>
-          <button type="submit" class="btn btn-sm">Apply</button>
+          <button type="submit" class="btn btn-outline btn-sm">Apply</button>
         </div>
       </form>
 
       <div v-if="active.length" class="lv-chips">
         <button v-for="[key, value] in active" :key="key" type="button" class="lv-chip" @click="setFilter(key, undefined)">
-          <span class="muted">{{ FILTER_LABELS[key] }}</span> <span class="mono">{{ key === 'ip' ? ipShort(value) : key === 'country' ? countryLabel(value) : key === 'kind' ? `${KIND_LABELS[value as 'form' | 'list'] ?? value}s` : value }}</span>
+          <span class="muted">{{ FILTER_LABELS[key] }}</span> <span :class="{ mono: key === 'ip' || key === 'form' }">{{ key === 'ip' ? ipShort(value) : key === 'country' ? countryLabel(value) : key === 'kind' ? `${KIND_LABELS[value as 'form' | 'list'] ?? value}s` : value }}</span>
           <Icon name="x" :size="12" /><span class="sr-only">Remove filter</span>
         </button>
         <button type="button" class="btn btn-ghost btn-xs" @click="clearAll">Clear all</button>
@@ -387,11 +387,11 @@ onMounted(() => {
           <li v-for="s in subs" :key="s.id" class="lv-item">
             <p class="lv-top">
               <span class="tag" :class="submissionStatusTag[s.status]">{{ SUBMISSION_STATUS_LABELS[s.status] ?? s.status }}</span>
-              <time class="mono muted" :datetime="new Date(s.createdAt).toISOString()" :title="new Date(s.createdAt).toISOString()">{{ ago(s.createdAt, clock) }}</time>
-              <span class="lv-score muted tabular">spam {{ s.spamScore.toFixed(2) }}</span>
+              <time class="muted" :datetime="new Date(s.createdAt).toISOString()" :title="new Date(s.createdAt).toISOString()">{{ ago(s.createdAt, clock) }}</time>
+              <span class="lv-score muted">spam {{ s.spamScore.toFixed(2) }}</span>
             </p>
             <p class="lv-owner">
-              <a v-if="s.form.owner" :href="`?owner=${encodeURIComponent(s.form.owner)}&window=${windowValue}`" class="mono" @click.prevent="setFilter('owner', s.form.owner!)">{{ s.form.owner }}</a>
+              <a v-if="s.form.owner" :href="`?owner=${encodeURIComponent(s.form.owner)}&window=${windowValue}`" class="lv-who" @click.prevent="setFilter('owner', s.form.owner!)">{{ s.form.owner }}</a>
               <a :href="formLink(s.form.id)" class="lv-form"><span class="mono">{{ s.form.id }}</span> {{ s.form.name }}</a>
               <span class="tag" :class="formStatusTag[s.form.status]">{{ FORM_STATUS_LABELS[s.form.status] }}</span>
               <span class="tag tag-plain">{{ s.form.userId ? 'Account' : 'No account' }}</span>
@@ -412,12 +412,12 @@ onMounted(() => {
           <li v-for="p in signUps" :key="p.id" class="lv-item">
             <p class="lv-top">
               <span class="tag tag-kind-list">Sign-up</span>
-              <time class="mono muted" :datetime="new Date(p.createdAt).toISOString()" :title="new Date(p.createdAt).toISOString()">{{ ago(p.createdAt, clock) }}</time>
-              <span class="muted tabular">#{{ p.position.toLocaleString('en-GB') }} on the list</span>
+              <time class="muted" :datetime="new Date(p.createdAt).toISOString()" :title="new Date(p.createdAt).toISOString()">{{ ago(p.createdAt, clock) }}</time>
+              <span class="muted">#{{ p.position.toLocaleString('en-GB') }} on the list</span>
             </p>
             <p class="lv-owner">
-              <a v-if="p.list.owner && !p.list.userId" href="#" class="mono" @click.prevent="setFilter('owner', p.list.owner!)">{{ p.list.owner }}</a>
-              <a v-else-if="p.list.userId" :href="userLink(p.list.userId)" class="mono">{{ p.list.owner }}</a>
+              <a v-if="p.list.owner && !p.list.userId" href="#" class="lv-who" @click.prevent="setFilter('owner', p.list.owner!)">{{ p.list.owner }}</a>
+              <a v-else-if="p.list.userId" :href="userLink(p.list.userId)" class="lv-who">{{ p.list.owner }}</a>
               <a :href="formLink(p.list.id)" class="lv-form"><span class="mono">{{ p.list.id }}</span> {{ p.list.name }}</a>
               <span class="tag" :class="formStatusTag[p.list.status]">{{ FORM_STATUS_LABELS[p.list.status] }}</span>
               <span class="tag tag-plain">{{ p.list.userId ? 'Account' : 'No account' }}</span>
@@ -433,7 +433,7 @@ onMounted(() => {
               <div>
                 <dt>Site</dt>
                 <dd>
-                  <a v-if="p.site" href="#" class="mono" @click.prevent="setFilter('site', p.site!)">{{ p.site }}</a>
+                  <a v-if="p.site" href="#" @click.prevent="setFilter('site', p.site!)">{{ p.site }}</a>
                   <span v-else class="muted">No page named</span>
                 </dd>
               </div>
@@ -462,13 +462,13 @@ onMounted(() => {
             <p class="lv-top">
               <span class="tag" :class="f.form.kind === 'list' ? 'tag-kind-list' : 'tag-plain'">{{ KIND_LABELS[f.form.kind] }}</span>
               <span class="tag" :class="formStatusTag[f.form.status]">{{ FORM_STATUS_LABELS[f.form.status] }}</span>
-              <time class="mono muted" :datetime="new Date(f.form.createdAt).toISOString()" :title="new Date(f.form.createdAt).toISOString()">{{ ago(f.form.createdAt, clock) }}</time>
-              <span v-if="f.form.kind === 'list'" class="muted tabular">{{ (f.people ?? 0).toLocaleString('en-GB') }} {{ f.people === 1 ? 'person' : 'people' }} signed up</span>
-              <span v-else class="muted tabular">{{ f.submissions >= 100 ? '100+' : f.submissions }} submission{{ f.submissions === 1 ? '' : 's' }}</span>
+              <time class="muted" :datetime="new Date(f.form.createdAt).toISOString()" :title="new Date(f.form.createdAt).toISOString()">{{ ago(f.form.createdAt, clock) }}</time>
+              <span v-if="f.form.kind === 'list'" class="muted">{{ (f.people ?? 0).toLocaleString('en-GB') }} {{ f.people === 1 ? 'person' : 'people' }} signed up</span>
+              <span v-else class="muted">{{ f.submissions >= 100 ? '100+' : f.submissions }} submission{{ f.submissions === 1 ? '' : 's' }}</span>
             </p>
             <p class="lv-owner">
-              <a v-if="f.form.owner && !f.form.userId" href="#" class="mono" @click.prevent="setFilter('owner', f.form.owner!)">{{ f.form.owner }}</a>
-              <a v-else-if="f.form.userId" :href="userLink(f.form.userId)" class="mono">{{ f.form.owner }}</a>
+              <a v-if="f.form.owner && !f.form.userId" href="#" class="lv-who" @click.prevent="setFilter('owner', f.form.owner!)">{{ f.form.owner }}</a>
+              <a v-else-if="f.form.userId" :href="userLink(f.form.userId)" class="lv-who">{{ f.form.owner }}</a>
               <a :href="formLink(f.form.id)" class="lv-form"><span class="mono">{{ f.form.id }}</span> {{ f.form.name }}</a>
               <span class="tag tag-plain">{{ f.form.userId ? 'Account' : 'No account' }}</span>
             </p>
@@ -544,7 +544,7 @@ onMounted(() => {
   max-width: 100%;
   padding: 0.2rem 0.6rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-2);
   background: var(--bg-sunk);
   color: var(--fg);
   font: inherit;
@@ -575,7 +575,6 @@ onMounted(() => {
   color: var(--fg-muted);
 }
 .lv-dims {
-  display: flex;
   flex-wrap: wrap;
   margin-top: var(--s-3);
 }
@@ -607,10 +606,8 @@ onMounted(() => {
   gap: 0.25rem var(--s-2);
   font-size: var(--fs-xs);
 }
-.lv-owner .mono {
+.lv-who {
   overflow-wrap: anywhere;
-}
-.lv-owner > a.mono {
   font-size: var(--fs-sm);
   font-weight: 600;
 }

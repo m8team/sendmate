@@ -36,7 +36,7 @@ const max = () => Math.max(1, ...props.groups.map((g) => g.count));
           :title="filter ? `Show only ${g.key}` : undefined"
           @click="filter?.(g)"
         >
-          <span class="ol-label" :class="{ mono: !userText }" :data-user-text="userText ? '' : undefined">{{ label ? label(g) : g.key }}</span>
+          <span class="ol-label" :class="{ mono: blockAs?.(g)?.type === 'ip_hash' }" :data-user-text="userText ? '' : undefined">{{ label ? label(g) : g.key }}</span>
           <span class="ol-track" aria-hidden="true"><span class="ol-bar" :style="{ width: `${Math.max((g.count / max()) * 100, 2)}%` }"></span></span>
           <span class="ol-value tabular">
             {{ g.count.toLocaleString('en-GB') }}<span v-if="showUnconfirmed && g.unconfirmed" class="ol-note">
@@ -81,7 +81,7 @@ const max = () => Math.max(1, ...props.groups.map((g) => g.count));
   grid-template-columns: minmax(2rem, 1fr) auto;
   align-items: center;
   gap: 0.15rem var(--s-2);
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: 0.2rem 0.4rem;
   border: 0;
   border-radius: var(--r-2);
@@ -101,16 +101,14 @@ const max = () => Math.max(1, ...props.groups.map((g) => g.count));
 }
 .ol-track {
   height: 0.5rem;
+  border-radius: 2px;
+  background: var(--bg-deep);
+  overflow: hidden;
 }
 .ol-bar {
   display: block;
   height: 100%;
-  border-radius: 0 4px 4px 0;
-  /* The pulse's series-1 blue, one series so no legend; the list title names it. */
-  background: #257de0;
-}
-:global(:root[data-theme='dark']) .ol-bar {
-  background: #338ced;
+  background: var(--series-1);
 }
 .ol-value {
   font-weight: 600;

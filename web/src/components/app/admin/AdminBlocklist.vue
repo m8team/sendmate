@@ -96,7 +96,8 @@ defineExpose({ load });
         <input
           id="office-block-value"
           v-model="block.value"
-          class="input mono"
+          class="input"
+          :class="{ mono: block.type === 'ip' }"
           autocomplete="off"
           spellcheck="false"
           :placeholder="blockTypes.find((t) => t.value === block.type)?.placeholder"
@@ -137,13 +138,13 @@ defineExpose({ load });
           </p>
         </template>
         <label class="field-label" for="office-block-confirm">Type {{ confirmation.value }} to confirm</label>
-        <input id="office-block-confirm" v-model="block.confirm" class="input mono" autocomplete="off" spellcheck="false" autocapitalize="off" />
+        <input id="office-block-confirm" v-model="block.confirm" class="input" autocomplete="off" spellcheck="false" autocapitalize="off" />
       </div>
       <div class="field office-reason">
         <label class="field-label" for="office-block-reason">Reason <span class="muted">(optional)</span></label>
         <input id="office-block-reason" v-model="block.reason" class="input" maxlength="200" autocomplete="off" />
       </div>
-      <button type="submit" class="btn btn-signal btn-sm" :aria-disabled="busy['block:add'] ? 'true' : undefined"><Icon name="plus" :size="16" /> Add to blocklist</button>
+      <button type="submit" class="btn btn-danger btn-sm" :aria-disabled="busy['block:add'] ? 'true' : undefined"><Icon name="plus" :size="16" /> Add to blocklist</button>
     </form>
 
     <div v-if="blocklistLoading" class="skel" style="height: 5rem" aria-hidden="true"></div>
@@ -162,7 +163,7 @@ defineExpose({ load });
         </thead>
         <tbody>
           <tr v-for="e in blocklist" :key="`${e.type}:${e.value}`">
-            <td class="mono office-value">
+            <td class="office-value" :class="{ mono: e.type === 'ip_hash' || e.type === 'user' }">
               <a v-if="e.type === 'user'" :href="`/app/admin/user?id=${encodeURIComponent(e.value)}`">{{ e.value }}</a>
               <template v-else>{{ e.value }}</template>
             </td>
@@ -196,7 +197,7 @@ defineExpose({ load });
   padding: var(--s-3);
   border: 1px solid var(--line);
   border-radius: var(--r-2);
-  background: var(--warn-wash);
+  background: var(--pale);
 }
 .office-big-title {
   display: flex;

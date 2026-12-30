@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The trend line in a stat tile: a 2px line with a faint wash beneath, no axes. Decorative; the
+ * The trend line in a stat tile: a thin line with a faint wash beneath, no axes. Decorative; the
  * tile's number and delta carry the meaning, so it's hidden from assistive tech.
  */
 import { computed } from 'vue';
@@ -23,8 +23,8 @@ const area = computed(() => (points.value.length ? `${line.value}L${W},${H}L0,${
 
 <template>
   <svg v-if="points.length" class="spark" :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" aria-hidden="true">
-    <path :d="area" :fill="color" fill-opacity="0.12" />
-    <path :d="line" fill="none" :stroke="color" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+    <path :d="area" :fill="color" fill-opacity="0.07" />
+    <path :d="line" fill="none" :stroke="color" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
   </svg>
 </template>
 

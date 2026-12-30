@@ -166,7 +166,7 @@ onMounted(load);
                 <tr v-for="a in pulse.recentAccounts" :key="a.id">
                   <td class="pv-who">
                     <a class="pv-name" :href="`/app/admin/user?id=${encodeURIComponent(a.id)}`">{{ a.name }}</a>
-                    <span class="mono pv-mail">{{ a.email }}</span>
+                    <span class="pv-mail">{{ a.email }}</span>
                   </td>
                   <td class="num tabular" data-label="Forms">{{ a.forms }}</td>
                   <td class="num tabular" data-label="Lists" :class="{ 'pv-muted': !a.lists }">{{ a.lists }}</td>
@@ -195,7 +195,7 @@ onMounted(load);
               <tbody>
                 <tr v-for="f in pulse.recentForms" :key="f.id">
                   <td class="pv-who">
-                    <a class="mono pv-mail" :href="`/app/admin/form?id=${encodeURIComponent(f.id)}`">{{ f.owner ?? '—' }}</a><span v-if="f.account" class="pv-tag">account</span>
+                    <a class="pv-mail" :href="`/app/admin/form?id=${encodeURIComponent(f.id)}`">{{ f.owner ?? '—' }}</a><span v-if="f.account" class="pv-tag">account</span>
                     <span class="pv-site">
                       {{ f.site ?? 'no public site yet' }}<template v-if="f.country"> · {{ f.country }}</template>
                       <template v-if="f.via"> · via {{ f.via }}</template>

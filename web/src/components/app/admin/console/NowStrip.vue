@@ -57,7 +57,7 @@ onMounted(() => void loadNow());
       <a :href="ADMIN_NEW_FORMS_LAST_HOUR" class="ns-cap-link">
         <span class="ns-label">New no-account forms and lists this hour ({{ utcClock(cap.hourStart) }} to {{ utcClock(cap.hourStart + 3_600_000) }}): one cap for both, so it isn’t split</span>
         <span class="ns-line">
-          <span class="ns-value tabular">{{ n(cap.opened) }} of {{ n(cap.cap) }}</span>
+          <span class="ns-value">{{ n(cap.opened) }} of {{ n(cap.cap) }}</span>
           <span v-if="capState === 'paused'" class="ns-flag"><Icon name="pause" :size="12" /> Paused until {{ utcClock(cap.pausedUntil ?? cap.hourStart + 3_600_000) }}</span>
           <span v-else-if="capState === 'warn'" class="ns-flag is-high"><Icon name="alert" :size="12" /> Past half: ops were warned</span>
           <span v-else class="ns-when">pauses at {{ n(cap.cap) }}, warns at {{ n(cap.warnAt) }}</span>
@@ -71,7 +71,7 @@ onMounted(() => void loadNow());
         <p class="ns-label">Confirmation emails today (UTC), busiest inboxes · cap {{ now.confirmInboxCap }} each</p>
         <ul role="list">
           <li v-for="i in now.confirmInboxes" :key="i.inbox">
-            <a class="mono ns-inbox" :href="`/app/admin/live?view=forms&window=24h&owner=${encodeURIComponent(i.inbox)}`">{{ i.inbox }}</a>
+            <a class="ns-inbox" :href="`/app/admin/live?view=forms&window=24h&owner=${encodeURIComponent(i.inbox)}`">{{ i.inbox }}</a>
             <span class="tabular" :class="{ 'ns-at-cap': i.sent >= now.confirmInboxCap }">{{ i.sent }} of {{ now.confirmInboxCap }}<template v-if="i.sent >= now.confirmInboxCap"> · at cap</template></span>
           </li>
         </ul>
@@ -82,13 +82,13 @@ onMounted(() => void loadNow());
         <a :href="LIVE[t.key]" class="ns-link">
           <span class="ns-label">{{ t.label }}</span>
           <span v-if="t.hour !== null" class="ns-line">
-            <span class="ns-value tabular">{{ n(t.hour) }}</span>
+            <span class="ns-value">{{ n(t.hour) }}</span>
             <span class="ns-when">last hour · {{ usual(t.hourNormal, 'an hour') }}</span>
             <span v-if="t.levels.hour === 'spike'" class="ns-flag"><Icon name="alert" :size="12" /> Spike</span>
             <span v-else-if="t.levels.hour === 'high'" class="ns-flag is-high">High</span>
           </span>
           <span class="ns-line">
-            <span class="ns-value ns-value-sm tabular">{{ n(t.day) }}</span>
+            <span class="ns-value ns-value-sm">{{ n(t.day) }}</span>
             <span class="ns-when">{{ t.dayLabel ?? 'last 24h' }} · {{ usual(t.dayNormal, t.key === 'emails' ? 'in a whole day' : 'a day') }}</span>
             <span v-if="t.levels.day === 'spike'" class="ns-flag"><Icon name="alert" :size="12" /> Spike</span>
             <span v-else-if="t.levels.day === 'high'" class="ns-flag is-high">High</span>
@@ -137,9 +137,6 @@ onMounted(() => void loadNow());
 .ns-tile.is-spike {
   background: var(--signal-wash);
 }
-.ns-tile.is-high {
-  background: var(--warn-wash);
-}
 .ns-link {
   display: grid;
   gap: 0.25rem;
@@ -147,6 +144,10 @@ onMounted(() => void loadNow());
   padding: var(--s-3) var(--s-4);
   color: inherit;
   text-decoration: none;
+}
+/* The rounded box clips what spills out of it, so the ring sits inside. */
+:is(.ns-link, .ns-cap-link):focus-visible {
+  outline-offset: -2px;
 }
 .ns-link:hover {
   background: var(--bg-sunk);
@@ -163,7 +164,8 @@ onMounted(() => void loadNow());
 }
 .ns-value {
   font-size: 1.5rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: var(--track-title);
   line-height: 1.2;
 }
 .ns-value-sm {
@@ -192,9 +194,6 @@ onMounted(() => void loadNow());
   border-radius: var(--r-3);
   overflow: hidden;
 }
-.ns-cap.is-warn {
-  background: var(--warn-wash);
-}
 .ns-cap.is-paused {
   background: var(--signal-wash);
 }
@@ -212,33 +211,28 @@ onMounted(() => void loadNow());
   position: relative;
   display: block;
   block-size: 0.5rem;
-  border-radius: 999px;
-  background: var(--bg-sunk);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--r-1);
+  background: var(--bg-deep);
   overflow: hidden;
 }
 .ns-meter-fill {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  background: #257de0;
-  border-radius: 999px;
-}
-:global([data-theme='dark']) .ns-meter-fill {
-  background: #338ced;
+  background: var(--fg);
 }
 .is-warn .ns-meter-fill {
   background: var(--warn);
 }
 .is-paused .ns-meter-fill {
-  background: var(--signal-text);
+  background: var(--signal);
 }
 .ns-meter-half {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 50%;
   inline-size: 2px;
-  background: var(--fg-muted);
+  background: var(--bg);
 }
 .ns-inboxes {
   padding: var(--s-3) var(--s-4);

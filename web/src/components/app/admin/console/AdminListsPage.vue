@@ -85,7 +85,7 @@ onMounted(() => {
       <select v-model="sort" class="select" aria-label="Sort" @change="load()">
         <option v-for="(label, value) in SORTS" :key="value" :value="value">{{ label }}</option>
       </select>
-      <button type="submit" class="btn btn-sm"><Icon name="search" :size="16" /> Search</button>
+      <button type="submit" class="btn btn-outline btn-sm"><Icon name="search" :size="16" /> Search</button>
     </form>
     <p class="ls-help">Counts only. Who signed up is the owner’s, and isn’t shown here. Sites and field names are read from each list’s newest 50 sign-ups.</p>
 
@@ -110,7 +110,7 @@ onMounted(() => {
           <tr v-for="l in rows" :key="l.id">
             <td>
               <div class="ls-who">
-              <a :href="formLink(l.id)" class="mono ls-owner">{{ l.owner ?? 'No owner' }}</a>
+              <a :href="formLink(l.id)" class="ls-owner">{{ l.owner ?? 'No owner' }}</a>
               <span class="ls-meta">
                 <span class="tag" :class="formStatusTag[l.status]">{{ FORM_STATUS_LABELS[l.status] }}</span>
                 <a v-if="l.userId" :href="userLink(l.userId)" class="tag tag-plain">Account</a>
@@ -132,7 +132,7 @@ onMounted(() => {
             <td class="num tabular" data-label="7 days">{{ n(l.signUps7d) }}</td>
             <td class="muted" data-label="Newest">{{ l.lastSignUpAt ? ago(l.lastSignUpAt, clock) : '—' }}</td>
             <td class="ls-site" data-label="Site">
-              <a v-if="l.site" :href="`/app/admin/live?view=signups&window=7d&site=${encodeURIComponent(l.site)}`" class="mono">{{ l.site }}</a>
+              <a v-if="l.site" :href="`/app/admin/live?view=signups&window=7d&site=${encodeURIComponent(l.site)}`">{{ l.site }}</a>
               <span v-else class="muted">None named</span>
               <span v-if="l.sites > 1" class="muted"> +{{ l.sites - 1 }}</span>
             </td>
@@ -211,6 +211,7 @@ onMounted(() => {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .ls-search .input,
+  .ls-search .select:last-of-type,
   .ls-search .btn {
     grid-column: 1 / -1;
   }

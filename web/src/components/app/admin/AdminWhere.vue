@@ -27,7 +27,7 @@ const n = (value: number) => value.toLocaleString('en-GB');
 </script>
 
 <template>
-  <div class="aw" :class="`is-${view.key}`">
+  <div class="aw">
     <div class="aw-head">
       <p class="pv-h">Where they come from</p>
       <div class="pv-range" role="radiogroup" aria-label="Show on the map">
@@ -60,10 +60,6 @@ const n = (value: number) => value.toLocaleString('en-GB');
 
 <style scoped src="./pulse.css"></style>
 <style scoped>
-.aw.is-accounts {
-  /* The colour accounts have in the charts above. */
-  --series-1: var(--series-3);
-}
 .aw-head {
   display: flex;
   flex-wrap: wrap;

@@ -62,24 +62,23 @@ const n = (value: number) => value.toLocaleString('en-GB');
 }
 .bl-track {
   height: 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--series-1) 14%, transparent);
+  border-radius: 2px;
+  background: var(--bg-deep);
   overflow: hidden;
 }
 .bl-bar {
   display: block;
   height: 100%;
-  border-radius: 4px;
   background: var(--series-1);
 }
 .bl-value {
   min-width: 2.5rem;
-  text-align: right;
+  text-align: end;
 }
 .bl-note {
   display: inline-block;
   min-width: 2.6rem;
-  margin-left: 0.4rem;
+  margin-inline-start: 0.4rem;
   color: var(--fg-muted);
 }
 </style>

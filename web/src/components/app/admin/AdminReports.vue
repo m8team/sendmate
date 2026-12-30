@@ -88,13 +88,13 @@ onMounted(loadReports);
           <p class="office-report-top">
             <span class="tag" :class="reasonTag[r.reason]">{{ r.reason }}</span>
             <span v-if="r.resolvedAt" class="tag tag-ok">Resolved {{ dayMonth(r.resolvedAt) }}</span>
-            <span class="mono muted office-when">{{ ago(r.createdAt, now) }}</span>
+            <span class="muted office-when">{{ ago(r.createdAt, now) }}</span>
           </p>
           <p v-if="r.form" class="office-form">
             <span class="tag" :class="r.form.kind === 'list' ? 'tag-kind-list' : 'tag-plain'">{{ r.form.kind === 'list' ? 'List' : 'Form' }}</span>
             <a :href="`/app/admin/form?id=${encodeURIComponent(r.form.id)}`"><b>{{ r.form.name }}</b> <span class="mono">{{ r.form.id }}</span></a>
             <span class="tag" :class="formStatusTag[r.form.status]">{{ r.form.status.replace('_', ' ') }}</span>
-            <span v-if="r.form.ownerEmail" class="muted">owner <span class="mono">{{ r.form.ownerEmail }}</span></span>
+            <span v-if="r.form.ownerEmail" class="muted">owner {{ r.form.ownerEmail }}</span>
           </p>
           <p v-else class="office-form muted">The form or list has been deleted.</p>
           <p v-if="r.form?.flaggedReason" class="office-flag"><Icon name="flag" :size="14" /> Flagged: {{ r.form.flaggedReason }}</p>
@@ -152,7 +152,6 @@ onMounted(loadReports);
   align-items: center;
   gap: var(--s-2);
   font-size: var(--fs-sm);
-  font-weight: 600;
   cursor: pointer;
 }
 .office-reports {
@@ -171,6 +170,7 @@ onMounted(loadReports);
 }
 .office-report-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
   min-width: 0;
 }
@@ -208,7 +208,7 @@ onMounted(loadReports);
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: flex-end;
-  gap: var(--s-2);
+  gap: var(--s-3);
 }
 .office-reason {
   display: grid;
@@ -225,6 +225,7 @@ onMounted(loadReports);
 }
 .office-about {
   font-weight: 400;
+  letter-spacing: 0;
   font-size: var(--fs-xs);
 }
 </style>

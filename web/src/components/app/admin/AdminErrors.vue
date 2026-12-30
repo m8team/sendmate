@@ -64,7 +64,7 @@ onMounted(load);
           <p class="office-error-top">
             <span class="tag" :class="g.source === 'worker' ? 'tag-signal' : 'tag-warn'">{{ errorSourceLabel[g.source] }}</span>
             <b class="office-count">{{ occurrences(g.count) }}</b>
-            <span class="mono muted office-when">last {{ ago(g.lastSeenAt, now) }} · first {{ ago(g.firstSeenAt, now) }}</span>
+            <span class="muted office-when">last {{ ago(g.lastSeenAt, now) }} · first {{ ago(g.firstSeenAt, now) }}</span>
           </p>
           <p class="office-error-title">
             <span class="mono office-error-name">{{ g.name }}</span> {{ g.message }}
@@ -101,7 +101,6 @@ onMounted(load);
   align-items: center;
   gap: var(--s-2);
   font-size: var(--fs-sm);
-  font-weight: 600;
   cursor: pointer;
 }
 .office-errors {
@@ -120,6 +119,7 @@ onMounted(load);
 }
 .office-error-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.45rem;
   min-width: 0;
 }
@@ -141,7 +141,6 @@ onMounted(load);
   overflow-wrap: anywhere;
 }
 .office-error-name {
-  font-weight: 700;
   color: var(--signal-text);
 }
 .office-context {
@@ -173,7 +172,7 @@ onMounted(load);
   max-height: 18rem;
   overflow: auto;
   border: 1px solid var(--line);
-  background: var(--bg-raised);
+  border-radius: var(--r-3);
   font-size: var(--fs-2xs);
   line-height: 1.5;
   white-space: pre;

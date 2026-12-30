@@ -181,11 +181,11 @@ onMounted(() => {
           <dt>Owner</dt>
           <dd>
             <template v-if="detail.user">
-              <a :href="userLink(detail.user.id)" class="mono">{{ detail.user.email }}</a> · account {{ detail.user.name }}, joined {{ ago(detail.user.createdAt, clock) }}
+              <a :href="userLink(detail.user.id)">{{ detail.user.email }}</a> · account {{ detail.user.name }}, joined {{ ago(detail.user.createdAt, clock) }}
               <span v-if="detail.user.suspended" class="tag tag-signal">Suspended</span>
             </template>
             <template v-else-if="form.owner">
-              <a :href="liveLink({ owner: form.owner, window: '30d' }, 'forms')" class="mono">{{ form.owner }}</a> · no account
+              <a :href="liveLink({ owner: form.owner, window: '30d' }, 'forms')">{{ form.owner }}</a> · no account
               <span v-if="detail.blocked.email" class="tag tag-signal">Address blocked</span>
               <span v-if="detail.blocked.domain" class="tag tag-signal">Domain blocked</span>
             </template>
@@ -203,13 +203,13 @@ onMounted(() => {
           <dd>{{ when(form.createdAt) }} ({{ ago(form.createdAt, clock) }})</dd>
           <template v-if="list">
             <dt>People</dt>
-            <dd class="tabular">
+            <dd>
               {{ ofCap(list.people, list.cap) }} it can hold<span v-if="list.people >= list.cap" class="tag tag-signal fd-full">Full</span
               ><span v-else-if="fillLevel(list.people, list.cap) === 'near'" class="tag tag-warn fd-full">Near its cap</span>
             </dd>
             <template v-if="list.account">
               <dt>Account’s lists</dt>
-              <dd class="tabular">
+              <dd>
                 {{ ofCap(list.account.people, list.account.cap) }} across its {{ n(list.account.lists) }} {{ list.account.lists === 1 ? 'list' : 'lists' }}<span
                   v-if="fillLevel(list.account.people, list.account.cap) !== 'ok'"
                   class="tag fd-full"
@@ -219,25 +219,25 @@ onMounted(() => {
               </dd>
             </template>
             <dt>Sign-ups</dt>
-            <dd class="tabular">
+            <dd>
               {{ n(list.last24h) }} in the last 24 hours · {{ n(list.last7d) }} in the last 7 days<template v-if="list.lastSignUpAt"> · last {{ ago(list.lastSignUpAt, clock) }}</template>
             </dd>
           </template>
           <template v-else>
             <dt>Submissions</dt>
-            <dd class="tabular">
+            <dd>
               {{ detail.counts.ok }} delivered · {{ detail.counts.spam }} spam · {{ detail.counts.held }} held · {{ detail.counts.pending_challenge }} challenged · {{ detail.counts.month }} this month
             </dd>
             <dt>Channels</dt>
             <dd>
               <span v-if="!detail.channels.length" class="muted">{{ noAccount ? 'Email to the owner address' : 'None' }}</span>
-              <span v-for="ch in detail.channels" :key="ch.id" class="fd-channel"><span class="tag tag-plain">{{ ch.type }}</span> {{ ch.label }}<span v-if="!ch.enabled" class="muted"> (off)</span></span>
+              <span v-for="ch in detail.channels" :key="ch.id" class="fd-channel"><span class="tag tag-plain" :class="`is-${ch.type}`">{{ ch.type }}</span> {{ ch.label }}<span v-if="!ch.enabled" class="muted"> (off)</span></span>
             </dd>
           </template>
           <dt>Allowed sites</dt>
           <dd>
             <span v-if="!form.allowedOrigins.length" class="muted">Any</span>
-            <span v-else class="mono">{{ form.allowedOrigins.join(', ') }}</span>
+            <span v-else>{{ form.allowedOrigins.join(', ') }}</span>
           </dd>
           <template v-if="form.redirectUrl">
             <dt>Redirect</dt>
@@ -296,7 +296,7 @@ onMounted(() => {
         <h2 id="fd-signups" class="office-title">Sign-ups</h2>
         <p class="fd-help">Counts only. Who signed up is the owner’s, and isn’t shown here. sendm8 never emails the people on a list.</p>
         <div class="fd-list-charts">
-          <Columns title="Sign-ups per day, last 14 days" :series="[{ name: 'Sign-ups', color: 'var(--fg-muted)' }]" :rows="signUpsChart" :height="100" :format="longDay" />
+          <Columns title="Sign-ups per day, last 14 days" :series="[{ name: 'Sign-ups', color: 'var(--series-1)' }]" :rows="signUpsChart" :height="100" :format="longDay" />
           <BarList title="Sites people signed up from" :rows="sites" empty="No sign-up named a website." />
         </div>
       </section>
@@ -319,10 +319,10 @@ onMounted(() => {
             </thead>
             <tbody>
               <tr v-for="p in signUps" :key="p.id">
-                <td><time class="mono" :datetime="new Date(p.createdAt).toISOString()" :title="new Date(p.createdAt).toISOString()">{{ ago(p.createdAt, clock) }}</time></td>
+                <td><time :datetime="new Date(p.createdAt).toISOString()" :title="new Date(p.createdAt).toISOString()">{{ ago(p.createdAt, clock) }}</time></td>
                 <td class="num tabular" data-label="Place">#{{ n(p.position) }}</td>
                 <td data-label="Site">
-                  <a v-if="p.site" :href="liveLink({ site: p.site, window: '7d' }, 'signups')" class="mono fd-wrap">{{ p.site }}</a>
+                  <a v-if="p.site" :href="liveLink({ site: p.site, window: '7d' }, 'signups')" class="fd-wrap">{{ p.site }}</a>
                   <span v-else class="muted">None named</span>
                 </td>
                 <td data-label="IP hash">
@@ -388,7 +388,7 @@ onMounted(() => {
           <li v-for="s in subs" :key="s.id" class="fd-sub">
             <p class="fd-sub-top">
               <span class="tag" :class="submissionStatusTag[s.status]">{{ SUBMISSION_STATUS_LABELS[s.status] ?? s.status }}</span>
-              <time class="mono muted" :title="new Date(s.createdAt).toISOString()">{{ ago(s.createdAt, clock) }}</time>
+              <time class="muted" :title="new Date(s.createdAt).toISOString()">{{ ago(s.createdAt, clock) }}</time>
             </p>
             <SubmissionContents :id="s.id" :contents="s.contents" />
             <RequestMeta :meta="s.meta" />
@@ -419,7 +419,7 @@ onMounted(() => {
             <button type="submit" class="btn btn-danger btn-sm" :aria-disabled="deleteConfirm.trim() !== form.id || busy.delete ? 'true' : undefined">Delete for good</button>
           </div>
         </form>
-        <button v-else type="button" class="btn btn-outline btn-sm" @click="deleting = true"><Icon name="trash" :size="16" /> Delete…</button>
+        <button v-else type="button" class="btn btn-danger btn-sm" @click="deleting = true"><Icon name="trash" :size="16" /> Delete…</button>
       </section>
     </div>
   </AdminFrame>
@@ -509,7 +509,28 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  margin-block-end: var(--s-1);
   margin-inline-end: var(--s-3);
+}
+.fd-channel .is-email {
+  --strand: var(--strand-email);
+}
+.fd-channel .is-discord {
+  --strand: var(--strand-discord);
+}
+.fd-channel .is-slack {
+  --strand: var(--strand-slack);
+}
+.fd-channel .is-telegram {
+  --strand: var(--strand-telegram);
+}
+.fd-channel .is-webhook {
+  --strand: var(--strand-webhook);
+}
+.fd-channel .tag {
+  margin-inline-end: 0;
+  background: var(--strand);
+  color: var(--on-strand);
 }
 .fd-actions {
   display: flex;

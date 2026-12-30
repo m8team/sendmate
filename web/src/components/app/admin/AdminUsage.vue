@@ -39,7 +39,7 @@ onMounted(loadUsage);
       <div class="office-tiles">
         <div v-for="t in tiles" :key="t.key" class="office-tile">
           <p class="label office-tile-label">{{ t.label }}</p>
-          <p class="office-num tabular">
+          <p class="office-num">
             {{ t.value }}<span v-if="t.of" class="office-of">{{ t.of }}</span>
           </p>
           <span
@@ -132,17 +132,20 @@ onMounted(loadUsage);
 }
 .office-num {
   font-size: 1.5rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: var(--track-title);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .office-of {
-  margin-left: 0.1em;
+  margin-inline-start: 0.1em;
   font-size: var(--fs-xs);
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--fg-muted);
 }
 .office-note {
+  overflow-wrap: anywhere;
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }

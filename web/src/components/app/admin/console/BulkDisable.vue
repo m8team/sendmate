@@ -75,12 +75,12 @@ watch(() => JSON.stringify(props.filters), load, { immediate: true });
       <p v-if="error" class="field-error" role="alert"><Icon name="alert" :size="14" /> {{ error }}</p>
       <p v-else-if="!preview" class="muted bk-text">Counting…</p>
       <p v-else class="bk-text">
-        <b class="tabular">{{ preview.matching.toLocaleString('en-GB') }}{{ preview.capped ? '+' : '' }}</b>
+        <b>{{ preview.matching.toLocaleString('en-GB') }}{{ preview.capped ? '+' : '' }}</b>
         no-account {{ preview.matching === 1 ? (preview.matchingLists ? 'list' : 'form') : 'forms and lists' }} still waiting for confirmation
         {{ preview.matching === 1 ? 'matches' : 'match' }} these filters<template v-if="preview.matching > 1">: {{ (preview.matching - preview.matchingLists).toLocaleString('en-GB') }} form{{ preview.matching - preview.matchingLists === 1 ? '' : 's' }}, {{ preview.matchingLists.toLocaleString('en-GB') }} list{{ preview.matchingLists === 1 ? '' : 's' }}</template>.
         <template v-if="leftAlone">Left alone: {{ leftAlone }}.</template>
       </p>
-      <p v-if="preview?.sample.length" class="bk-sample mono">
+      <p v-if="preview?.sample.length" class="bk-sample">
         {{ preview.sample.slice(0, 5).map((f) => f.owner).join(', ') }}<template v-if="preview.matching > 5">, …</template>
       </p>
     </div>
@@ -122,8 +122,9 @@ watch(() => JSON.stringify(props.filters), load, { immediate: true });
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 .bk-text {
   font-size: var(--fs-xs);

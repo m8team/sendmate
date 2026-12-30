@@ -9,7 +9,7 @@
   min-height: 2rem;
   padding: 0.2rem 0.6rem;
   border: 0;
-  border-radius: calc(var(--r-2) - 2px);
+  border-radius: var(--r-1);
   background: none;
   color: var(--fg-muted);
   font: inherit;
@@ -26,6 +26,9 @@
   grid-template-columns: 9rem minmax(0, 1fr);
   gap: var(--s-2) var(--s-4);
   font-size: var(--fs-sm);
+}
+.kv .tag {
+  margin-inline-end: 0.35rem;
 }
 .kv dt {
   color: var(--fg-muted);

@@ -76,7 +76,7 @@ onMounted(load);
                 role="img"
                 :aria-label="`${s.pct}%`"
               ></span>
-              <span class="mono tabular gr-count">{{ s.count }}</span>
+              <span class="tabular gr-count">{{ s.count }}</span>
             </li>
           </ul>
           <p v-if="aiSplit" class="gr-note">
@@ -103,7 +103,7 @@ onMounted(load);
               </thead>
               <tbody>
                 <tr v-for="s in growth.topSites" :key="s.host">
-                  <td class="mono office-value">{{ s.host }}</td>
+                  <td class="office-value">{{ s.host }}</td>
                   <td class="num tabular" data-label="Forms">{{ s.forms }}</td>
                   <td class="num tabular" data-label="Submissions">{{ s.submissions }}</td>
                 </tr>
@@ -130,7 +130,7 @@ onMounted(load);
           <ul v-else role="list" class="gr-list">
             <li v-for="a in growth.aiNamed" :key="a.name">
               <span>{{ a.name }}</span>
-              <span class="mono tabular gr-count">{{ a.count }}</span>
+              <span class="tabular gr-count">{{ a.count }}</span>
             </li>
           </ul>
         </div>
@@ -174,7 +174,7 @@ onMounted(load);
           <ul v-if="growth.mcp.clients.length" role="list" class="gr-list">
             <li v-for="m in growth.mcp.clients" :key="`${m.client}|${m.event}`">
               <span class="mono office-value">{{ m.client }} · {{ m.event }}</span>
-              <span class="mono tabular gr-count">{{ n(m.calls) }}</span>
+              <span class="tabular gr-count">{{ n(m.calls) }}</span>
             </li>
           </ul>
         </div>
@@ -221,6 +221,7 @@ onMounted(load);
   color: var(--fg-muted);
 }
 .gr-note {
+  margin-top: var(--s-2);
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
@@ -236,10 +237,12 @@ onMounted(load);
 .gr-sub {
   display: block;
   margin-bottom: var(--s-3);
-  text-align: left;
+  text-align: start;
 }
 .gr-section {
   margin-top: var(--s-6);
+  color: var(--fg);
+  font-weight: 600;
 }
 .gr-three {
   display: grid;
@@ -274,7 +277,7 @@ onMounted(load);
   font-size: var(--fs-sm);
 }
 .gr-count {
-  text-align: right;
+  text-align: end;
 }
 @media (max-width: 900px) {
   .gr-two,

@@ -46,7 +46,7 @@ function onBackdrop(e: MouseEvent) {
         <li v-for="t in list" :key="`${t.type}:${t.value}`" class="sheet-row">
           <span class="sheet-what">
             <span class="sheet-type">{{ t.label ?? TARGET_LABELS[t.type] }}</span>
-            <span class="mono sheet-value">{{ shown(t) }}</span>
+            <span :class="['sheet-value', { mono: t.type === 'ip_hash' }]">{{ shown(t) }}</span>
           </span>
           <span v-if="isBlocked(t.type, t.value)" class="tag tag-signal">Blocked</span>
           <button v-else type="button" class="btn btn-danger btn-sm" :aria-disabled="busy ? 'true' : undefined" @click="run(t)">
@@ -76,11 +76,11 @@ function onBackdrop(e: MouseEvent) {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--r-3);
-  background: var(--bg);
+  background: var(--bg-raised);
   color: var(--fg);
 }
 .sheet::backdrop {
-  background: color-mix(in srgb, var(--ink-900) 45%, transparent);
+  background: color-mix(in srgb, var(--inv-bg) 55%, transparent);
 }
 .sheet-inner {
   display: grid;
@@ -93,8 +93,9 @@ function onBackdrop(e: MouseEvent) {
   justify-content: space-between;
 }
 .sheet-title {
-  font-size: var(--fs-md);
-  font-weight: 600;
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  letter-spacing: var(--track-title);
 }
 .sheet-list {
   display: grid;
