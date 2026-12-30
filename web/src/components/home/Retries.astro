@@ -1,0 +1,195 @@
+---
+/** One webhook delivery that gets through on its last try, on the schedule the Worker really keeps. */
+import { retryDelaysMinutes } from '@sendm8/shared';
+import SectionHead from './SectionHead.astro';
+import { LIMITS } from '../../config/limits';
+
+const waits = retryDelaysMinutes(LIMITS.maxDeliveryAttempts);
+const word = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);
+const ordinal = (n: number) => ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n] ?? `${n}th`;
+const later = (m: number) => {
+  const [n, unit] = m >= 60 && m % 60 === 0 ? [m / 60, 'hour'] : [m, 'minute'];
+  return `${n} ${unit}${n === 1 ? '' : 's'} later`;
+};
+const pad = (n: number) => String(n).padStart(2, '0');
+
+let clock = 10 * 60;
+const tries = [0, ...waits].map((wait, i) => {
+  clock += wait;
+  return { hour: pad(Math.floor(clock / 60) % 24), minute: pad(clock % 60), after: i === 0 ? 'Straight away' : later(wait), ok: i === waits.length };
+});
+---
+
+<section class="band-ink" aria-labelledby="retry-title">
+  <div class="wrap">
+    <SectionHead id="retry-title" phrases={['If your server is down,', 'we try again.']}>
+      Each strand runs on its own, so a broken webhook never holds up the email. After {word(tries.length)} tries we stop, and the message waits in your
+      dashboard with a retry button.
+    </SectionHead>
+    <ol class="tries" role="list" style={`--waits:${waits.length}`} aria-label={`Example: one webhook delivery that succeeds on the ${ordinal(tries.length)} try`}>
+      {
+        tries.map((t) => (
+          <li class:list={[t.ok && 'ok']}>
+            <b>{t.hour}<i>:</i>{t.minute}</b>
+            <span class="result">{t.ok ? <>Delivered <code>200</code></> : <>No luck <code>503</code></>}</span>
+            <span class="after">{t.after}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  section {
+    margin-top: var(--gap);
+    padding: 112px 0 104px;
+  }
+  .tries {
+    display: grid;
+    grid-template-columns: repeat(var(--waits), 1fr) auto;
+  }
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 48px 10px 0 0;
+  }
+  /* The strand, broken off short of the next try. */
+  li::before {
+    content: '';
+    position: absolute;
+    top: 11px;
+    left: 0;
+    right: 0;
+    height: 14px;
+    background: linear-gradient(90deg, var(--strand-webhook) 0 calc(100% - 26px), transparent 0);
+  }
+  li:not(.ok)::after {
+    content: '';
+    position: absolute;
+    top: 11px;
+    right: 6px;
+    width: 14px;
+    height: 14px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2l10 10M12 2 2 12' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E");
+  }
+  .ok {
+    min-width: 220px;
+  }
+  .ok::before {
+    top: 0;
+    height: 36px;
+    border-radius: var(--r-2);
+    background: var(--strand-webhook);
+  }
+  .ok::after {
+    content: 'Webhook';
+    position: absolute;
+    top: 0;
+    left: 14px;
+    color: var(--on-strand);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 36px;
+  }
+  b {
+    font-size: 28px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  i {
+    font-style: normal;
+    font-variant-numeric: normal;
+  }
+  .result {
+    font-size: 17px;
+  }
+  .result code {
+    margin-inline-start: 4px;
+    color: var(--fg-muted);
+    font-size: inherit;
+  }
+  .after {
+    color: var(--fg-muted);
+    font-size: 16px;
+  }
+  @media (max-width: 1279px) {
+    section {
+      padding: 96px 0 88px;
+    }
+  }
+  @media (max-width: 959px) {
+    .tries {
+      grid-template-columns: repeat(var(--waits), 1fr) 150px;
+    }
+    .ok {
+      min-width: 0;
+    }
+  }
+  /* Phones: the strand runs down the side. */
+  @media (max-width: 767px) {
+    section {
+      padding: 52px 0;
+    }
+    .tries {
+      display: block;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 70px 1fr auto;
+      align-items: baseline;
+      padding: 0 0 28px 30px;
+    }
+    li:not(.ok)::before {
+      top: 0;
+      right: auto;
+      bottom: 0;
+      width: 14px;
+      height: auto;
+      background: linear-gradient(180deg, var(--strand-webhook) 0 calc(100% - 26px), transparent 0);
+    }
+    li:not(.ok)::after {
+      top: auto;
+      right: auto;
+      bottom: 6px;
+      left: 0;
+    }
+    .ok {
+      padding-block: 48px 0;
+    }
+    b {
+      font-size: 20px;
+    }
+    .result,
+    .after {
+      font-size: 15px;
+    }
+  }
+  @media (max-width: 359px) {
+    li {
+      grid-template-columns: 54px 1fr auto;
+      column-gap: 6px;
+      padding-inline-start: 24px;
+    }
+    .result,
+    .after {
+      font-size: 14px;
+    }
+  }
+  @media (forced-colors: active) {
+    section {
+      border: 1px solid CanvasText;
+    }
+    li::before,
+    li::after {
+      forced-color-adjust: none;
+    }
+    li:not(.ok)::after {
+      background: CanvasText;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2 2l10 10M12 2 2 12' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E");
+    }
+  }
+</style>

@@ -1,0 +1,122 @@
+---
+/**
+ * The five strands from the form line to the five cards. The script measures the real bar and cards, so
+ * the cable follows any width and any address. Decoration: without the script there's no cable.
+ */
+import { CHANNELS } from './channels';
+---
+
+<svg class="cable" data-cable aria-hidden="true">
+  {CHANNELS.map((c) => <path data-strand={c} pathLength="1" stroke={`var(--strand-${c})`} />)}
+</svg>
+
+<style>
+  .cable {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .cable path {
+    fill: none;
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+  .cable path.is-dim {
+    opacity: 0.2;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cable path {
+      stroke-dasharray: 1;
+    }
+    .cable.is-drawn path {
+      animation: run 0.9s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+    }
+    @keyframes run {
+      from {
+        stroke-dashoffset: 1;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+  }
+  @media (forced-colors: active) {
+    .cable {
+      forced-color-adjust: none;
+    }
+  }
+</style>
+
+<script>
+  import type { Channel } from './channels';
+
+  const stage = document.querySelector<HTMLElement>('[data-stage]')!;
+  const line = stage.querySelector<HTMLElement>('[data-line]')!;
+  const cable = stage.querySelector<SVGSVGElement>('[data-cable]')!;
+  const strand = (c: Channel) => cable.querySelector<SVGPathElement>(`[data-strand=${c}]`)!;
+  const card = (c: Channel) => stage.querySelector<HTMLElement>(`[data-channel=${c}]`)!;
+
+  function draw() {
+    const phone = window.innerWidth < 768;
+    const desk = window.innerWidth >= 1280;
+    const box = stage.getBoundingClientRect();
+    const bar = line.getBoundingClientRect();
+    const barBottom = bar.bottom - box.top;
+    // The order the strands leave the bar in, so that none has to cross another.
+    const order: Channel[] = desk || phone ? ['webhook', 'telegram', 'slack', 'discord', 'email'] : ['email', 'webhook', 'telegram', 'slack', 'discord'];
+    const thin = desk ? 9 : phone ? 5 : 7;
+    const thick = desk ? 24 : phone ? 11 : 16;
+    const total = thin * 4 + thick;
+    let offset = 0;
+    for (const c of order) {
+      const width = c === 'email' ? thick : thin;
+      const at = card(c).getBoundingClientRect();
+      const top = at.top - box.top;
+      let d: string;
+      if (desk) {
+        // Out of the bar's right end, round a half turn, back along the cards and down into each.
+        const inner = 14;
+        const y1 = bar.top - box.top + offset + width / 2;
+        const r = barBottom + inner - y1;
+        const y2 = y1 + 2 * r;
+        const turn = box.width - inner - total;
+        const x = at.left - box.left + 26;
+        const k = 18;
+        d = `M${bar.right - box.left - 1} ${y1}H${turn}A${r} ${r} 0 0 1 ${turn} ${y2}H${x + k}A${k} ${k} 0 0 0 ${x} ${y2 + k}V${top + 4}`;
+      } else {
+        // Down from the bar, turning off to each card's coloured top.
+        const x = (phone ? bar.left - box.left : (box.width - total) / 2) + offset + width / 2;
+        const y = top + 18;
+        const k = phone ? 9 : 14;
+        const start = `M${x} ${barBottom - 1}V${y - k}`;
+        const toLeft = !phone && (c === 'email' || c === 'webhook');
+        d = toLeft ? `${start}A${k} ${k} 0 0 1 ${x - k} ${y}H${at.right - box.left - 4}` : `${start}A${k} ${k} 0 0 0 ${x + k} ${y}H${at.left - box.left + 4}`;
+      }
+      const path = strand(c);
+      path.setAttribute('d', d);
+      path.setAttribute('stroke-width', String(width + 0.4));
+      offset += width;
+    }
+    cable.classList.add('is-drawn');
+  }
+
+  draw();
+  void document.fonts.ready.then(draw);
+  // The bar grows with the address, and "Show the JSON" moves the cards.
+  const observer = new ResizeObserver(draw);
+  observer.observe(stage);
+  observer.observe(line);
+
+  // Point at a card and the other strands step back.
+  if (window.matchMedia('(hover: hover)').matches) {
+    const cards = stage.querySelectorAll<HTMLElement>('[data-channel]');
+    for (const el of cards) {
+      const own = strand(el.dataset.channel as Channel);
+      const dim = (on: boolean) => cable.querySelectorAll('path').forEach((p) => p.classList.toggle('is-dim', on && p !== own));
+      el.addEventListener('mouseenter', () => dim(true));
+      el.addEventListener('mouseleave', () => dim(false));
+    }
+  }
+</script>

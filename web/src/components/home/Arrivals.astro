@@ -1,0 +1,570 @@
+---
+/**
+ * One message as each channel delivers it. The wording and the fields are the real ones: the email's come
+ * from the same messages as notificationEmail() (worker/src/email/templates.ts), the rest from previewLogic.ts.
+ */
+import { messagesFor } from '@sendm8/shared/i18n';
+import Logo from '../brand/Logo.astro';
+import { FORM_NAME, PLACEHOLDER_EMAIL, titleFor, webhookBody } from './previewLogic';
+
+const sam = { name: 'Sam Taylor', email: 'sam@example.com', message: 'Hi, could you quote for a five-page site? Ideally live by March.' };
+// What a phone shows of the message in the chat cards, where the email above already has all of it.
+const cut = 'Hi, could you quote for'.length;
+const email = messagesFor('en').email.notification;
+
+const deliveryId = '01j8x3k6v7m2q9w4e5r6t7y8u9';
+const headers = ['X-Sendm8-Event: submission.created', `X-Sendm8-Delivery: ${deliveryId}`, 'X-Sendm8-Signature: t=…,v1=…'];
+// Split into lines, so each wraps under its own indent. A value with no spaces in it moves down whole.
+const json = webhookBody(sam, { id: deliveryId, createdAt: '2026-11-02T10:00:00.000Z', referrer: 'https://yoursite.com/' })
+  .split('\n')
+  .map((line) => {
+    const [, indent, key, value] = line.match(/^( *)("\w+":)? ?(.*)$/)!;
+    return { indent: indent.length, key, value, whole: /^"\S*$/.test(value) };
+  });
+---
+
+<h2 class="sr-only">What arrives</h2>
+<div class="drops">
+  <div class="slot-email">
+    <article class="drop email" data-channel="email">
+      <h3>Email</h3>
+      <dl class="env">
+        <dt>From</dt><dd>sendm8 &lt;notify@sendm8.com&gt;</dd>
+        <dt>To</dt><dd data-to>{PLACEHOLDER_EMAIL}</dd>
+        <dt>Reply-To</dt><dd>{sam.email}</dd>
+      </dl>
+      <div class="in">
+        <p class="title">{email.newMessage({ site: 'yoursite.com' })}</p>
+        <p class="small">2 Nov 2026, 10:00 UTC</p>
+        <dl>
+          <dt>name</dt><dd>{sam.name}</dd>
+          <dt>email</dt><dd>{sam.email}</dd>
+          <dt>message</dt><dd>{sam.message}</dd>
+        </dl>
+        <p class="reply">{email.reply({ email: sam.email })}</p>
+      </div>
+    </article>
+  </div>
+
+  <div class="slot-chat">
+    {
+      (['discord', 'slack', 'telegram'] as const).map((channel) => {
+        const fields = (
+          <dl>
+            <dt>name</dt><dd>{sam.name}</dd>
+            <dt class="extra">email</dt><dd class="extra">{sam.email}</dd>
+            <dt>message</dt><dd>{sam.message.slice(0, cut)}<span class="rest">{sam.message.slice(cut)}</span><span class="more" aria-hidden="true">…</span></dd>
+          </dl>
+        );
+        return (
+          <article class:list={['drop', channel]} data-channel={channel}>
+            <h3>{{ discord: 'Discord', slack: 'Slack', telegram: 'Telegram' }[channel]}</h3>
+            <div class="in">
+              {channel !== 'telegram' && <span class="avatar" aria-hidden="true"><Logo href={null} wordmark={false} /></span>}
+              {channel === 'discord' && (
+                <div>
+                  <p class="who">sendm8 <span class="app">APP</span></p>
+                  <div class="embed">
+                    <p class="title">{titleFor()}</p>
+                    {fields}
+                    <p class="small">{FORM_NAME} · sendm8</p>
+                  </div>
+                </div>
+              )}
+              {channel === 'slack' && (
+                <div>
+                  <p class="who">sendm8 <span class="app">APP</span> <span class="small">10:00</span></p>
+                  <p class="title">{titleFor()}</p>
+                  {fields}
+                  <p class="small">{FORM_NAME}</p>
+                </div>
+              )}
+              {channel === 'telegram' && (
+                <div class="bubble">
+                  <p class="title">{titleFor()}</p>
+                  {fields}
+                  <p class="small">10:00</p>
+                </div>
+              )}
+            </div>
+          </article>
+        );
+      })
+    }
+  </div>
+
+  <div class="slot-webhook">
+    <article class="drop webhook" data-channel="webhook">
+      <h3>Webhook</h3>
+      <div class="in">
+        <code class="json"><span>POST /your/endpoint</span></code>
+        <details open data-json>
+          <summary><span class="when-shut">Show the JSON</span><span class="when-open">Hide the JSON</span></summary>
+          <code class="json">
+            {headers.map((h, i) => <span class:list={[i === headers.length - 1 && 'gap']}>{h}</span>)}
+            {json.map((l) => <span style={`--n:${l.indent}`}>{l.key && <><i>{l.key}</i>{' '}</>}{l.whole ? <span class="whole">{l.value}</span> : l.value}</span>)}
+          </code>
+        </details>
+        <script is:inline>
+          // Before it paints, so the JSON never shows and then folds away on a phone.
+          if (innerWidth < 768) document.querySelector('[data-json]').open = false;
+        </script>
+      </div>
+    </article>
+  </div>
+
+  <p class="also">
+    <b>Email works as soon as you confirm your address.</b>{' '}
+    <span>The other four switch on in the dashboard, with a free account. One message can go to all of them.</span>
+  </p>
+</div>
+
+<style>
+  .drops {
+    /* The colours of the apps' own windows: a Discord channel and a Telegram chat. */
+    --room: #101114;
+    --room-in: #26282e;
+    --wall: #cfecfd;
+    display: grid;
+    grid-template-columns: var(--five);
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+    margin-top: 124px;
+  }
+  :global([data-theme='dark']) .drops {
+    --room: #26282e;
+    --room-in: #101114;
+    --wall: #17303f;
+  }
+  .slot-email {
+    grid-area: 1 / 1;
+  }
+  .slot-chat {
+    grid-area: 1 / 2 / 2 / 5;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .slot-webhook {
+    grid-area: 1 / 5 / 3 / 6;
+  }
+  .slot-email .drop,
+  .slot-webhook .drop {
+    height: 100%;
+  }
+
+  .drop {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-top: 0;
+    border-radius: var(--r-2) var(--r-2) var(--r-3) var(--r-3);
+    background: var(--bg-raised);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .slot-chat .drop {
+    display: flex;
+    flex-direction: column;
+  }
+  .slot-chat .in {
+    flex: 1;
+  }
+  .email {
+    --strand: var(--strand-email);
+  }
+  .discord {
+    --strand: var(--strand-discord);
+  }
+  .slack {
+    --strand: var(--strand-slack);
+  }
+  .telegram {
+    --strand: var(--strand-telegram);
+  }
+  .webhook {
+    --strand: var(--strand-webhook);
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    margin: 0 -1px;
+    padding: 0 14px;
+    background: var(--strand);
+    color: var(--on-strand);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .in {
+    padding: 14px;
+  }
+  dt,
+  .title,
+  .who {
+    font-weight: 600;
+  }
+  dd {
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .small {
+    color: var(--fg-muted);
+    font-size: 13px;
+  }
+  .more {
+    display: none;
+  }
+
+  .env,
+  .email .in > dl {
+    display: grid;
+    grid-template-columns: minmax(60px, max-content) 1fr;
+  }
+  .env {
+    gap: 2px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .email dt {
+    color: var(--fg-muted);
+    font-weight: 400;
+  }
+  .email .title {
+    margin-bottom: 4px;
+    font-size: 21px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.012em;
+  }
+  .email .in > dl {
+    gap: 8px 12px;
+    margin: 16px 0;
+    padding: 14px 0;
+    border-block: 1px solid var(--line);
+  }
+  .reply {
+    color: var(--fg-muted);
+    font-size: 14px;
+  }
+
+  .avatar {
+    --logo-size: 32px;
+    flex: none;
+    display: grid;
+    width: var(--logo-size);
+    height: var(--logo-size);
+    overflow: hidden;
+  }
+  .app {
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 13px;
+    line-height: 16px;
+    vertical-align: 1px;
+  }
+  .who {
+    line-height: 18px;
+  }
+
+  .slack .in {
+    display: flex;
+    gap: 9px;
+  }
+  .slack .avatar {
+    --logo-size: 28px;
+    border-radius: 7px;
+  }
+  .slack .app {
+    background: var(--pale);
+    color: var(--fg-muted);
+  }
+  .slack .title {
+    margin: 4px 0 10px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .slack dd {
+    margin-bottom: 10px;
+  }
+
+  .discord .in {
+    background: var(--room);
+    color: #fff;
+  }
+  .discord .avatar {
+    border-radius: 50%;
+  }
+  .discord .app {
+    background: var(--strand);
+    color: var(--on-strand);
+  }
+  .embed {
+    margin-top: 8px;
+    padding: 10px 8px;
+    border-inline-start: 4px solid var(--strand);
+    border-radius: var(--r-1);
+    background: var(--room-in);
+  }
+  .embed dl {
+    margin: 8px 0;
+  }
+  .embed dt {
+    font-size: 14px;
+  }
+  .embed dd {
+    margin-bottom: 8px;
+    color: #dfe1e5;
+  }
+  .embed .small {
+    color: #b6bac2;
+  }
+
+  .telegram .in {
+    background: var(--wall);
+  }
+  .bubble {
+    padding: 10px 12px;
+    border-radius: 14px 14px 14px 3px;
+    background: var(--bg-raised);
+  }
+  .bubble dt {
+    margin-top: 10px;
+  }
+  .bubble .small {
+    text-align: end;
+  }
+
+  .json {
+    display: block;
+    font-size: 14.5px;
+    line-height: 20px;
+    white-space: normal;
+  }
+  .json > span {
+    display: block;
+    padding-inline-start: calc(var(--n, 0) * 0.5ch + 2ch);
+    text-indent: -2ch;
+    overflow-wrap: break-word;
+  }
+  .json i {
+    color: var(--fg-muted);
+    font-style: normal;
+  }
+  .json .gap {
+    margin-bottom: 14px;
+  }
+  .whole {
+    white-space: nowrap;
+  }
+  summary {
+    display: none;
+  }
+
+  .also {
+    grid-area: 2 / 1 / 3 / 5;
+    display: grid;
+    grid-template-columns: subgrid;
+    padding-top: 16px;
+    color: var(--fg-muted);
+    font-size: 20px;
+    line-height: 1.45;
+  }
+  .also b {
+    padding-inline-end: 12px;
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .also span {
+    grid-column: 2 / 5;
+    max-width: 34em;
+  }
+
+  /* Five across: the chat cards are narrow, so the picture sits in the line with the name. */
+  @media (min-width: 1280px) {
+    .slack .in,
+    .discord .in {
+      display: block;
+    }
+    .slack .avatar,
+    .discord .avatar {
+      --logo-size: 22px;
+      float: inline-start;
+      margin-inline-end: 7px;
+    }
+    .slack .avatar {
+      border-radius: 5px;
+    }
+    .slack .who,
+    .discord .who {
+      line-height: 22px;
+    }
+    .slack .title {
+      margin-top: 10px;
+    }
+  }
+  @media (min-width: 1280px) and (max-width: 1439px) {
+    .in {
+      padding: 12px 10px;
+    }
+    .env {
+      column-gap: 8px;
+      padding-inline: 8px;
+    }
+    .embed {
+      padding-inline: 8px;
+    }
+    .bubble {
+      padding-inline: 10px;
+    }
+    .json {
+      font-size: 13.5px;
+    }
+    .slack .who .small {
+      display: none;
+    }
+  }
+  /* Two columns, with the cable running down between them. */
+  @media (max-width: 1279px) {
+    .drops {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto 1fr auto;
+      gap: 28px 84px;
+      margin-top: 40px;
+    }
+    .slot-webhook {
+      grid-area: 2 / 1 / 4 / 2;
+    }
+    .slot-email .drop,
+    .slot-webhook .drop {
+      height: auto;
+    }
+    .slot-chat {
+      grid-area: 1 / 2 / 3 / 3;
+      align-content: start;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+    .also {
+      grid-area: 3 / 2;
+      display: block;
+      padding: 0;
+    }
+    .also b {
+      padding: 0;
+    }
+    .discord .in,
+    .slack .in {
+      display: flex;
+      gap: 11px;
+    }
+    .discord .in > div,
+    .slack .in > div {
+      flex: 1;
+      min-width: 0;
+    }
+    .bubble {
+      max-width: 360px;
+    }
+  }
+  /* Phones: one column, the cable down its left side, and the long cards cut short. */
+  @media (max-width: 767px) {
+    .drops {
+      display: block;
+      margin: 20px 0 0 38px;
+    }
+    .slot-chat {
+      display: block;
+    }
+    .drop {
+      margin-bottom: 18px;
+    }
+    .extra,
+    .rest {
+      display: none;
+    }
+    .more {
+      display: inline;
+    }
+    .slot-chat dl {
+      margin-block: 4px;
+    }
+    .slot-chat dd,
+    .slot-chat .title {
+      margin-bottom: 4px;
+    }
+    .bubble dt {
+      margin-top: 4px;
+    }
+    .bubble .small {
+      margin-top: -24px;
+    }
+    .email .in > dl {
+      margin: 12px 0;
+      padding: 12px 0;
+    }
+    .webhook .in {
+      padding-inline: 10px;
+    }
+    .json {
+      font-size: clamp(13px, 3.75vw, 15px);
+    }
+    summary {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      margin-bottom: -8px;
+      font-weight: 600;
+      list-style: none;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+      cursor: pointer;
+    }
+    summary::-webkit-details-marker,
+    [open] > summary .when-shut,
+    details:not([open]) .when-open {
+      display: none;
+    }
+    summary:hover {
+      text-decoration-thickness: 2px;
+    }
+    summary:active {
+      color: var(--fg-muted);
+    }
+    [open] > summary {
+      margin-bottom: 0;
+    }
+    .also {
+      font-size: 17px;
+    }
+  }
+  @media (max-width: 379px) {
+    .drops {
+      margin-inline-start: 30px;
+    }
+    .in,
+    .env {
+      padding-inline: 10px;
+    }
+  }
+  @media (forced-colors: active) {
+    h3 {
+      border: 1px solid CanvasText;
+      forced-color-adjust: none;
+    }
+    .avatar {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // Folded away on a phone, open anywhere wider.
+  const json = document.querySelector<HTMLDetailsElement>('[data-json]');
+  window.matchMedia('(max-width: 767px)').addEventListener('change', (e) => {
+    if (json) json.open = !e.matches;
+  });
+</script>
