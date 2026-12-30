@@ -12,7 +12,7 @@ import { urls } from "../lib/urls";
 import { FORM_ID_PATTERN, newId } from "../lib/ids";
 import { REPORT_ACTION, TURNSTILE_SCRIPT, turnstileEnabled, verifyTurnstile } from "../lib/turnstile";
 import { alertAbuseReport, alertFormFlagged } from "../ops/events";
-import { pageLink, renderPage, stamp } from "../pages/layout";
+import { pageButton, pageLink, renderPage, stamp } from "../pages/layout";
 import { isEmail } from "../pipeline/deliver";
 
 export const reportRoutes = createRouter();
@@ -39,7 +39,7 @@ const REPORT_WINDOW_MS = 7 * 86_400_000;
  * The wording is all `list` changes: the report itself is the same for both.
  */
 function reportForm(env: Env, values: { form?: string; reason?: string; details?: string; email?: string }, error?: string, list = false) {
-  const field = "display:block;width:100%;margin:6px 0 16px;padding:10px;font:inherit;border:2px solid currentColor;background:transparent;color:inherit";
+  const field = "display:block;width:100%;margin:6px 0 16px;padding:10px;font:inherit;border:1px solid var(--edge);border-radius:6px;background:var(--card);color:inherit";
   const options = (Object.entries(list ? LIST_REASONS : REASONS) as [AbuseReason, string][])
     .map(
       ([value, label]) =>
@@ -53,14 +53,14 @@ function reportForm(env: Env, values: { form?: string; reason?: string; details?
     head: turnstileEnabled(env) ? `<script src="${TURNSTILE_SCRIPT}" async defer></script>` : "",
     body: `${stamp("Abuse desk")}
 <p>${list ? "Seen a sendm8 sign-up list being used for something dodgy? Tell us and we'll look into it." : "Seen a sendm8 form being used for something dodgy? Tell us and we'll look into it."}</p>
-${error ? `<p role="alert" style="color:var(--signal)">${escapeHtml(error)}</p>` : ""}
+${error ? `<p role="alert" class="alert">${escapeHtml(error)}</p>` : ""}
 <form method="POST" action="/report">
 ${list ? '<input type="hidden" name="kind" value="list">' : ""}<label>${list ? "List ID or endpoint" : "Form ID or endpoint"}<input name="form" value="${escapeHtml(values.form ?? "")}" required maxlength="200" style="${field}"></label>
 <fieldset style="border:0;padding:0;margin:0 0 16px"><legend>What's wrong?</legend>${options}</fieldset>
 <label>Details (optional)<textarea name="details" maxlength="2000" rows="4" style="${field}">${escapeHtml(values.details ?? "")}</textarea></label>
 <label>Your email (optional, only if you're happy for us to follow up)<input name="email" type="email" value="${escapeHtml(values.email ?? "")}" maxlength="254" style="${field}"></label>
 ${turnstileEnabled(env) ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(env.TURNSTILE_SITE_KEY)}" data-action="${REPORT_ACTION}"></div>` : ""}
-<p><button type="submit" style="font:700 16px/1 system-ui,sans-serif;padding:14px 22px;background:#141414;color:#f4efe6;border:0;cursor:pointer;margin-top:16px">Send report</button></p>
+<p style="margin-top:16px">${pageButton("Send report", "", true)}</p>
 </form>`,
   });
 }
