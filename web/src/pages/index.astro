@@ -1,19 +1,18 @@
 ---
 /**
- * The homepage. Concept: "HTML in, mail out". The page shows the trip from one line of HTML
- * to the message that lands, and puts a checkable fact beside every claim. Sign-up lists, the
- * second thing sendm8 does, get their own section after the form setup.
+ * The homepage. One line of HTML goes in at the top and one message comes out in five places, joined by
+ * a cable with a strand for each channel. Under that: how to set it up, what happens when a delivery
+ * fails, the limits, and sign-up lists, the second thing sendm8 does.
  */
 import Marketing from '../layouts/Marketing.astro';
 import Hero from '../components/home/Hero.astro';
-import TryIt from '../components/home/TryIt.astro';
 import Setup from '../components/home/Setup.astro';
+import Retries from '../components/home/Retries.astro';
+import Limits from '../components/home/Limits.astro';
 import Lists from '../components/home/Lists.astro';
-import WithAI from '../components/home/WithAI.astro';
-import Plan from '../components/home/Plan.astro';
-import Bill from '../components/home/Bill.astro';
-import RunIt from '../components/home/RunIt.astro';
-import FreePlans from '../components/home/FreePlans.astro';
+import Free from '../components/home/Free.astro';
+import MoreToRead from '../components/home/MoreToRead.astro';
+import Closing from '../components/home/Closing.astro';
 import { site } from '../config/site';
 
 const softwareLd = {
@@ -30,65 +29,151 @@ const softwareLd = {
 };
 ---
 
-<Marketing>
+<Marketing closing={false}>
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(softwareLd)} />
-  <Hero />
-  <TryIt />
-  <Setup />
-  <Lists />
-  <WithAI />
-  <Plan />
-  <Bill />
-  <RunIt />
-  <FreePlans />
+  {/* Without scripts nothing can copy, switch tabs or draw the cable, so those go and both code panels show. */}
+  <noscript slot="head">
+    <style is:inline>
+      .home [data-copy], .home .tabs, .home [data-cable] { display: none !important; }
+      .home .drops { margin-top: 40px !important; }
+      .home #setup-ai[hidden] { display: block !important; border-top: 1px solid var(--line); }
+      @media (min-width: 768px) { .home .form-line { padding-inline-end: 22px !important; } }
+    </style>
+  </noscript>
+  <div class="home">
+    <Hero />
+    <Setup />
+    <Retries />
+    <Limits />
+    <Lists />
+    <Free />
+    <MoreToRead />
+    <Closing />
+  </div>
 </Marketing>
 
-<script>
-  import {
-    PLACEHOLDER_EMAIL,
-    addressFor,
-    endpointFor,
-    isEmail,
-    markPlaceholders,
-    replyToFor,
-    snippetFor,
-    webhookBody,
-    type Fields,
-  } from '../components/home/previewLogic';
-  import { site } from '../config/site';
-
-  const base = site.endpointBase;
-  const $all = <T extends Element>(sel: string) => Array.from(document.querySelectorAll<T>(sel));
-
-  // ---- The endpoint line: what they type flows into the snippet, every copy button and the email's To. ----
-  const input = document.querySelector<HTMLInputElement>('#endpoint');
-  // The placeholder address in the page's other code (the setup tabs, the waitlist, the footer), so the
-  // bigger snippets someone copies post to them too, not to you@example.com.
-  const addresses = markPlaceholders(document.querySelectorAll('main pre, footer code'), PLACEHOLDER_EMAIL);
-  const copies = $all<HTMLElement>('[data-copy]')
-    .filter((b) => !b.hasAttribute('data-rd-copy') && b.dataset.copy?.includes(PLACEHOLDER_EMAIL))
-    .map((b) => ({ b, template: b.dataset.copy! }));
-  function syncEndpoint() {
-    const value = input?.value ?? '';
-    const snippet = snippetFor(base, value);
-    for (const b of $all<HTMLElement>('[data-rd-copy]')) b.dataset.copy = snippet;
-    for (const el of $all<HTMLElement>('[data-rd-endpoint-text]')) el.textContent = snippet;
-    for (const el of $all<HTMLElement>('[data-rd-to]')) el.textContent = addressFor(value);
-    for (const el of addresses) el.textContent = addressFor(value);
-    for (const { b, template } of copies) b.dataset.copy = template.replaceAll(PLACEHOLDER_EMAIL, addressFor(value));
-    if (input) {
-      input.style.width = `calc(${Math.max(8, addressFor(value).length)}ch + 2px)`;
-      input.setAttribute('aria-invalid', value.trim() !== '' && !isEmail(value) ? 'true' : 'false');
-      input.title = endpointFor(base, value);
+<style>
+  .home {
+    /* The five cards' columns, which the sections below line up with too. */
+    --five: minmax(0, 1.62fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.86fr);
+    /* Between one section and the next. */
+    --gap: 136px;
+  }
+  /* Headings break between phrases, never inside one while it fits. */
+  .home :global(.phrase) {
+    display: inline-block;
+    max-width: 100%;
+    text-wrap: balance;
+  }
+  @media (min-width: 1280px) and (max-width: 1439px) {
+    .home {
+      --five: minmax(0, 1.62fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.71fr);
     }
   }
-  input?.addEventListener('input', syncEndpoint);
-  syncEndpoint();
+  @media (max-width: 1279px) {
+    .home {
+      --gap: 112px;
+    }
+  }
+  @media (max-width: 767px) {
+    .home {
+      --gap: 64px;
+    }
+  }
+  @media (max-width: 389px) {
+    .home {
+      --fs-h2: calc(0.25rem + 7.2vw);
+    }
+  }
+  /* Each line gets a backplate that would cover the tails of the letters above it. */
+  @media (forced-colors: active) {
+    .home :global(:is(h1, h2)) {
+      line-height: 1.25;
+    }
+  }
+</style>
 
-  // "Get an endpoint" in the header links to the input (/#endpoint). Chrome focuses a focusable fragment
-  // target itself; this does it where a browser doesn't, and when the hash was already #endpoint.
+<script>
+  import { PLACEHOLDER_EMAIL, addressFor, endpointFor, isEmail } from '../components/home/previewLogic';
+  import { site } from '../config/site';
+
+  const $all = <T extends HTMLElement>(sel: string) => Array.from(document.querySelectorAll<T>(sel));
+  const mails = $all<HTMLInputElement>('[data-mail]');
+  const input = document.querySelector<HTMLInputElement>('#endpoint')!;
+
+  // ---- One address, everywhere it appears: every form line, the code, the email's To and what gets copied. ----
+  const copies = $all('[data-copy]')
+    .filter((b) => b.dataset.copy?.includes(PLACEHOLDER_EMAIL))
+    .map((b) => ({ b, template: b.dataset.copy! }));
+
+  function sync(value: string) {
+    const address = addressFor(value);
+    const invalid = value.trim() !== '' && !isEmail(value);
+    for (const m of mails) {
+      if (m.value !== value) m.value = value;
+      m.setAttribute('aria-invalid', String(invalid));
+    }
+    input.title = endpointFor(site.endpointBase, value);
+    for (const el of $all('[data-to]')) el.textContent = address;
+    for (const { b, template } of copies) {
+      b.dataset.copy = template.replaceAll(PLACEHOLDER_EMAIL, () => address);
+      b.dataset.copyToast = address === PLACEHOLDER_EMAIL ? 'Copied. Swap in your own email address before you publish.' : 'Copied, with your email address in it.';
+    }
+    fit(address.length);
+  }
+
+  // ---- All of a long address shows: the type shrinks to 14px, and past that the line breaks into rows. ----
+  const pen = document.createElement('canvas').getContext('2d')!;
+  function fit(length = addressFor(input.value).length) {
+    const n = Math.max(8, length);
+    const phone = window.innerWidth < 768;
+    for (const m of mails) {
+      const line = m.closest<HTMLElement>('[data-line]')!;
+      const code = line.querySelector('code')!;
+      const button = line.querySelector('button')!;
+      line.classList.remove('is-dropped', 'is-own-row');
+      line.classList.toggle('is-long', n > 26);
+      code.style.fontSize = '';
+      m.style.width = `calc(${n}ch + 2px)`;
+
+      const type = getComputedStyle(code);
+      const box = getComputedStyle(line);
+      const base = parseFloat(type.fontSize);
+      pen.font = `100px ${type.fontFamily}`;
+      const ch = pen.measureText('0').width / 100;
+      // On a wide screen the bar is as wide as its line, up to what leaves room for the cable to turn.
+      const grows = window.innerWidth >= 1280 && !line.classList.contains('is-wide');
+      const full = grows ? document.querySelector('[data-stage]')!.clientWidth - 88 : line.clientWidth;
+      const beside = phone ? 0 : button.offsetWidth + parseFloat(box.columnGap);
+      const room = full - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight) - beside - 3;
+      const sizeFor = (chars: number) => Math.min(base, Math.floor((room / chars / ch) * 4) / 4);
+
+      // Each way of breaking the line, with the number of characters in its longest row.
+      const ways: { chars: number; classes: string[] }[] = phone
+        ? [
+            { chars: n + 30, classes: [] },
+            { chars: Math.max(29, n + 1), classes: ['is-own-row'] },
+          ]
+        : [
+            { chars: n + 51, classes: [] },
+            { chars: n + 37, classes: ['is-dropped'] },
+            { chars: Math.max(35, n + 1), classes: ['is-dropped', 'is-own-row'] },
+          ];
+      const way = ways.find((w) => sizeFor(w.chars) >= 14) ?? ways.at(-1)!;
+      line.classList.add(...way.classes);
+      code.style.fontSize = `${Math.max(14, sizeFor(way.chars))}px`;
+    }
+  }
+
+  for (const m of mails) m.addEventListener('input', () => sync(m.value));
+  sync(input.value);
+  void document.fonts.ready.then(() => fit());
+  window.addEventListener('resize', () => fit());
+
+  // ---- "Get an endpoint" in the header links to the first line (/#endpoint). Chrome focuses a focusable
+  // fragment target itself; this does it where a browser doesn't, and when the hash was already #endpoint. ----
   const focusLine = () => {
-    if (location.hash === '#endpoint') input?.focus({ preventScroll: true });
+    if (location.hash === '#endpoint') input.focus({ preventScroll: true });
   };
   window.addEventListener('hashchange', focusLine);
   document.addEventListener('click', (e) => {
@@ -97,52 +182,4 @@ const softwareLd = {
     if (link && location.hash === '#endpoint') requestAnimationFrame(focusLine);
   });
   focusLine();
-
-  // ---- The try-it form: every channel preview follows the fields. ----
-  const form = document.querySelector<HTMLFormElement>('[data-rd-form]');
-  const createdAt = new Date();
-  createdAt.setSeconds(0, 0);
-  const sentAt = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(createdAt);
-  const webhookOpts = { id: '01j8x3k6v7m2q9w4e5r6t7y8u9', createdAt: createdAt.toISOString(), referrer: 'https://yoursite.com/contact' };
-
-  function readFields(): Fields {
-    const get = (n: string) => (form?.elements.namedItem(n) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? '';
-    return { name: get('name'), email: get('email'), message: get('message') };
-  }
-  function syncPreviews() {
-    const f = readFields();
-    for (const el of $all<HTMLElement>('[data-rd-field]')) {
-      const key = el.dataset.rdField as keyof Fields;
-      el.textContent = f[key].trim();
-    }
-    for (const el of $all<HTMLElement>('[data-rd-replyto]')) el.textContent = replyToFor(f) ?? '(none)';
-    for (const el of $all<HTMLElement>('[data-rd-reply]')) el.hidden = replyToFor(f) === null;
-    for (const el of $all<HTMLElement>('[data-rd-when]')) el.textContent = `${sentAt} UTC from ${webhookOpts.referrer}`;
-    const wh = document.querySelector<HTMLElement>('[data-rd-webhook]');
-    if (wh) wh.textContent = webhookBody(f, webhookOpts);
-  }
-  form?.addEventListener('input', syncPreviews);
-  syncPreviews();
-
-  // ---- Channel tabs (WAI-ARIA tabs: arrows move, Home/End jump). ----
-  const tabs = $all<HTMLButtonElement>('.rt-tab');
-  function select(tab: HTMLButtonElement, focus = false) {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
-      if (panel) panel.hidden = !on;
-    }
-    if (focus) tab.focus();
-  }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => select(tab));
-    tab.addEventListener('keydown', (e) => {
-      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-      if (next === undefined) return;
-      e.preventDefault();
-      select(tabs[(next + tabs.length) % tabs.length], true);
-    });
-  });
 </script>

@@ -1,0 +1,255 @@
+---
+/**
+ * The form line on its bar, with the address typed straight into it. The page script keeps every line on
+ * the same address and sizes the text so all of it shows (pages/index.astro).
+ */
+import { site } from '../../config/site';
+import { PLACEHOLDER_EMAIL, snippetFor } from './previewLogic';
+
+interface Props {
+  id: string;
+  /** What the address field is called for a screen reader. */
+  label: string;
+  /** A form's address or a list's. */
+  base?: string;
+  /** Fills its column, with square corners below for what it sits on. */
+  wide?: boolean;
+}
+const { id, label, base = site.endpointBase, wide = false } = Astro.props;
+---
+
+<div class:list={['codebar', 'form-line', wide && 'is-wide']} data-line>
+  <code
+    ><span class="q">&lt;form</span><span class="att"
+      ><span class="url"><span class="q">action="</span>{base}</span><span class="address"
+        ><input
+          id={id}
+          class="mail"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder={PLACEHOLDER_EMAIL}
+          aria-label={label}
+          data-mail
+        /><span class="q">"</span></span
+      ></span
+    ><span class="q">method="POST"&gt;</span></code
+  >
+  <button type="button" class="btn btn-signal copy-btn" data-copy={snippetFor(base, '')}>
+    <span class="copy-idle">Copy the line</span>
+    <span class="copy-done">Copied</span>
+  </button>
+</div>
+
+<style>
+  .form-line {
+    width: max-content;
+    gap: 26px;
+    border-radius: var(--r-3) 0 0 var(--r-3);
+    padding-inline-start: 22px;
+  }
+  .form-line code {
+    display: flex;
+    align-items: center;
+    font-size: 21px;
+    line-height: 34px;
+    white-space: pre;
+  }
+  .q {
+    flex: none;
+    color: var(--bar-muted);
+  }
+  code > .q:first-child::after,
+  .att::after {
+    content: ' ';
+  }
+  .att,
+  .address {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .url {
+    flex: none;
+  }
+  .mail {
+    appearance: none;
+    flex: 0 1 auto;
+    width: calc(15ch + 2px);
+    min-width: 4ch;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid var(--bar-mark);
+    border-radius: 0;
+    background: none;
+    color: var(--on-bar);
+    line-height: 34px;
+    text-overflow: clip;
+  }
+  .mail::placeholder {
+    color: var(--on-bar);
+    opacity: 1;
+  }
+  .mail:hover {
+    background: var(--bar-hover);
+  }
+  /* Focus stays inside the field's own box, so it can't touch the slash or the quote beside it. */
+  .mail:focus {
+    outline: 0;
+    border-color: var(--on-bar);
+    background: var(--bar-hover);
+    box-shadow: inset 0 -2px var(--on-bar);
+  }
+  .form-line .btn {
+    min-width: 138px;
+  }
+  .form-line .btn:focus-visible {
+    outline-offset: 2px;
+  }
+  .is-wide {
+    width: 100%;
+    border-radius: var(--r-3) var(--r-3) 0 0;
+  }
+
+  /* A long address keeps its full width: the type eases to 14px, then method drops a row, then the
+     address takes a row of its own. The page script picks which. */
+  .is-long code {
+    font-size: 19px;
+  }
+  .is-dropped code {
+    flex: 1;
+    flex-wrap: wrap;
+  }
+  .is-dropped code > .q:last-child {
+    flex-basis: 100%;
+  }
+  .is-own-row .att {
+    flex-wrap: wrap;
+  }
+  .is-own-row .att::after {
+    content: none;
+  }
+  .is-own-row .address {
+    flex-basis: 100%;
+  }
+
+  @media (min-width: 768px) {
+    .mail {
+      position: relative;
+      top: 0.67px;
+    }
+  }
+  @media (min-width: 1280px) and (max-width: 1439px) {
+    .is-long code {
+      font-size: 18px;
+    }
+  }
+  @media (max-width: 1279px) {
+    .form-line {
+      width: 100%;
+      border-radius: var(--r-3);
+    }
+    .is-wide {
+      border-radius: var(--r-3) var(--r-3) 0 0;
+    }
+    .form-line code {
+      font-size: clamp(18px, 2.05vw, 21px);
+    }
+  }
+  @media (min-width: 768px) and (max-width: 899px) {
+    .form-line {
+      gap: 14px;
+      padding-inline-start: 16px;
+    }
+    .form-line code {
+      font-size: 16px;
+    }
+    .form-line .btn {
+      min-width: 128px;
+      padding-inline: 13px;
+    }
+  }
+  @media (max-width: 767px) {
+    .form-line {
+      width: auto;
+      max-width: none;
+      gap: 10px;
+      margin-inline: -6px;
+      padding: 12px 10px 10px;
+      border-radius: var(--r-3) var(--r-3) var(--r-3) 0;
+    }
+    .is-wide {
+      border-radius: var(--r-3) var(--r-3) 0 0;
+    }
+    .form-line code {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0;
+      font-size: clamp(14px, 3.95vw, 17px);
+      line-height: 26px;
+      white-space: normal;
+    }
+    code > .q:first-child::after,
+    .att::after {
+      content: none;
+    }
+    /* A 44px target that takes up one 26px row, so the underline is drawn as a background. */
+    .mail,
+    .mail:hover {
+      height: 44px;
+      margin-block: -9px;
+      border: 0;
+      background: linear-gradient(var(--bar-mark), var(--bar-mark)) 0 calc(100% - 9px) / 100% 2px no-repeat;
+      line-height: 26px;
+    }
+    .mail:focus {
+      height: 44px;
+      margin-block: -9px;
+      border: 0;
+      background:
+        linear-gradient(var(--on-bar), var(--on-bar)) 0 calc(100% - 6px) / 100% 4px no-repeat,
+        linear-gradient(var(--bar-hover), var(--bar-hover)) 0 9px / 100% 27px no-repeat;
+      box-shadow: none;
+      line-height: 26px;
+    }
+  }
+  @media (max-width: 379px) {
+    .form-line {
+      margin-inline: -16px;
+      padding-inline: 8px;
+      border-radius: 0;
+    }
+  }
+  @media (max-width: 339px) {
+    .att {
+      flex-wrap: wrap;
+    }
+    .address {
+      flex-basis: 100%;
+    }
+  }
+  @media (forced-colors: active) {
+    .form-line {
+      border: 1px solid CanvasText;
+    }
+    .mail {
+      forced-color-adjust: none;
+    }
+    .mail:not(:focus) {
+      border-color: CanvasText;
+      color: CanvasText;
+    }
+    .mail:not(:focus)::placeholder {
+      color: CanvasText;
+    }
+  }
+  @media (forced-colors: active) and (max-width: 767px) {
+    .mail:not(:focus) {
+      background: linear-gradient(CanvasText, CanvasText) 0 calc(100% - 9px) / 100% 2px no-repeat;
+    }
+  }
+</style>

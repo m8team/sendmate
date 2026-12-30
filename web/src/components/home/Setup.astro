@@ -1,12 +1,22 @@
 ---
-import CodeTabs from '../ui/CodeTabs.astro';
-import CodeBlock from '../ui/CodeBlock.astro';
-import { setupTabs, ENDPOINT } from '../../config/snippets';
+import { ENDPOINT } from '../../config/snippets';
 import { site } from '../../config/site';
+import { PLACEHOLDER_EMAIL, snippetFor } from './previewLogic';
 
-// Forminit puts an "AI" tab next to its framework snippets; coding agents pick tools now, so give them the facts.
-const agentPrompt = `
-Add a working contact form to this site using sendm8 (${site.url}).
+const html = `${snippetFor(site.endpointBase, '')}
+  <label>Name <input name="name"></label>
+  <label>Email
+    <input name="email" type="email" required>
+  </label>
+  <label>Message
+    <textarea name="message"></textarea>
+  </label>
+  <input name="_gotcha" style="display:none"
+    tabindex="-1" autocomplete="off">
+  <button>Send</button>
+</form>`;
+
+const prompt = `Add a working contact form to this site using sendm8 (${site.url}).
 - Set the form's action to ${ENDPOINT} and method to POST.
 - Give every input a name attribute and a visible <label>.
 - Add the honeypot: <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off">
@@ -14,117 +24,315 @@ Add a working contact form to this site using sendm8 (${site.url}).
 - To send people to my own thank-you page, add <input type="hidden" name="_next" value="https://example.com/thanks">
 - Full docs for agents: ${site.url}/llms.txt`;
 
-const tabs = [...setupTabs(), { label: 'Prompt for your AI agent', lang: 'md', filename: 'prompt.md', code: agentPrompt }];
-
-const diff = `
-- <form action="https://formspree.io/f/xyzabcd" method="POST">
-+ <form action="${ENDPOINT}" method="POST">`;
+// Each line of code is its own block, indented by --n characters, so a long one wraps instead of scrolling.
+const htmlLines = html
+  .split('\n')
+  .slice(1)
+  .map((line) => ({ indent: line.search(/\S/), text: line.trim() }));
+const promptLines = prompt.split('\n').map((line) => {
+  const [before, after] = line.split(PLACEHOLDER_EMAIL);
+  return { before, after };
+});
 ---
 
-<section class="rs" id="setup" aria-labelledby="rs-title">
-  <div class="wrap rs-grid">
-    <div class="rs-copy">
-      <h2 id="rs-title" class="rs-h">Three steps, about a minute.</h2>
-      <ol class="rs-steps" role="list">
-        <li>
-          <p class="rs-step">Paste the line into your form.</p>
-          <p class="rs-detail">Keep your own HTML, styles and field names. Any field with a <code>name</code> comes through.</p>
-        </li>
-        <li>
-          <p class="rs-step">Send yourself a test.</p>
-          <p class="rs-detail">We email you once to check the address is really yours.</p>
-        </li>
-        <li>
-          <p class="rs-step">Click the link in that email.</p>
-          <p class="rs-detail">The test is delivered, and so is everything after it. Sign in later only if you want the dashboard.</p>
-        </li>
-      </ol>
-    </div>
-    <div class="rs-code">
-      <CodeTabs tabs={tabs} name="Setup code" />
-    </div>
+<section class="wrap setup" id="setup" aria-labelledby="setup-title">
+  <div class="steps">
+    <h2 id="setup-title" class="h2"><span class="phrase">Three steps,</span> <span class="phrase">about a minute.</span></h2>
+    <ol role="list">
+      <li>
+        <h3 class="h4">Paste the line into your form.</h3>
+        <p>Keep your own HTML and styles. Any field with a <code>name</code> comes through.</p>
+      </li>
+      <li>
+        <h3 class="h4">Send yourself a test.</h3>
+        <p>We email you once to check the address is really yours.</p>
+      </li>
+      <li>
+        <h3 class="h4">Click the link in that email.</h3>
+        <p>Your test is delivered, and so is everything after it.</p>
+      </li>
+    </ol>
   </div>
 
-  <div class="wrap rs-switch" aria-labelledby="rs-switch-title">
-    <div class="rs-switch-copy">
-      <h3 id="rs-switch-title" class="rs-switch-h">Coming from Formspree? Change one line.</h3>
-      <p><code>_replyto</code>, <code>_next</code> and <code>_gotcha</code> work as they are, so the rest of your form stays put.</p>
+  <div class="code" data-setup>
+    <div class="tabs">
+      <div role="tablist" aria-label="Setup">
+        <button type="button" role="tab" id="setup-tab-html" aria-controls="setup-html" aria-selected="true">contact.html</button>
+        <button type="button" role="tab" id="setup-tab-ai" aria-controls="setup-ai" aria-selected="false" tabindex="-1"
+          >Prompt for <span class="roomy">your </span>AI<span class="roomy"> agent</span></button
+        >
+      </div>
+      <button type="button" class="btn btn-outline copy-btn" data-copy={html} data-copy-for="setup-html">
+        <span class="copy-idle">Copy</span><span class="copy-done">Copied</span>
+      </button>
+      <button type="button" class="btn btn-outline copy-btn" data-copy={prompt} data-copy-for="setup-ai" hidden>
+        <span class="copy-idle">Copy</span><span class="copy-done">Copied</span>
+      </button>
     </div>
-    <CodeBlock code={diff} lang="diff" filename="contact.html" compact />
+    <div id="setup-html" role="tabpanel" aria-labelledby="setup-tab-html">
+      <code class="src">
+        <span class="hot"
+          >&lt;form <span class="attr">action="{site.endpointBase}<b data-to>{PLACEHOLDER_EMAIL}</b>"</span>{' '}<span class="attr">method="POST"&gt;</span></span
+        >
+        {htmlLines.map((l) => <span style={`--n:${l.indent}`}>{l.text}</span>)}
+      </code>
+    </div>
+    <div id="setup-ai" role="tabpanel" aria-labelledby="setup-tab-ai" hidden>
+      <code class="src is-prose">
+        {
+          promptLines.map((l) => (
+            <span class:list={[l.after !== undefined && 'hot']}>
+              {l.before}{l.after !== undefined && <b data-to>{PLACEHOLDER_EMAIL}</b>}{l.after}
+            </span>
+          ))
+        }
+      </code>
+    </div>
   </div>
 </section>
 
 <style>
-  .rs {
-    padding-block: clamp(3.5rem, 7vw, 6rem);
-    border-bottom: var(--bw-strong) solid var(--line-strong);
-  }
-  .rs-grid {
+  .setup {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(2rem, 5vw, 4.5rem);
+    grid-template-columns: var(--five);
+    column-gap: 12px;
     align-items: start;
+    padding-top: var(--gap);
   }
-  .rs-h {
-    font-family: var(--font-display);
-    font-weight: 850;
-    font-stretch: 72%;
-    font-size: var(--fs-h2);
-    line-height: 0.98;
-    max-width: 15ch;
+  .steps {
+    grid-column: 1 / 3;
   }
-  .rs-steps {
-    margin-top: var(--s-6);
+  .code {
+    grid-column: 3 / 6;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--r-3);
+  }
+  h2 {
+    margin-bottom: 36px;
+    margin-inline-start: -0.04em;
+  }
+  ol {
     counter-reset: step;
   }
-  .rs-steps li {
+  li {
+    position: relative;
     counter-increment: step;
-    display: grid;
-    grid-template-columns: 2.25rem minmax(0, 1fr);
-    column-gap: var(--s-3);
-    padding-block: var(--s-4);
+    padding: 18px 24px 18px 44px;
     border-top: 1px solid var(--line);
   }
-  .rs-steps li::before {
+  li::before {
     content: counter(step);
-    grid-row: span 2;
-    font: 900 1.6rem/1 var(--font-display);
-    font-stretch: 70%;
-    color: var(--signal-text);
+    position: absolute;
+    inset-inline-start: 0;
+    top: 18px;
+    font-size: var(--fs-h4);
+    font-weight: 600;
+    line-height: 1.35;
   }
-  .rs-step {
-    font: 750 var(--fs-h4) / 1.2 var(--font-display);
-    font-stretch: var(--stretch-semi);
-  }
-  .rs-detail {
-    margin-top: var(--s-1);
+  li p {
+    margin-top: 2px;
     color: var(--fg-muted);
-    max-width: 44ch;
   }
 
-  .rs-switch {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(1.5rem, 5vw, 4.5rem);
+  .tabs {
+    display: flex;
     align-items: center;
-    margin-top: clamp(3rem, 6vw, 5rem);
-    padding-top: clamp(2rem, 4vw, 3rem);
-    border-top: 1px solid var(--line);
+    justify-content: space-between;
+    min-height: 61px;
+    padding: 0 8px 0 10px;
+    border-bottom: 1px solid var(--line);
   }
-  .rs-switch-h {
-    font: 800 var(--fs-h3) / 1.05 var(--font-display);
-    font-stretch: var(--stretch-semi);
+  [role='tablist'] {
+    display: flex;
+    align-self: stretch;
   }
-  .rs-switch-copy p {
-    margin-top: var(--s-3);
+  [role='tab'] {
+    padding: 2px 12px 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
     color: var(--fg-muted);
-    max-width: 44ch;
+    font-size: 16px;
+    font-weight: 500;
+    transition:
+      color var(--dur-2) var(--ease-out),
+      border-color var(--dur-2) var(--ease-out);
+  }
+  [role='tab']:hover {
+    border-color: var(--line);
+    color: var(--fg);
+  }
+  [role='tab'][aria-selected='true'] {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+  [role='tab']:active {
+    background: var(--line);
+  }
+  [role='tab']:focus-visible {
+    outline-offset: -5px;
   }
 
-  @media (max-width: 960px) {
-    .rs-grid,
-    .rs-switch {
-      grid-template-columns: minmax(0, 1fr);
+  .src {
+    display: block;
+    padding: 18px 0 20px;
+    font-size: 17px;
+    line-height: 28px;
+    white-space: normal;
+  }
+  .src > span {
+    display: block;
+    padding: 0 22px 0 calc(22px + var(--n, 0) * 1ch);
+    overflow-wrap: break-word;
+  }
+  .src b {
+    border-bottom: 2px solid var(--bar-mark);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  .attr {
+    display: inline-block;
+    max-width: 100%;
+    text-indent: 0;
+  }
+  .src.is-prose > span,
+  .src > .hot {
+    padding-inline-start: calc(22px + 2ch);
+    text-indent: -2ch;
+  }
+  .src > .hot {
+    background: var(--bar);
+    color: var(--on-bar);
+  }
+
+  @media (max-width: 1279px) {
+    .setup {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6.6fr);
+      column-gap: 28px;
+    }
+    .steps {
+      grid-column: 1;
+    }
+    .code {
+      grid-column: 2;
+    }
+    li {
+      padding-inline: 32px 0;
+    }
+    .src {
+      font-size: clamp(14.5px, 1.45vw, 17px);
+    }
+    .src > span {
+      padding: 0 12px 0 calc(16px + var(--n, 0) * 1ch);
+    }
+    .src.is-prose > span,
+    .src > .hot {
+      padding-inline-start: calc(16px + 2ch);
+    }
+    .tabs {
+      padding-inline-start: 4px;
+    }
+  }
+  @media (max-width: 959px) {
+    .roomy {
+      display: none;
+    }
+  }
+  @media (min-width: 768px) and (max-width: 899px) {
+    h2 {
+      font-size: 36px;
+    }
+    [role='tab'] {
+      padding-inline: 8px;
+      font-size: 15px;
+    }
+    .tabs .btn {
+      padding-inline: 11px;
+    }
+  }
+  @media (max-width: 767px) {
+    .setup {
+      display: block;
+    }
+    h2 {
+      margin-bottom: 24px;
+    }
+    li {
+      padding: 12px 0 12px 36px;
+    }
+    li::before {
+      top: 12px;
+    }
+    .code {
+      margin: 32px -6px 0;
+    }
+    .tabs {
+      padding: 0 6px 0 2px;
+    }
+    [role='tab'] {
+      padding-inline: 8px;
+      font-size: 15px;
+    }
+    .tabs .btn {
+      padding-inline: 12px;
+    }
+    .src {
+      padding: 12px 0;
+      font-size: clamp(13px, 3.65vw, 16px);
+      line-height: 23px;
+    }
+    .src > span {
+      padding: 0 2px 0 calc(8px + var(--n, 0) * 0.75ch);
+    }
+    .src > .hot {
+      padding-inline-start: calc(8px + 1.5ch);
+      text-indent: -1.5ch;
+    }
+    .src.is-prose > span {
+      padding-inline-start: calc(16px + 2ch);
+      text-indent: -2ch;
+    }
+  }
+  @media (max-width: 379px) {
+    .code {
+      margin-inline: -16px;
+      border-radius: 0;
+    }
+  }
+  @media (forced-colors: active) {
+    [role='tab'][aria-selected='true'] {
+      border-color: Highlight;
+    }
+    [role='tab'][aria-selected='false'] {
+      border-color: Canvas;
     }
   }
 </style>
+
+<script>
+  // WAI-ARIA tabs: arrows move, Home and End jump. Each panel has its own copy button.
+  const root = document.querySelector<HTMLElement>('[data-setup]')!;
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+
+  function select(tab: HTMLButtonElement, focus = false) {
+    for (const t of tabs) {
+      const on = t === tab;
+      const panel = t.getAttribute('aria-controls')!;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(panel)!.hidden = !on;
+      root.querySelector<HTMLElement>(`[data-copy-for="${panel}"]`)!.hidden = !on;
+    }
+    if (focus) tab.focus();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (e) => {
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      select(tabs[(next + tabs.length) % tabs.length]!, true);
+    });
+  });
+</script>

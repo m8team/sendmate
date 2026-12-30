@@ -1,0 +1,99 @@
+---
+import SectionHead from './SectionHead.astro';
+import { FORM_ID } from './previewLogic';
+import { site, limits, fmt } from '../../config/site';
+---
+
+<section class="wrap" id="plan" aria-labelledby="limits-title">
+  <SectionHead id="limits-title" phrases={['Limits, spam', 'and privacy.']}>
+    One plan, the same for everyone. <a href={`${site.repo}/blob/main/packages/shared/src/limits.ts`} rel="noopener">Check every number in the source</a>, or <a
+      href="/privacy/">read the privacy policy</a
+    >.
+  </SectionHead>
+  <dl>
+    <div>
+      <dt>Messages</dt>
+      <dd>
+        <b>{fmt.n(limits.submissionsPerUnclaimedForm)} a month with no account.</b> Sign in, still free, and it’s {fmt.n(limits.submissionsPerFormPerMonth)} a month
+        for each form.
+      </dd>
+    </div>
+    <div>
+      <dt>Email alerts</dt>
+      <dd>
+        <b>{fmt.n(limits.emailsPerDay)} a day the moment they arrive.</b> The rest come together at {limits.digestHourUtc}:00 UTC. Discord, Slack, Telegram and webhooks
+        have no daily cap.
+      </dd>
+    </div>
+    <div>
+      <dt>Spam</dt>
+      <dd><b>Filtered before it reaches you.</b> What we catch waits {limits.spamRetentionDays} days in a spam folder, in case we got one wrong.</dd>
+    </div>
+    <div>
+      <dt>Your visitors</dt>
+      <dd>
+        <b>We never store their IP address,</b> only a <span class="nowrap">one-way</span> hash. We don’t sell messages, show ads or train AI on them.
+      </dd>
+    </div>
+    <div>
+      <dt>Your address</dt>
+      <dd><b>It’s visible in your page’s source.</b> If that bothers you, sign in and use a form ID instead: <code>/f/{FORM_ID}</code></dd>
+    </div>
+  </dl>
+</section>
+
+<style>
+  section {
+    padding-top: var(--gap);
+  }
+  dl {
+    border-top: 2px solid var(--fg);
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: var(--five);
+    column-gap: 12px;
+    align-items: baseline;
+    padding: 22px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  dt {
+    grid-column: 1;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+  dd {
+    grid-column: 2 / 6;
+    max-width: 74ch;
+    color: var(--fg-muted);
+    font-size: 18px;
+    text-wrap: pretty;
+  }
+  dd b,
+  dd code {
+    color: var(--fg);
+  }
+  @media (max-width: 1279px) {
+    dl > div {
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+    dd {
+      grid-column: 2;
+    }
+  }
+  @media (max-width: 767px) {
+    dl > div {
+      display: block;
+      padding: 12px 0;
+    }
+    dt {
+      margin-bottom: 2px;
+      font-size: 20px;
+    }
+    dd {
+      font-size: 16px;
+    }
+  }
+</style>
