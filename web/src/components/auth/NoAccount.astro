@@ -1,0 +1,42 @@
+---
+/**
+ * Under the sign-in panel: you don't need an account to start.
+ */
+import { site } from '../../config/site';
+import { en } from '../../i18n/messages/en';
+
+const s = en.signin.stub;
+---
+
+<aside class="none" aria-labelledby="none-title">
+  <h2 id="none-title" class="h4" data-t="signin.stub.title">{s.title}</h2>
+  <p class="none-body" data-t="signin.stub.body">{s.body}</p>
+  <p class="none-code mono"><bdi dir="ltr"><span class="muted">action="</span>{site.endpointBase}<wbr />you@example.com<span class="muted">"</span></bdi></p>
+  <p class="none-link"><a href="/docs/#zero-signup" data-t="signin.stub.link">{s.link}</a></p>
+</aside>
+
+<style>
+  .none {
+    padding: var(--s-5) var(--s-6);
+    border-radius: var(--r-3);
+    background: var(--pale);
+  }
+  .none-body {
+    margin-top: var(--s-1);
+    font-size: var(--fs-sm);
+    color: var(--fg-muted);
+  }
+  .none-code {
+    margin-top: var(--s-3);
+  }
+  .none-link {
+    margin-top: var(--s-3);
+    font-size: var(--fs-sm);
+  }
+
+  @media (max-width: 520px) {
+    .none {
+      padding: var(--s-4);
+    }
+  }
+</style>

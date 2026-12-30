@@ -1,7 +1,7 @@
 ---
 import Focus from '../../layouts/Focus.astro';
-import MissedYouCard from '../../components/auth/MissedYouCard.astro';
-import TearOffStub from '../../components/auth/TearOffStub.astro';
+import SignInPanel from '../../components/auth/SignInPanel.astro';
+import NoAccount from '../../components/auth/NoAccount.astro';
 import { en } from '../../i18n/messages/en';
 
 const s = en.signin;
@@ -9,48 +9,35 @@ const s = en.signin;
 
 <Focus title={s.title} titleKey="signin.title" description="Sign in to sendm8 with GitHub, Google or a one-time code by email. No passwords.">
   <div class="wrap signin">
-    <div class="si-poster">
-      <p class="label label-lg si-kicker"><span class="bay-no">✕</span> <span data-t="signin.kicker">{s.kicker}</span></p>
-      <h1 class="display si-title"><span data-t="signin.headingStart">{s.headingStart}</span> <span class="si-missed" data-t="signin.headingEnd">{s.headingEnd}</span></h1>
+    <div class="si-head">
+      <p class="label label-lg muted" data-t="signin.kicker">{s.kicker}</p>
+      <h1 class="h1 si-title"><span data-t="signin.headingStart">{s.headingStart}</span> <span data-t="signin.headingEnd">{s.headingEnd}</span></h1>
       <p class="lede si-lede" data-t="signin.lede">{s.lede}</p>
-
-      <ol class="si-notes" role="list">
-        <li>
-          <span class="label si-note-no">01</span>
-          <div>
-            <h2 class="h4" data-t="signin.noPasswordsTitle">{s.noPasswordsTitle}</h2>
-            <p class="muted" data-t="signin.noPasswordsBody">{s.noPasswordsBody}</p>
-          </div>
-        </li>
-        <li>
-          <span class="label si-note-no">02</span>
-          <div>
-            <h2 class="h4" data-t="signin.basicsTitle">{s.basicsTitle}</h2>
-            <p class="muted" data-t="signin.basicsBody">{s.basicsBody}</p>
-          </div>
-        </li>
-        <li>
-          <span class="label si-note-no">03</span>
-          <div>
-            <h2 class="h4" data-t="signin.zeroSignupTitle">{s.zeroSignupTitle}</h2>
-            <p class="muted" data-t-html="signin.zeroSignupBody" set:html={s.zeroSignupBody} />
-          </div>
-        </li>
-        <li>
-          <span class="label si-note-no">04</span>
-          <div>
-            <h2 class="h4" data-t="signin.otherAddressTitle">{s.otherAddressTitle}</h2>
-            <p class="muted" data-t="signin.otherAddressBody">{s.otherAddressBody}</p>
-          </div>
-        </li>
-      </ol>
     </div>
 
     <div class="si-side">
-      <MissedYouCard />
-
-      <TearOffStub />
+      <SignInPanel />
+      <NoAccount />
     </div>
+
+    <ul class="si-notes" role="list">
+      <li>
+        <h2 class="h4" data-t="signin.noPasswordsTitle">{s.noPasswordsTitle}</h2>
+        <p data-t="signin.noPasswordsBody">{s.noPasswordsBody}</p>
+      </li>
+      <li>
+        <h2 class="h4" data-t="signin.basicsTitle">{s.basicsTitle}</h2>
+        <p data-t="signin.basicsBody">{s.basicsBody}</p>
+      </li>
+      <li>
+        <h2 class="h4" data-t="signin.zeroSignupTitle">{s.zeroSignupTitle}</h2>
+        <p data-t-html="signin.zeroSignupBody" set:html={s.zeroSignupBody} />
+      </li>
+      <li>
+        <h2 class="h4" data-t="signin.otherAddressTitle">{s.otherAddressTitle}</h2>
+        <p data-t="signin.otherAddressBody">{s.otherAddressBody}</p>
+      </li>
+    </ul>
   </div>
 </Focus>
 
@@ -259,89 +246,79 @@ const s = en.signin;
 <style>
   .signin {
     display: grid;
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    gap: clamp(2rem, 6vw, 6rem);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas:
+      'head side'
+      'notes side';
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(2.5rem, 6vw, 6.5rem);
     align-items: start;
-    padding-block: clamp(2rem, 6vw, 5.5rem) var(--s-9);
+    padding-block: clamp(2rem, 4.5vw, 4rem) var(--s-9);
   }
-  .si-kicker {
-    color: var(--signal-text);
-  }
-  .si-kicker .bay-no {
-    color: var(--signal-text);
+  .si-head {
+    grid-area: head;
   }
   .si-title {
-    margin-top: var(--s-4);
-    font-size: clamp(3.4rem, 9.5vw, 9.5rem);
-  }
-  .si-missed {
-    display: block;
-    color: var(--signal);
+    margin-top: var(--s-3);
   }
   .si-lede {
     margin-top: var(--s-5);
-    max-width: 34ch;
+    max-width: 32em;
+  }
+  .si-side {
+    grid-area: side;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
   }
 
   .si-notes {
-    margin-top: clamp(2.5rem, 5vw, 4.5rem);
-    display: grid;
-    gap: 0;
-    max-width: 36rem;
-    border-top: var(--bw-strong) solid var(--line-strong);
+    grid-area: notes;
+    margin-top: var(--s-7);
+    border-top: 2px solid var(--fg);
   }
   .si-notes li {
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr);
-    gap: var(--s-3);
-    padding-block: var(--s-4);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--s-1) var(--s-5);
+    align-items: baseline;
+    padding-block: 1.25rem;
     border-bottom: 1px solid var(--line);
   }
-  .si-note-no {
-    padding-top: 0.3rem;
+  .si-notes p {
+    font-size: var(--fs-sm);
     color: var(--fg-muted);
   }
-  .si-notes p {
-    margin-top: 0.3rem;
-    font-size: var(--fs-sm);
+  .si-notes :global(code) {
+    direction: ltr;
+    unicode-bidi: isolate;
+    color: var(--fg);
   }
 
-  /* ---- Card column ---- */
-  .si-side {
-    position: relative;
-    padding-top: var(--s-5);
+  @media (max-width: 1100px) {
+    .si-notes li {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
-
-  @media (max-width: 960px) {
+  @media (max-width: 860px) {
     .signin {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--s-6);
-    }
-    .si-poster {
-      display: contents;
-    }
-    .si-poster > :not(.si-notes) {
-      grid-column: 1;
-    }
-    .si-kicker {
-      order: 1;
-    }
-    .si-title {
-      order: 2;
-      margin-top: calc(var(--s-6) * -1 + var(--s-3));
-    }
-    .si-lede {
-      order: 3;
-      margin-top: calc(var(--s-6) * -1 + var(--s-4));
+      grid-template-areas: 'head' 'side' 'notes';
+      grid-template-rows: none;
     }
     .si-side {
-      order: 4;
-      padding-top: 0;
-      max-width: 34rem;
+      margin-top: var(--s-6);
     }
-    .si-notes {
-      order: 5;
-      margin-top: 0;
+  }
+  @media (max-width: 520px) {
+    .signin {
+      padding-top: var(--s-5);
+    }
+    .si-lede {
+      margin-top: var(--s-3);
+    }
+    .si-side {
+      margin-top: var(--s-5);
     }
   }
 </style>
