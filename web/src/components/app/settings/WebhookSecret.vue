@@ -30,8 +30,8 @@ const { limits, rotate } = useFormSettings();
       </button>
     </div>
     <p class="secret-help">
-      <template v-if="channel.secret"><b>{{ t.settings.secret.copyNow }}</b> </template>
-      <template v-else>{{ t.settings.secret.onlyOnce }} </template>
+      <template v-if="channel.secret"><b>{{ t.settings.secret.copyNow }}</b>{{ ' ' }}</template>
+      <template v-else>{{ t.settings.secret.onlyOnce }}{{ ' ' }}</template>
       <span v-html="t.settings.secret.howTo({ seconds: limits.webhookTimeoutSeconds })"></span>
     </p>
   </div>
@@ -42,9 +42,10 @@ const { limits, rotate } = useFormSettings();
   display: grid;
   gap: var(--s-2);
   margin: 0 var(--s-4) var(--s-3);
+  margin-inline-start: calc(var(--s-4) + 2.25rem + var(--s-3));
   padding: var(--s-3);
   background: var(--bg-sunk);
-  border: 1px solid var(--line);
+  border-radius: var(--r-2);
 }
 .secret-row {
   display: flex;

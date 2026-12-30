@@ -20,7 +20,7 @@ const { used, emailLimit, byok, simulating, pct, overCap, digestAt, toggleCapPre
     </template>
     <template v-else>
       <div class="budget-row">
-        <span class="tabular">{{ t.settings.budget.used({ used, limit: emailLimit }) }}</span>
+        <span>{{ t.settings.budget.used({ used, limit: emailLimit }) }}</span>
         <span v-if="overCap" class="tag tag-warn">{{ t.settings.budget.limitReached }}</span>
       </div>
       <div

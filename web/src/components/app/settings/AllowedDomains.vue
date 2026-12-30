@@ -73,19 +73,19 @@ function removeDomain(d: string) {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.125rem 0.125rem 0.125rem 0.5rem;
+  padding: 0.125rem;
+  padding-inline-start: 0.6rem;
   border: 1px solid var(--line);
   border-radius: var(--r-2);
-  background: var(--bg-sunk);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-md);
 }
 .chip-x {
   display: grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
   border: 0;
-  border-radius: var(--r-2);
+  border-radius: var(--r-1);
   background: transparent;
   color: var(--fg-muted);
 }

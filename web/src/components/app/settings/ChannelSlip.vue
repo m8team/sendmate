@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../../ui/Icon.vue';
+import ChannelMark from '../ChannelMark.vue';
 import { channelMeta } from '../SettingsChannelRules';
 import ChannelTestResult from './ChannelTestResult.vue';
 import WebhookSecret from './WebhookSecret.vue';
@@ -8,7 +9,7 @@ import { useFormSettings } from './useFormSettings';
 import { t } from '../../../i18n';
 import { bold } from './settingsHelpers';
 
-/** One channel as a routing slip: label, on/off switch, test and remove. */
+/** One channel: label, on/off switch, test and remove. */
 defineProps<{ channel: ChanState }>();
 
 const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, removeChannel, askRemove, keep } = useFormSettings();
@@ -17,7 +18,7 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
 <template>
   <li class="slip" :class="{ off: !channel.enabled }">
     <div class="slip-main">
-      <span class="slip-icon" aria-hidden="true"><Icon :name="channelMeta[channel.type].icon" :size="20" /></span>
+      <ChannelMark :type="channel.type" size="md" :off="!channel.enabled" />
       <div class="slip-id">
         <form v-if="channel.renaming" class="slip-rename" novalidate @submit.prevent="saveRename(channel)" @keydown.esc.prevent="stopRename(channel)">
           <label class="sr-only" :for="`fs-rename-${channel.id}`">{{ t.settings.slip.labelField }}</label>
@@ -35,7 +36,7 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
           <p v-if="channel.renameError" :id="`fs-rename-err-${channel.id}`" class="field-error"><Icon name="alert" :size="14" /> {{ channel.renameError }}</p>
         </form>
         <h3 v-else :id="`fs-ch-${channel.id}`" class="slip-label">
-          {{ channel.label }}
+          <bdi>{{ channel.label }}</bdi>
           <button :id="`fs-rename-btn-${channel.id}`" type="button" class="slip-rename-btn" :aria-label="t.settings.slip.renameNamed({ label: channel.label })" @click="startRename(channel)">
             <Icon name="settings" :size="14" /> <span>{{ t.settings.slip.rename }}</span>
           </button>
@@ -99,32 +100,25 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  padding: var(--s-3) var(--s-4);
-}
-.slip-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--r-2);
-  background: var(--bg-sunk);
-}
-.slip.off .slip-icon {
-  color: var(--fg-muted);
+  padding: var(--s-4) var(--s-4) var(--s-3);
 }
 .slip-id {
   flex: 1;
   min-width: 0;
 }
 .slip-label {
-  font-size: var(--fs-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-3);
+  font-size: var(--fs-md);
   font-weight: 600;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .slip-meta {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--s-2);
   min-width: 0;
   margin-top: 0.15rem;
@@ -155,8 +149,9 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--s-2) var(--s-4);
-  padding: var(--s-2) var(--s-4);
-  border-top: 1px solid var(--line);
+  padding: 0 var(--s-4) var(--s-3);
+  /* Under the name, not under the mark. */
+  padding-inline-start: calc(var(--s-4) + 2.25rem + var(--s-3));
 }
 .slip-actions,
 .slip-confirm {
@@ -179,6 +174,7 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
   display: grid;
   gap: var(--s-2);
   margin: 0 var(--s-4) var(--s-3);
+  margin-inline-start: calc(var(--s-4) + 2.25rem + var(--s-3));
   padding: var(--s-3);
   background: var(--bg-sunk);
   border-radius: var(--r-2);
@@ -207,7 +203,7 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  margin-inline-start: var(--s-2);
+  margin-inline-start: -0.35rem;
   padding: 0.1rem 0.35rem;
   border: 0;
   border-radius: var(--r-2);
@@ -215,7 +211,6 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
   color: var(--fg-muted);
   font-size: var(--fs-2xs);
   font-weight: 500;
-  vertical-align: middle;
   cursor: pointer;
 }
 .slip-rename-btn:hover,
@@ -229,13 +224,8 @@ const { clock, sendTest, startRename, stopRename, saveRename, toggleChannel, rem
     padding: var(--s-3);
     align-items: flex-start;
   }
-  .slip-icon {
-    width: 2.1rem;
-    height: 2.1rem;
-  }
   .slip-meta {
-    flex-direction: column;
-    gap: 0;
+    flex-wrap: wrap;
   }
   .slip-switch-text {
     display: none;

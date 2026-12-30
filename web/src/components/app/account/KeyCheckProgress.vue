@@ -24,28 +24,13 @@ defineProps<{ step: number }>();
 
 <style scoped>
 .checking {
-  padding: var(--s-3);
+  padding: var(--s-4);
   border: 1px solid var(--line);
-  border-radius: var(--r-2);
+  border-radius: var(--r-3);
 }
 .checking-title {
   font-size: var(--fs-sm);
   font-weight: 600;
-}
-.checking-title::after {
-  content: '';
-  display: block;
-  height: 3px;
-  margin-top: var(--s-2);
-  height: 2px;
-  background: repeating-linear-gradient(90deg, var(--fg-muted) 0 10px, transparent 10px 16px);
-  background-size: 32px 2px;
-  animation: conveyor 700ms linear infinite;
-}
-@keyframes conveyor {
-  to {
-    background-position: 32px 0;
-  }
 }
 .checklist {
   display: grid;
@@ -68,7 +53,7 @@ defineProps<{ step: number }>();
   place-items: center;
   width: 1.2rem;
   height: 1.2rem;
-  border: 1.5px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 50%;
 }
 .checklist li.done .checklist-mark {
@@ -77,13 +62,13 @@ defineProps<{ step: number }>();
   color: var(--bg);
 }
 .checklist li.now .checklist-mark {
-  border-color: var(--signal);
+  border-color: var(--fg);
 }
 .dot {
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--fg);
   animation: pulse 900ms ease-in-out infinite alternate;
 }
 @keyframes pulse {

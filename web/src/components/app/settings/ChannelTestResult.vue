@@ -12,7 +12,7 @@ defineProps<{ channel: ChanState; now: number }>();
     <template v-if="channel.testing"><span class="tag tag-plain">{{ t.settings.test.sending }}</span> {{ t.settings.test.inTransit }}</template>
     <template v-else-if="channel.lastTest">
       <span :class="channel.lastTest.ok ? 'tag tag-ok' : 'tag tag-signal'">{{ channel.lastTest.ok ? t.settings.test.ok : t.settings.test.failed }}</span>
-      <span class="mono">{{ channel.lastTest.message }}</span>
+      <span class="slip-said">{{ channel.lastTest.message }}</span>
       <span class="muted">· <time :datetime="new Date(channel.lastTest.at).toISOString()">{{ ago(channel.lastTest.at, now) }}</time></span>
     </template>
     <template v-else><span class="tag tag-plain">{{ t.settings.test.notTested }}</span></template>
@@ -28,8 +28,8 @@ defineProps<{ channel: ChanState; now: number }>();
   font-size: var(--fs-xs);
   min-width: 0;
 }
-.slip-test.bad .mono {
+.slip-test.bad .slip-said {
   color: var(--signal-text);
-  font-weight: 600;
+  font-weight: 500;
 }
 </style>

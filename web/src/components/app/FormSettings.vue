@@ -62,6 +62,6 @@ const { tab, current, status, zeroSignupAddress, isList } = provideFormSettings(
 }
 .fs-layout {
   display: grid;
-  gap: var(--s-5);
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>

@@ -45,4 +45,7 @@ const { connected } = resendKey;
   font-size: var(--fs-xs);
   color: var(--fg-muted);
 }
+.security :deep(svg) {
+  flex: none;
+}
 </style>

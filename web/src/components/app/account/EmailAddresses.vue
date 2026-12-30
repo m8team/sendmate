@@ -166,7 +166,7 @@ async function removeAddress(a: EmailAddressDto) {
             :aria-invalid="newAddressError ? 'true' : undefined"
             :aria-describedby="newAddressError ? 'rk-new-address-err' : undefined"
           />
-          <button type="submit" class="btn btn-outline btn-sm" :aria-disabled="adding ? 'true' : undefined">{{ adding ? t.account.addresses.sending : t.account.addresses.add }}</button>
+          <button type="submit" class="btn btn-outline" :aria-disabled="adding ? 'true' : undefined">{{ adding ? t.account.addresses.sending : t.account.addresses.add }}</button>
           <p v-if="newAddressError" id="rk-new-address-err" class="field-error"><Icon name="alert" :size="14" /> {{ newAddressError }}</p>
         </form>
       </li>
@@ -187,7 +187,8 @@ async function removeAddress(a: EmailAddressDto) {
   grid-template-columns: 1.25rem minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--s-3);
-  padding: var(--s-2) var(--s-3);
+  min-height: 3.25rem;
+  padding: var(--s-2) var(--s-4);
   border-bottom: 1px solid var(--line);
 }
 .recip:last-child {
@@ -215,11 +216,16 @@ async function removeAddress(a: EmailAddressDto) {
   color: var(--ok);
 }
 .rk-remove {
-  color: var(--signal-text);
+  --btn-fg: var(--fg-muted);
+}
+.rk-remove:hover {
+  --btn-fg: var(--signal-text);
 }
 @media (max-width: 700px) {
   .recip {
     grid-template-columns: 1.25rem minmax(0, 1fr);
+    row-gap: var(--s-1);
+    padding-block: var(--s-3);
   }
   .recip-status,
   .recip-action {
@@ -230,7 +236,6 @@ async function removeAddress(a: EmailAddressDto) {
 /* After the 700px rule on purpose: the add row keeps its wider icon column. */
 .recip-add {
   grid-template-columns: 1.25rem minmax(0, 1fr);
-  background: var(--bg-sunk);
 }
 .recip-form {
   display: flex;

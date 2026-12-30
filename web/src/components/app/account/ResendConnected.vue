@@ -93,13 +93,12 @@ const { confirmRemove, removing, startReplace, askRemove, keepKey, removeKey } =
   padding: 0;
 }
 .rk-remove {
-  color: var(--signal-text);
+  --btn-fg: var(--signal-text);
 }
 .confirm {
   display: grid;
   gap: var(--s-3);
   padding: var(--s-3);
-  border: 1px solid var(--signal);
   border-radius: var(--r-2);
   background: var(--signal-wash);
 }
