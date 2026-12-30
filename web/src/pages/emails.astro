@@ -1,6 +1,5 @@
 ---
 import Marketing from '../layouts/Marketing.astro';
-import Icon from '../components/ui/Icon.astro';
 import { submissions, getForm, channelsFor } from '../mocks';
 import { limits } from '../config/site';
 
@@ -24,56 +23,56 @@ const notes = [
 
 <Marketing title="Notification email" description="An example sendm8 notification email: what you get in your inbox when someone submits your form, with every field, the reply-to and a link to the submission.">
   <section class="wrap em" aria-labelledby="em-title">
-    <p class="bay label label-lg"><span class="bay-no">Mail</span> What lands in your inbox</p>
-
     <div class="em-head">
-      <h1 id="em-title" class="h1">Your form’s got mail. <span>Here’s the letter.</span></h1>
+      <h1 id="em-title" class="display">Your form’s got mail. <span>Here’s the letter.</span></h1>
       <p class="lede">
         One email per submission, or one digest a day if you’d rather. Every field, where it came from, and a Reply-To set to the person who wrote in, so hitting reply answers them.
       </p>
     </div>
 
     <!-- Inbox row -->
-    <div class="inbox" role="group" aria-label="How it appears in an inbox list">
-      <div class="inbox-bar">
-        <span class="label">Inbox · {recipient}</span>
-        <span class="label muted">1 unread</span>
+    <div class="inbox">
+      <div role="group" aria-label="How it appears in an inbox list">
+        <div class="inbox-bar">
+          <span>Inbox · {recipient}</span>
+          <span>1 unread</span>
+        </div>
+        <a class="inbox-row" href={src} target="_blank" rel="noopener">
+          <span class="inbox-dot" aria-hidden="true"></span>
+          <span class="inbox-from">sendm8</span>
+          <span class="inbox-text">
+            <span class="inbox-subject">{subject}</span>
+            <span class="inbox-pre"> — {preheader}</span>
+          </span>
+          <span class="inbox-time">{time}</span>
+        </a>
       </div>
-      <a class="inbox-row" href={src} target="_blank" rel="noopener">
-        <span class="inbox-dot" aria-hidden="true"></span>
-        <span class="inbox-from">sendm8</span>
-        <span class="inbox-text">
-          <span class="inbox-subject">{subject}</span>
-          <span class="inbox-pre"> — {preheader}</span>
-        </span>
-        <span class="inbox-time mono">{time}</span>
-      </a>
+      <dl class="em-meta">
+        <div><dt>From</dt><dd>sendm8 &lt;notify@sendm8.com&gt;</dd></div>
+        <div><dt>Reply-To</dt><dd>{sub.data.name} &lt;{sub.data.email}&gt;</dd></div>
+        <div><dt>Subject</dt><dd>{subject}</dd></div>
+      </dl>
     </div>
-    <dl class="em-meta">
-      <div><dt class="label">From</dt><dd class="mono">sendm8 &lt;notify@sendm8.com&gt;</dd></div>
-      <div><dt class="label">Reply-To</dt><dd class="mono">{sub.data.name} &lt;{sub.data.email}&gt;</dd></div>
-      <div><dt class="label">Subject</dt><dd class="mono">{subject}</dd></div>
-    </dl>
 
     <!-- Previews -->
     <div class="em-previews">
       <div class="em-toolbar">
         <div class="em-scheme" role="group" aria-label="Preview the email in">
-          <button type="button" class="btn btn-xs btn-outline" data-scheme="light" aria-pressed="true">Light mail app</button>
-          <button type="button" class="btn btn-xs btn-outline" data-scheme="dark" aria-pressed="false">Dark mail app</button>
+          <button type="button" data-scheme="light" aria-pressed="true">Light mail app</button>
+          <button type="button" data-scheme="dark" aria-pressed="false">Dark mail app</button>
         </div>
-        <a class="btn btn-sm btn-ghost" href={src} target="_blank" rel="noopener">Open the raw HTML <Icon name="arrow-up-right" size={16} /></a>
+        <a class="btn btn-sm btn-outline" href={src} target="_blank" rel="noopener">Open the raw HTML</a>
       </div>
 
       <div class="em-frames">
         <figure class="em-frame em-frame-desktop">
-          <figcaption class="label muted"><span>Desktop</span><span>640px</span></figcaption>
+          <figcaption><span>Desktop</span><span class="muted">640px</span></figcaption>
           <div class="em-scroll">
             <iframe src={src} title="Notification email, desktop width" width="640" height="1100" loading="lazy" data-email-frame></iframe>
           </div>
         </figure>
         <figure class="em-frame em-frame-mobile">
-          <figcaption class="label muted"><span>Phone</span><span>375px</span></figcaption>
+          <figcaption><span>Phone</span><span class="muted">375px</span></figcaption>
           <div class="em-scroll em-phone">
             <iframe src={src} title="Notification email, phone width" width="375" height="1300" loading="lazy" data-email-frame></iframe>
           </div>
@@ -83,12 +82,12 @@ const notes = [
 
     <!-- Notes -->
     <div class="em-notes">
-      <h2 class="h3">How it’s built</h2>
+      <h2 class="h2">How it’s built.</h2>
       <dl>
         {
           notes.map((n) => (
             <div>
-              <dt class="label">{n.k}</dt>
+              <dt>{n.k}</dt>
               <dd>{n.v}</dd>
             </div>
           ))
@@ -111,6 +110,8 @@ const notes = [
       a.href = url.pathname + url.search + url.hash;
       a.target = '_top';
     });
+    // A frame is never shorter than its own height, so let go of that before measuring.
+    f.style.height = '0';
     f.style.height = `${doc.documentElement.scrollHeight}px`;
   };
 
@@ -132,58 +133,60 @@ const notes = [
 
 <style>
   .em {
-    padding-block: clamp(2.5rem, 6vw, 5rem) var(--section);
+    padding-block: clamp(1.75rem, 1.2rem + 2vw, 3rem) var(--section);
   }
   .em-head {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: var(--s-6);
-    align-items: end;
-    margin-top: var(--s-6);
+    grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr);
+    column-gap: var(--s-6);
+    align-items: last baseline;
   }
-  .em-head h1 span {
+  .display {
+    margin-inline-start: -0.04em;
+  }
+  .display span {
     display: block;
-    color: var(--signal);
-  }
-  .em-head .lede {
-    font-size: var(--fs-md);
-    color: var(--fg-muted);
   }
 
   /* ---- Inbox row ---- */
   .inbox {
-    margin-top: var(--s-7);
-    border: var(--bw-strong) solid var(--line-strong);
-    background: var(--bg-raised);
+    margin-top: clamp(1.75rem, 1rem + 2.2vw, 3rem);
+    border: 1px solid var(--line);
+    border-radius: var(--r-3);
   }
   .inbox-bar {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--s-3);
-    padding: 0.45rem var(--s-4);
+    gap: 0 var(--s-3);
+    padding: 0.7rem 1.375rem;
     border-bottom: 1px solid var(--line);
-    background: var(--bg-sunk);
+    color: var(--fg-muted);
+    font-size: var(--fs-sm);
   }
   .inbox-row {
     display: grid;
-    grid-template-columns: 0.6rem 8rem minmax(0, 1fr) auto;
+    grid-template-columns: 0.55rem auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--s-3);
-    padding: 0.85rem var(--s-4);
+    gap: var(--s-4);
+    padding: 1.125rem 1.375rem;
     text-decoration: none;
-    font-size: var(--fs-sm);
   }
   .inbox-row:hover {
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    background: var(--pale);
   }
   .inbox-dot {
     width: 0.55rem;
     height: 0.55rem;
     border-radius: 50%;
-    background: var(--signal);
+    background: var(--strand-email);
+  }
+  .inbox-from,
+  .inbox-subject {
+    font-weight: 600;
   }
   .inbox-from {
-    font-weight: 700;
+    padding-inline-end: var(--s-5);
   }
   .inbox-text {
     min-width: 0;
@@ -191,64 +194,83 @@ const notes = [
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .inbox-subject {
-    font-weight: 700;
-  }
-  .inbox-pre {
-    color: var(--fg-muted);
-  }
+  .inbox-pre,
   .inbox-time {
-    font-size: var(--fs-xs);
-    font-weight: 600;
+    color: var(--fg-muted);
   }
   .em-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-2) var(--s-6);
-    margin-top: var(--s-3);
-    font-size: var(--fs-xs);
+    gap: var(--s-1) var(--s-6);
+    padding: 0.8rem 1.375rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-sm);
   }
   .em-meta div {
     display: flex;
     gap: var(--s-2);
-    align-items: baseline;
     min-width: 0;
   }
   .em-meta dt {
+    flex: none;
     color: var(--fg-muted);
   }
   .em-meta dd {
+    min-width: 0;
     overflow-wrap: anywhere;
   }
 
   /* ---- Frames ---- */
   .em-previews {
-    margin-top: var(--s-8);
+    margin-top: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--r-3);
   }
   .em-toolbar {
     display: flex;
-    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: var(--s-3);
-    padding-bottom: var(--s-3);
-    border-bottom: var(--bw-strong) solid var(--line-strong);
+    gap: 0 var(--s-3);
+    min-height: 3.75rem;
+    padding-inline: 0.625rem 0.75rem;
+    border-bottom: 1px solid var(--line);
   }
   .em-scheme {
     display: flex;
-    gap: var(--s-2);
+    align-self: stretch;
   }
-  .em-scheme .btn[aria-pressed='true'] {
-    --btn-bg: var(--fg);
-    --btn-fg: var(--bg);
+  .em-scheme button {
+    padding: 3px 0.75rem 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--fg-muted);
+    font-size: 1rem;
+    font-weight: 500;
+    transition:
+      color var(--dur-2) var(--ease-out),
+      border-color var(--dur-2) var(--ease-out);
+  }
+  .em-scheme button:hover {
+    border-color: var(--line);
+    color: var(--fg);
+  }
+  .em-scheme button[aria-pressed='true'] {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+  .em-scheme button:focus-visible {
+    outline-offset: -5px;
   }
   .em-frames {
     display: grid;
-    grid-template-columns: minmax(0, 640px) 375px;
-    justify-content: start;
+    grid-template-columns: minmax(0, 642px) 377px;
+    justify-content: center;
     align-items: start;
     gap: clamp(1.5rem, 4vw, 4rem);
-    margin-top: var(--s-5);
+    padding: clamp(1rem, 0.25rem + 2.4vw, 2rem);
+    border-radius: 0 0 var(--r-3) var(--r-3);
+    background: var(--pale);
   }
   .em-frame {
     min-width: 0;
@@ -257,23 +279,22 @@ const notes = [
     display: flex;
     justify-content: space-between;
     margin-bottom: var(--s-2);
+    font-size: var(--fs-sm);
+    font-weight: 500;
   }
   .em-scroll {
     overflow-x: auto;
     border: 1px solid var(--line);
-    background: var(--bg-sunk);
+    border-radius: var(--r-3);
+    background: var(--bg-raised);
     scrollbar-width: thin;
   }
   .em-scroll iframe {
     display: block;
     border: 0;
-    background: #e8e1d3;
   }
   .em-phone {
-    width: calc(375px + 16px);
-    max-width: 100%;
-    border: 8px solid var(--fg);
-    border-radius: 28px;
+    max-width: 377px;
     overflow: hidden;
   }
   .em-phone iframe {
@@ -282,46 +303,52 @@ const notes = [
 
   /* ---- Notes ---- */
   .em-notes {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
-    gap: var(--s-6);
-    margin-top: var(--s-9);
-    padding-top: var(--s-5);
-    border-top: 1px solid var(--line);
+    margin-top: calc(var(--section) * 2);
   }
   .em-notes dl {
+    margin-top: clamp(1.5rem, 1rem + 2.2vw, 3rem);
+    border-top: 2px solid var(--fg);
+  }
+  .em-notes dl > div {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-5) var(--s-6);
+    grid-template-columns: minmax(0, 1.62fr) minmax(0, 4.86fr);
+    column-gap: var(--s-5);
+    align-items: baseline;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--line);
   }
   .em-notes dt {
-    color: var(--signal-text);
+    font-size: var(--fs-h3);
+    font-weight: 700;
+    line-height: var(--lh-snug);
+    letter-spacing: var(--track-title);
   }
   .em-notes dd {
-    margin-top: var(--s-2);
-    font-size: var(--fs-sm);
+    max-width: 74ch;
     color: var(--fg-muted);
   }
 
-  @media (max-width: 1120px) {
+  @media (max-width: 1200px) {
     .em-frames {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .em-frame-desktop {
-      max-width: 642px;
+      grid-template-columns: minmax(0, 642px);
     }
   }
-  @media (max-width: 900px) {
-    .em-head,
-    .em-notes {
+  @media (max-width: 1000px) {
+    .em-head {
       grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--s-4);
     }
   }
-  @media (max-width: 640px) {
+  @media (max-width: 767px) {
+    .inbox-bar,
+    .inbox-row,
+    .em-meta {
+      padding-inline: 1rem;
+    }
     .inbox-row {
-      grid-template-columns: 0.6rem minmax(0, 1fr) auto;
+      grid-template-columns: 0.55rem minmax(0, 1fr) auto;
       grid-template-areas: 'dot from time' '. text text';
-      row-gap: 0.15rem;
+      gap: 0.15rem var(--s-3);
     }
     .inbox-dot {
       grid-area: dot;
@@ -334,17 +361,34 @@ const notes = [
     }
     .inbox-text {
       grid-area: text;
-      white-space: normal;
       display: -webkit-box;
-      -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
     }
-    .em-notes dl {
-      grid-template-columns: minmax(0, 1fr);
+    .em-notes dl > div {
+      display: block;
+      padding-block: 0.875rem;
     }
-    .em-phone {
-      border-width: 6px;
-      border-radius: 20px;
+    .em-notes dd {
+      margin-top: 0.15rem;
+    }
+  }
+  @media (max-width: 560px) {
+    .em-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0 0 0.75rem;
+    }
+    .em-scheme {
+      border-bottom: 1px solid var(--line);
+    }
+    .em-scheme button {
+      flex: 1;
+      min-height: 3rem;
+    }
+    .em-toolbar .btn {
+      margin: 0.75rem 0.75rem 0;
     }
   }
 </style>
