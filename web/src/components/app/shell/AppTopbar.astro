@@ -69,7 +69,7 @@ const { crumbs } = Astro.props;
   .crumbs ol {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: var(--s-2);
     font-size: var(--fs-sm);
     white-space: nowrap;
     overflow: hidden;
@@ -77,7 +77,7 @@ const { crumbs } = Astro.props;
   .crumbs li {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: var(--s-2);
     min-width: 0;
   }
   .crumbs li + li::before {
@@ -93,6 +93,8 @@ const { crumbs } = Astro.props;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    /* A name in another script than the page's loses its end, not its start. */
+    unicode-bidi: plaintext;
   }
   .crumbs a {
     color: var(--fg-muted);
@@ -117,6 +119,7 @@ const { crumbs } = Astro.props;
     text-overflow: ellipsis;
   }
   .topbar-actions {
+    flex: none;
     display: flex;
     align-items: center;
     gap: var(--s-2);
@@ -124,6 +127,7 @@ const { crumbs } = Astro.props;
   @media (max-width: 960px) {
     .rail-open {
       display: inline-grid;
+      margin-inline-start: -0.625rem;
     }
   }
 </style>

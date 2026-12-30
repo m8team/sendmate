@@ -86,22 +86,29 @@ const { active } = Astro.props;
     height: 100dvh;
     display: flex;
     flex-direction: column;
-    background: var(--bg-sunk);
+    background: var(--bg);
     border-inline-end: 1px solid var(--line);
     overflow-y: auto;
   }
+  /* As tall as the topbar, so the two hairlines meet. */
   .rail-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
     height: var(--app-topbar-h);
-    padding: 0 var(--s-4);
+    padding: 0 var(--s-3) 0 1.125rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
   }
   .rail-close {
     display: none;
   }
   .rail-nav {
-    padding: 0 var(--s-2) var(--s-3);
+    padding: var(--s-3) var(--s-2);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1px;
@@ -111,7 +118,7 @@ const { active } = Astro.props;
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    min-height: 2rem;
+    min-height: 2.25rem;
     padding: 0.3rem 0.6rem;
     border-radius: var(--r-2);
     font-size: var(--fs-sm);
@@ -120,11 +127,11 @@ const { active } = Astro.props;
     color: var(--fg-muted);
   }
   .rail-link:hover {
-    background: var(--bg);
+    background: var(--pale);
     color: var(--fg);
   }
   .rail-link[aria-current='page'] {
-    background: var(--bg);
+    background: var(--pale);
     color: var(--fg);
     font-weight: 600;
   }
@@ -142,14 +149,14 @@ const { active } = Astro.props;
     transform: translateY(-50%);
     display: inline-grid;
     place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: var(--r-2);
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--r-1);
     color: var(--fg-muted);
   }
   .rail-add:hover,
   .rail-add[aria-current='page'] {
-    background: var(--bg-sunk);
+    background: var(--line);
     color: var(--fg);
   }
   .rail-group-next {
@@ -182,17 +189,17 @@ const { active } = Astro.props;
     border-top: 1px solid var(--line);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-2);
+    gap: 1px;
   }
   .rail-usage {
     display: grid;
-    gap: 0.35rem;
-    padding: 0.4rem 0.6rem;
+    gap: 0.4rem;
+    padding: 0.4rem 0.6rem 0.6rem;
     border-radius: var(--r-2);
     text-decoration: none;
   }
   .rail-usage:hover {
-    background: var(--bg);
+    background: var(--pale);
   }
   .rail-usage-row {
     display: flex;
@@ -204,6 +211,7 @@ const { active } = Astro.props;
     display: flex;
     align-items: center;
     gap: var(--s-2);
+    margin-block: var(--s-1) var(--s-2);
     padding-inline: 0.6rem 0;
   }
   .avatar {
@@ -251,10 +259,9 @@ const { active } = Astro.props;
       position: fixed;
       inset: 0 auto 0 0;
       z-index: var(--z-overlay);
-      width: min(18rem, 86vw);
+      width: min(20rem, 86vw);
       transform: translateX(-102%);
       transition: transform var(--dur-3) var(--ease-out);
-      box-shadow: 0 0 40px rgb(0 0 0 / 0.25);
     }
     /* Right-to-left languages: the drawer comes in from the right. */
     :global([dir='rtl']) .rail {
@@ -269,10 +276,21 @@ const { active } = Astro.props;
       position: fixed;
       inset: 0;
       z-index: calc(var(--z-overlay) - 1);
-      background: color-mix(in srgb, var(--ink-900) 45%, transparent);
+      background: color-mix(in srgb, var(--inv-bg) 55%, transparent);
     }
     .rail-close {
       display: inline-grid;
+    }
+    .rail-link {
+      min-height: 2.75rem;
+    }
+    .rail-add {
+      width: 2.5rem;
+      height: 2.5rem;
+      inset-inline-end: 0.125rem;
+    }
+    .rail-group .rail-link {
+      padding-inline-end: 3rem;
     }
   }
 </style>

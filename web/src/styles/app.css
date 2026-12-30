@@ -1,25 +1,22 @@
 /* ==========================================================================
-   Dashboard: the working surface. Same tokens as marketing, none of the theatre.
-   Plain type, 1px rules, small controls, colour only where it means something.
+   Dashboard: the working surface. The shared look at a tool's size: smaller type,
+   tighter controls, colour only where it means something.
    Everything is scoped to .app-body so marketing pages never see it.
    ========================================================================== */
 
 /*
    The rules every dashboard screen follows:
-   - Type: five sizes. 12 meta, 13 secondary, 14 body, 16 emphasis, 20 page title.
-     The --fs-* tokens are remapped below, so older components land on the same scale.
+   - Type: 13 meta, 14 secondary, 15 body, 16 fields and names, 28 page title. Nothing under 13.
    - Space: 4 · 8 · 12 · 16 · 24 · 32 (--s-1 … --s-6). One gutter (--app-gutter) for every
      pane, so left edges line up from the top bar down.
    - Copy: say what something is and what to do. Explanations go in docs, not on routine screens.
-   - One primary (red) button per view. Everything else is outline or ghost.
+   - One primary (tomato) button per view. Everything else is outline or ghost.
+   - Boxes are a hairline and nothing else: no shadows, not even on menus and dialogs.
 */
 .app-body {
   --app-radius: var(--r-2);
-  --app-row: 2.25rem;
+  --app-row: 2.5rem;
   --app-gutter: 1.5rem;
-  --fs-2xs: 0.75rem;
-  --fs-xs: 0.8125rem;
-  --fs-sm: 0.875rem;
   --fs-md: 1rem;
   --fs-lg: 1rem;
   --fs-h4: 1rem;
@@ -41,11 +38,15 @@
   gap: var(--s-3) var(--s-4);
   margin-bottom: var(--s-5);
 }
+.app-head > :first-child {
+  min-width: 0;
+}
 .app-title {
-  font-size: 1.25rem;
-  font-weight: 650;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: var(--track-heading);
+  overflow-wrap: anywhere;
 }
 .app-sub {
   margin-top: var(--s-1);
@@ -56,294 +57,107 @@
 }
 .app-section-title {
   margin-bottom: var(--s-3);
-  font-size: var(--fs-sm);
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: var(--track-title);
 }
 
-/* ---- Type: headings in the text face, sized for a tool ------------------ */
+/* ---- Type: headings sized for a tool ------------------------------------ */
 .app-body :is(.display, .h1, .h2, .h3, .h4) {
-  font-family: var(--font-text);
-  font-stretch: normal;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--track-title);
   line-height: 1.25;
 }
-.app-body .h1 {
-  font-size: 1.5rem;
+.app-body :is(.display, .h1) {
+  font-size: 1.75rem;
 }
 .app-body .h2 {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
 }
 .app-body .h3 {
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
 }
-.app-body .h4 {
-  font-size: var(--fs-sm);
-}
-
-/* Small section labels: sentence case, not stencilled */
-.app-body .label {
-  font-family: var(--font-text);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.app-body .label-lg {
-  font-size: var(--fs-sm);
-}
-.app-body .field-label {
-  font-family: var(--font-text);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-/* Section header: a plain heading, no numbering or rule */
 .app-body .bay {
   font-weight: 600;
   color: var(--fg);
 }
-.app-body .bay::after,
 .app-body .bay-no {
   display: none;
 }
 
-/* ---- Buttons: flat, quiet, one weight --------------------------------- */
-.app-body .btn {
-  --btn-border: var(--line);
+/* ---- Controls: a step smaller than on the site, full size under a finger -- */
+.app-body .btn:not(.btn-lg, .btn-sm, .btn-xs) {
   min-height: var(--app-row);
-  padding: 0.4rem 0.8rem;
-  border-width: 1px;
-  border-radius: var(--app-radius);
-  font-family: var(--font-text);
-  font-stretch: normal;
-  font-size: var(--fs-sm);
-  font-weight: 550;
-  letter-spacing: 0;
-  gap: 0.45em;
+  padding: 0.4rem 1rem;
 }
-.app-body .btn:hover,
-.app-body .btn:active {
-  transform: none;
-  box-shadow: none;
-}
-.app-body .btn:not(.btn-outline, .btn-ghost, .btn-danger, .btn-signal) {
-  --btn-border: var(--fg);
-}
-.app-body .btn:not(.btn-outline, .btn-ghost, .btn-danger, .btn-signal):hover {
-  --btn-bg: color-mix(in srgb, var(--fg) 85%, var(--bg));
-}
-.app-body .btn-signal {
-  --btn-border: var(--signal);
-}
-.app-body .btn-signal:hover {
-  --btn-bg: color-mix(in srgb, var(--signal) 88%, var(--fg));
-  --btn-border: var(--btn-bg);
-}
-.app-body .btn-outline {
-  --btn-border: var(--line);
-}
-.app-body .btn-outline:hover {
-  --btn-bg: var(--bg-sunk);
-  --btn-border: color-mix(in srgb, var(--fg) 35%, transparent);
-}
-.app-body .btn-ghost {
-  --btn-border: transparent;
-}
-.app-body .btn-ghost:hover {
-  --btn-bg: var(--bg-sunk);
-  --btn-border: transparent;
-}
-.app-body .btn-danger {
-  --btn-border: var(--line);
-}
-.app-body .btn-danger:hover {
-  --btn-bg: var(--signal-wash);
-  --btn-fg: var(--signal-text);
-  --btn-border: var(--signal);
-}
-.app-body .btn-lg {
-  min-height: 2.6rem;
-  padding: 0.55rem 1rem;
-  font-size: var(--fs-md);
-}
-.app-body .btn-sm {
-  min-height: 2rem;
-  padding: 0.3rem 0.65rem;
-  font-size: var(--fs-xs);
-}
-.app-body .btn-xs {
-  min-height: 1.75rem;
-  padding: 0.2rem 0.5rem;
-  font-size: var(--fs-xs);
-}
-.app-body .btn svg {
-  width: 1em;
-  height: 1em;
+.app-body :is(.input, .select) {
+  min-height: var(--app-row);
+  padding-block: 0.45rem;
 }
 .app-body .icon-btn {
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-color: transparent;
-  border-radius: var(--app-radius);
 }
-.app-body .icon-btn:hover {
-  border-color: transparent;
-  background: var(--bg-sunk);
+@media (hover: hover) {
+  .app-body .icon-btn:hover {
+    border-color: transparent;
+  }
+}
+@media (pointer: coarse) {
+  .app-body {
+    --app-row: 2.75rem;
+  }
+  .app-body .btn-sm {
+    min-height: 2.5rem;
+  }
+  .app-body .btn-xs {
+    min-height: 2.25rem;
+  }
+  .app-body .icon-btn {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
 }
 
-/* ---- Inputs ------------------------------------------------------------- */
-.app-body :is(.input, .textarea, .select) {
-  min-height: var(--app-row);
-  padding: 0.4rem 0.65rem;
-  border-color: var(--line);
-  border-radius: var(--app-radius);
-  font-size: var(--fs-sm);
-}
-.app-body :is(.input, .textarea, .select):hover {
-  box-shadow: none;
-  border-color: color-mix(in srgb, var(--fg) 35%, transparent);
-}
-.app-body .textarea {
-  min-height: 6rem;
-}
-.app-body .check {
-  width: 1rem;
-  height: 1rem;
-  border-width: 1px;
-  border-color: color-mix(in srgb, var(--fg) 45%, transparent);
-  border-radius: 3px;
-}
-.app-body .check[type='radio'] {
-  border-radius: 50%;
-}
-.app-body .check::before {
-  width: 0.55rem;
-  height: 0.55rem;
-}
-
-/* ---- Status tags: a coloured word on a wash, no stencil ----------------- */
+/* ---- Status tags: the word is enough. Coloured marks belong to channels --- */
+/* The wash is solid, so the word stays readable on a pale row too. */
 .app-body .tag {
-  padding: 0.1em 0.45em;
-  border: 0;
-  border-radius: var(--app-radius);
-  background: color-mix(in srgb, var(--tag-color) 14%, transparent);
-  font-family: var(--font-text);
-  font-size: var(--fs-xs);
-  font-weight: 550;
-  letter-spacing: 0;
-  text-transform: none;
+  background: color-mix(in srgb, var(--tag-color) 12%, var(--bg-raised));
 }
 .app-body .tag::before {
   display: none;
 }
 
-/* ---- Notices ------------------------------------------------------------ */
-.app-body .notice {
-  padding: 0.75rem 0.9rem;
-  border-inline-start-width: 3px;
-  border-radius: var(--app-radius);
+/* ---- Switches: on is ink, so a page of them doesn't compete with its one button --- */
+.app-body .switch:checked {
+  border-color: var(--fg);
+  background: var(--fg);
 }
-.app-body .notice-title {
-  font-family: var(--font-text);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
+.app-body .switch:checked::before {
+  background: var(--bg);
 }
 
-/* ---- Endpoint: a quiet one-line copy field ------------------------------ */
-.app-body .endpoint {
-  border: 1px solid var(--line);
-  border-radius: var(--app-radius);
-  background: var(--bg-sunk);
-}
+/* ---- Endpoint and code: sized to sit among fields ------------------------- */
+/* A URL reads left to right in every language. */
 .app-body .endpoint-url {
-  padding: 0.3rem 0.6rem;
-  font-size: var(--fs-xs);
+  direction: ltr;
+  padding: 0.4rem 0.8rem;
+  font-size: var(--fs-md);
 }
-.app-body .endpoint-url .ep-id {
-  color: var(--fg);
+.app-body .cb-head {
+  min-height: 2.75rem;
 }
-.app-body .endpoint .copy-btn {
-  border-inline-start: 1px solid var(--line);
+.app-body .codebar code {
+  font-size: 1.0625rem;
 }
 
-/* ---- Meter: a plain bar ------------------------------------------------- */
-.app-body .meter {
-  height: 6px;
-  border: 0;
-  border-radius: var(--r-round);
-  background: var(--bg-deep);
-  overflow: hidden;
-}
-.app-body .meter::before {
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: var(--pct);
-  max-width: 100%;
-  border-radius: inherit;
+/* ---- Text people wrote, on a right-to-left page: its own direction, the page's side --- */
+[dir='rtl'] .app-body [data-user-text] {
+  text-align: right;
 }
 
 /* ---- Tables ------------------------------------------------------------- */
-.app-body .table th {
-  font-family: var(--font-text);
-  font-size: var(--fs-xs);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  border-bottom: 1px solid var(--line);
-}
 .app-body .table td {
-  padding: 0.55rem 0.75rem;
-}
-
-/* ---- Loading placeholders: flat, no hatching ---------------------------- */
-.app-body .skel,
-.app-body .skel-ink {
-  border-radius: var(--app-radius);
-  background: var(--bg-deep);
-}
-
-/* ---- Toast -------------------------------------------------------------- */
-.app-body .toast {
-  border: 0;
-  border-radius: var(--app-radius);
-  font-family: var(--font-text);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  letter-spacing: 0;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
-  animation-name: app-toast-in;
-}
-@keyframes app-toast-in {
-  from {
-    transform: translateY(8px);
-    opacity: 0;
-  }
-}
-
-/* ---- Keyboard keys ------------------------------------------------------ */
-.app-body .kbd {
-  border-bottom-width: 1px;
-  border-radius: 3px;
-  background: var(--bg-sunk);
-}
-
-/* ---- Code blocks: a quiet well -------------------------------------------- */
-.app-body .codeblock {
-  border: 1px solid var(--line);
-  border-radius: var(--r-3);
-  background: var(--bg-sunk);
-}
-.app-body .cb-head {
-  min-height: 2.25rem;
-  padding: 0.2rem 0.25rem 0.2rem var(--s-3);
-  border-bottom: 1px solid var(--line);
-}
-.app-body .codeblock-compact .cb-body pre {
-  padding: var(--s-2) var(--s-3);
-  font-size: var(--fs-2xs);
+  padding: 0.65rem 0.75rem;
 }
