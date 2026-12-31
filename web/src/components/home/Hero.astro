@@ -16,6 +16,7 @@ import { limits, fmt } from '../../config/site';
       <p class="over-label"><label for="endpoint">Type your email to make it yours</label></p>
       <p class="over-note">
         Free: {fmt.n(limits.submissionsPerUnclaimedForm)} messages a month, or {fmt.n(limits.submissionsPerFormPerMonth)} per form with an account.
+        <span class="over-private">Don’t want your email in the page source? <a href="/docs/basic-form/">Use a private ID</a>.</span>
       </p>
     </div>
     <FormLine id="endpoint" label="Type your email to make it yours" />
@@ -50,7 +51,7 @@ import { limits, fmt } from '../../config/site';
     margin-top: 44px;
   }
   .over {
-    align-items: baseline;
+    align-items: last baseline;
     margin-bottom: 12px;
   }
   .over-label {
@@ -61,6 +62,9 @@ import { limits, fmt } from '../../config/site';
     grid-column: 4 / 6;
     color: var(--fg-muted);
     font-size: 16px;
+  }
+  .over-private {
+    display: block;
   }
   /* Room for the cable to turn beside the bar. */
   @media (min-width: 1280px) {
