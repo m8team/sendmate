@@ -21,6 +21,7 @@ export const data: AppMessages['data'] = {
     sensitive: '비밀번호나 카드 정보를 수집하는 것 같은 항목이 있음',
     sensitiveField: (v: { field: string }) => `비밀번호나 카드 정보를 수집하는 것 같은 항목이 있음('${v.field}')`,
     phishingLure: '피싱으로 보이는 내용: 계정 문제와 확인 링크',
+    walletAddress: '암호화폐 지갑 주소가 들어 있음',
     botSender: '다른 폼에서 봇으로 감지된 주소에서 보냄',
     sameText: '같은 내용으로 몇 분 사이에 새 폼이 여러 개 열림',
     formFlagged: '폼이 검토 대상으로 지정됨',

@@ -21,6 +21,7 @@ export const data: AppMessages['data'] = {
     sensitive: 'Tiene un campo que parece pedir contraseñas o datos de tarjeta',
     sensitiveField: (v: { field: string }) => `Tiene un campo que parece pedir contraseñas o datos de tarjeta («${v.field}»)`,
     phishingLure: 'Parece phishing: un problema con una cuenta y un enlace para verificarla',
+    walletAddress: 'Contiene una dirección de monedero de criptomonedas',
     botSender: 'Enviado desde una dirección que nuestra detección de bots pilló en otro formulario',
     sameText: 'El mismo texto abrió varios formularios nuevos en pocos minutos',
     formFlagged: 'El formulario está marcado para revisión',

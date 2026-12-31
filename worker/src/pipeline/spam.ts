@@ -2,6 +2,7 @@ import { DISPOSABLE_LIST } from "./disposable-domains";
 import type { FormSettings, SpamReason, SubmissionStatus } from "@sendm8/shared";
 import type { ParsedSubmission } from "./parse";
 import { CARD_DETAILS, cardDetails } from "./card-details";
+import { WALLET_ADDRESS, walletAddress } from "./wallet-address";
 import { cryptoLure } from "./crypto-lure";
 import { PHISHING_LURE, phishingLure } from "./phishing-lure";
 
@@ -361,6 +362,10 @@ export function assessSpam(parsed: ParsedSubmission, settings: FormSettings, opt
   // Only on a new no-account endpoint, which anyone can open for anyone, and where the AI check never bins.
   if (opts.newEndpoint && !opts.reviewed && (phishingLure(parsed) || cryptoLure(parsed))) {
     return { status: "held", score: 0, reasons: [PHISHING_LURE], drop: false };
+  }
+  // And one that says where to send crypto, link or no link.
+  if (opts.newEndpoint && !opts.reviewed && walletAddress(parsed)) {
+    return { status: "held", score: 0, reasons: [WALLET_ADDRESS], drop: false };
   }
 
   // 3. Heuristics. Deliberately conservative: spam is stored and reviewable, false positives are not lost.

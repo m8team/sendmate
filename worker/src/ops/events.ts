@@ -6,6 +6,7 @@ import { getDb } from "../db/client";
 import { abuseReports, user } from "../db/schema";
 import { CARD_DETAILS } from "../pipeline/card-details";
 import { PHISHING_LURE } from "../pipeline/phishing-lure";
+import { WALLET_ADDRESS } from "../pipeline/wallet-address";
 import { SAME_TEXT } from "../pipeline/same-text";
 import { maskEmail, notifyOps, notifyOpsLater, plain, type AlertEnv } from "./alerts";
 
@@ -182,11 +183,13 @@ export function alertSubmissionHeld(env: AlertEnv, form: Pick<FormRow, "id" | "n
       ? `It asks for \`${plain(why.slice("sensitive_field:".length), 60)}\`, which phishing forms collect. Nothing was delivered.`
       : reasons.includes(PHISHING_LURE)
         ? "It reads like phishing: trouble with an account, and a link to verify it. Nothing was delivered. If it's genuine, let it through on the form's page."
-        : reasons.includes(CARD_DETAILS)
-          ? "It has a full card number and its security code in it, which phishing pages collect. Nothing was delivered."
-          : reasons.includes(SAME_TEXT)
-            ? "Several new no-account forms, for different addresses, opened with this text within minutes, so this address wasn't emailed. More like it are held without another alert this hour: the Live page lists new forms. If it's genuine, let it through on the form's page."
-            : "The form is flagged, so nothing was delivered.",
+        : reasons.includes(WALLET_ADDRESS)
+          ? "It has a crypto wallet address in it, which is how scams and ransoms ask to be paid. Nothing was delivered. If it's genuine, let it through on the form's page."
+          : reasons.includes(CARD_DETAILS)
+            ? "It has a full card number and its security code in it, which phishing pages collect. Nothing was delivered."
+            : reasons.includes(SAME_TEXT)
+              ? "Several new no-account forms, for different addresses, opened with this text within minutes, so this address wasn't emailed. More like it are held without another alert this hour: the Live page lists new forms. If it's genuine, let it through on the form's page."
+              : "The form is flagged, so nothing was delivered.",
     fields: [{ name: "Form", value: form.userId ? `${plain(form.name, 100)} (${form.id})` : form.id }],
     path: adminFormPath(form.id),
     ...(sameText ? { dedupeKey: `${SAME_TEXT}:${sameText}`, dedupeWindow: "hour" as const } : { dedupeKey: form.id }),

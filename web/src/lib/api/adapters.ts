@@ -88,6 +88,8 @@ export function spamReasonLabel(reason: string, r: AppMessages['data']['spamReas
       return r.sensitive;
     case 'phishing_lure':
       return r.phishingLure;
+    case 'wallet_address':
+      return r.walletAddress;
     case 'bot_sender':
       return r.botSender;
     case 'same_text':

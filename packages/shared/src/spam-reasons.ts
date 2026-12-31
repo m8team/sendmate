@@ -26,6 +26,7 @@ export const SPAM_REASON_CODES = [
   "same_text",
   "sensitive_field",
   "url_only_message",
+  "wallet_address",
 ] as const;
 
 export type SpamReasonCode = (typeof SPAM_REASON_CODES)[number];
