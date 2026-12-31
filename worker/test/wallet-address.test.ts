@@ -36,6 +36,23 @@ describe("what has a wallet address in it", () => {
     expect(has(message)).toBe(true);
   });
 
+  const cut = (address: string, at: number, by = " ") => `${address.slice(0, at)}${by}${address.slice(at)}`;
+  it.each([
+    ["Tron, as it was done", `Please refund the USDT (TRC-20) to my wallet:\n${cut(TRON, 17)}\nremove the space when copying`],
+    ["Tron in groups of four", `Send it to ${TRON.match(/.{1,4}/g)!.join(" ")} today`],
+    ["Tron a character at a time", `Send it to ${[...TRON].join(" ")}`],
+    ["Tron with a dash", `Send it to ${cut(TRON, 12, " - ")}`],
+    ["Tron over two lines", `Send it to ${cut(TRON, 20, "\r\n")}`],
+    ["Ethereum", `Pay here: ${cut(EVM, 22)}`],
+    ["Ethereum cut twice", `Pay here: ${cut(cut(EVM, 30), 2, "_")} thanks`],
+    ["Bitcoin", `Send 0.1 BTC to ${cut(BTC, 15)}`],
+    ["Bitcoin since 2017", `Payment address ${cut(BECH32, 20)}`],
+    ["Solana", `Solana wallet: ${cut(SOL, 22)}`],
+    ["XRP", `Send to ${cut("rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTh", 14)}`],
+  ])("in pieces: %s", (_name, message) => {
+    expect(has(message)).toBe(true);
+  });
+
   it("looks in every field, at the subject, and at the field's name for the crypto word", () => {
     expect(has("hello", { _subject: `Pay ${TRON}` })).toBe(true);
     expect(walletAddress({ fields: { name: "Sam", "SOL address": SOL }, special: {} })).toBe(true);
@@ -49,6 +66,10 @@ describe("what has a wallet address in it", () => {
     ["a checksum", "sha256 c512564c31c6f36a4e5c60d3ac5e0a7881e48d5601f12ef24f777b09c6e371f3"],
     ["a key with no crypto about it", `Reference ${SOL}`],
     ["an order number", "Order 1234567890123456789012345678, tracking JD0146000099999999999999, id 9ff9f790-cfc2-4c75-9699-7a8fe0680bde"],
+    ["a Tron address with a letter wrong, in pieces", `Order ${TRON.slice(0, 17)} ${TRON.slice(17, -1)}7`],
+    ["a transaction's hash in groups", `Paid: 0x${"5c504ed432cb51138bcf09aa5e8a410d".repeat(2).match(/.{8}/g)!.join(" ")}`],
+    ["short words and numbers about crypto", "The 3 Tests We Ran On 12 May 2026 Had 4 BTC Payments And 2 USDT Refunds. This Took Us 5 Days In All, Then 6 More."],
+    ["phone numbers and postcodes", "Tel 3177969776, M22 9JZ, +44 7984 199 630, 1 Main St, Crypto Ltd, VAT GB 123 4567 89"],
     ["a long word", "Donaudampfschifffahrtsgesellschaftskapitaen and crypto"],
   ])("leaves alone %s", (_name, message) => {
     expect(has(message)).toBe(false);
@@ -57,6 +78,17 @@ describe("what has a wallet address in it", () => {
   it("stays quick on a long message built to make it backtrack", () => {
     const started = Date.now();
     expect(has(`crypto ${"1aB".repeat(30_000)} ${"0xdAC17F ".repeat(1000)}`)).toBe(false);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it.each([
+    ["short pieces", "1 a B ".repeat(16_000)],
+    ["pieces the length of half an address", `${"T1aBcDeFgHjKmNpQr ".repeat(5000)}`],
+    ["0x and hex", "0x a b c d e f 1 2 3 ".repeat(4500)],
+    ["gaps", `0x${"a     ".repeat(16_000)}g`],
+  ])("stays quick on 100,000 characters of near misses in pieces: %s", (_name, message) => {
+    const started = Date.now();
+    has(`crypto ${message}`);
     expect(Date.now() - started).toBeLessThan(500);
   });
 });
