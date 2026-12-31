@@ -66,6 +66,13 @@ const i18n = Object.fromEntries(LOCALES.map((l) => [l, { dir: textDirection(l), 
     var root = document.querySelector('[data-ty]');
     if (!root) return;
 
+    // In a site builder's preview this page is in a frame, which our other pages refuse to load in.
+    if (window.self !== window.top) {
+      var home = root.querySelector('.ty-powered');
+      home.target = '_blank';
+      home.rel = 'noopener';
+    }
+
     // The visitor's language, by the same rules as the server: Chinese goes by script, iw is Hebrew.
     var all = JSON.parse(document.getElementById('ty-i18n').textContent);
     var match = function (tag) {

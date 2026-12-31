@@ -8,6 +8,16 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
+# The thank-you page may load in any site's frame (THANKS_PATHS in packages/shared/src/security.ts): site
+# builders and code playgrounds preview a site in one, and a sent form there said "refused to connect".
+# `!` takes off a header set above.
+/thanks
+  ! X-Frame-Options
+  ! Content-Security-Policy
+/thanks/
+  ! X-Frame-Options
+  ! Content-Security-Policy
+
 # Nothing here for /_astro/*, on purpose: its files are checked with the server on each use (Cloudflare's
 # default). Their names change with their contents, so "immutable" looks right, but these headers go on
 # errors too, and for a minute or so after a deploy a new file can be a 404. Browsers kept that 404 for a
