@@ -55,7 +55,7 @@ export const rack: AppMessages['rack'] = {
 
   heardFrom: {
     title: '¿Cómo conociste sendm8?',
-    sub: 'Una sola pregunta, y solo una vez. Nos ayuda a saber qué funciona.',
+    sub: 'Una pregunta rápida. Nos ayuda a saber qué funciona.',
     thanks: 'Gracias, nos ayuda mucho.',
     choices: {
       search: 'Buscador',

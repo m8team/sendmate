@@ -83,10 +83,10 @@ export const rack = {
     invalid: 'Enter the email address your form sends to.',
   },
 
-  /** A small one-off dialog over the forms page. */
+  /** A small card under the forms table, until they answer or skip it. */
   heardFrom: {
     title: 'How did you hear about sendm8?',
-    sub: 'One question, asked once. It helps us know what’s working.',
+    sub: 'One quick question. It helps us know what’s working.',
     /** Shown briefly after they answer. */
     thanks: 'Thanks, that helps.',
     /** The answers. Product names stay as they are. */

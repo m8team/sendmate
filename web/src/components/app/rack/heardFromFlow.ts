@@ -1,5 +1,5 @@
 /**
- * The rules behind the "How did you hear about sendm8?" dialog, apart from the component so they can be
+ * The rules behind the "How did you hear about sendm8?" card, apart from the component so they can be
  * tested. One tap on a choice saves the answer; what comes after (a name to tap, a few words) is an
  * optional extra that updates that same answer for HEARD_FROM_DETAIL_MINUTES, as the API allows.
  */
@@ -14,7 +14,7 @@ export type HeardFromExtra = {
   placeholder: 'placeholderAi' | 'placeholderFriend' | 'placeholderOther';
 };
 
-/** What the dialog offers after an answer. */
+/** What the card offers after an answer. */
 export function extraFor(answer: HeardFrom): HeardFromExtra {
   if (answer === 'ai_tool' || answer === 'ai_assistant' || answer === 'ai_builder') return { names: AI_NAMES, label: 'orTypeAnother', placeholder: 'placeholderAi' };
   return { names: null, label: 'anythingToAdd', placeholder: answer === 'friend' ? 'placeholderFriend' : 'placeholderOther' };

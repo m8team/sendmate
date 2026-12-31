@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HEARD_FROM_AI_NAMES, HEARD_FROM_DETAIL_MAX, HEARD_FROM_DETAIL_MINUTES } from '@sendm8/shared';
 import { cleanDetail, detailOpen, extraFor, toggleName } from './heardFromFlow';
 
-describe('the heard-from dialog after one tap', () => {
+describe('the heard-from card after one tap', () => {
   it('offers the AI names only under the AI answer, old or new', () => {
     for (const answer of ['ai_tool', 'ai_assistant', 'ai_builder'] as const) {
       expect(extraFor(answer)).toEqual({ names: [...HEARD_FROM_AI_NAMES], label: 'orTypeAnother', placeholder: 'placeholderAi' });

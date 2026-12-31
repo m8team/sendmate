@@ -50,7 +50,7 @@ export const rack: AppMessages['rack'] = {
 
   heardFrom: {
     title: '您是從哪裡得知 sendm8 的？',
-    sub: '只問一題，也只問這一次。這能幫助我們瞭解哪些管道有效。',
+    sub: '只有一個小問題。這能幫助我們瞭解哪些管道有效。',
     thanks: '謝謝，很有幫助。',
     choices: {
       search: '搜尋引擎',

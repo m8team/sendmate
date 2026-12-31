@@ -50,7 +50,7 @@ export const rack: AppMessages['rack'] = {
 
   heardFrom: {
     title: 'sendm8’i nereden duydunuz?',
-    sub: 'Tek soru, bir kez soruluyor. Neyin işe yaradığını anlamamıza yardımcı oluyor.',
+    sub: 'Kısa bir soru. Neyin işe yaradığını anlamamıza yardımcı oluyor.',
     thanks: 'Teşekkürler, çok işimize yarar.',
     choices: {
       search: 'Arama motoru',

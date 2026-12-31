@@ -50,7 +50,7 @@ export const rack: AppMessages['rack'] = {
 
   heardFrom: {
     title: 'sendm8, 어떻게 알게 되셨나요?',
-    sub: '질문 하나, 딱 한 번만 물어볼게요. 어떤 게 효과가 있는지 아는 데 도움이 돼요.',
+    sub: '짧은 질문 하나예요. 어떤 게 효과가 있는지 아는 데 도움이 돼요.',
     thanks: '고마워요, 도움이 됐어요.',
     choices: {
       search: '검색 엔진',
