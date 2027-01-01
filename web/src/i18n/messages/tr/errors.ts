@@ -20,6 +20,7 @@ export const errors: AppMessages['errors'] = {
     email_limit_reached: 'En fazla sayıda e-posta adresi eklediniz. Önce birini kaldırın.',
     email_budget_exhausted: 'Bugünkü e-posta limitimize ulaştık, bu yüzden doğrulama e-postası gönderilemedi. Yarın tekrar deneyin.',
     email_send_failed: 'Doğrulama e-postasını gönderemedik. Birazdan tekrar deneyin.',
+    email_bounced: 'Bu adrese giden bir e-posta geri döndü, bu yüzden göndermeyi durdurduk. Adres artık çalışıyorsa hello@sendm8.com adresine yazın, yeniden açalım.',
     resend_cooldown: 'Az önce bir tane gönderdik. Yeniden istemeden önce o gelen kutusuna (ve spam klasörüne) bakın.',
     already_verified: 'Bu adres zaten doğrulanmış.',
     turnstile_secret_invalid: 'Cloudflare bu Turnstile gizli anahtarını kabul etmedi. Site anahtarını değil, gizli anahtarı kopyaladığınızdan emin olun.',

@@ -20,6 +20,7 @@ export const errors: AppMessages['errors'] = {
     email_limit_reached: '추가할 수 있는 이메일 주소 개수가 최대예요. 먼저 하나를 제거해 주세요.',
     email_budget_exhausted: '오늘 메일 발송 한도에 도달해서 인증 메일을 보내지 못했어요. 내일 다시 시도해 주세요.',
     email_send_failed: '인증 메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',
+    email_bounced: '이 주소로 보낸 메일이 반송되어 발송을 중단했어요. 이제 주소가 정상이라면 hello@sendm8.com으로 알려 주세요. 다시 켜 드릴게요.',
     resend_cooldown: '방금 보냈어요. 다시 요청하기 전에 받은편지함(과 스팸함)을 확인해 주세요.',
     already_verified: '그 주소는 이미 인증됐어요.',
     turnstile_secret_invalid: 'Cloudflare가 그 Turnstile 비밀 키를 받아들이지 않았어요. 사이트 키가 아니라 비밀 키를 복사했는지 확인해 주세요.',

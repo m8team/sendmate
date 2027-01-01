@@ -87,7 +87,7 @@ async function addAddress() {
   } catch (err) {
     newAddressError.value = friendlyError(err);
     // The address is kept even if the email failed to send, so show it.
-    if (errorCode(err) === 'email_budget_exhausted' || errorCode(err) === 'email_send_failed') addresses.value = await refetch();
+    if (['email_budget_exhausted', 'email_send_failed', 'email_bounced'].includes(errorCode(err) ?? '')) addresses.value = await refetch();
     nextTick(() => document.getElementById('rk-new-address')?.focus());
   } finally {
     adding.value = false;

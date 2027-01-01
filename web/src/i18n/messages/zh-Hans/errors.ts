@@ -20,6 +20,7 @@ export const errors: AppMessages['errors'] = {
     email_limit_reached: '邮箱地址数量已达上限，请先移除一个。',
     email_budget_exhausted: '今天的邮件发送量已达上限，验证邮件没能发出。请明天再试。',
     email_send_failed: '验证邮件发送失败，请稍后重试。',
+    email_bounced: '之前发往此地址的邮件被退回，因此我们已停止向它发送。如果现在可以正常收信，请写信至 hello@sendm8.com，我们会重新启用。',
     resend_cooldown: '我们刚刚发过一封。再次申请前，请先查看该邮箱（包括垃圾邮件文件夹）。',
     already_verified: '该地址已经验证过了。',
     turnstile_secret_invalid: 'Cloudflare 不接受这个 Turnstile 密钥。请确认您复制的是密钥（secret key），而不是站点密钥（site key）。',

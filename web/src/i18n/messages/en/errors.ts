@@ -23,6 +23,7 @@ export const errors = {
     email_limit_reached: 'You’ve added the maximum number of email addresses. Remove one first.',
     email_budget_exhausted: 'We’ve hit today’s email limit, so the verification email didn’t go out. Try again tomorrow.',
     email_send_failed: 'We couldn’t send the verification email. Try again shortly.',
+    email_bounced: 'Email to this address bounced before, so we’ve stopped sending to it. If it works now, write to hello@sendm8.com and we’ll turn it back on.',
     resend_cooldown: 'We just sent one. Check that inbox (and its spam folder) before asking again.',
     already_verified: 'That address is already verified.',
     turnstile_secret_invalid: 'Cloudflare didn’t accept that Turnstile secret key. Check you copied the secret, not the site key.',

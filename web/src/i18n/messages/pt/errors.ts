@@ -20,6 +20,7 @@ export const errors: AppMessages['errors'] = {
     email_limit_reached: 'Você já adicionou o número máximo de endereços de e-mail. Remova um primeiro.',
     email_budget_exhausted: 'Atingimos o limite de e-mails de hoje, então o e-mail de verificação não saiu. Tente de novo amanhã.',
     email_send_failed: 'Não conseguimos enviar o e-mail de verificação. Tente de novo daqui a pouco.',
+    email_bounced: 'Um e-mail para este endereço voltou, então paramos de enviar para ele. Se já funciona, escreva para hello@sendm8.com e vamos reativá-lo.',
     resend_cooldown: 'Acabamos de mandar um. Confira essa caixa de entrada (e a pasta de spam) antes de pedir outro.',
     already_verified: 'Esse endereço já está verificado.',
     turnstile_secret_invalid: 'A Cloudflare não aceitou essa chave secreta do Turnstile. Confira se você copiou a chave secreta, e não a chave do site.',

@@ -20,6 +20,7 @@ export const errors: AppMessages['errors'] = {
     email_limit_reached: 'メールアドレスの数が上限に達しました。先に1つ削除してください。',
     email_budget_exhausted: '今日のメール送信上限に達したため、確認メールを送れませんでした。明日もう一度お試しください。',
     email_send_failed: '確認メールを送れませんでした。しばらくしてからもう一度お試しください。',
+    email_bounced: 'このアドレス宛てのメールが以前届かなかったため、送信を停止しています。現在使える場合は hello@sendm8.com までご連絡ください。送信を再開します。',
     resend_cooldown: 'たった今お送りしました。もう一度依頼する前に、受信トレイ（とスパムフォルダ）を確認してください。',
     already_verified: 'そのアドレスはすでに確認済みです。',
     turnstile_secret_invalid: 'CloudflareがそのTurnstileシークレットキーを受け付けませんでした。サイトキーではなく、シークレットキーをコピーしたか確認してください。',
