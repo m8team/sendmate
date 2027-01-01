@@ -36,6 +36,9 @@ export async function ensureAccountAddress(db: Db, user: SessionUser) {
 }
 
 function verificationError(result: Exclude<VerificationResult, "sent">): ApiError {
+  if (result === "bounced") {
+    return new ApiError(422, "email_bounced", "Email to this address bounced before, so we've stopped sending to it. If it works now, write to hello@sendm8.com and we'll turn it back on.");
+  }
   return result === "budget_exhausted"
     ? new ApiError(429, "email_budget_exhausted", "We've hit today's email limit. Try verifying again tomorrow.")
     : new ApiError(502, "email_send_failed", "We couldn't send the verification email. Try again shortly.");

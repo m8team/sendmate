@@ -176,6 +176,31 @@ describe("what a suppressed address changes", () => {
     expect(http.emails().slice(before).filter((e) => e.to[0] === gone)).toHaveLength(0);
   });
 
+  it("says a bounced address can't be verified, without spending an email or starting the resend wait", async () => {
+    const http = mockFetch();
+    const session = await signIn();
+    const gone = address();
+    await deliverEvent(bounced([gone]));
+    const sentBefore = http.emails().length;
+
+    const added = await api<{ error: { code: string } }>("/emails", { method: "POST", body: { email: gone }, headers: session.headers });
+    expect(added.status).toBe(422);
+    expect(added.body.error.code).toBe("email_bounced");
+
+    // The address is kept, and asking again straight away says the same rather than "we just sent one".
+    const list = await api<{ data: { id: string; email: string; bounced?: boolean }[] }>("/emails", { headers: session.headers });
+    const kept = list.body.data.find((a) => a.email === gone)!;
+    expect(kept.bounced).toBe(true);
+    const again = await api<{ error: { code: string } }>(`/emails/${kept.id}/resend`, { method: "POST", headers: session.headers });
+    expect(again.body.error.code).toBe("email_bounced");
+    expect(http.emails()).toHaveLength(sentBefore);
+
+    // Once the block is cleared, the same address gets its link.
+    await env.DB.prepare("DELETE FROM email_suppressions WHERE email = ?").bind(gone).run();
+    expect((await api(`/emails/${kept.id}/resend`, { method: "POST", headers: session.headers })).status).toBe(200);
+    expect(http.emails()).toHaveLength(sentBefore + 1);
+  });
+
   it("the dashboard marks an address as bounced", async () => {
     mockFetch();
     const owner = await createUser();

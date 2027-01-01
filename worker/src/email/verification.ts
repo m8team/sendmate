@@ -8,12 +8,13 @@ import { urls } from "../lib/urls";
 import type { MovableForm } from "../pipeline/zero-signup";
 import { claimSystemEmail } from "./budget";
 import { sendSystemEmail } from "./sender";
+import { isSuppressed } from "./suppression";
 import { verificationEmail, type AskingAccount } from "./templates";
 
 export const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 export const RESEND_COOLDOWN_MS = 10 * 60 * 1000;
 
-export type VerificationResult = "sent" | "budget_exhausted" | "send_failed";
+export type VerificationResult = "sent" | "budget_exhausted" | "send_failed" | "bounced";
 
 /** Emails an address on `account` its link. `moving` is what its owner could move into that account (movableForms). */
 export async function sendVerification(
@@ -24,6 +25,8 @@ export async function sendVerification(
   moving: MovableForm[],
   now = Date.now(),
 ): Promise<VerificationResult> {
+  // Nothing more goes to an address that bounced, so don't spend an email on it or start the resend wait.
+  if (await isSuppressed(env.DB, address.email)) return "bounced";
   if (!(await claimSystemEmail(env.DB, getLimits(env), "account", account.id, now))) return "budget_exhausted";
 
   const token = randomToken();
