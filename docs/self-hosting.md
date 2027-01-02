@@ -193,8 +193,10 @@ The platform ceilings live there too, set for the free plan. If you move to Work
 
 When an email to an address hard-bounces (the mailbox doesn't exist) or the recipient marks it as spam, sending there again only damages your sender reputation. Resend can tell sendm8 about both, and sendm8 then stops emailing that address: confirmations, reminders, warnings, digests and notifications. It also tags the address as **Bounced** in the dashboard, and posts to `ALERT_WEBHOOK_URL` so you can reach the person another way.
 
-1. In Resend, open **Webhooks** and add an endpoint at `https://your-domain/api/webhooks/resend`, with the events **email.bounced** and **email.complained**.
+1. In Resend, open **Webhooks** and add an endpoint at `https://your-domain/api/webhooks/resend`, with the events **email.bounced**, **email.complained** and **email.suppressed**.
 2. Copy the endpoint's signing secret (it starts `whsec_`) and set it: `npx wrangler secret put RESEND_WEBHOOK_SECRET`.
+
+Resend also keeps its own suppression list, and quietly doesn't send to an address on it. **email.suppressed** is how sendm8 finds out, and tags the address as bounced. To start emailing an address again, take it off Resend's list (open the email in Resend, then **See details**) and delete its row from `email_suppressions`. If you only do one, it stays blocked.
 
 Only hard bounces count. Soft ones (a full mailbox, a server outage) can recover, so they're ignored. Without the secret the endpoint answers 404, and requests with a missing, wrong or stale signature are refused.
 
