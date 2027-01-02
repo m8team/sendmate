@@ -19,8 +19,13 @@ interface ResendEvent {
  * Resend's delivery webhook (https://resend.com/docs/dashboard/webhooks/introduction). A hard bounce or a
  * spam complaint means the address is unusable or unwelcome, so we record it and stop sending. Soft
  * bounces (a full mailbox, a server hiccup) are ignored: those can recover. Each one also counts towards
- * its domain's bounce breaker (pipeline/bounce-breaker.ts). Off until
- * RESEND_WEBHOOK_SECRET is set, and nothing is trusted without a valid signature.
+ * its domain's bounce breaker (pipeline/bounce-breaker.ts).
+ *
+ * Resend keeps a suppression list of its own, and accepts an email to an address on it without sending it.
+ * `email.suppressed` is the only sign of that, so it's recorded as a bounce: otherwise the dashboard says an
+ * email went out that never left. Nothing new bounced, so it doesn't count towards the breaker.
+ *
+ * Off until RESEND_WEBHOOK_SECRET is set, and nothing is trusted without a valid signature.
  */
 webhookRoutes.post("/resend", async (c) => {
   const secret = c.env.RESEND_WEBHOOK_SECRET;
@@ -44,16 +49,18 @@ webhookRoutes.post("/resend", async (c) => {
 
   const hard = event.type === "email.bounced" && event.data?.bounce?.type?.toLowerCase() === "permanent";
   const complaint = event.type === "email.complained";
-  if (!hard && !complaint) return c.json({ ok: true, ignored: event.type ?? "unknown" });
+  const blocked = event.type === "email.suppressed";
+  if (!hard && !complaint && !blocked) return c.json({ ok: true, ignored: event.type ?? "unknown" });
 
   const recipients = (Array.isArray(event.data?.to) ? event.data.to : []).filter((a): a is string => typeof a === "string" && a.includes("@"));
   const reason = complaint ? "complaint" : "bounce";
-  const detail = complaint ? "spam complaint" : [event.data?.bounce?.subType, event.data?.bounce?.message].filter(Boolean).join(": ") || "hard bounce";
+  const detail = complaint ? "spam complaint" : blocked ? "on Resend's suppression list" : [event.data?.bounce?.subType, event.data?.bounce?.message].filter(Boolean).join(": ") || "hard bounce";
   const db = getDb(c.env);
   try {
     for (const address of recipients) {
       if (!(await suppress(db, address, reason, detail))) continue;
-      alertEmailSuppressed(c.env, address, reason, detail);
+      alertEmailSuppressed(c.env, address, blocked ? "blocked" : reason, detail);
+      if (blocked) continue;
       // Only an address newly suppressed counts, so Resend repeating an event counts it once. A count that
       // fails is lost rather than failing the event, which a retry wouldn't count again anyway.
       await countDomainBounce(c.env, address).catch((error) => c.executionCtx.waitUntil(captureError(c.env, error, { where: "bounce breaker" })));

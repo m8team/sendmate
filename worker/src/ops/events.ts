@@ -309,12 +309,18 @@ export function alertListFields(
   });
 }
 
-/** An address bounced or complained, so we've stopped emailing it. If it's a real person, reach them another way. */
-export function alertEmailSuppressed(env: AlertEnv, address: string, reason: "bounce" | "complaint", detail: string | null) {
+/**
+ * An address bounced or complained, or Resend won't send to it because it did before, so we've stopped
+ * emailing it. If it's a real person, reach them another way.
+ */
+export function alertEmailSuppressed(env: AlertEnv, address: string, reason: "bounce" | "complaint" | "blocked", detail: string | null) {
   notifyOpsLater(env, {
     kind: "email_suppressed",
-    title: reason === "bounce" ? "An address bounced" : "Someone marked our email as spam",
-    description: "We've stopped emailing it. If it belongs to a real user, reach them another way.",
+    title: { bounce: "An address bounced", complaint: "Someone marked our email as spam", blocked: "Resend blocked an email" }[reason],
+    description:
+      reason === "blocked"
+        ? "The address is on Resend's own suppression list, so the email never left. We've stopped emailing it too. To start again, take it off Resend's list as well as ours."
+        : "We've stopped emailing it. If it belongs to a real user, reach them another way.",
     fields: [
       { name: "Address", value: maskEmail(address) },
       ...(detail ? [{ name: "Why", value: plain(detail, 200) }] : []),

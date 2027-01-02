@@ -98,6 +98,30 @@ describe("Resend webhook", () => {
     expect(await suppressedRow(c)).toMatchObject({ reason: "complaint" });
   });
 
+  it("records an address on Resend's own suppression list, without counting it as a new bounce at its domain", async () => {
+    const http = mockFetch();
+    const session = await signIn();
+    const blocked = address();
+    const added = await api<{ data: { id: string } }>("/emails", { method: "POST", body: { email: blocked }, headers: session.headers });
+    expect(added.status).toBe(201);
+
+    // Resend took that email and then didn't send it. It says so once per email.
+    const event = { type: "email.suppressed", data: { to: [blocked] } };
+    expect((await deliverEvent(event)).status).toBe(200);
+    expect((await deliverEvent(event)).status).toBe(200);
+    expect(await suppressedRow(blocked)).toMatchObject({ reason: "bounce", detail: "on Resend's suppression list" });
+    const alerts = await waitFor(async () => {
+      const sent = http.to("alerts.example.com");
+      return sent.length ? sent : undefined;
+    });
+    expect(JSON.stringify(alerts)).toContain("Resend blocked an email");
+
+    // The dashboard says so, rather than that it was sent.
+    const list = await api<{ data: { email: string; bounced?: boolean }[] }>("/emails", { headers: session.headers });
+    expect(list.body.data.find((a) => a.email === blocked)?.bounced).toBe(true);
+    expect(await db().select().from(usageDaily).where(and(eq(usageDaily.scope, BOUNCE_DOMAIN_SCOPE), eq(usageDaily.scopeId, bounceDomain(blocked)!))).all()).toEqual([]);
+  });
+
   it("ignores soft bounces and events it doesn't care about, which can recover", async () => {
     mockFetch();
     const soft = address();
