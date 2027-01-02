@@ -5,7 +5,7 @@ import { createRouter, type SessionUser } from "../../app";
 import { getLimits } from "../../config";
 import { getDb, type Db } from "../../db/client";
 import { emailAddresses } from "../../db/schema";
-import { suppressedAmong } from "../../email/suppression";
+import { isSuppressed, suppressedAmong } from "../../email/suppression";
 import { RESEND_COOLDOWN_MS, sendVerification, type VerificationResult } from "../../email/verification";
 import { ApiError, notFound, readJson } from "../../lib/api-error";
 import { newId } from "../../lib/ids";
@@ -119,6 +119,8 @@ emailRoutes.post("/:id/resend", async (c) => {
   const db = getDb(c.env);
   const address = await loadOwnedAddress(db, c.get("user").id, c.req.param("id"));
   if (address.verifiedAt) throw new ApiError(409, "already_verified", "That address is already verified.");
+  // Before the wait: a bounced address would only be told that an email it never got was just sent.
+  if (await isSuppressed(c.env.DB, address.email)) throw verificationError("bounced");
   refuseTooSoon(address);
   const result = await sendVerification(c.env, db, address, c.get("user"), await movableForms(c.env, address.email));
   if (result !== "sent") throw verificationError(result);

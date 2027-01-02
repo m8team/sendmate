@@ -116,6 +116,10 @@ describe("Resend webhook", () => {
     });
     expect(JSON.stringify(alerts)).toContain("Resend blocked an email");
 
+    // Asking for another link straight away says so too, not that one was just sent.
+    const again = await api<{ error: { code: string } }>(`/emails/${added.body.data.id}/resend`, { method: "POST", headers: session.headers });
+    expect(again.body.error.code).toBe("email_bounced");
+
     // The dashboard says so, rather than that it was sent.
     const list = await api<{ data: { email: string; bounced?: boolean }[] }>("/emails", { headers: session.headers });
     expect(list.body.data.find((a) => a.email === blocked)?.bounced).toBe(true);
