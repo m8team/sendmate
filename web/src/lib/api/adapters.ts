@@ -319,9 +319,12 @@ export const toSubscriber = (dto: SubscriberDto): Subscriber => ({
 /** The API allows one verification email per address every 10 minutes. */
 export const RESEND_COOLDOWN_MS = 10 * 60_000;
 
-/** Milliseconds until another verification email can be sent (0 when it can go now). */
-export function resendCooldownLeft(address: Pick<EmailAddressDto, 'verified' | 'verificationSentAt'>, now: number, cooldownMs = RESEND_COOLDOWN_MS) {
-  if (address.verified || !address.verificationSentAt) return 0;
+/**
+ * Milliseconds until another verification email can be sent (0 when it can go now). A bounced address has no
+ * wait to show: nothing reached it, and asking again says why.
+ */
+export function resendCooldownLeft(address: Pick<EmailAddressDto, 'verified' | 'verificationSentAt' | 'bounced'>, now: number, cooldownMs = RESEND_COOLDOWN_MS) {
+  if (address.verified || address.bounced || !address.verificationSentAt) return 0;
   return Math.max(0, address.verificationSentAt + cooldownMs - now);
 }
 

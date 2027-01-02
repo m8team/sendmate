@@ -135,7 +135,7 @@ async function removeAddress(a: EmailAddressDto) {
             <span v-if="cooldownLeft(r) > 0" class="small ok-text recip-cooldown">
               <Icon name="check" :size="14" /> {{ t.account.addresses.sentStop }} <span class="muted">{{ resendInBefore }}<span class="mono tabular">{{ countdown(cooldownLeft(r)) }}</span>{{ resendInAfter }}</span>
             </span>
-            <span v-else-if="resend[r.id] === 'sent' && !r.verificationSentAt" class="small ok-text"><Icon name="check" :size="14" /> {{ t.account.addresses.sent }}</span>
+            <span v-else-if="!r.bounced && resend[r.id] === 'sent' && !r.verificationSentAt" class="small ok-text"><Icon name="check" :size="14" /> {{ t.account.addresses.sent }}</span>
             <button
               v-else
               type="button"

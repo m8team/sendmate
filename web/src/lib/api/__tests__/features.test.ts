@@ -101,6 +101,7 @@ describe('email address helpers', () => {
     expect(resendCooldownLeft({ verified: false, verificationSentAt: now - RESEND_COOLDOWN_MS - 1 }, now)).toBe(0);
     expect(resendCooldownLeft({ verified: false, verificationSentAt: null }, now)).toBe(0);
     expect(resendCooldownLeft({ verified: true, verificationSentAt: now }, now)).toBe(0);
+    expect(resendCooldownLeft({ verified: false, verificationSentAt: now, bounced: true }, now)).toBe(0);
   });
 
   it('formats a countdown', () => {
