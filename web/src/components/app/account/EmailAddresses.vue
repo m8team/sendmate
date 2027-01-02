@@ -130,8 +130,7 @@ async function removeAddress(a: EmailAddressDto) {
           <span v-else class="tag tag-warn">{{ t.account.addresses.notVerified }}</span>
         </span>
         <span class="recip-action">
-          <span v-if="recipErrors[r.id]" class="small field-error" role="alert">{{ recipErrors[r.id] }}</span>
-          <template v-else-if="!r.verified">
+          <template v-if="!r.verified">
             <span v-if="cooldownLeft(r) > 0" class="small ok-text recip-cooldown">
               <Icon name="check" :size="14" /> {{ t.account.addresses.sentStop }} <span class="muted">{{ resendInBefore }}<span class="mono tabular">{{ countdown(cooldownLeft(r)) }}</span>{{ resendInAfter }}</span>
             </span>
@@ -151,6 +150,7 @@ async function removeAddress(a: EmailAddressDto) {
             <Icon name="trash" :size="14" /><span class="sr-only">{{ t.account.addresses.removeAddress({ email: r.email }) }}</span>
           </button>
         </span>
+        <p v-if="recipErrors[r.id]" class="field-error recip-error" role="alert">{{ recipErrors[r.id] }}</p>
       </li>
       <li class="recip recip-add">
         <span class="recip-icon" aria-hidden="true"><Icon name="plus" :size="18" /></span>
@@ -208,6 +208,10 @@ async function removeAddress(a: EmailAddressDto) {
   align-items: center;
   gap: var(--s-2);
   flex-wrap: wrap;
+}
+/* A line of its own: beside the address, a long message squeezes it to a letter's width. */
+.recip-error {
+  grid-column: 2 / -1;
 }
 .ok-text {
   display: inline-flex;
